@@ -17,7 +17,7 @@ import androidx.core.app.NotificationCompat;
 import com.winlator.cmod.MainActivity;
 import com.winlator.cmod.R;
 import com.winlator.cmod.XServerDisplayActivity;
-import com.winlator.cmod.core.ProcessHelper;
+import com.winlator.cmod.core.GameSession;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -123,11 +123,11 @@ public class NotificationService extends Service {
 
         // Not on the service's main thread: stopping Wine waits for its processes.
         new Thread(() -> {
+            if (!GameSession.stopOrphanedGuest()) {
+                exiting.set(false);
+                return;
+            }
             try {
-                ProcessHelper.shutdownWine();
-            } catch (Exception ignored) {
-                // Quitting anyway.
-            } finally {
                 com.winlator.cmod.steam.SteamService.shutdown(this);
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
@@ -136,6 +136,7 @@ public class NotificationService extends Service {
                 if (manager != null) {
                     for (ActivityManager.AppTask task : manager.getAppTasks()) task.finishAndRemoveTask();
                 }
+            } finally {
                 android.os.Process.killProcess(android.os.Process.myPid());
             }
         }, "WinLiteNotificationExit").start();

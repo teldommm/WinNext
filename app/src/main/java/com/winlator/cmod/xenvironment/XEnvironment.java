@@ -3,7 +3,6 @@ package com.winlator.cmod.xenvironment;
 import android.content.Context;
 
 import com.winlator.cmod.core.FileUtils;
-import com.winlator.cmod.xenvironment.components.GuestProgramLauncherComponent;
 import com.winlator.cmod.xenvironment.components.PulseAudioComponent;
 
 import java.io.File;
@@ -102,19 +101,7 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
         }
     }
 
-    public void onPause() {
-        GuestProgramLauncherComponent guestProgramLauncherComponent = getComponent(GuestProgramLauncherComponent.class);
-        if (guestProgramLauncherComponent != null) guestProgramLauncherComponent.suspendProcess();
-        setAudioSuspended(true);
-    }
-
-    public void onResume() {
-        setAudioSuspended(false);
-        GuestProgramLauncherComponent guestProgramLauncherComponent = getComponent(GuestProgramLauncherComponent.class);
-        if (guestProgramLauncherComponent != null) guestProgramLauncherComponent.resumeProcess();
-    }
-
-    private void setAudioSuspended(boolean suspend) {
+    public void setAudioSuspended(boolean suspend) {
         PulseAudioComponent pulseAudio = getComponent(PulseAudioComponent.class);
         try {
             audioExecutor.execute(() -> {

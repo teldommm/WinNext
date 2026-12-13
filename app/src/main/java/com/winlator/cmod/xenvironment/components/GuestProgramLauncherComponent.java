@@ -648,16 +648,4 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         envVars.put("BOX64_X11GLX", "1");
         envVars.put("BOX64_NORCFILES", "1");
     }
-
-    public void suspendProcess() {
-        synchronized (lock) {
-            if (pid != -1) ProcessHelper.suspendProcess(pid);
-        }
-    }
-
-    public void resumeProcess() {
-        synchronized (lock) {
-            if (pid != -1) ProcessHelper.resumeProcess(pid);
-        }
-    }
 }

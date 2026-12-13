@@ -160,6 +160,7 @@ android {
     // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
     compileSdk 35
     buildToolsVersion "35.0.0"
+    sourceSets.main.java.srcDir("kotlin/wl")
     sourceSets.main.assets.srcDir(winLiteXInputAssets)
     sourceSets.main.java.exclude("com/winlator/cmod/core/KgslGpuLoad.java")
 

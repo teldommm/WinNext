@@ -67,7 +67,7 @@ import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.ShortcutCompanionProgram;
 import com.winlator.cmod.core.GPUInformation;
 import com.winlator.cmod.core.GameSaveManager;
-import com.winlator.cmod.core.GuestProcesses;
+import com.winlator.cmod.core.GameSession;
 import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.OnExtractFileListener;
 import com.winlator.cmod.core.LaunchEnvironment;
@@ -158,7 +158,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -287,7 +286,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private SharedPreferences playtimePrefs;
     private String shortcutName;
     private Handler handler;
-    private boolean ownsPrefixLease;
+    private GameSession gameSession;
     private volatile boolean ownsSteamSessionPause;
     public void markSteamSessionPaused() { ownsSteamSessionPause = true; }
     public void exitSteamLaunchFailure() { exitSteamLaunchFailure(false); }
@@ -352,7 +351,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        current = this;
         AppUtils.hideSystemUI(this);
         AppUtils.keepScreenOn(this);
 
@@ -476,11 +474,12 @@ public class XServerDisplayActivity extends AppCompatActivity {
             return;
         }
 
-        if (!GuestProcesses.acquireContainerSession(container.id)) {
+        gameSession = GameSession.open(container.id);
+        if (gameSession == null) {
             android.widget.Toast.makeText(this, "This container is busy applying components.", android.widget.Toast.LENGTH_LONG).show();
             finish(); return;
         }
-        ownsPrefixLease = true;
+        current = this;
         containerManager.activateContainer(container);
 
         if (shortcutPath != null && !shortcutPath.isEmpty()) {
@@ -660,16 +659,15 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 simulateConfirmInputControlsDialog();
             }
             setupSidebarInputControls();
-            Executors.newSingleThreadExecutor().execute(() -> {
+            gameSession.prepare(() -> {
+                if (exiting.get()) return;
                 // Before Wine starts: link this game's save profile (Winlator/saves) into the container.
                 try {
                     SaveProfiles.apply(this, container, shortcut);
                     setupWineSystemFiles();
                 } catch (IOException | java.io.UncheckedIOException e) {
                     Log.e("XServerDisplayActivity", "Cannot prepare Wine system files", e);
-                    runOnUiThread(() -> ThemedAlertHost.requiredInfo(
-                            this, getString(R.string.ui_unable_install_system_files), this::exit
-                    ));
+                    failStartup(getString(R.string.ui_unable_install_system_files));
                     return;
                 }
                 extractGraphicsDriverFiles();
@@ -682,16 +680,10 @@ public class XServerDisplayActivity extends AppCompatActivity {
                     setupXEnvironment();
                 } catch (GuestProgramLauncherComponent.TranslatorSetupException e) {
                     Log.e("XServerDisplayActivity", "Cannot configure the ARM64EC translator", e);
-                    runOnUiThread(() -> ThemedAlertHost.requiredInfo(
-                            this, getString(R.string.ui_translator_launch_failed), this::exit
-                    ));
+                    failStartup(getString(R.string.ui_translator_launch_failed));
                 } catch (IOException e) {
                     Log.e("XServerDisplayActivity", "Cannot load OpenGL driver " + getSelectedOpenGLDriver(), e);
-                    runOnUiThread(() -> ThemedAlertHost.requiredInfo(
-                            this,
-                            getString(R.string.opengl_driver_launch_failed, getSelectedOpenGLDriver()),
-                            this::exit
-                    ));
+                    failStartup(getString(R.string.opengl_driver_launch_failed, getSelectedOpenGLDriver()));
                 } catch (PackageManager.NameNotFoundException e) {
                     throw new RuntimeException(e);
                 }
@@ -826,7 +818,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
             // "Suspend Wine when app is in background" (Settings, on by default). Off = the game
             // keeps running behind the app. Already paused by hand = already frozen.
-            if (!isPaused && !controlsEditorFroze && !isRealSteamGame()
+            if (!exiting.get() && !isPaused && !controlsEditorFroze && !isRealSteamGame()
                     && preferences.getBoolean("pause_resume_wine", true)) {
                 suspendGame();
                 backgroundSuspended = true;
@@ -841,17 +833,18 @@ public class XServerDisplayActivity extends AppCompatActivity {
     // process + audio (XEnvironment), every Wine process, and the controller rumble (a frozen
     // game can't send its own rumble "stop").
     private void suspendGame() {
+        if (exiting.get()) return;
         if (winHandler != null) winHandler.setPaused(true);
         stopThreadHints();
-        if (environment != null) environment.onPause();
-        ProcessHelper.pauseAllWineProcesses();
+        if (environment != null) environment.setAudioSuspended(true);
+        if (gameSession != null) gameSession.setPaused(true);
         com.winlator.cmod.widget.TouchHaptics.shared(this).stopAllRumble();
     }
 
     private void resumeGame() {
         if (gameInForeground && !exiting.get() && winHandler != null) winHandler.setPaused(false);
-        if (environment != null) environment.onResume();
-        ProcessHelper.resumeAllWineProcesses();
+        if (environment != null) environment.setAudioSuspended(false);
+        if (gameSession != null) gameSession.setPaused(false);
         startThreadHints();
     }
 
@@ -964,7 +957,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
     }
 
     private void exit() {
-        if (!exiting.compareAndSet(false, true)) return;
+        if (gameSession == null || !exiting.compareAndSet(false, true)) return;
         stopThreadHints();
         boolean removeLoadingBar = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("remove_loading_bar_when_booting_games", false);
@@ -976,22 +969,33 @@ public class XServerDisplayActivity extends AppCompatActivity {
         // The genuine Steam client must flush Cloud saves while Wine, network and audio are still up.
         if (isRealSteamGame()) {
             if (isPaused || backgroundSuspended || controlsEditorFroze) resumeGame();
+            if (!gameSession.requestStop()) return;
             new Thread(() -> {
                 try {
                     com.winlator.cmod.steam.SteamCloud.awaitShutdown(this, shortcut);
                 } finally {
-                    runOnUiThread(() -> finishExitAfterSteam(shutdownOverlay));
+                    runOnUiThread(() -> finishGameSession(() -> completeExit(shutdownOverlay)));
                 }
             }, "SteamCloudShutdown").start();
-        } else finishExitAfterSteam(shutdownOverlay);
+        } else if (gameSession.requestStop()) finishGameSession(() -> completeExit(shutdownOverlay));
     }
 
-    private void finishExitAfterSteam(View shutdownOverlay) {
+    private void failStartup(String message) {
+        runOnUiThread(() -> {
+            if (!exiting.compareAndSet(false, true) || !gameSession.requestStop()) return;
+            handler.removeCallbacks(savePlaytimeRunnable);
+            finishGameSession(() -> {
+                if (current == this) current = null;
+                if (isDestroyed() || isFinishing()) return;
+                preloaderDialog.closeOnUiThread();
+                ThemedAlertHost.requiredInfo(this, message, () -> completeExit(null));
+            });
+        });
+    }
+
+    private void finishGameSession(Runnable complete) {
         if (wineRequestHandler != null) wineRequestHandler.stop();
         if (winHandler != null) winHandler.stop();
-        if (xServerView != null) {
-            xServerView.forceCleanup();
-        }
 
         stopThreadPlacement(true);
         gpuTurboWanted = false;
@@ -1000,52 +1004,43 @@ public class XServerDisplayActivity extends AppCompatActivity {
         if (midiHandler != null)
             midiHandler.stop();
 
-        if (environment != null)
-            environment.stopEnvironmentComponents();
-        boolean externalLaunch = launchedByExternalFrontend();
-        new Thread(() -> {
-            try {
-                ProcessHelper.shutdownWine();
-                // Wine is stopped by now, so the save files are no longer being written.
-                // The game's registry keys go to its save profile first, so a backup includes them.
-                SaveRegistry.finishSession(this);
-                if (shortcut != null && GameSaveManager.shouldAutoBackup(shortcut)) {
-                    GameSaveManager.BackupResult saveResult = GameSaveManager.backup(shortcut, true);
-                    if (saveResult.ok) {
-                        Log.i("GameSaveManager", "Auto backup completed: " + saveResult.fileCount + " files");
-                    } else {
-                        Log.w("GameSaveManager", "Auto backup skipped/failed: " + saveResult.error);
-                    }
+        gameSession.finish(this::stopSessionComponents, () -> {
+            // Export registry changes and back up the profile while the session still owns the prefix.
+            SaveRegistry.finishSession(this);
+            if (shortcut != null && GameSaveManager.shouldAutoBackup(shortcut)) {
+                GameSaveManager.BackupResult result = GameSaveManager.backup(shortcut, true);
+                if (result.ok) {
+                    Log.i("GameSaveManager", "Auto backup completed: " + result.fileCount + " files");
+                } else {
+                    Log.w("GameSaveManager", "Auto backup skipped/failed: " + result.error);
                 }
-            } finally {
-                runOnUiThread(() -> {
-                    releaseContainerSession();
-                    ThemedLoadingOverlayHost.dismiss(shutdownOverlay);
-                });
             }
-            if (quitAfterExit) {
-                runOnUiThread(() -> {
-                    stopService(new Intent(getApplicationContext(),
-                            com.winlator.cmod.services.NotificationService.class));
-                    finishAndRemoveTask();
-                    android.os.Process.killProcess(android.os.Process.myPid());
-                });
-            } else if (relaunchAfterExit) {
-                // Same launch intent in a fresh process: Wine/native state of this one is not reusable.
-                runOnUiThread(() -> AppUtils.restartApplication(getApplicationContext(), new Intent(getIntent())));
-            } else if (externalLaunch) {
-                runOnUiThread(this::returnToExternalFrontend);
-            } else {
-                runOnUiThread(() -> AppUtils.restartApplication(getApplicationContext()));
-            }
-        }, "WineShutdown").start();
+        }, () -> runOnUiThread(() -> {
+            if (xServerView != null) xServerView.forceCleanup();
+            complete.run();
+        }));
     }
 
-    private void releaseContainerSession() {
-        if (ownsPrefixLease) {
-            GuestProcesses.releaseContainerSession(container.id);
-            ownsPrefixLease = false;
+    private void completeExit(View shutdownOverlay) {
+        ThemedLoadingOverlayHost.dismiss(shutdownOverlay);
+        if (quitAfterExit) {
+            stopService(new Intent(getApplicationContext(),
+                    com.winlator.cmod.services.NotificationService.class));
+            finishAndRemoveTask();
+            android.os.Process.killProcess(android.os.Process.myPid());
+        } else if (relaunchAfterExit) {
+            // Wine/native state of this process is not reusable.
+            AppUtils.restartApplication(getApplicationContext(), new Intent(getIntent()));
+        } else if (launchedByExternalFrontend()) {
+            returnToExternalFrontend();
+        } else {
+            AppUtils.restartApplication(getApplicationContext());
         }
+    }
+
+    private void stopSessionComponents() {
+        XEnvironment prepared = environment;
+        if (prepared != null) prepared.stopEnvironmentComponents();
     }
 
     @Override
@@ -1069,11 +1064,13 @@ public class XServerDisplayActivity extends AppCompatActivity {
         stopThreadPlacement(true);
         if (interrupted) {
             if (xServerView != null) xServerView.onDestroy();
-            if (environment != null) environment.stopEnvironmentComponents();
         }
         gpuTurboWanted = false;
         GpuTurbo.revert();
-        if (interrupted) releaseContainerSession();
+        if (interrupted && gameSession != null && gameSession.requestStop()) {
+            gameSession.finish(this::stopSessionComponents,
+                    () -> SaveRegistry.finishSession(getApplicationContext()), () -> {});
+        }
         if (ownsSteamSessionPause) {
             ownsSteamSessionPause = false;
             if (shortcut != null && !shortcut.getExtra("steamAppId").isEmpty()) {
@@ -1352,9 +1349,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
             return;
         }
         try {
-            winHandler.start(nativeView.nativeDisplayHandle());
-            wineRequestHandler.start();
-            prepared.startEnvironmentComponents();
+            if (!gameSession.startGuest(() -> {
+                winHandler.start(nativeView.nativeDisplayHandle());
+                wineRequestHandler.start();
+                prepared.startEnvironmentComponents();
+            })) return;
         } catch (RuntimeException failure) {
             Log.e("XServerDisplayActivity", "Guest environment startup failed", failure);
             runOnUiThread(this::exit);

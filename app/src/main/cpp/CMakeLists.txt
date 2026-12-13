@@ -140,7 +140,7 @@ add_subdirectory(ludashix11)
 target_sources(ludashix11 PRIVATE
         winlator/thread_affinity.cpp
         winlator/thread_scanner.cpp
-        winlator/process/container_access.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/session/game_session.cpp
         winlator/process/launch_environment.cpp
         winlator/process/process_runtime.cpp
         winlator/process/supervisor.cpp

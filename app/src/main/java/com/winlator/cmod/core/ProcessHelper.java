@@ -10,48 +10,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public abstract class ProcessHelper {
     public static final boolean PRINT_DEBUG = true; // FIXME change to false
     private static final CopyOnWriteArrayList<Callback<String>> debugCallbacks = new CopyOnWriteArrayList<>();
-    public static void suspendProcess(int pid) {
-        if (pid > 1) GuestProcesses.control(GuestProcesses.PAUSE, pid);
-    }
-
-    public static void resumeProcess(int pid) {
-        if (pid > 1) GuestProcesses.control(GuestProcesses.RESUME, pid);
-    }
-
     public static void killLauncher(int pid) {
-        if (pid > 1) GuestProcesses.control(GuestProcesses.KILL, pid);
-    }
-
-    /** Called off the main thread while the guest can still flush its Vulkan cache. */
-    private static void requestPipelineCacheSave(long session) {
-        int result = GuestProcesses.savePipelineCache(session, Thread.currentThread());
-        if (result == GuestProcesses.CACHE_SAVED) Log.i("ProcessHelper", "Pipeline cache saved");
-        else if (result == GuestProcesses.CACHE_TIMEOUT) Log.w("ProcessHelper", "Pipeline cache save timed out");
-        else if (result == GuestProcesses.CACHE_FAILED) Log.w("ProcessHelper", "Pipeline cache save failed");
-    }
-
-    public static void terminateAllWineProcesses() {
-        long session = GuestProcesses.session();
-        if (session == 0) return;
-        requestPipelineCacheSave(session);
-        GuestProcesses.controlSession(GuestProcesses.TERMINATE, 0, session);
-    }
-
-    public static void pauseAllWineProcesses() {
-        GuestProcesses.control(GuestProcesses.PAUSE, 0);
-    }
-
-    public static void resumeAllWineProcesses() {
-        GuestProcesses.control(GuestProcesses.RESUME, 0);
-    }
-
-    /** Called from shutdown workers only. A stopped guest must resume before TERM. */
-    public static void shutdownWine() {
-        long session = GuestProcesses.session();
-        if (session == 0) return;
-        GuestProcesses.controlSession(GuestProcesses.RESUME, 0, session);
-        requestPipelineCacheSave(session);
-        GuestProcesses.shutdown(session);
+        if (pid > 1) GuestProcesses.killLauncher(pid);
     }
 
     public static boolean hasRunningWineProcesses() {
