@@ -658,6 +658,8 @@
     <string name="ui_affinity_updated_for">Affinity updated for %1$s</string>
     <string name="ui_hud_layout_reset">HUD layout reset</string>
     <string name="ui_directaudio_install_failed">DirectAudio: failed to install the driver</string>
+    <string name="ui_directaudio_mic_permission_denied">DirectAudio: microphone permission not granted, microphone disabled</string>
+    <string name="ui_guest_environment_start_failed">Could not start the game session. Check the launch log for details.</string>
     <string name="ui_no_control_element_selected">No control element selected</string>
     <string name="ui_profile_not_found">Profile not found</string>
     <string name="ui_unable_to_set_icon">Unable to set icon</string>

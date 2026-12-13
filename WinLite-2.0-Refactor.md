@@ -31,7 +31,7 @@
 
 ## Implementation status
 
-Base: WinNext `07d5b48`. Items 1–3 are in this revision. The current overlay implements item 4. Android device verification remains open.
+Base: WinNext `459c576`. Items 1–4 are in this revision. The current overlay implements item 5. Android device verification remains open.
 
 - [x] In `main`: Wine prefix access and the shared `GameSession` JNI lifecycle for starting, pausing, resuming, and stopping. The prefix stays reserved through save handling.
 - [x] In `main`: native launch-environment rules and independent shortcut environment snapshots, including explicit empty lists and preservation when moving or updating a shortcut.
@@ -43,6 +43,9 @@ Base: WinNext `07d5b48`. Items 1–3 are in this revision. The current overlay i
 - [x] Item 4: cancelling a touch clears its gesture state and pending click or hold callbacks. A cancelled gesture does not toggle a control or synthesize a tap.
 - [x] Item 4: session shutdown stops input once and waits for input workers before closing gamepad mappings and the renderer. Core still holds the Wine prefix through resource cleanup and save handling.
 - [x] Item 4 host verification: syntax-checked the native input files and verified key and button release, loopback mouse packets, input worker stop, and cancellation of range-control callbacks.
-- [ ] Next: item 5, reduce `XServerDisplayActivity` to Android screen and lifecycle responsibilities.
+- [x] Item 5: `WinePrefixPreparation` owns prefix patches, wrapper and component files, and startup registry settings. `GuestGraphicsPreparation` owns graphics archives and the driver environment.
+- [x] Item 5: `GameLaunchPreparation` prepares X11, audio, Wine and input components and hands them to the screen. The activity sends session commands, handles Android callbacks, and displays launch errors. Save finalization remains a session callback while Core owns the prefix.
+- [x] Item 5 host verification: compiled the extracted Kotlin code with host shims and checked prefix installation order, component assembly, slot handoff, and cleanup when translator setup fails.
+- [ ] Next: item 6, audit the remaining Java classes by responsibility and identify confirmed dead or duplicated code.
 
 Extract the archive into the WinNext repository root. This stage has no source files to remove.

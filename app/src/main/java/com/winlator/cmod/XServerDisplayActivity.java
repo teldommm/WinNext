@@ -1,12 +1,7 @@
 package com.winlator.cmod;
 
 import com.winlator.cmod.ui.UiStrings;
-import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.graphics.Rect;
 import android.util.Rational;
@@ -14,9 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,7 +20,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -35,10 +27,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -46,46 +34,27 @@ import androidx.preference.PreferenceManager;
 
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
-import com.winlator.cmod.container.SaveProfiles;
-import com.winlator.cmod.container.SaveRegistry;
 import com.winlator.cmod.container.Shortcut;
 import com.winlator.cmod.contentdialog.DXVKConfig;
 import com.winlator.cmod.contentdialog.DebugDialog;
 import com.winlator.cmod.contentdialog.GraphicsDriverConfig;
-import com.winlator.cmod.contentdialog.WineD3DConfig;
-import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.core.AppUtils;
 import com.winlator.cmod.core.DebugLogFile;
-import com.winlator.cmod.core.DefaultVersion;
-import com.winlator.cmod.core.DirectXInput;
 import com.winlator.cmod.core.GpuTurbo;
-import com.winlator.cmod.core.EnvVars;
-import com.winlator.cmod.core.GpuSpoof;
-import com.winlator.cmod.core.FileUtils;
-import com.winlator.cmod.core.ShortcutCompanionProgram;
 import com.winlator.cmod.core.GPUInformation;
-import com.winlator.cmod.core.GameSaveManager;
+import com.winlator.cmod.core.GameLaunchPreparation;
+import com.winlator.cmod.core.GuestGraphicsPreparation;
 import com.winlator.cmod.core.GameSession;
-import com.winlator.cmod.core.KeyValueSet;
-import com.winlator.cmod.core.OnExtractFileListener;
 import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.RuntimeSelection;
-import com.winlator.cmod.core.OpenGLDriverLoader;
 import com.winlator.cmod.core.PreloaderDialog;
 import com.winlator.cmod.core.ProcessHelper;
 import com.winlator.cmod.core.GameThreadHints;
-import com.winlator.cmod.core.StringUtils;
 import com.winlator.cmod.core.ThreadPlacementController;
-import com.winlator.cmod.core.TarCompressorUtils;
 import com.winlator.cmod.core.WineInfo;
-import com.winlator.cmod.core.WineRegistryEditor;
 import com.winlator.cmod.core.WineRequestHandler;
-import com.winlator.cmod.core.WineStartMenuCreator;
-import com.winlator.cmod.core.WineThemeManager;
-import com.winlator.cmod.core.WineUtils;
-import com.winlator.cmod.core.VulkanPacer;
 import com.winlator.cmod.core.WinlatorLogcatLogger;
 import com.winlator.cmod.inputcontrols.ControlsProfile;
 import com.winlator.cmod.inputcontrols.ExternalController;
@@ -99,7 +68,6 @@ import com.winlator.cmod.ui.LsfgPanelState;
 import com.winlator.cmod.lsfg.LosslessScaling;
 import com.winlator.cmod.ui.GraphicsPanelState;
 import com.winlator.cmod.ui.GraphicsSidebarPanelHost;
-import com.winlator.cmod.ui.GraphicsSidebarPanelKt;
 import com.winlator.cmod.ui.HudPanelCallbacks;
 import com.winlator.cmod.ui.toast.WinToast;
 import com.winlator.cmod.ui.inputcontrols.ControlsEditorController;
@@ -133,41 +101,25 @@ import com.winlator.cmod.winhandler.GamepadMode;
 import com.winlator.cmod.winhandler.MouseEventFlags;
 import com.winlator.cmod.winhandler.TaskManagerSidebar;
 import com.winlator.cmod.winhandler.WinHandler;
-import com.winlator.cmod.xconnector.UnixSocketConfig;
 import com.winlator.cmod.xenvironment.ImageFs;
 import com.winlator.cmod.xenvironment.XEnvironment;
-import com.winlator.cmod.xenvironment.components.ALSAComponent;
-import com.winlator.cmod.core.AudioOutputSettings;
-import com.winlator.cmod.directaudio.DirectAudioDriver;
-import com.winlator.cmod.xenvironment.components.GuestProgramLauncherComponent;
-import com.winlator.cmod.xenvironment.components.PulseAudioComponent;
-import com.winlator.cmod.xenvironment.components.SysVSharedMemoryComponent;
-import com.winlator.cmod.xenvironment.components.NativeX11Component;
 import com.winlator.cmod.xserver.Pointer;
 import com.winlator.cmod.xserver.ScreenInfo;
 import com.winlator.cmod.xserver.SurfaceFormat;
 import com.winlator.cmod.xserver.XServer;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import com.winlator.cmod.core.AppDefaults;
 
 public class XServerDisplayActivity extends AppCompatActivity {
 
-    private static final HashMap<String, Boolean> WINE_XRANDR_SUPPORT_CACHE = new HashMap<>();
     private final AtomicBoolean exiting = new AtomicBoolean(false);
     // The running session, for the notification's Exit action. Set in onCreate, cleared in onDestroy.
     private static volatile XServerDisplayActivity current;
@@ -207,19 +159,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private int graphicsSharpnessPercent = 50;
     private int graphicsEffectStrength = 65;
     // Id of the bundled assets/graphics_driver/wrapper_wl.tzst; bump it with every new wrapper build.
-    private static final String WRAPPER_BUILD_ID = "7ff8dffc";
     private String graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER;
     private HashMap<String, String> graphicsDriverConfig;
-    private String audioDriver = Container.DEFAULT_AUDIO_DRIVER;
-    private String dxwrapper = Container.DEFAULT_DXWRAPPER;
-    private KeyValueSet dxwrapperConfig;
-    private String startupSelection;
-    private WineInfo wineInfo;
-    private final EnvVars envVars = new EnvVars();
-    private boolean guestVulkanDriverFallback;
-    private boolean firstTimeBoot = false;
     private SharedPreferences preferences;
-    private OnExtractFileListener onExtractFileListener;
     private WinHandler winHandler;
     private TaskManagerSidebar taskManagerSidebar;
     private SidebarRailState sidebarRailState;
@@ -244,7 +186,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private short taskAffinityMaskWoW64 = 0;
     /** Windows PID -> mask already sent by assignTaskAffinity. */
     private final HashMap<Integer, Integer> assignedAffinity = new HashMap<>();
-    private String wineCpuTopologyValue = "";
 
     private boolean cursorLock;
     private final float[] xform = XForm.getInstance();
@@ -252,8 +193,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private boolean navigationFocused = false;
     private MidiHandler midiHandler;
     private String midiSoundFont = "";
-    private String lc_all = "";
-    private String vkbasaltConfig = "";
     PreloaderDialog preloaderDialog = null;
     private Runnable configChangedCallback = null;
     // Manual pause from the sidebar. Outranks the background suspend: coming back to the app must
@@ -503,18 +442,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 ? shortcut.getExtra("syncCpuTopology", container.isSyncCpuTopology() ? "1" : "").equals("1")
                 : container.isSyncCpuTopology();
 
-        wineCpuTopologyValue = "";
-        if (syncCpuTopology && affinityCpuList != null && !affinityCpuList.isEmpty()) {
-            int coreCount = affinityCpuList.split(",").length;
-            wineCpuTopologyValue = coreCount + ":" + affinityCpuList;
-        }
-
-        String wmClass = shortcut != null ? shortcut.getExtra("wmClass", "") : "";
-        Log.d("XServerDisplayActivity", "Startup wmClass: " + wmClass);
-
-        firstTimeBoot = container.getExtra("imgVersion").isEmpty();
-
-        wineInfo = RuntimeSelection.wine(this, contentsManager, container.getWineVersion());
+        String wineCpuTopologyValue = syncCpuTopology && affinityCpuList != null && !affinityCpuList.isEmpty()
+                ? affinityCpuList.split(",").length + ":" + affinityCpuList : "";
+        WineInfo wineInfo = RuntimeSelection.wine(this, contentsManager, container.getWineVersion());
         if (wineInfo.path == null || wineInfo.path.isEmpty()) {
             failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed));
             return;
@@ -536,14 +466,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
         RuntimeSelection.Graphics graphics = RuntimeSelection.graphics(wineInfo.isArm64EC(), container, shortcut);
         graphicsDriver = graphics.getDriver();
-        audioDriver = Container.resolveAudioDriver(container.getAudioDriver());
         midiSoundFont = container.getMIDISoundFont();
-        dxwrapper = graphics.getWrapper();
         screenSize = container.getScreenSize();
         // Gamepad API (Exclusive Input + Enable XInput/DInput, shortcut overrides container).
         gamepadMode = GamepadMode.resolve(container, shortcut);
         winHandler.setGamepadEnabled(gamepadMode != GamepadMode.NONE);
-        lc_all = container.getLC_ALL();
 
         Intent intent = getIntent();
         Log.d("XServerDisplayActivity", "Intent Extras: " + intent.getExtras());
@@ -552,19 +479,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
             shortcut.putExtra("lastRunAt", String.valueOf(System.currentTimeMillis()));
             shortcut.saveData();
 
-            audioDriver = Container.resolveAudioDriver(shortcut.getExtra("audioDriver", container.getAudioDriver()));
             screenSize = shortcut.getExtra("screenSize", container.getScreenSize());
-            lc_all = shortcut.getExtra("lc_all", container.getLC_ALL());
             midiSoundFont = shortcut.getExtra("midiSoundFont", container.getMIDISoundFont());
-            String sharpnessEffect = shortcut.getExtra("sharpnessEffect", "None");
-            if (!sharpnessEffect.equals("None")) {
-                double sharpnessLevel = Double.parseDouble(shortcut.getExtra("sharpnessLevel", "100"));
-                double sharpnessDenoise = Double.parseDouble(shortcut.getExtra("sharpnessDenoise", "100"));
-                vkbasaltConfig = "effects=" + sharpnessEffect.toLowerCase() + ";" + "casSharpness="
-                        + sharpnessLevel / 100 + ";" + "dlsSharpness=" + sharpnessLevel / 100 + ";" + "dlsDenoise="
-                        + sharpnessDenoise / 100 + ";" + "enableOnLaunch=True";
-            }
-
             simulateTouchScreen = shortcut.getExtra("simTouchScreen").equals("1");
             isRelativeMouseMovement = shortcut.getExtra("enableRelativeMouse").equals("1");
             isMouseDisabled = shortcut.getExtra("disableMouse").equals("1");
@@ -573,27 +489,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
 
         this.graphicsDriverConfig = GraphicsDriverConfig.parseGraphicsDriverConfig(graphics.getDriverConfig());
-        this.dxwrapperConfig = DXVKConfig.parseConfig(graphics.getWrapperConfig());
-
-        // Same carryover guard for the audio driver: DirectAudio ships arm64ec-only builds
-        // (proton-9/11-*-arm64ec). A shortcut moved from an arm64 container keeps its own
-        // audioDriver extra, which on any other Wine cannot load — and the registry would
-        // still name it, leaving the game silent.
-        if (DirectAudioDriver.INSTANCE.isSelected(audioDriver)
-                && DirectAudioDriver.INSTANCE.flavorOf(wineInfo.identifier()) == null) {
-            audioDriver = container.getAudioDriver();
-            if (DirectAudioDriver.INSTANCE.isSelected(audioDriver)) audioDriver = Container.DEFAULT_AUDIO_DRIVER;
-        }
-
-        if (!wineInfo.isWin64()) {
-            onExtractFileListener = (file, size) -> {
-                String path = file.getPath();
-                if (path.contains("system32/"))
-                    return null;
-                return new File(path.replace("syswow64/", "system32/"));
-            };
-        }
-
         boolean removeLoadingBarWhenBootingGames = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("remove_loading_bar_when_booting_games", false);
         if (!removeLoadingBarWhenBootingGames) preloaderDialog.show(R.string.starting_up);
@@ -625,41 +520,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
         // which ends the session mode with it.
         com.winlator.cmod.services.NotificationService.startSession(this);
 
+        GameLaunchPreparation preparation = new GameLaunchPreparation(this, preferences, imageFs,
+                contentsManager, container, shortcut, wineInfo, graphics, graphicsDriverConfig,
+                gamepadMode, wineCpuTopologyValue);
         Runnable runnable = () -> {
             setupUI();
             if (controlsProfile.isEmpty()) {
                 simulateConfirmInputControlsDialog();
             }
             setupSidebarInputControls();
-            gameSession.prepare(() -> {
-                if (exiting.get()) return;
-                // Before Wine starts: link this game's save profile (Winlator/saves) into the container.
-                try {
-                    SaveProfiles.apply(this, container, shortcut);
-                    setupWineSystemFiles();
-                } catch (IOException | java.io.UncheckedIOException e) {
-                    Log.e("XServerDisplayActivity", "Cannot prepare Wine system files", e);
-                    failStartup(getString(R.string.ui_unable_install_system_files));
-                    return;
-                }
-                extractGraphicsDriverFiles();
-                // After the prefix is ready (the driver is staged into it), before the
-                // registry names the backend.
-                installDirectAudio();
-                changeWineAudioDriver();
-                applyGameRefreshRateUnlock();
-                try {
-                    setupXEnvironment();
-                } catch (GuestProgramLauncherComponent.TranslatorSetupException e) {
-                    Log.e("XServerDisplayActivity", "Cannot configure the ARM64EC translator", e);
-                    failStartup(getString(R.string.ui_translator_launch_failed));
-                } catch (IOException e) {
-                    Log.e("XServerDisplayActivity", "Cannot load OpenGL driver " + getSelectedOpenGLDriver(), e);
-                    failStartup(getString(R.string.opengl_driver_launch_failed, getSelectedOpenGLDriver()));
-                } catch (PackageManager.NameNotFoundException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            float lodBias = autoTextureLodBias();
+            gameSession.prepare(() -> startGame(preparation, lodBias));
         };
 
         if (xServer.screenInfo.height > xServer.screenInfo.width) {
@@ -972,18 +843,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
         gpuTurboWanted = false;
         GpuTurbo.revert();
 
-        gameSession.finish(this::stopSessionComponents, () -> {
-            // Export registry changes and back up the profile while the session still owns the prefix.
-            SaveRegistry.finishSession(this);
-            if (shortcut != null && GameSaveManager.shouldAutoBackup(shortcut)) {
-                GameSaveManager.BackupResult result = GameSaveManager.backup(shortcut, true);
-                if (result.ok) {
-                    Log.i("GameSaveManager", "Auto backup completed: " + result.fileCount + " files");
-                } else {
-                    Log.w("GameSaveManager", "Auto backup skipped/failed: " + result.error);
-                }
-            }
-        }, () -> runOnUiThread(complete));
+        gameSession.finish(this::stopSessionComponents,
+                () -> GameLaunchPreparation.saveProgress(this, shortcut, true),
+                () -> runOnUiThread(complete));
     }
 
     private void completeExit(View shutdownOverlay) {
@@ -1057,7 +919,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         GpuTurbo.revert();
         if (interrupted && gameSession != null && gameSession.requestStop()) {
             gameSession.finish(this::stopSessionComponents,
-                    () -> SaveRegistry.finishSession(getApplicationContext()), () -> {});
+                    () -> GameLaunchPreparation.saveProgress(getApplicationContext(), shortcut, false), () -> {});
         } else if (gameSession == null) {
             if (winHandler != null) winHandler.closeAfterStop();
             if (xServerView != null) xServerView.forceCleanup();
@@ -1155,203 +1017,63 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
     }
 
-    private void setupWineSystemFiles() throws IOException {
-        String imgVersion = String.valueOf(imageFs.getVersion());
-        boolean containerDataChanged = false;
+    private void startGame(GameLaunchPreparation preparation, float lodBias) {
+        if (exiting.get()) return;
+        NativeX11View view = (NativeX11View) xServerView;
+        try {
+            GameLaunchPreparation.Prepared prepared = preparation.prepare(xServer, view, lodBias,
+                    message -> runOnUiThread(() -> {
+                        if (!exiting.get()) WinToast.show(this, UiStrings.get(message), Toast.LENGTH_LONG);
+                    }), () -> runOnUiThread(this::exit));
+            environment = prepared.getEnvironment();
+            winHandler.setDirectXInputSlots(prepared.getXinputSlots());
+            if (exiting.get()) return;
 
-        if (!container.getExtra("imgVersion").equals(imgVersion)) {
-            applyGeneralPatches(container);
-            container.putExtra("imgVersion", imgVersion);
-            containerDataChanged = true;
+            if (prepared.getDiagnosticsEnabled()) runOnUiThread(() -> {
+                if (exiting.get()) return;
+                profileMotion = true;
+                startMotionProfile();
+            });
+            prepareGamepadsForGuest();
+            if (exiting.get() || !gameSession.startGuest(() -> {
+                winHandler.start(view.nativeDisplayHandle());
+                wineRequestHandler.start();
+                prepared.getEnvironment().startEnvironmentComponents();
+            })) return;
+
+            String companion = prepared.getCompanionCommand();
+            if (companion != null && !exiting.get()) winHandler.exec(companion);
+            handler.post(() -> {
+                if (isDestroyed() || exiting.get()) return;
+                threadHintsGuestStarted = true;
+                if (gameInForeground) startThreadPlacement();
+                startThreadHints();
+            });
+        } catch (GameLaunchPreparation.Failure failure) {
+            Log.e("XServerDisplayActivity", "Game preparation failed", failure);
+            failStartup(failure.getUserMessage());
+        } catch (Exception failure) {
+            Log.e("XServerDisplayActivity", "Guest environment startup failed", failure);
+            failStartup(getString(R.string.ui_guest_environment_start_failed));
         }
-
-        String dxwrapper = this.dxwrapper;
-
-        if (dxwrapper.contains("dxvk")) {
-            String dxvkWrapper = "dxvk-" + dxwrapperConfig.get("version");
-            String vkd3dWrapper = "vkd3d-" + dxwrapperConfig.get("vkd3dVersion");
-            String ddrawrapper = dxwrapperConfig.get("ddrawrapper");
-            dxwrapper = dxvkWrapper + ";" + vkd3dWrapper + ";" + ddrawrapper;
-        }
-
-        if (!dxwrapper.equals(container.getExtra("dxwrapper"))) {
-            extractDXWrapperFiles(dxwrapper);
-            container.putExtra("dxwrapper", dxwrapper);
-            containerDataChanged = true;
-        }
-
-        String wincomponents = shortcut != null ? shortcut.getExtra("wincomponents", container.getWinComponents())
-                : container.getWinComponents();
-        if (!wincomponents.equals(container.getExtra("wincomponents"))) {
-            extractWinComponentFiles();
-            container.putExtra("wincomponents", wincomponents);
-            containerDataChanged = true;
-        }
-
-        String desktopTheme = container.getDesktopTheme();
-        if (!(desktopTheme + "," + xServer.screenInfo).equals(container.getExtra("desktopTheme"))) {
-            WineThemeManager.apply(this, new WineThemeManager.ThemeInfo(desktopTheme), xServer.screenInfo);
-            container.putExtra("desktopTheme", desktopTheme + "," + xServer.screenInfo);
-            containerDataChanged = true;
-        }
-
-        WineStartMenuCreator.create(this, container);
-        WineUtils.createDosdevicesSymlinks(container);
-
-        WineUtils.setJoystickRegistryKeys(container, gamepadMode);
-
-        if (shortcut != null)
-            startupSelection = shortcut.getExtra("startupSelection", String.valueOf(container.getStartupSelection()));
-        else
-            startupSelection = String.valueOf(container.getStartupSelection());
-
-        if (!startupSelection.equals(container.getExtra("startupSelection"))) {
-            WineUtils.changeServicesStatus(container, startupSelection);
-            container.putExtra("startupSelection", startupSelection);
-            containerDataChanged = true;
-        }
-        if (containerDataChanged)
-            container.saveData();
     }
 
-    private void setupXEnvironment() throws PackageManager.NameNotFoundException, IOException {
-
-        String rootPath = imageFs.getRootDir().getPath();
-        FileUtils.clear(imageFs.getTmpDir());
-
-        boolean freedreno = "freedreno".equals(getSelectedOpenGLDriver());
-        File driverPath = OpenGLDriverLoader.resolve(this, freedreno);
-        Log.d("XServerDisplayActivity", "OpenGL driver directory: " + driverPath);
-        String debugChannels = preferences.getBoolean("enable_wine_debug", false)
-                ? preferences.getString("wine_debug_channels", AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS)
-                : null;
-        LaunchEnvironment.prepare(envVars, container, shortcut, lc_all, imageFs.wineprefix,
-                debugChannels, driverPath.getAbsolutePath(), imageFs.getLibDir() + ":/system/lib64",
-                freedreno, wineCpuTopologyValue);
-
-        XEnvironment prepared = new XEnvironment(this, imageFs);
-        prepared.addComponent(
-                new SysVSharedMemoryComponent(
-                        UnixSocketConfig.createSocket(rootPath, UnixSocketConfig.SYSVSHM_SERVER_PATH)));
-        NativeX11View nativeView = (NativeX11View) xServerView;
-        boolean diagnosticsEnabled = "1".equals(envVars.get("WINLATOR_X11"));
-        if (diagnosticsEnabled) runOnUiThread(() -> {
-            profileMotion = true;
-            startMotionProfile();
-        });
-        nativeView.setDiagnosticsEnabled(diagnosticsEnabled,
-                !"0".equals(envVars.get("WINLATOR_X11_CMD_CACHE")));
-        prepared.addComponent(new NativeX11Component(nativeView));
-        envVars.put("WINLATOR_NATIVE_X11", "1");
-
-        prepared.addComponent(new ALSAComponent());
-        AudioOutputSettings.apply(envVars, audioDriver,
-                getAudioOption(AudioOutputSettings.API, AudioOutputSettings.AUTO),
-                getAudioOption(AudioOutputSettings.BUFFER, ""),
-                getAudioOption(AudioOutputSettings.LATENCY, ""));
-        if (Container.AUDIO_PULSE_OBOE.equals(audioDriver)) {
-            envVars.put("PULSE_SERVER", rootPath + UnixSocketConfig.PULSE_SERVER_PATH);
-            prepared.addComponent(new PulseAudioComponent(
-                    UnixSocketConfig.createSocket(rootPath, UnixSocketConfig.PULSE_SERVER_PATH), envVars));
-        } else if (DirectAudioDriver.INSTANCE.isSelected(audioDriver)) {
-            // No daemon or socket: the driver talks to AAudio from Wine's unixlib.
-            boolean micRequested = DirectAudioDriver.INSTANCE.isMicEnabled(shortcut != null
-                    ? shortcut.getExtra(DirectAudioDriver.EXTRA_MIC, container.getExtra(DirectAudioDriver.EXTRA_MIC, "0"))
-                    : container.getExtra(DirectAudioDriver.EXTRA_MIC, "0"));
-            boolean micExposed = DirectAudioDriver.INSTANCE.shouldExposeMic(this, micRequested);
-            if (micExposed) envVars.put(DirectAudioDriver.ENV_MIC, "1");
-            if (micRequested && !micExposed) {
-                runOnUiThread(() -> WinToast.show(this,
-                        "DirectAudio: microphone permission not granted, microphone disabled", Toast.LENGTH_LONG));
-            }
-            Log.d("XServerDisplayActivity", "DirectAudio: micRequested=" + micRequested + " micExposed=" + micExposed);
-        }
-
-        // The wrapper must hand out swapchain images in the order of the X server's buffers.
-        envVars.put("WRAPPER_SURFACE_FORMAT", xServer.getSurfaceFormat().id);
-        // UBWC-compressed swapchain buffers (proprietary Adreno only; the wrapper checks that).
-        if (xServer.getSurfaceFormat() == SurfaceFormat.RGBA && isSelectedSurfaceUbwc()) {
-            envVars.put("WRAPPER_AHB_UBWC", "1");
-        }
-
-        GuestProgramLauncherComponent guestProgramLauncherComponent = new GuestProgramLauncherComponent(
-                contentsManager, wineInfo, container, shortcut, envVars, xServer.screenInfo.toString(),
-                guestVulkanDriverFallback);
-        prepared.addComponent(guestProgramLauncherComponent);
-        guestProgramLauncherComponent.prepareX64Translator();
-        com.winlator.cmod.steam.SteamLaunch.apply(this, shortcut, envVars);
-        VulkanPacer.configure(this, imageFs, container, shortcut, nativeView, envVars);
-        guestProgramLauncherComponent.setTerminationCallback((status) -> runOnUiThread(this::exit));
-
-        String xinputPrefix = envVars.get("WINEPREFIX");
-        winHandler.setDirectXInputSlots(DirectXInput.configure(this,
-                new File(xinputPrefix.isEmpty() ? imageFs.wineprefix : xinputPrefix),
-                imageFs.getTmpDir(), wineInfo.isArm64EC(), DirectXInput.isEnabled(container, shortcut),
-                gamepadMode, shortcut, envVars));
-
-        // Create the pad slots on the UI thread before Wine starts enumerating /dev/input.
-        java.util.concurrent.CountDownLatch gamepadsLatch = new java.util.concurrent.CountDownLatch(1);
+    private void prepareGamepadsForGuest() {
+        // Android creates the pad slots on the UI thread before Wine enumerates /dev/input.
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(1);
         runOnUiThread(() -> {
             try {
-                winHandler.prepareGamepadsForWine();
+                if (!exiting.get()) winHandler.prepareGamepadsForWine();
             } finally {
-                gamepadsLatch.countDown();
+                ready.countDown();
             }
         });
         try {
-            if (!gamepadsLatch.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
-                Log.w("XServerDisplayActivity", "prepareGamepadsForWine timed out");
+            if (!ready.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                Log.w("XServerDisplayActivity", "Gamepad preparation timed out");
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-        }
-
-        String companionCommand = prepareShortcutCompanion();
-        // Publish the full component list before checking for concurrent Activity teardown.
-        environment = prepared;
-        if (exiting.get()) {
-            prepared.stopEnvironmentComponents();
-            return;
-        }
-        try {
-            if (!gameSession.startGuest(() -> {
-                winHandler.start(nativeView.nativeDisplayHandle());
-                wineRequestHandler.start();
-                prepared.startEnvironmentComponents();
-            })) return;
-        } catch (RuntimeException failure) {
-            Log.e("XServerDisplayActivity", "Guest environment startup failed", failure);
-            runOnUiThread(this::exit);
-            return;
-        }
-        if (exiting.get()) return;
-        // WinHandler sends queued commands after the guest has started the primary executable.
-        if (companionCommand != null) winHandler.exec(companionCommand);
-
-
-        handler.post(() -> {
-            if (isDestroyed() || exiting.get()) return;
-            threadHintsGuestStarted = true;
-            if (gameInForeground) startThreadPlacement();
-            startThreadHints();
-        });
-
-        dxwrapperConfig = null;
-
-    }
-
-    private String prepareShortcutCompanion() {
-        if (shortcut == null) return null;
-        String path = shortcut.getExtra(ShortcutCompanionProgram.EXTRA_PATH);
-        if (path.isEmpty()) return null;
-        String prefix = envVars.get("WINEPREFIX");
-        File driveC = new File(prefix.isEmpty() ? imageFs.wineprefix : prefix, "drive_c");
-        try {
-            return ShortcutCompanionProgram.stage(container, driveC, path, envVars);
-        } catch (IOException e) {
-            Log.w("XServerDisplayActivity", "Could not start companion executable", e);
-            runOnUiThread(() -> WinToast.show(this, UiStrings.get(R.string.ui_companion_executable_failed), Toast.LENGTH_LONG));
-            return null;
         }
     }
 
@@ -1384,7 +1106,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         if (AdrenotoolsManager.isCustomDriver(rendererDriverId)) {
             AdrenotoolsManager drivers = new AdrenotoolsManager(this);
             String library = drivers.ensureDriverLibrary(rendererDriverId);
-            if (!library.isEmpty() && vulkanPatchOf(GPUInformation.getVulkanVersion(rendererDriverId, this)) != null) {
+            if (!library.isEmpty() && GuestGraphicsPreparation.vulkanPatch(GPUInformation.getVulkanVersion(rendererDriverId, this)) != null) {
                 selectedDriverPath = drivers.getDriverPath(rendererDriverId);
                 selectedLibraryName = library;
             } else {
@@ -2437,29 +2159,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         winHandler.sendGamepadState();
     }
 
-    private String getSelectedOpenGLDriver() {
-        return "freedreno".equalsIgnoreCase(graphicsDriver) ? "freedreno" : "zink";
-    }
-
-    private static String vulkanPatchOf(String version) {
-        if (version == null) return null;
-        String[] parts = version.split("\\.");
-        return parts.length >= 3 && parts[2].matches("\\d+") ? parts[2] : null;
-    }
-
-    // MESA_VK_WSI_DEBUG is a comma separated flag list: flags must not overwrite each other.
-    private void appendWsiDebugFlag(String flag) {
-        String current = envVars.get("MESA_VK_WSI_DEBUG");
-        if (current.isEmpty()) {
-            envVars.put("MESA_VK_WSI_DEBUG", flag);
-            return;
-        }
-        for (String existing : current.split(",")) {
-            if (existing.trim().equals(flag)) return;
-        }
-        envVars.put("MESA_VK_WSI_DEBUG", current + "," + flag);
-    }
-
     // Texture sharpness "Auto" applies a mip LOD bias for the spatial upscaler selected at startup.
     // DXVK reads it once at device creation, so a filter changed later in the sidebar applies next launch.
     private float autoTextureLodBias() {
@@ -2471,158 +2170,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
                     dm.widthPixels, dm.heightPixels);
         } catch (Exception e) {
             return 0f;
-        }
-    }
-
-    private boolean installGraphicsArchive(File root, boolean reinstall, String asset, String... requiredFiles) {
-        if (!reinstall && graphicsFilesPresent(root, requiredFiles)) return true;
-
-        Log.i("GraphicsDriverExtraction", "Installing " + asset);
-        boolean extracted = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, asset, root);
-        return extracted && graphicsFilesPresent(root, requiredFiles);
-    }
-
-    private static boolean graphicsFilesPresent(File root, String[] paths) {
-        for (String path : paths) {
-            File file = new File(root, path);
-            if (!file.isFile() || file.length() == 0) return false;
-        }
-        return true;
-    }
-
-    private void extractGraphicsDriverFiles() {
-        String adrenoToolsDriverId = graphicsDriverConfig.get("version");
-
-        Log.d("GraphicsDriverExtraction", "Adrenotools DriverID: " + adrenoToolsDriverId);
-
-        File rootDir = imageFs.getRootDir();
-
-        if (dxwrapper.contains("dxvk")) {
-            DXVKConfig.setEnvVars(this, dxwrapperConfig, envVars, autoTextureLodBias());
-            String version = dxwrapperConfig.get("version");
-            if (version.equals("1.11.1-sarek")) {
-                Log.d("GraphicsDriverExtraction", "Disabling Wrapper PATCH_OPCONSTCOMP SPIR-V pass");
-                envVars.put("WRAPPER_NO_PATCH_OPCONSTCOMP", "1");
-            }
-        } else {
-            WineD3DConfig.setEnvVars(this, dxwrapperConfig, graphicsDriverConfig, envVars);
-        }
-
-        boolean useDRI3 = preferences.getBoolean("use_dri3", true);
-        if (!useDRI3) {
-            appendWsiDebugFlag("sw");
-        }
-
-        envVars.put("VK_ICD_FILENAMES", imageFs.getShareDir() + "/vulkan/icd.d/wrapper_icd.aarch64.json");
-
-        // The marker name carries the id of the bundled wrapper (the first 8 hex digits of
-        // assets/graphics_driver/wrapper_wl.tzst's SHA-256) and of extra_libs: a new build changes
-        // the name, so every ImageFS gets it once. There is a single wrapper (mesa26 based).
-        File graphicsRuntimeMarker = new File(rootDir,
-                "usr/lib/.winlator-graphics-runtime-" + WRAPPER_BUILD_ID + "-25b50a11-v2");
-        // Left by the removed Wrapper Legacy option.
-        File obsoleteVariantMarker = new File(rootDir, "usr/lib/.winlator-graphics-wrapper-variant");
-        if (obsoleteVariantMarker.isFile()) obsoleteVariantMarker.delete();
-        boolean reinstallGraphics = firstTimeBoot || !graphicsRuntimeMarker.isFile();
-        boolean installed = installGraphicsArchive(rootDir, reinstallGraphics, "graphics_driver/wrapper_wl.tzst",
-                "usr/share/vulkan/icd.d/wrapper_icd.aarch64.json", "usr/lib/libvulkan_wrapper.so",
-                "usr/lib/libgsl_alloc_hook.so", "usr/lib/libadrenotools.so", "usr/lib/libmain_hook.so",
-                "usr/lib/libfile_redirect_hook.so", "usr/lib/libhook_impl.so");
-        installed &= installGraphicsArchive(rootDir, reinstallGraphics, "layers.tzst",
-                "usr/lib/libVkLayer_khronos_validation.so");
-        installed &= installGraphicsArchive(rootDir, reinstallGraphics, "graphics_driver/extra_libs.tzst",
-                "usr/share/vulkan/icd.d/freedreno_icd.aarch64.json",
-                "usr/share/vulkan/implicit_layer.d/vkBasalt.json", "usr/share/vulkan/implicit_layer.d/libbcn_layer.json",
-                "usr/lib/libvkbasalt.so", "usr/lib/libvulkan_freedreno.so", "usr/lib/libbcn_layer.so");
-        if (installed && reinstallGraphics) {
-            FileUtils.writeString(graphicsRuntimeMarker,
-                    "wrapper=" + WRAPPER_BUILD_ID + ";extra_libs=25b50a11;layers=9d57736d;opengl=split-v1");
-        } else if (!installed) {
-            graphicsRuntimeMarker.delete();
-        }
-
-        String patch = null;
-        guestVulkanDriverFallback = false;
-        if (AdrenotoolsManager.isCustomDriver(adrenoToolsDriverId)) {
-            AdrenotoolsManager drivers = new AdrenotoolsManager(this);
-            if (!drivers.ensureDriverLibrary(adrenoToolsDriverId).isEmpty()) {
-                patch = vulkanPatchOf(GPUInformation.getVulkanVersion(adrenoToolsDriverId, this));
-            }
-            if (patch == null || !drivers.setDriverById(envVars, imageFs, adrenoToolsDriverId)) {
-                Log.w("GraphicsDriverExtraction", "Using system Vulkan because guest driver is unavailable: " + adrenoToolsDriverId);
-                guestVulkanDriverFallback = true;
-                AdrenotoolsManager.clearDriverEnvironment(envVars);
-                patch = null;
-            }
-        }
-        if (patch == null) patch = vulkanPatchOf(GPUInformation.getVulkanVersion("System", this));
-        String vulkanVersion = graphicsDriverConfig.get("vulkanVersion");
-        envVars.put("WRAPPER_VK_VERSION", vulkanVersion + "." + (patch != null ? patch : "0"));
-
-        String blacklistedExtensions = graphicsDriverConfig.get("blacklistedExtensions");
-        envVars.put("WRAPPER_EXTENSION_BLACKLIST", blacklistedExtensions);
-
-        // GPU Spoof: WRAPPER_VENDOR_ID / DEVICE_ID / DEVICE_NAME / DRIVER_ID / DRIVER_NAME /
-        // DRIVER_INFO / DRIVER_VERSION, only for the fields the user filled in. Still skipped
-        // with DXVK 1.11.1-sarek, like the old GPU Name.
-        String dxvkVersion = dxwrapperConfig.get("version");
-        if (!"1.11.1-sarek".equals(dxvkVersion)) {
-            GpuSpoof.applyEnv(graphicsDriverConfig, envVars);
-        }
-
-        String maxDeviceMemory = graphicsDriverConfig.get("maxDeviceMemory");
-        if (maxDeviceMemory != null && Integer.parseInt(maxDeviceMemory) > 0)
-            envVars.put("WRAPPER_VMEM_MAX_SIZE", maxDeviceMemory);
-
-        String memoryBudgetMode = graphicsDriverConfig.get("memoryBudgetMode");
-        envVars.put("WRAPPER_MEMORY_BUDGET_MODE",
-                memoryBudgetMode != null ? memoryBudgetMode : "off");
-
-        // No swapchain length pinning for any mode: the X server (PresentExtension) keeps the
-        // newest presented pixmap until the next present, so with two images the guest's next
-        // buffer only comes back once its previous frame has finished on the GPU and reached the
-        // server - no CPU/GPU overlap. The WSI's own count (at least 3) applies to every mode;
-        // WRAPPER_MAX_IMAGE_COUNT stays available as a manual environment variable.
-        String presentMode = graphicsDriverConfig.get("presentMode");
-        envVars.put("MESA_VK_WSI_PRESENT_MODE", presentMode);
-
-        String resourceType = graphicsDriverConfig.get("resourceType");
-        envVars.put("WRAPPER_RESOURCE_TYPE", resourceType);
-
-        // "Sync Frame" (WSI forcesync) is gone: the wrappers now wait for each frame's render
-        // fence in their present thread themselves, without blocking the game's thread.
-
-        String disablePresentWait = graphicsDriverConfig.get("disablePresentWait");
-        envVars.put("WRAPPER_DISABLE_PRESENT_WAIT", disablePresentWait);
-
-        String bcnEmulation = graphicsDriverConfig.get("bcnEmulation");
-        String bcnEmulationType = graphicsDriverConfig.get("bcnEmulationType");
-
-        switch (bcnEmulation) {
-            case "auto" -> {
-                if (bcnEmulationType.equals("compute") && GPUInformation.getVendorID(null, null) != 0x5143) {
-                    envVars.put("ENABLE_BCN_COMPUTE", "1");
-                    envVars.put("BCN_COMPUTE_AUTO", "1");
-                }
-                envVars.put("WRAPPER_EMULATE_BCN", "3");
-            }
-            case "full" -> {
-                if (bcnEmulationType.equals("compute") && GPUInformation.getVendorID(null, null) != 0x5143) {
-                    envVars.put("ENABLE_BCN_COMPUTE", "1");
-                    envVars.put("BCN_COMPUTE_AUTO", "0");
-                }
-                envVars.put("WRAPPER_EMULATE_BCN", "2");
-            }
-            case "none" -> envVars.put("WRAPPER_EMULATE_BCN", "0");
-            default -> envVars.put("WRAPPER_EMULATE_BCN", "1");
-        }
-
-        String bcnEmulationCache = graphicsDriverConfig.get("bcnEmulationCache");
-        envVars.put("WRAPPER_USE_BCN_CACHE", bcnEmulationCache);
-
-        if (!vkbasaltConfig.isEmpty()) {
-            envVars.put("ENABLE_VKBASALT", "1");
-            envVars.put("VKBASALT_CONFIG", vkbasaltConfig);
         }
     }
 
@@ -2700,183 +2247,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         return inputControlsView;
     }
 
-    private static final String TAG = "DXWrapperExtraction";
-
-    private void extractDXWrapperFiles(String dxwrapper) {
-        final String[] dlls = { "d3d10.dll", "d3d10_1.dll", "d3d10core.dll", "d3d11.dll", "d3d12.dll", "d3d12core.dll",
-                "d3d8.dll", "d3d9.dll", "dxgi.dll", "ddraw.dll", "d3dimm.dll" };
-
-        File rootDir = imageFs.getRootDir();
-        File windowsDir = new File(rootDir, ImageFs.WINEPREFIX + "/drive_c/windows");
-
-        if (dxwrapper.contains("dxvk")) {
-            Log.d(TAG, "Extracting DXVK wrapper files, version: " + dxwrapper);
-
-            String dxvkWrapper = dxwrapper.split(";")[0];
-            String vkd3dWrapper = dxwrapper.split(";")[1];
-            String ddrawrapper = dxwrapper.split(";")[2];
-
-            ContentProfile dxvkProfile = contentsManager.getProfileByEntryName(dxvkWrapper);
-            if (dxvkProfile != null) {
-                Log.d(TAG, "Applying user-defined DXVK content profile: " + dxvkWrapper);
-                contentsManager.applyContent(dxvkProfile);
-            } else {
-                Log.d(TAG, "Extracting fallback DXVK .tzst archive: " + dxvkWrapper);
-                TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "dxwrapper/" + dxvkWrapper + ".tzst", windowsDir, onExtractFileListener);
-
-                if (compareVersion(dxvkWrapper, "2.4") < 0) {
-                    Log.d(TAG, "Extracting d8vk as part of DXVK version " + dxvkWrapper);
-                    TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "dxwrapper/d8vk-" + DefaultVersion.D8VK + ".tzst", windowsDir, onExtractFileListener);
-                }
-            }
-
-            if (vkd3dWrapper.contains("None")) {
-                Log.d(TAG, "No VKD3D has been selected, restoring original d3d12");
-                restoreOriginalDllFiles(new String[] { "d3d12.dll", "d3d12core.dll" });
-            } else {
-                ContentProfile vkd3dProfile = contentsManager.getProfileByEntryName(vkd3dWrapper);
-                if (vkd3dProfile != null) {
-                    Log.d(TAG, "Applying user-defined VKD3D content profile: " + vkd3dWrapper);
-                    contentsManager.applyContent(vkd3dProfile);
-                } else {
-                    Log.d(TAG, "Extracting fallback VKD3D .tzst archive: " + vkd3dWrapper);
-                    TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "dxwrapper/" + vkd3dWrapper + ".tzst", windowsDir, onExtractFileListener);
-                }
-            }
-
-            Log.d(TAG, "Extracting nglide wrapper");
-            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "ddrawrapper/nglide.tzst", windowsDir, onExtractFileListener);
-
-            if (ddrawrapper.equalsIgnoreCase("none")) {
-                Log.d(TAG, "No DDRaw wrapper has been selected, restoring original ddraw files");
-                restoreOriginalDllFiles(new String[] { "ddraw.dll", "d3dimm.dll" });
-            } else {
-                if (ddrawrapper.equals("cnc-ddraw"))
-                    envVars.put("CNC_DDRAW_CONFIG_FILE", "C:\\windows\\syswow64\\ddraw.ini");
-
-                Log.d(TAG, "Extracting ddrawrapper " + ddrawrapper);
-                TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "ddrawrapper/" + ddrawrapper + ".tzst", windowsDir, onExtractFileListener);
-            }
-
-            Log.d(TAG, "Finished extraction of DXVK wrapper files, version: " + dxwrapper);
-        } else if (dxwrapper.contains("wined3d")) {
-            Log.d(TAG, "Restoring original DLL files for wined3d.");
-            restoreOriginalDllFiles(dlls);
-        }
-    }
-
-    private static int compareVersion(String varA, String varB) {
-        int[] a = parseSemverLoose(varA);
-        int[] b = parseSemverLoose(varB);
-
-        if (a[0] != b[0])
-            return a[0] - b[0];
-        if (a[1] != b[1])
-            return a[1] - b[1];
-        return a[2] - b[2];
-    }
-
-    private static final Pattern SEMVER_LOOSE = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
-
-    private static int[] parseSemverLoose(String s) {
-        if (s == null)
-            return new int[] { 0, 0, 0 };
-
-        Matcher m = SEMVER_LOOSE.matcher(s);
-
-        String g1 = null, g2 = null, g3 = null;
-        while (m.find()) {
-            g1 = m.group(1);
-            g2 = m.group(2);
-            g3 = m.group(3);
-        }
-
-        if (g1 == null || g2 == null) {
-            return new int[] { 0, 0, 0 };
-        }
-
-        int major = safeParseInt(g1);
-        int minor = safeParseInt(g2);
-        int patch = safeParseInt(g3);
-        return new int[] { major, minor, patch };
-    }
-
-    private static int safeParseInt(String s) {
-        if (s == null || s.isEmpty())
-            return 0;
-        try {
-            return Integer.parseInt(s);
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
-    }
-
-    private void extractWinComponentFiles() {
-        Log.d("XServerDisplayActivity", "Extracting WinComponents");
-        File rootDir = imageFs.getRootDir();
-        File windowsDir = new File(rootDir, ImageFs.WINEPREFIX + "/drive_c/windows");
-        File systemRegFile = new File(rootDir, ImageFs.WINEPREFIX + "/system.reg");
-
-        try {
-            JSONObject wincomponentsJSONObject = new JSONObject(
-                    FileUtils.readString(this, "wincomponents/wincomponents.json"));
-            ArrayList<String> dlls = new ArrayList<>();
-            String wincomponents = shortcut != null ? shortcut.getExtra("wincomponents", container.getWinComponents())
-                    : container.getWinComponents();
-
-            Iterator<String[]> oldWinComponentsIter = new KeyValueSet(
-                    container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS)).iterator();
-
-            for (String[] wincomponent : new KeyValueSet(wincomponents)) {
-                if (wincomponent[1].equals(oldWinComponentsIter.next()[1]) && !firstTimeBoot)
-                    continue;
-                String identifier = wincomponent[0];
-                boolean useNative = wincomponent[1].equals("1");
-
-                if (useNative) {
-                    TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "wincomponents/" + identifier + ".tzst", windowsDir, onExtractFileListener);
-                } else {
-                    JSONArray dlnames = wincomponentsJSONObject.getJSONArray(identifier);
-                    for (int i = 0; i < dlnames.length(); i++) {
-                        String dlname = dlnames.getString(i);
-                        dlls.add(!dlname.endsWith(".exe") ? dlname + ".dll" : dlname);
-                    }
-                }
-                Log.d("XServerDisplayActivity",
-                        "Setting wincomponent " + identifier + " to " + String.valueOf(useNative));
-                WineUtils.overrideWinComponentDlls(this, container, identifier, useNative);
-                WineUtils.setWinComponentRegistryKeys(systemRegFile, identifier, useNative, this);
-            }
-
-            if (!dlls.isEmpty())
-                restoreOriginalDllFiles(dlls.toArray(new String[0]));
-        } catch (JSONException e) {
-        }
-    }
-
-    private void restoreOriginalDllFiles(final String... dlls) {
-        File rootDir = imageFs.getRootDir();
-        File windowsDir = new File(rootDir, ImageFs.WINEPREFIX + "/drive_c/windows");
-        File system32dlls = null;
-        File syswow64dlls = null;
-
-        if (wineInfo.isArm64EC())
-            system32dlls = new File(imageFs.getWinePath() + "/lib/wine/aarch64-windows");
-        else
-            system32dlls = new File(imageFs.getWinePath() + "/lib/wine/x86_64-windows");
-
-        syswow64dlls = new File(imageFs.getWinePath() + "/lib/wine/i386-windows");
-
-        for (String dll : dlls) {
-            File srcFile = new File(system32dlls, dll);
-            File dstFile = new File(windowsDir, "system32/" + dll);
-            FileUtils.copy(srcFile, dstFile);
-            srcFile = new File(syswow64dlls, dll);
-            dstFile = new File(windowsDir, "syswow64/" + dll);
-            FileUtils.copy(srcFile, dstFile);
-        }
-    }
-
     private String getExecutable() {
         return shortcut == null || shortcut.path == null ? "wfm.exe" : shortcut.getExecutable();
     }
@@ -2895,104 +2265,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     public Container getContainer() {
         return container;
-    }
-
-    public void setDXWrapper(String dxwrapper) {
-        this.dxwrapper = dxwrapper;
-    }
-
-    // DirectAudio is only offered for Proton 9 / 11 arm64ec; it must be on disk (Wine layer + prefix)
-    // before the registry names it.
-    private void installDirectAudio() {
-        if (!DirectAudioDriver.INSTANCE.isSelected(audioDriver)) return;
-        if (!DirectAudioDriver.INSTANCE.install(this, imageFs, wineInfo)) {
-            runOnUiThread(() -> WinToast.show(this, UiStrings.get(R.string.ui_directaudio_install_failed), Toast.LENGTH_LONG));
-        }
-    }
-
-    private String getAudioOption(String key, String fallback) {
-        String value = container.getExtra(key, fallback);
-        return shortcut != null ? shortcut.getExtra(key, value) : value;
-    }
-
-    private void changeWineAudioDriver() {
-        if (!audioDriver.equals(container.getExtra("audioDriver"))) {
-            File rootDir = imageFs.getRootDir();
-            File userRegFile = new File(rootDir, ImageFs.WINEPREFIX + "/user.reg");
-            try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
-                if (Container.AUDIO_ALSA_OBOE.equals(audioDriver)) {
-                    registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "alsa");
-                } else if (Container.AUDIO_PULSE_OBOE.equals(audioDriver)) {
-                    registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "pulse");
-                } else if (DirectAudioDriver.INSTANCE.isSelected(audioDriver)) {
-                    registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", DirectAudioDriver.IDENTIFIER);
-                }
-            }
-            container.putExtra("audioDriver", audioDriver);
-            container.saveData();
-        }
-    }
-
-
-    private void applyGameRefreshRateUnlock() {
-        final String x11DriverKey = "Software\\Wine\\X11 Driver";
-        final boolean xrandrCapable = isSelectedWineXrandrCapable();
-        File userRegFile = new File(imageFs.getRootDir(), ImageFs.WINEPREFIX + "/user.reg");
-
-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
-            if (xrandrCapable) {
-                registryEditor.setStringValue(x11DriverKey, "EmulateModelist", "Y");
-                registryEditor.setStringValue(x11DriverKey, "EmulateModeset", "Y");
-            } else {
-                registryEditor.removeValue(x11DriverKey, "EmulateModelist");
-                registryEditor.removeValue(x11DriverKey, "EmulateModeset");
-            }
-            registryEditor.setStringValue(x11DriverKey, "ClientSideWithRender", "N");
-        }
-
-        Log.d("XServerDisplayActivity", "RandR Wine mode emulation: "
-                + (xrandrCapable ? "disabled" : "unchanged (layer has no XRandR)"));
-    }
-
-    private boolean isSelectedWineXrandrCapable() {
-        if (wineInfo == null || wineInfo.path == null || wineInfo.path.isEmpty()) return false;
-
-        String cacheKey = wineInfo.identifier() + "@" + wineInfo.path;
-        synchronized (WINE_XRANDR_SUPPORT_CACHE) {
-            Boolean cached = WINE_XRANDR_SUPPORT_CACHE.get(cacheKey);
-            if (cached != null) return cached;
-        }
-
-        File winex11 = new File(wineInfo.path, "lib/wine/aarch64-unix/winex11.so");
-        if (!winex11.isFile()) {
-            winex11 = new File(wineInfo.path, "lib/wine/x86_64-unix/winex11.so");
-        }
-
-        boolean capable = winex11.isFile()
-                && FileUtils.fileContainsAny(winex11, "libXrandr.so", "RRQueryVersion")
-                && !FileUtils.fileContainsAny(winex11, "XRandR support not compiled in.");
-
-        synchronized (WINE_XRANDR_SUPPORT_CACHE) {
-            WINE_XRANDR_SUPPORT_CACHE.put(cacheKey, capable);
-        }
-        return capable;
-    }
-
-    private void applyGeneralPatches(Container container) throws IOException {
-        // The template uses home/xuser. Install into the selected container directly,
-        // without following the active prefix symlink while extracting.
-        File root = container.getRootDir();
-        java.nio.file.Path prefix = root.toPath().toAbsolutePath().normalize().resolve("home/xuser");
-        boolean installed = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this,
-                "container_pattern_common.tzst", root, (file, size) -> {
-                    java.nio.file.Path path = file.toPath();
-                    if (!path.startsWith(prefix)) return null;
-                    return root.toPath().resolve(prefix.relativize(path)).toFile();
-                });
-        if (!installed) throw new IOException("Cannot install common container files");
-        WineUtils.applySystemTweaks(this, wineInfo);
-        container.putExtra("graphicsDriver", null);
-        container.putExtra("desktopTheme", null);
     }
 
     public float getRefreshRate() {
