@@ -157,6 +157,13 @@ void KeyState::SetKeyState(uint32_t index, bool down, uint32_t keysym) {
     }
 }
 
+void KeyState::ReleasePressed() {
+    auto guard = display.Lock();
+    for (uint32_t code = GetKeycodeMin(); code <= GetKeycodeMax(); ++code) {
+        if (Pressed(physicalPressed, code)) SetKeyState(code, false);
+    }
+}
+
 void KeyState::ApplyKeyState(uint32_t code, bool down) {
     UpdatePressed(pressed, code, down);
     const auto flag = modifierMasks[code];

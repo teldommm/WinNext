@@ -287,6 +287,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private String shortcutName;
     private Handler handler;
     private GameSession gameSession;
+    private boolean sessionInputClosed;
+    private Thread stickInputThread;
     private volatile boolean ownsSteamSessionPause;
     public void markSteamSessionPaused() { ownsSteamSessionPause = true; }
     public void exitSteamLaunchFailure() { exitSteamLaunchFailure(false); }
@@ -604,6 +606,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         xServer.setRelativeMouseMovement(isRelativeMouseMovement);
         // Touch Mode Off: no mouse input at all, from any source (see XServer.setMouseDisabled).
         xServer.setMouseDisabled(isMouseDisabled);
+        syncGameInput();
 
         if (!midiSoundFont.isEmpty()) {
             midiHandler = new MidiHandler();
@@ -677,6 +680,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
     }
 
     private void handleCapturedPointer(MotionEvent event) {
+        if (!canSendGameInput()) return;
         switch (event.getAction()) {
             case MotionEvent.ACTION_BUTTON_PRESS: {
                 int button = event.getActionButton();
@@ -752,7 +756,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         super.onResume();
         gameInForeground = true;
         startMotionProfile();
-        if (winHandler != null && !isPaused && !controlsEditorFroze && !exiting.get()) winHandler.setPaused(false);
 
         if (environment != null) xServerView.onResume();
         if (environment != null) startThreadPlacement();
@@ -761,6 +764,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         // Thaw only what onPause() froze, and never a game the player paused by hand.
         if (backgroundSuspended && !isPaused) resumeGame();
         backgroundSuspended = false;
+        syncGameInput();
         syncTaskManagerPolling();
         startThreadHints();
         restoreGamePointerCapture();
@@ -772,9 +776,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     @Override
     public void onPause() {
-        capturedMouseMotion.reset();
-        if (winHandler != null) winHandler.setPaused(true);
         gameInForeground = false;
+        syncGameInput();
         finishMotionProfile();
         stopThreadHints();
         if (taskManagerSidebar != null) taskManagerSidebar.stop();
@@ -807,11 +810,10 @@ public class XServerDisplayActivity extends AppCompatActivity {
         stopThreadHints();
         if (environment != null) environment.setAudioSuspended(true);
         if (gameSession != null) gameSession.setPaused(true);
-        com.winlator.cmod.widget.TouchHaptics.shared(this).stopAllRumble();
     }
 
     private void resumeGame() {
-        if (gameInForeground && !exiting.get() && winHandler != null) winHandler.setPaused(false);
+        syncGameInput();
         if (environment != null) environment.setAudioSuspended(false);
         if (gameSession != null) gameSession.setPaused(false);
         startThreadHints();
@@ -927,6 +929,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     private void exit() {
         if (gameSession == null || !exiting.compareAndSet(false, true)) return;
+        syncGameInput();
         stopThreadHints();
         boolean removeLoadingBar = PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("remove_loading_bar_when_booting_games", false);
@@ -963,15 +966,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
     }
 
     private void finishGameSession(Runnable complete) {
-        if (wineRequestHandler != null) wineRequestHandler.stop();
-        if (winHandler != null) winHandler.stop();
+        stopSessionInput();
 
         stopThreadPlacement(true);
         gpuTurboWanted = false;
         GpuTurbo.revert();
-
-        if (midiHandler != null)
-            midiHandler.stop();
 
         gameSession.finish(this::stopSessionComponents, () -> {
             // Export registry changes and back up the profile while the session still owns the prefix.
@@ -984,10 +983,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                     Log.w("GameSaveManager", "Auto backup skipped/failed: " + result.error);
                 }
             }
-        }, () -> runOnUiThread(() -> {
-            if (xServerView != null) xServerView.forceCleanup();
-            complete.run();
-        }));
+        }, () -> runOnUiThread(complete));
     }
 
     private void completeExit(View shutdownOverlay) {
@@ -1007,21 +1003,47 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
     }
 
+    private void stopSessionInput() {
+        if (sessionInputClosed) return;
+        sessionInputClosed = true;
+        capturedMouseMotion.reset();
+        if (winHandler != null) winHandler.stop();
+        if (inputControlsView != null) stickInputThread = inputControlsView.releaseInputResources();
+        if (touchpadView != null && touchpadView.hasPointerCapture()) touchpadView.releasePointerCapture();
+        if (wineRequestHandler != null) wineRequestHandler.stop();
+        if (midiHandler != null) midiHandler.stop();
+    }
+
     private void stopSessionComponents() {
-        XEnvironment prepared = environment;
-        if (prepared != null) prepared.stopEnvironmentComponents();
+        try {
+            XEnvironment prepared = environment;
+            if (prepared != null) prepared.stopEnvironmentComponents();
+        } finally {
+            try {
+                if (winHandler != null) winHandler.closeAfterStop();
+                Thread thread = stickInputThread;
+                if (thread != null) {
+                    try {
+                        thread.join();
+                    } catch (InterruptedException error) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            } finally {
+                // The X11 component closes a started view. Also close one left by a partial start.
+                if (xServerView != null) xServerView.forceCleanup();
+            }
+        }
     }
 
     @Override
     protected void onDestroy() {
         // Normal exit owns teardown after Steam has flushed its pending saves.
         boolean interrupted = exiting.compareAndSet(false, true);
-        if (midiHandler != null) midiHandler.stop();
-        if (wineRequestHandler != null) wineRequestHandler.stop();
         gameInForeground = false;
+        stopSessionInput();
         finishMotionProfile();
         stopThreadHints();
-        if (winHandler != null) winHandler.stop();
         releaseInGameControlsEditor();
         if (current == this) current = null;
         if (winlatorLogcatLogger != null) {
@@ -1031,14 +1053,14 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
         if (taskManagerSidebar != null) taskManagerSidebar.stop();
         stopThreadPlacement(true);
-        if (interrupted) {
-            if (xServerView != null) xServerView.onDestroy();
-        }
         gpuTurboWanted = false;
         GpuTurbo.revert();
         if (interrupted && gameSession != null && gameSession.requestStop()) {
             gameSession.finish(this::stopSessionComponents,
                     () -> SaveRegistry.finishSession(getApplicationContext()), () -> {});
+        } else if (gameSession == null) {
+            if (winHandler != null) winHandler.closeAfterStop();
+            if (xServerView != null) xServerView.forceCleanup();
         }
         if (ownsSteamSessionPause) {
             ownsSteamSessionPause = false;
@@ -1105,16 +1127,28 @@ public class XServerDisplayActivity extends AppCompatActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
 
+        syncGameInput();
         if (hasFocus) {
             restoreGamePointerCapture();
-        } else if (touchpadView != null) {
+        } else if (touchpadView != null && touchpadView.hasPointerCapture()) {
             touchpadView.releasePointerCapture();
         }
     }
 
+    private boolean canSendGameInput() {
+        return gameInForeground && hasWindowFocus() && !isPaused
+                && !controlsEditorFroze && controlsEditor == null && !exiting.get();
+    }
+
+    private void syncGameInput() {
+        boolean enabled = canSendGameInput();
+        if (!enabled) capturedMouseMotion.reset();
+        if (winHandler != null) winHandler.setPaused(!enabled);
+    }
+
     private void restoreGamePointerCapture() {
-        if (touchpadView == null || !cursorLock || !hasWindowFocus() || isInPictureInPictureMode()
-                || controlsEditor != null || ThemedAlertHost.isShowing()
+        if (touchpadView == null || !cursorLock || !canSendGameInput() || isInPictureInPictureMode()
+                || ThemedAlertHost.isShowing()
                 || (drawerLayout != null && drawerLayout.isDrawerVisible(GravityCompat.START))) return;
         if (touchpadView.requestFocus() && !touchpadView.hasPointerCapture()) {
             touchpadView.requestPointerCapture();
@@ -1512,9 +1546,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
 
         drawerLayout.closeDrawers();
-        // Let go of mouse buttons / fingers the touch surface holds: the game stops seeing events
-        // while the editor is up, and their releases would never arrive.
-        if (touchpadView != null) touchpadView.resetInputState();
         if (!isPaused) {
             suspendGame();
             controlsEditorFroze = true;
@@ -1614,9 +1645,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
                         savePlaytimeData();
                         handler.removeCallbacks(savePlaytimeRunnable);
                         isPaused = true;
-                        // Let go of mouse buttons / fingers the touch surface holds: their
-                        // release events are swallowed while paused and would leave them stuck.
-                        if (touchpadView != null) touchpadView.resetInputState();
                         suspendGame();
                     }
                     if (sidebarRailState != null) sidebarRailState.setPaused(isPaused);
@@ -2616,7 +2644,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         // focus. Returning true also stops the framework from turning the stick into D-pad keys.
         // Paused by hand: the game is frozen, so sticks / mouse must not pile up input that would
         // hit it all at once on Resume. The framework still handles it (drawer, dialogs).
-        if (isPaused || controlsEditor != null) return super.dispatchGenericMotionEvent(event);
+        if (!canSendGameInput()) return super.dispatchGenericMotionEvent(event);
 
         if (winHandler != null && winHandler.onGenericMotionEvent(event)) return true;
 
@@ -2642,6 +2670,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
             return super.dispatchKeyEvent(event);
         }
 
+        if (!canSendGameInput()) {
+            if (ExternalController.isControllerKeyEvent(event)) return true;
+            return super.dispatchKeyEvent(event);
+        }
+
         int keyCode = event.getKeyCode();
         if (event.getAction() == KeyEvent.ACTION_DOWN
                 && (keyCode == KeyEvent.KEYCODE_BUTTON_MODE || keyCode == KeyEvent.KEYCODE_HOME
@@ -2650,16 +2683,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
             if (inputControlsView == null || !inputControlsView.onKeyEvent(event)) {
                 if (winHandler != null) winHandler.onKeyEvent(event);
             }
-            return true;
-        }
-
-        // Paused by hand: new presses would queue up for the frozen game and all land on Resume.
-        // Releases (ACTION_UP) still go through below so a key held when the pause began does not
-        // stay stuck. Back, and anything while the drawer / a dialog is up, keep working.
-        if (isPaused && event.getAction() != KeyEvent.ACTION_UP) {
-            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK || ThemedAlertHost.isShowing()
-                    || (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)))
-                return super.dispatchKeyEvent(event);
             return true;
         }
 

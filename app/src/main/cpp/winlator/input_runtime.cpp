@@ -59,6 +59,9 @@ extern "C" JNIEXPORT jint JNICALL INPUT_JNI(nativePoll)(JNIEnv* env, jclass, jlo
 extern "C" JNIEXPORT void JNICALL INPUT_JNI(nativeEnable)(JNIEnv*, jclass, jlong h, jboolean enabled) {
     if (auto runtime = runtimes.get(h)) runtime->enable(enabled);
 }
+extern "C" JNIEXPORT void JNICALL INPUT_JNI(nativeReleaseMouse)(JNIEnv*, jclass, jlong h) {
+    if (auto runtime = runtimes.get(h)) runtime->releaseMouse();
+}
 extern "C" JNIEXPORT void JNICALL INPUT_JNI(nativeStop)(JNIEnv*, jclass, jlong h) {
     if (auto runtime = runtimes.get(h)) runtime->stop();
 }

@@ -48,6 +48,9 @@ public:
     KeyState& Keys() const { return *keyboard; }
 
     PointerInput& PointerDevice() const { return *mouse; }
+    // Access the Android input gate under Lock().
+    bool LocalInputEnabled() const { return localInput; }
+    void SetLocalInputEnabled(bool enabled);
 
     AtomCatalog& Atoms() { return atoms; }
     const AtomCatalog& Atoms() const { return atoms; }
@@ -93,6 +96,7 @@ private:
     const NativeRendererConfig rendererConfig;
     u64 start_time{};
     size_t syncWaiters{};
+    bool localInput{true};
     std::recursive_mutex mutex;
     OwnedDescriptor server_fd{};
     OwnedDescriptor epoll_fd{};

@@ -34,6 +34,7 @@ public class WinHandler {
     private static native boolean nativeCommand(long handle, int code, byte[] text, int pid, int mask, long window);
     private static native void nativeMouse(long handle, int flags, float x, float y, int wheel);
     private static native void nativeEnable(long handle, boolean enabled);
+    private static native void nativeReleaseMouse(long handle);
     private static native byte[] nativeTakeProcesses(long handle);
     private static native void nativeCancelProcesses(long handle);
     private static native int nativePoll(long handle, int[] feedback);
@@ -43,6 +44,7 @@ public class WinHandler {
     private long runtime = nativeCreate();
     private boolean started;
     private volatile boolean stopped, paused;
+    private Thread inputThread;
     public static final byte FLAG_INPUT_TYPE_XINPUT = 0x04;
     public static final byte FLAG_INPUT_TYPE_DINPUT = 0x08;
     public static final byte DEFAULT_INPUT_TYPE = FLAG_INPUT_TYPE_XINPUT;
@@ -90,6 +92,7 @@ public class WinHandler {
 
             @Override
             public void onInputDeviceRemoved(int deviceId) {
+                if (stopped) return;
                 // Drop whatever the pad was holding (buttons, keys/mouse from its bindings) before
                 // its slot goes, so nothing stays pressed in the game or comes back on reconnect.
                 ExternalController controller = findKnownController(deviceId);
@@ -156,6 +159,10 @@ public class WinHandler {
         if (runtime != 0 && !paused && !mouseDisabled) nativeMouse(runtime, flags, dx, dy, wheelDelta);
     }
 
+    public synchronized void releaseMouse() {
+        if (runtime != 0 && !paused) nativeReleaseMouse(runtime);
+    }
+
     public void bringToFront(final String processName) {
         bringToFront(processName, 0);
     }
@@ -175,15 +182,15 @@ public class WinHandler {
             paused = value;
             if (runtime != 0) nativeEnable(runtime, !paused && !mouseDisabled);
         }
+        if (activity.getXServer() != null) activity.getXServer().setLocalInputEnabled(!value);
         if (!value) return;
-        InputControlsView controls = activity.getInputControlsView();
-        if (controls != null) controls.releaseForPause();
-        if (activity.getXServer() != null) activity.getXServer().releasePointerButtons();
+        Set<ExternalController> controllers = new HashSet<>();
         for (int index = 0; index < activeControllers.size(); ++index) {
-            ExternalController controller = activeControllers.valueAt(index);
-            if (controls != null) controls.releaseExternalController(controller);
-            controller.resetState();
+            controllers.add(activeControllers.valueAt(index));
         }
+        InputControlsView controls = activity.getInputControlsView();
+        if (controls != null) controls.releaseSessionInput(controllers);
+        else for (ExternalController controller : controllers) controller.resetState();
         activeControllers.clear();
         for (int i = 0; i < MAX_CONTROLLERS; i++) {
             if (writers[i] != null) writers[i].reset();
@@ -204,7 +211,30 @@ public class WinHandler {
                 runtime = 0;
             }
         }
-        closeFakeInputWriter();
+        inputManager.unregisterInputDeviceListener(inputDeviceListener);
+    }
+
+    public void closeAfterStop() {
+        Thread thread;
+        synchronized (this) {
+            thread = inputThread;
+        }
+        boolean interrupted = false;
+        if (thread != null && thread != Thread.currentThread()) {
+            for (;;) {
+                try {
+                    thread.join();
+                    break;
+                } catch (InterruptedException error) {
+                    interrupted = true;
+                }
+            }
+        }
+        synchronized (this) {
+            inputThread = null;
+            closeFakeInputWriter();
+        }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     private synchronized void triggerVibration(int strong, int weak, int durationMs, int slot) {
@@ -338,7 +368,7 @@ public class WinHandler {
             return;
         }
         try {
-            new Thread(() -> {
+            inputThread = new Thread(() -> {
                 try {
                     while (!stopped) {
                         int event = nativePoll(handle, feedback);
@@ -355,9 +385,11 @@ public class WinHandler {
                         nativeDestroy(handle);
                     }
                 }
-            }, "WinLite-input").start();
+            }, "WinLite-input");
+            inputThread.start();
             started = true;
         } catch (RuntimeException | Error failure) {
+            inputThread = null;
             runtime = 0;
             nativeDestroy(handle);
             throw failure;
@@ -514,14 +546,14 @@ public class WinHandler {
     }
 
     public synchronized void setDirectXInputSlots(DirectXInputSlots slots) {
-        if (directXInputClosed) {
+        if (stopped || directXInputClosed) {
             if (slots != null) slots.close();
             return;
         }
         directXInputSlots = slots;
     }
 
-    public synchronized void closeDirectXInputSlots() {
+    private void closeDirectXInputSlots() {
         directXInputClosed = true;
         DirectXInputSlots slots = directXInputSlots;
         directXInputSlots = null;
@@ -535,13 +567,10 @@ public class WinHandler {
         }
     }
 
-    public void closeFakeInputWriter() {
-        if (inputManager != null && inputDeviceListener != null) {
-            inputManager.unregisterInputDeviceListener(inputDeviceListener);
-        }
+    private void closeFakeInputWriter() {
+        if (directXInputClosed) return;
         for (int i = 0; i < MAX_CONTROLLERS; i++) {
             if (writers[i] != null) {
-                triggerVibration(0, 0, 0, i);
                 writers[i].destroy();
                 writers[i] = null;
             }
@@ -553,7 +582,6 @@ public class WinHandler {
         controllers.clear();
         activeControllers.clear();
         fallbackSlot = -1;
-        com.winlator.cmod.widget.TouchHaptics.shared(activity).stopAllRumble();
     }
 
     /**

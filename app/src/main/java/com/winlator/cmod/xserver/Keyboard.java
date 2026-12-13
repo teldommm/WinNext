@@ -25,6 +25,7 @@ public class Keyboard {
         int action = event.getAction();
         int keyCode = event.getKeyCode();
         if (keyCode < 0 || keyCode >= keycodeMap.length) return false;
+        if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() > 0) return keycodeMap[keyCode] != null;
 
         if (keyCode == KeyEvent.KEYCODE_TAB || keyCode == KeyEvent.KEYCODE_ESCAPE) {
             if (action == KeyEvent.ACTION_DOWN) {
@@ -58,6 +59,10 @@ public class Keyboard {
             }
         }
         return true;
+    }
+
+    void clearSyntheticShift() {
+        syntheticShiftFor = -1;
     }
 
     private boolean isShiftHeld() {

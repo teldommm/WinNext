@@ -1509,11 +1509,34 @@ public class ControlElement {
     }
 
     public boolean handleTouchUp(int pointerId) {
+        return finishTouch(pointerId, false);
+    }
+
+    public void cancelTouch() {
+        if (currentPointerId != -1) finishTouch(currentPointerId, true);
+    }
+
+    public void resetInput() {
+        cancelTouch();
+        if (type == Type.RANGE_BUTTON) scroller.cancelTouch();
+        if (type == Type.BUTTON && selected) {
+            setButtonBindingsActive(false);
+            selected = false;
+            invalidateSelf();
+        }
+    }
+
+    private boolean finishTouch(int pointerId, boolean cancelled) {
         if (pointerId == currentPointerId) {
             if (type == Type.BUTTON) {
                 if (mouseMoveMode) {
-                    inputControlsView.getTouchpadView().mouseMove(0, 0, MotionEvent.ACTION_UP);
+                    inputControlsView.getTouchpadView().mouseMove(0, 0,
+                            cancelled ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP);
                     invalidateSelf();
+                }
+                else if (cancelled) {
+                    if (!selected) setButtonBindingsActive(false);
+                    touchTime = null;
                 }
                 else if (isKeepButtonPressedAfterMinTime() && touchTime != null) {
                     selected = (System.currentTimeMillis() - (long)touchTime) > BUTTON_MIN_TIME_TO_KEEP_PRESSED;
@@ -1527,7 +1550,7 @@ public class ControlElement {
                     setButtonBindingsActive(false);
                 }
 
-                if (!mouseMoveMode && toggleSwitch) {
+                if (!cancelled && !mouseMoveMode && toggleSwitch) {
                     selected = !selected;
                     invalidateSelf();
                 }
@@ -1560,7 +1583,8 @@ public class ControlElement {
                 }
 
                 if (type == Type.RANGE_BUTTON) {
-                    scroller.handleTouchUp();
+                    if (cancelled) scroller.cancelTouch();
+                    else scroller.handleTouchUp();
                 }
                 else if (type == Type.STICK) {
                     // Dynamic stick: straight back home (no return animation, by design).

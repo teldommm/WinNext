@@ -74,4 +74,10 @@ void PointerInput::SetButton(uint16_t button, bool down) {
     display.Windows().OnPointerButtonChange(button, down);
 }
 
+void PointerInput::ReleaseButtons() {
+    auto guard = display.Lock();
+    rawAnchor.reset();
+    for (uint16_t button = 1; button <= 7 && buttons; ++button) SetButton(button, false);
+}
+
 } // namespace ludashi::x11

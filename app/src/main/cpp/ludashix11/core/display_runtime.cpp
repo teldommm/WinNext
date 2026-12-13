@@ -33,6 +33,15 @@ DisplayRuntime::~DisplayRuntime() {
 void DisplayRuntime::UpdateSurface(ANativeWindow* window) const {
     screen->UpdateSurface(window);
 }
+void DisplayRuntime::SetLocalInputEnabled(bool enabled) {
+    auto guard = Lock();
+    if (localInput == enabled) return;
+    localInput = enabled;
+    if (!enabled) {
+        keyboard->ReleasePressed();
+        mouse->ReleaseButtons();
+    }
+}
 void DisplayRuntime::Start(const std::string& path, const std::string& shm_path) {
     if (server_thread.joinable()) return;
     if (path.empty() || path.size() >= sizeof(sockaddr_un::sun_path))

@@ -175,6 +175,10 @@ public:
         enabled = value;
         if (!value) resetMouse();
     }
+    void releaseMouse() {
+        std::lock_guard guard(lock);
+        if (!stopped) resetMouse();
+    }
     void stop() {
         std::lock_guard guard(lock);
         if (stopped) return;

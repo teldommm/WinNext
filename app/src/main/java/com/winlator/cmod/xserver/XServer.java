@@ -18,6 +18,7 @@ public class XServer {
     private volatile boolean relativeMouseMovement = false;
     private volatile boolean simulateTouchScreen = false;
     private volatile boolean disableMouse = false;
+    private volatile boolean localInputEnabled = true;
     private volatile int relativeButtons;
     public final Keyboard keyboard = new Keyboard(this);
     private volatile int shiftDown; // bit 0 = Shift_L, bit 1 = Shift_R, as injected through here
@@ -35,6 +36,7 @@ public class XServer {
 
     public void setXServerView(XServerRendererView view) {
         this.xServerView = view;
+        if (view instanceof NativeX11View nativeView) nativeView.setLocalInputEnabled(localInputEnabled);
     }
 
     NativeX11View nativeView() {
@@ -107,6 +109,21 @@ public class XServer {
         return this.disableMouse;
     }
 
+    public boolean isLocalInputEnabled() {
+        return localInputEnabled;
+    }
+
+    public void setLocalInputEnabled(boolean enabled) {
+        localInputEnabled = enabled;
+        if (!enabled) {
+            keyboard.clearSyntheticShift();
+            shiftDown = 0;
+            relativeButtons = 0;
+        }
+        NativeX11View view = nativeView();
+        if (view != null) view.setLocalInputEnabled(enabled);
+    }
+
     // ------------------------------------------------------------------ input injection
 
     /** Continuous movement of an absolute input source: also reported as raw (XI2) motion. */
@@ -153,7 +170,7 @@ public class XServer {
     }
 
     private synchronized void injectPointerButton(Pointer.Button button, boolean down) {
-        if (disableMouse) return;
+        if (disableMouse || !localInputEnabled) return;
         if (relativeMouseMovement) {
             int mask = 1 << button.code();
             if (((relativeButtons & mask) != 0) == down) return;
@@ -174,6 +191,7 @@ public class XServer {
     }
 
     public void injectKeyPress(XKeycode xKeycode, int keysym) {
+        if (!localInputEnabled) return;
         trackShift(xKeycode, true);
         NativeX11View view = nativeView();
         if (view != null) view.key(xKeycode.id & 0xff, keysym, true);

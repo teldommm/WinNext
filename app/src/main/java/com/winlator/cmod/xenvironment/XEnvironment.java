@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 
 public class XEnvironment implements Iterable<EnvironmentComponent> {
     private final Object lifecycle = new Object();
@@ -98,6 +99,13 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
                     android.util.Log.e("XEnvironment", "Component shutdown failed", e);
                 }
             }
+        }
+        try {
+            if (!audioExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
+                android.util.Log.w("XEnvironment", "Audio worker did not stop in time");
+            }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
         }
     }
 

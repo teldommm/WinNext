@@ -51,6 +51,11 @@ public class TouchpadView extends View {
     private volatile float sensitivity = 1.0f;
     private Finger fingerPointerButtonLeft;
     private Finger fingerPointerButtonRight;
+    private boolean touchscreenLeftDown;
+    private boolean rightClickDown;
+    private Pointer.Button stylusButton;
+    private final Runnable releaseLeftClick = this::releaseTrackpadLeft;
+    private final Runnable releaseRightClick = this::releaseTouchpadRight;
     private final float[] scrollState = new float[2];
     private boolean scrolling = false;
     private final XServer xServer;
@@ -59,6 +64,7 @@ public class TouchpadView extends View {
     private int desktopSize;
     private static final int UPDATE_FORM_DELAYED_TIME = 50;
     private boolean mouseEnabled = true;
+    private boolean pointerCaptured;
     private float density = 1f;
     // With two fingers on the touch area only one moves the cursor: the first one that travels
     // past the tap distance (the other one is holding a drag or just resting).
@@ -257,6 +263,12 @@ public class TouchpadView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         UnbufferedInput.onTouchEvent(this, event);
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            resetInputState();
+            return true;
+        }
+        if (!xServer.isLocalInputEnabled()) return true;
         // A physical mouse dragging with a button held arrives here as touch events (its buttons
         // come separately as ACTION_BUTTON_PRESS/RELEASE via onExternalMouseEvent). Only the
         // movement matters, in every touch mode: Touchscreen and Off used to drop it, so the
@@ -271,12 +283,13 @@ public class TouchpadView extends View {
 
         if (event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) return handleStylusEvent(event);
 
-        int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN || gestureMode == -1) gestureMode = touchMode;
+        if (action == MotionEvent.ACTION_DOWN ||
+                (action == MotionEvent.ACTION_POINTER_DOWN && gestureMode == -1)) gestureMode = touchMode;
+        if (gestureMode == -1) return true;
 
         boolean result = gestureMode == MODE_TOUCHSCREEN ? handleTouchscreenEvent(event) : handleTouchpadEvent(event);
 
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) gestureMode = -1;
+        if (action == MotionEvent.ACTION_UP) gestureMode = -1;
         return result;
     }
 
@@ -316,7 +329,7 @@ public class TouchpadView extends View {
                 handleStylusMove(event);
                 break;
             case MotionEvent.ACTION_UP:
-                handleStylusUp(event);
+                releaseStylusButton();
                 break;
         }
 
@@ -326,13 +339,19 @@ public class TouchpadView extends View {
     private void handleStylusLeftClick(MotionEvent event) {
         float[] transformedPoint = transformAbsolutePoint(event.getX(), event.getY());
         xServer.injectPointerWarp((int) transformedPoint[0], (int) transformedPoint[1]);
-        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+        if (!xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
+            stylusButton = Pointer.Button.BUTTON_LEFT;
+            xServer.injectPointerButtonPress(stylusButton);
+        }
     }
 
     private void handleStylusRightClick(MotionEvent event) {
         float[] transformedPoint = transformAbsolutePoint(event.getX(), event.getY());
         xServer.injectPointerWarp((int) transformedPoint[0], (int) transformedPoint[1]);
-        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
+        if (!xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) {
+            stylusButton = Pointer.Button.BUTTON_RIGHT;
+            xServer.injectPointerButtonPress(stylusButton);
+        }
     }
 
     private void handleStylusMove(MotionEvent event) {
@@ -340,9 +359,10 @@ public class TouchpadView extends View {
         xServer.injectPointerMove((int) transformedPoint[0], (int) transformedPoint[1]);
     }
 
-    private void handleStylusUp(MotionEvent event) {
-        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
+    private void releaseStylusButton() {
+        if (stylusButton == null) return;
+        xServer.injectPointerButtonRelease(stylusButton);
+        stylusButton = null;
     }
 
 
@@ -352,7 +372,7 @@ public class TouchpadView extends View {
         int actionIndex = event.getActionIndex();
         int pointerId = event.getPointerId(actionIndex);
         int actionMasked = event.getActionMasked();
-        if (actionMasked != MotionEvent.ACTION_MOVE && actionMasked != MotionEvent.ACTION_CANCEL
+        if (actionMasked != MotionEvent.ACTION_MOVE
                 && (pointerId >= MAX_FINGERS || ignoresPointer(pointerId))) return true;
 
         switch (actionMasked) {
@@ -415,12 +435,6 @@ public class TouchpadView extends View {
                 }
                 if (numFingers <= 0) longPressActive = false;
                 break;
-            case MotionEvent.ACTION_CANCEL:
-                longPressHandler.removeCallbacks(longPressRunnable);
-                longPressActive = false;
-                for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
-                numFingers = 0;
-                break;
         }
 
         return true;
@@ -436,10 +450,6 @@ public class TouchpadView extends View {
     // they were apart — and fed absolute coordinates to Relative Mouse as if they were deltas.)
     private boolean handleTouchscreenEvent(MotionEvent event) {
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_CANCEL) {
-            resetInputState();
-            return true;
-        }
         int index = event.getActionIndex();
         int id = event.getPointerId(index);
         if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN)
@@ -462,9 +472,7 @@ public class TouchpadView extends View {
                 xServer.injectPointerMove((int) p[0], (int) p[1]);
             }
         } else if (command != 0 && (command != NativeInput.RIGHT_TAP || tapToClickEnabled)) {
-            if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
-                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-            }
+            releaseTouchscreenLeft();
             if (command == NativeInput.RIGHT_TAP) clickRightHeld();
             else if (command == NativeInput.SCROLL_UP || command == NativeInput.SCROLL_DOWN) {
                 Pointer.Button button = command == NativeInput.SCROLL_UP
@@ -498,7 +506,14 @@ public class TouchpadView extends View {
         // Tap to Click is the only switch for touch clicks, in both modes.
         if (tapToClickEnabled && !xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
             xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+            touchscreenLeftDown = true;
         }
+    }
+
+    private void releaseTouchscreenLeft() {
+        if (!touchscreenLeftDown) return;
+        touchscreenLeftDown = false;
+        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
     }
 
     private void onLongPress() {
@@ -507,9 +522,7 @@ public class TouchpadView extends View {
         for (byte i = 0; i < MAX_FINGERS; i++) if (fingers[i] != null) { finger = fingers[i]; break; }
         if (finger == null || finger.moved()) return;
         longPressActive = true;
-        if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
-            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-        }
+        releaseTrackpadLeft();
         clickRightHeld();
     }
 
@@ -518,10 +531,8 @@ public class TouchpadView extends View {
     private void clickRightHeld() {
         if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) return;
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
-        postDelayed(() -> {
-            if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT))
-                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
-        }, CLICK_HOLD_MS);
+        rightClickDown = true;
+        postDelayed(releaseRightClick, CLICK_HOLD_MS);
     }
 
     private void handleFingerUp(Finger finger1) {
@@ -616,21 +627,26 @@ public class TouchpadView extends View {
     }
 
     private void releasePointerButtonLeft(final Finger finger) {
-        if (finger == fingerPointerButtonLeft && xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
-            postDelayed(() -> {
-                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-                fingerPointerButtonLeft = null;
-            }, 30);
-        }
+        if (finger == fingerPointerButtonLeft) postDelayed(releaseLeftClick, CLICK_HOLD_MS);
     }
 
     private void releasePointerButtonRight(final Finger finger) {
-        if (finger == fingerPointerButtonRight && xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) {
-            postDelayed(() -> {
-                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
-                fingerPointerButtonRight = null;
-            }, 30);
-        }
+        if (finger == fingerPointerButtonRight) postDelayed(releaseRightClick, CLICK_HOLD_MS);
+    }
+
+    private void releaseTrackpadLeft() {
+        removeCallbacks(releaseLeftClick);
+        if (fingerPointerButtonLeft == null) return;
+        fingerPointerButtonLeft = null;
+        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+    }
+
+    private void releaseTouchpadRight() {
+        removeCallbacks(releaseRightClick);
+        if (fingerPointerButtonRight == null && !rightClickDown) return;
+        fingerPointerButtonRight = null;
+        rightClickDown = false;
+        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
     }
 
     /**
@@ -655,6 +671,8 @@ public class TouchpadView extends View {
             relativeMouseDrag = new MouseDrag(x, y);
         } else if (action == MotionEvent.ACTION_MOVE && relativeMouseDrag != null) {
             relativeMouseDrag.move(x, y);
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            relativeMouseDrag = null;
         }
     }
 
@@ -775,6 +793,7 @@ public class TouchpadView extends View {
     }
 
     public boolean onExternalMouseEvent(MotionEvent event) {
+        if (!xServer.isLocalInputEnabled()) return false;
         boolean handled = false;
         if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             int actionButton = event.getActionButton();
@@ -894,6 +913,10 @@ public class TouchpadView extends View {
     // Releases every button this view may be holding and forgets all fingers.
     public void resetInputState() {
         longPressHandler.removeCallbacks(longPressRunnable);
+        releaseTrackpadLeft();
+        releaseTouchpadRight();
+        releaseTouchscreenLeft();
+        releaseStylusButton();
         longPressActive = false;
         scrolling = false;
         scrollState[NativeInput.PAD] = 0;
@@ -902,13 +925,31 @@ public class TouchpadView extends View {
         cursorFinger = null;
         externalMouseAnchored = false;
         scrollState[NativeInput.WHEEL] = 0;
-        fingerPointerButtonLeft = null;
-        fingerPointerButtonRight = null;
+        ignoredPointerMask = 0;
+        relativeMouseDrag = null;
+        clearButtonCameraDrags();
+        externalMouseMotion.reset();
+        lastTapDownTime = 0;
         java.util.Arrays.fill(screenGesture, 0L);
         gestureMode = -1;
-        if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-        if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
-        if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_MIDDLE)) xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_MIDDLE);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        resetInputState();
+        super.onDetachedFromWindow();
+    }
+
+    @Override
+    public void onPointerCaptureChange(boolean hasCapture) {
+        super.onPointerCaptureChange(hasCapture);
+        if (pointerCaptured && !hasCapture) {
+            xServer.releasePointerButtons();
+            WinHandler handler = xServer.getWinHandler();
+            if (handler != null) handler.releaseMouse();
+            externalMouseAnchored = false;
+        }
+        pointerCaptured = hasCapture;
     }
 
     public void toggleFullscreen() {

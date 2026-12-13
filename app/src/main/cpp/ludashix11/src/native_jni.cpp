@@ -126,6 +126,7 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeInput)(JNIEnv* env, jclass, jlo
     auto server = session(handle); if (!server) return;
     try {
         auto lock = server->Lock();
+        if (!server->LocalInputEnabled() && kind != 5) return;
         if (kind == 0) server->PointerDevice().MoveTo(a, b);
         else if (kind == 3) server->PointerDevice().MoveBy(a, b);
         else if (kind == 4) server->PointerDevice().AnchorTo(a, b);
@@ -149,8 +150,15 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeKey)(JNIEnv* env, jclass, jlong
     auto server = session(handle);
     if (!server) return;
     try {
-        server->Keys().SetKeyState(code, down, keysym);
+        auto lock = server->Lock();
+        if (server->LocalInputEnabled()) server->Keys().SetKeyState(code, down, keysym);
     } catch (const std::exception& e) { fail(env, e.what()); }
+}
+extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeSetLocalInputEnabled)(
+        JNIEnv* env, jclass, jlong handle, jboolean enabled) {
+    auto server = session(handle); if (!server) return;
+    try { server->SetLocalInputEnabled(enabled == JNI_TRUE); }
+    catch (const std::exception& e) { fail(env, e.what()); }
 }
 extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeOptions)(JNIEnv*, jclass, jlong handle, jboolean fullscreen,
                                                           jboolean cursor, jint fps, jfloat refresh) {

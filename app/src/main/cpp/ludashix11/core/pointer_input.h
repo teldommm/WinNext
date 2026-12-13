@@ -16,6 +16,7 @@ public:
     void WarpTo(int16_t x, int16_t y);
     void SetRawInputEnabled(bool enabled);
     void SetButton(uint16_t button, bool down);
+    void ReleaseButtons();
     void PositionSilently(int16_t x, int16_t y) { position = {x, y}; rawAnchor.reset(); }
     int16_t X() const { return position.x; }
     int16_t Y() const { return position.y; }

@@ -640,7 +640,15 @@ public class InputControlsView extends View {
     }
 
     public synchronized void setProfile(ControlsProfile profile) {
-        if (profile != this.profile) releaseStaleElements();
+        if (profile != this.profile) {
+            resetTouchRouting();
+            if (this.profile != null) {
+                for (ControlElement element : this.profile.getElements()) {
+                    if (editMode) element.cancelTouch();
+                    else element.resetInput();
+                }
+            }
+        }
         ControlElement previousSelection = selectedElement;
         if (editMode) {
             // Switching profiles inside the editor: land any glide on the old profile first,
@@ -713,12 +721,17 @@ public class InputControlsView extends View {
 
     @Override
     protected void onDetachedFromWindow() {
-        releaseStaleElements();
+        releaseInputResources();
+        super.onDetachedFromWindow();
+    }
+
+    public Thread releaseInputResources() {
+        if (!editMode) releaseSessionInput(java.util.Collections.emptySet());
+        else releaseStaleElements();
         if (touchRouter != 0) NativeInput.closeTouch(touchRouter);
         touchRouter = 0;
-        stopMouseMoveThread();
         autoHideHandler.removeCallbacks(concealRunnable);
-        super.onDetachedFromWindow();
+        return stopMouseMoveThread();
     }
 
     public int getMaxHeight() {
@@ -792,13 +805,15 @@ public class InputControlsView extends View {
         }
     }
 
-    private void stopMouseMoveThread() {
+    private Thread stopMouseMoveThread() {
         synchronized (mouseMoveLock) {
             clearStickMouseSources();
-            if (mouseMoveThread != null) mouseMoveThread.quitSafely();
+            HandlerThread thread = mouseMoveThread;
+            if (thread != null) thread.quitSafely();
             mouseMoveThread = null;
             mouseMoveHandler = null;
             mouseMoveRunning = false;
+            return thread;
         }
     }
 
@@ -1030,6 +1045,7 @@ public class InputControlsView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         UnbufferedInput.onTouchEvent(this, event);
+        if (!editMode && xServer != null && !xServer.isLocalInputEnabled()) return true;
 
         boolean hapticsEnabled = preferences.getBoolean("touchscreen_haptics_enabled", false);
         touchHapticsEnabled = hapticsEnabled && !editMode;
@@ -1041,8 +1057,6 @@ public class InputControlsView extends View {
         }
 
         if (!editMode && profile != null) {
-            int actionIndex = event.getActionIndex();
-            int pointerId = event.getPointerId(actionIndex);
             int actionMasked = event.getActionMasked();
             boolean handled = false;
 
@@ -1058,6 +1072,8 @@ public class InputControlsView extends View {
                 forwardToTouchpad(event);
                 return true;
             }
+            int actionIndex = event.getActionIndex();
+            int pointerId = event.getPointerId(actionIndex);
             int action;
             switch (actionMasked) {
                 case MotionEvent.ACTION_DOWN:
@@ -1452,28 +1468,36 @@ public class InputControlsView extends View {
         }
         return cached;
     }
-    public void releaseForPause() {
+    public void releaseSessionInput(java.util.Set<ExternalController> activeControllers) {
         if (touchpadView != null) touchpadView.resetInputState();
-        releaseStaleElements();
-        while (!heldBindings.isEmpty()) {
-            ExternalController controller = heldBindings.keyAt(0);
+        resetTouchRouting();
+        if (profile != null) {
+            for (ControlElement element : profile.getElements()) element.resetInput();
+            profile.getGamepadState().copy(new GamepadState());
+        }
+
+        java.util.Set<ExternalController> controllers = new java.util.LinkedHashSet<>(activeControllers);
+        controllers.addAll(heldBindings.keySet());
+        for (ExternalController controller : controllers) {
             releaseExternalController(controller);
             controller.resetState();
         }
+        joystickAxisSides.clear();
+        triggerBindingPressed.clear();
         clearStickMouseSources();
-        if (profile != null) profile.getGamepadState().copy(new GamepadState());
     }
 
     private void releaseStaleElements() {
+        resetTouchRouting();
+        if (profile == null) return;
+        for (ControlElement element : profile.getElements()) element.cancelTouch();
+    }
+
+    private void resetTouchRouting() {
         layoutCount = -1;
         if (touchpadView != null) {
             touchpadView.setIgnoredPointerMask(0);
             touchpadView.clearButtonCameraDrags();
-        }
-        if (profile == null) return;
-        for (ControlElement element : profile.getElements()) {
-            int id = element.getCurrentPointerId();
-            if (id != -1) element.handleTouchUp(id);
         }
     }
 

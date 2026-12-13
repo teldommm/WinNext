@@ -20,6 +20,7 @@ public:
     std::array<uint8_t, 32> GetKeymap() const;
     uint32_t GetModifiersMask() const { return modifiers; }
     void SetKeyState(uint32_t code, bool down, uint32_t keysym = 0);
+    void ReleasePressed();
 
 private:
     friend class WindowTree;

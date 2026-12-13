@@ -354,6 +354,9 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
     public synchronized void key(int code, int keysym, boolean down) {
         if (handle != 0) nativeKey(handle, code, keysym, down);
     }
+    public synchronized void setLocalInputEnabled(boolean enabled) {
+        if (handle != 0) nativeSetLocalInputEnabled(handle, enabled);
+    }
     @Override public void toggleFullscreen() { fullscreen = !fullscreen; updateOptions(); }
     @Override public boolean isFullscreen() { return fullscreen; }
     @Override public void setCursorVisible(boolean value) { cursorVisible = value; updateOptions(); }
@@ -481,6 +484,7 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
     private static native long[] nativeVisualState(long handle);
     private static native int nativePointerState(long handle, int field);
     private static native void nativeKey(long handle, int code, int keysym, boolean down);
+    private static native void nativeSetLocalInputEnabled(long handle, boolean enabled);
     private static native boolean nativeStartupContent(long handle);
     private static native void nativeHudEnabled(long handle, boolean enabled);
     private static native int nativeHudSnapshot(long handle, long[] frames, byte[] labels);

@@ -6,9 +6,6 @@ import android.graphics.Rect;
 import com.winlator.cmod.widget.InputControlsView;
 import com.winlator.cmod.widget.TouchpadView;
 
-import java.util.Timer;
-import java.util.TimerTask;
-
 public class RangeScroller {
     private final InputControlsView inputControlsView;
     private final ControlElement element;
@@ -18,7 +15,9 @@ public class RangeScroller {
     private Binding binding = Binding.NONE;
     private boolean isActionDown = false;
     private boolean scrolling = false;
-    private Timer timer;
+    private Binding heldBinding = Binding.NONE;
+    private final Runnable hold = this::holdBinding;
+    private final Runnable release = this::releaseBinding;
 
     public RangeScroller(InputControlsView inputControlsView, ControlElement element) {
         this.inputControlsView = inputControlsView;
@@ -77,30 +76,36 @@ public class RangeScroller {
         return (System.currentTimeMillis() - touchTime) < TouchpadView.MAX_TAP_MILLISECONDS;
     }
 
-    private void destroyTimer() {
-        if (timer != null) {
-            timer.cancel();
-            timer = null;
-        }
+    private void holdBinding() {
+        if (heldBinding != Binding.NONE) return;
+        heldBinding = binding;
+        inputControlsView.handleInputEvent(heldBinding, true);
+    }
+
+    private void releaseBinding() {
+        inputControlsView.removeCallbacks(release);
+        if (heldBinding == Binding.NONE) return;
+        inputControlsView.handleInputEvent(heldBinding, false);
+        heldBinding = Binding.NONE;
+    }
+
+    public void cancelTouch() {
+        inputControlsView.removeCallbacks(hold);
+        releaseBinding();
+        isActionDown = false;
+        scrolling = false;
     }
 
     public void handleTouchDown(float x, float y) {
-        destroyTimer();
+        cancelTouch();
 
-        scrolling = false;
         isActionDown = true;
         binding = getBindingByPosition(x, y);
         touchTime = System.currentTimeMillis();
         lastPosition = element.getOrientation() == 0 ? x : y;
         element.setBinding(Binding.NONE);
 
-        timer = new Timer(true);
-        timer.schedule(new TimerTask() {
-            @Override
-            public void run() {
-                if (!scrolling) inputControlsView.post(() -> inputControlsView.handleInputEvent(binding, true));
-            }
-        }, TouchpadView.MAX_TAP_MILLISECONDS);
+        inputControlsView.postDelayed(hold, TouchpadView.MAX_TAP_MILLISECONDS);
     }
 
     public void handleTouchMove(float x, float y) {
@@ -113,7 +118,8 @@ public class RangeScroller {
                     scrolling ? 0 : TouchpadView.TAP_TRAVEL_DP * density);
             if (!Float.isNaN(next)) {
                 scrolling = true;
-                destroyTimer();
+                inputControlsView.removeCallbacks(hold);
+                releaseBinding();
                 scrollOffset = next;
                 lastPosition = position;
                 inputControlsView.invalidate();
@@ -123,13 +129,12 @@ public class RangeScroller {
 
     public void handleTouchUp() {
         if (isActionDown) {
-            destroyTimer();
+            inputControlsView.removeCallbacks(hold);
             if (isTap() && !scrolling) {
-                inputControlsView.handleInputEvent(binding, true);
-                final Binding finalBinding = binding;
-                inputControlsView.postDelayed(() -> inputControlsView.handleInputEvent(finalBinding, false), 30);
+                holdBinding();
+                inputControlsView.postDelayed(release, 30);
             }
-            else inputControlsView.handleInputEvent(binding, false);
+            else releaseBinding();
         }
         isActionDown = false;
     }
