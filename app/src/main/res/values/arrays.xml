@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="screen_size_entries">
+        <item>Custom</item>
+        <item>640x360 (16:9)</item>
+        <item>780x360 (19.5:9)</item>
+        <item>640x480 (4:3)</item>
+        <item>800x600 (4:3)</item>
+        <item>854x480 (16:9)</item>
+        <item>960x544 (16:9)</item>
+        <item>1024x768 (4:3)</item>
+        <item>1280x576 (20:9)</item>
+        <item>1280x720 (16:9)</item>
+        <item>1280x800 (16:10)</item>
+        <item>1280x1024 (5:4)</item>
+        <item>1366x768 (16:9)</item>
+        <item>1440x900 (16:10)</item>
+        <item>1600x720 (20:9)</item>
+        <item>1600x900 (16:9)</item>
+        <item>1920x1080 (16:9)</item>
+    </string-array>
+    <string-array name="graphics_driver_entries">
+        <item>Wrapper</item>
+    </string-array>
+    <string-array name="wrapper_graphics_driver_version_entries">
+        <item>System</item>
+        <item>v886.6</item>
+        <item>turnip26.2-v2</item>
+    </string-array>
+    <string-array name="audio_driver_entries">
+        <item>ALSA-Oboe</item>
+        <item>PulseAudio-Oboe</item>
+        <item>DirectAudio</item>
+    </string-array>
+    <string-array name="binding_type_entries">
+        <item>Keyboard</item>
+        <item>Mouse</item>
+        <item>Gamepad</item>
+    </string-array>
+    <string-array name="dxwrapper_entries">
+        <item>WineD3D</item>
+        <item>DXVK+VKD3D</item>
+    </string-array>
+    <string-array name="dxvk_version_entries">
+        <item>1.11.1-sarek</item>
+        <item>1.10.3-arm64ec-async</item>
+        <item>1.10.3</item>
+        <item>2.3.1</item>
+        <item>2.3.1-arm64ec-gplasync</item>
+        <item>2.4.1-fix</item>
+        <item>2.4.1-arm64ec-gplasync</item>
+        <item>2.6-2-gplasync</item>
+        <item>2.6.2-arm64ec-gplasync</item>
+    </string-array>
+    <string-array name="vkd3d_version_entries">
+        <item>None</item>
+        <item>2.8</item>
+        <item>2.14.1</item>
+    </string-array>
+    <string-array name="some_lc_all">
+        <item>ar_EG</item>
+        <item>ar_SA</item>
+        <item>de_AT</item>
+        <item>de_CH</item>
+        <item>de_DE</item>
+        <item>de_LU</item>
+        <item>en_AU</item>
+        <item>en_CA</item>
+        <item>en_GB</item>
+        <item>en_IN</item>
+        <item>en_US</item>
+        <item>es_AR</item>
+        <item>es_ES</item>
+        <item>es_MX</item>
+        <item>fr_BE</item>
+        <item>fr_CA</item>
+        <item>fr_CH</item>
+        <item>fr_FR</item>
+        <item>it_CH</item>
+        <item>it_IT</item>
+        <item>ja_JP</item>
+        <item>ko_KR</item>
+        <item>pt_BR</item>
+        <item>pt_PT</item>
+        <item>ru_RU</item>
+        <item>ru_UA</item>
+        <item>zh_CN</item>
+        <item>zh_HK</item>
+        <item>zh_SG</item>
+        <item>zh_TW</item>
+    </string-array>
+
+    <string-array name="wine_entries">
+        <item>proton-9.0-arm64ec</item>
+    </string-array>
+</resources>

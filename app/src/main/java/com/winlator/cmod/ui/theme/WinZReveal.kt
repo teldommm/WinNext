@@ -1,0 +1,87 @@
+package com.winlator.cmod.ui.theme
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.first
+
+// Entrance animations for content that arrives after the screen is already on display (a list
+// loaded from disk, a catalog fetched from the network). Without them the content "teleports" in.
+
+// A whole screen body: fades in once, when it first enters the composition (e.g. when the
+// "model is still loading" placeholder is replaced by the real screen). Later updates of the
+// same screen don't replay it.
+@Composable
+fun FadeInOnShow(enabled: Boolean = true, durationMillis: Int = 260, content: @Composable () -> Unit) {
+    val alpha = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(Unit) { if (enabled) alpha.animateTo(1f, tween(durationMillis, easing = FastOutSlowInEasing)) }
+    Box(Modifier.graphicsLayer { this.alpha = alpha.value }) { content() }
+}
+
+// Apply the same alpha to every row when data first arrives. Cached lists are visible immediately.
+@Composable
+internal fun rememberInitialListFade(ready: Boolean): Modifier {
+    val latestReady = rememberUpdatedState(ready)
+    val progress = remember { Animatable(if (ready) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (progress.value < 1f) {
+            snapshotFlow { latestReady.value }.first { it }
+            progress.animateTo(1f, WinZMotion.enter(WinZMotion.DurationS))
+        }
+    }
+    return Modifier.graphicsLayer { alpha = progress.value }
+}
+
+private val sectionEnter = expandVertically(tween(260, easing = FastOutSlowInEasing)) +
+    fadeIn(tween(220, delayMillis = 40))
+private val sectionExit = shrinkVertically(tween(210, easing = FastOutSlowInEasing)) + fadeOut(tween(140))
+
+// A row (or group of rows) that appears or disappears when a setting changes: it unfolds in height
+// and fades, so the rows below slide instead of jumping. Put the leading gap/divider inside.
+@Composable
+fun RevealSection(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = sectionEnter,
+        exit = sectionExit
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+internal fun RevealSection(visibility: MutableTransitionState<Boolean>, content: @Composable () -> Unit) {
+    AnimatedVisibility(visibleState = visibility, enter = sectionEnter, exit = sectionExit) {
+        Column { content() }
+    }
+}
+
+// A row that is new (just added to a list) unfolds and fades in; a row that was already there
+// (first composition, scrolling back) is shown at once. `isNew` is read once, when the row enters.
+@Composable
+fun AppearOnAdd(isNew: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val state = remember { MutableTransitionState(!isNew).apply { targetState = true } }
+    AnimatedVisibility(
+        visibleState = state,
+        modifier = modifier,
+        enter = sectionEnter
+    ) {
+        Column { content() }
+    }
+}

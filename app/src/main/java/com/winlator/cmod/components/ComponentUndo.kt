@@ -1,0 +1,394 @@
+package com.winlator.cmod.components
+
+import com.winlator.cmod.core.NativeFileIndex
+import android.util.Log
+import com.winlator.cmod.core.FileUtils
+import com.winlator.cmod.core.Sha256Util
+import com.winlator.cmod.components.offline.PrefixPlacer
+import com.winlator.cmod.components.offline.RegValue
+import com.winlator.cmod.components.offline.WineRegistryFile
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.nio.file.Files
+import java.util.Locale
+
+/**
+ * Undo journals for the local Windows components: every install records which files it replaced
+ * (kept in backup/) and which registry values it changed, so removing a component puts the prefix
+ * back. A component that overwrote files of a later-installed one hands its backups over to that
+ * component's journal.
+ *
+ * Trimmed port of the offline-installer journal: only the journaled (file-placing) install path —
+ * no installer-session snapshots.
+ */
+object ComponentUndo {
+    private const val TAG = "ComponentUndo"
+    private const val DIR = ".winlite-component-undo"
+    private const val JOURNAL = "journal.json"
+
+    private fun safe(name: String) = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    private fun dirOf(root: File, name: String) = File(root, "$DIR/${safe(name)}")
+    private fun ident(hive: String, key: String, name: String) = "$hive\t${key.lowercase(Locale.ROOT)}\t${name.lowercase(Locale.ROOT)}"
+
+    /** The journals [name] went in under, newest first. */
+    fun journalsFor(root: File, name: String): List<String> {
+        return listOf(name).mapNotNull { n -> read(dirOf(root, n))?.let { n to it.optLong("seq") } }
+            .sortedByDescending { it.second }.map { it.first }
+    }
+
+    /** Only this manager's restore journals, independent of the catalog or preferences. */
+    fun installedNames(root: File): List<String> = all(root).sortedByDescending { it.optLong("seq") }
+        .map { it.getString("name") }
+
+    /** Undo the latest changes first. */
+    @Synchronized
+    fun revertAll(root: File, onRemoved: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}): List<String> {
+        val names = installedNames(root)
+        val notes = ArrayList<String>()
+        names.forEachIndexed { index, name ->
+            notes += revert(root, name) { part -> onProgress((index + part) / names.size) }
+            onRemoved(name)
+            onProgress((index + 1f) / names.size)
+        }
+        return notes
+    }
+
+    /** Starts [name]'s journal in the container at [root]. [Journal.close] saves it. */
+    fun open(root: File, name: String): Journal = Journal(root, name)
+
+    class Journal internal constructor(root: File, val name: String) {
+        private val wine = File(root, ".wine")
+        private val dir = dirOf(root, name)
+        internal val json: JSONObject = read(dir)
+            ?: JSONObject().put("version", 1).put("name", name).put("seq",
+                maxOf(System.currentTimeMillis(), (all(root).maxOfOrNull { it.optLong("seq") } ?: 0L) + 1L))
+        // The files written while open, whose size and time are noted at close.
+        private val touched = HashSet<String>()
+        private var closed = false
+
+        internal fun obj(key: String): JSONObject = json.optJSONObject(key) ?: JSONObject().also { json.put(key, it) }
+        internal fun arr(key: String): JSONArray = json.optJSONArray(key) ?: JSONArray().also { json.put(key, it) }
+
+        private fun relOf(f: File): String? {
+            val base = wine.absolutePath + File.separator
+            val path = f.absolutePath
+            return if (path.startsWith(base)) path.substring(base.length).replace(File.separatorChar, '/') else null
+        }
+
+        /**
+         * Call just before [target] is written over or deleted. The first time this journal sees it,
+         * the file there now (or the link) is kept, and the folders the write is about to make are
+         * noted. Returns true when it was noted now.
+         */
+        fun beforeWrite(target: File): Boolean {
+            check(!closed)
+            val rel = relOf(target) ?: return false
+            touched += rel
+            val files = obj("files")
+            if (files.has(rel)) return false
+            val dirs = arr("dirs")
+            var parent = target.absoluteFile.parentFile
+            while (parent != null && !parent.exists()) {
+                val d = relOf(parent) ?: break
+                if (!contains(dirs, d)) dirs.put(d)
+                parent = parent.parentFile
+            }
+            val entry = JSONObject()
+            val path = target.toPath()
+            if (Files.isSymbolicLink(path)) entry.put("link", Files.readSymbolicLink(path).toString())
+            else if (target.isFile) entry.put("backup", keep(target))
+            files.put(rel, entry)
+            return true
+        }
+
+        /** Places one bundle file ([rel] under [prefix], the windows folder), journaled. */
+        fun placeSingle(file: File, prefix: File, rel: String) {
+            val target = PrefixPlacer.resolve(prefix, rel)
+            val fresh = beforeWrite(target)
+            try {
+                // Keep the journal entry even for identical bytes: another component may own them.
+                PrefixPlacer.placeResolved(file, target)
+            } catch (e: Exception) {
+                if (fresh) forget(target)
+                throw e
+            }
+        }
+
+        /** Undoes [beforeWrite] for a write that failed. */
+        internal fun forget(target: File) {
+            val rel = relOf(target) ?: return
+            touched -= rel
+            val entry = obj("files").remove(rel) as? JSONObject ?: return
+            entry.optString("backup").takeIf { it.isNotEmpty() }?.let { File(dir, "backup/$it").delete() }
+        }
+
+        /** The original's copy in backup/: a hard link when it can be (the write replaces the file, never writes into it). */
+        private fun keep(target: File): String {
+            val id = nextBackup(json)
+            val copy = File(dir, "backup/$id")
+            PrefixPlacer.backup(target.absolutePath.toByteArray(), copy.absolutePath.toByteArray())
+            return id
+        }
+
+        private fun stampFiles() {
+            val files = obj("files")
+            for (rel in touched) files.optJSONObject(rel)?.let { stamp(it, File(wine, rel)) }
+        }
+
+        fun close() {
+            if (closed) return
+            stampFiles()
+            save()
+            closed = true
+        }
+
+        /** Final install step. Save the undo journal before publishing the edited hive. */
+        fun commitRegistry(edits: List<RegValue>) {
+            check(!closed)
+            if (edits.isEmpty()) return close()
+            val hive = edits.first().hive
+            val file = when (hive) {
+                "HKCU" -> File(wine, "user.reg")
+                "HKLM" -> File(wine, "system.reg")
+                else -> error("Unsupported Wine hive $hive")
+            }
+            stampFiles()
+            // Only a reinstall has prior ownership records to restore on a failed commit.
+            val priorValues = json.optJSONObject("registry")
+            val priorKeys = json.optJSONArray("keys")
+            try {
+                WineRegistryFile.transact(file, edits) { rows ->
+                    if (priorValues != null) {
+                        val copy = JSONObject()
+                        priorValues.keys().forEach { id -> copy.put(id, priorValues.get(id)) }
+                        json.put("registry", copy)
+                    }
+                    if (priorKeys != null) {
+                        val copy = JSONArray()
+                        for (i in 0 until priorKeys.length()) copy.put(priorKeys.get(i))
+                        json.put("keys", copy)
+                    }
+                    val registry = obj("registry")
+                    val keys = arr("keys")
+                    val known = HashSet<String>()
+                    for (i in 0 until keys.length()) {
+                        val item = keys.getJSONObject(i)
+                        if (item.getString("hive") == hive) known += item.getString("key").lowercase(Locale.ROOT)
+                    }
+                    for (i in rows.indices step 4) {
+                        val key = rows[i]
+                        val valueName = rows[i + 1]
+                        if (valueName == null) {
+                            if (known.add(key.lowercase(Locale.ROOT)))
+                                keys.put(JSONObject().put("hive", hive).put("key", key))
+                        } else {
+                            val id = ident(hive, key, valueName)
+                            note(registry, id, hive, key, valueName, rows[i + 2], rows[i + 3])
+                        }
+                    }
+                    save()
+                }
+                closed = true
+            } catch (failure: Exception) {
+                json.put("registry", priorValues ?: JSONObject())
+                json.put("keys", priorKeys ?: JSONArray())
+                runCatching { save(); closed = true }.onFailure { failure.addSuppressed(it) }
+                throw failure
+            }
+        }
+
+        // The first value before it is the one to put back; the latest is what it set.
+        private fun note(registry: JSONObject, id: String, hive: String, key: String, name: String, prev: String?, set: String?) {
+            val known = registry.optJSONObject(id)
+            if (known != null) {
+                registry.put(id, JSONObject(known, arrayOf("hive", "key", "name", "prev"))
+                    .put("set", set ?: JSONObject.NULL))
+                return
+            }
+            registry.put(id, JSONObject().put("hive", hive).put("key", key).put("name", name)
+                .put("prev", prev ?: JSONObject.NULL).put("set", set ?: JSONObject.NULL))
+        }
+
+        internal fun save() {
+            dir.mkdirs()
+            write(File(dir, JOURNAL), json.toString(1))
+        }
+    }
+
+    // ---- taking it out ----------------------------------------------------------------------------
+
+    /**
+     * Puts back what [name]'s journal holds and deletes the journal. [onProgress] gets 0..1. Returns
+     * notes on what was left as it is (changed since, or with no original to put back).
+     */
+    @Synchronized
+    fun revert(root: File, name: String, onProgress: (Float) -> Unit = {}): List<String> {
+        val dir = dirOf(root, name)
+        val json = read(dir) ?: return emptyList()
+        val wine = File(root, ".wine")
+        val seq = json.optLong("seq")
+        // Components that went in after this one: they may have changed the same things since.
+        val later = all(root).filter { it.optString("name") != name && it.optLong("seq") > seq }.sortedBy { it.optLong("seq") }
+        val handed = LinkedHashSet<JSONObject>()
+        val obsolete = ArrayList<File>()
+        val files = json.optJSONObject("files") ?: JSONObject()
+        val registry = json.optJSONObject("registry") ?: JSONObject()
+        val total = (files.length() + registry.length()).coerceAtLeast(1)
+        var done = 0
+        var left = 0
+
+        for (rel in files.keys().asSequence().toList()) {
+            val entry = files.getJSONObject(rel)
+            val heir = later.firstOrNull { it.optJSONObject("files")?.has(rel) == true }
+            if (heir != null) {
+                handFile(root, dir, entry, heir, rel, obsolete)
+                handed += heir
+            } else if (!restoreFile(dir, wine, rel, entry)) left++
+            if (++done % 25 == 0) onProgress(done.toFloat() / total)
+        }
+
+        val regs = HashMap<String, WineRegistryFile>()
+        try {
+            fun reg(hive: String): WineRegistryFile? {
+                regs[hive]?.let { return it }
+                val file = File(wine, if (hive == "HKLM") "system.reg" else "user.reg")
+                if (!file.isFile) return null
+                return WineRegistryFile(file).also { regs[hive] = it }
+            }
+            for (id in registry.keys().asSequence().toList()) {
+                val entry = registry.getJSONObject(id)
+                val heir = later.firstOrNull { it.optJSONObject("registry")?.has(id) == true }
+                if (heir != null) {
+                    heir.getJSONObject("registry").getJSONObject(id).put("prev", entry.opt("prev") ?: JSONObject.NULL)
+                    handed += heir
+                } else {
+                    val r = reg(entry.optString("hive"))
+                    val key = entry.optString("key")
+                    val valueName = entry.optString("name")
+                    val set = if (entry.isNull("set")) null else entry.optString("set")
+                    val prev = if (entry.isNull("prev")) null else entry.optString("prev")
+                    if (r == null || r.get(key, valueName) != set) left++ else r.put(key, valueName, prev)
+                }
+                if (++done % 25 == 0) onProgress(done.toFloat() / total)
+            }
+            val keys = json.optJSONArray("keys") ?: JSONArray()
+            val made = (0 until keys.length()).map { keys.getJSONObject(it) }.sortedByDescending { it.optString("key").length }
+            for (k in made) {
+                val r = reg(k.optString("hive")) ?: continue
+                val key = k.optString("key")
+                if (r.removeKeyIfEmpty(key)) continue
+                // Still holds another component's values: it goes when that one does.
+                val lower = key.lowercase(Locale.ROOT)
+                val heir = later.firstOrNull { h ->
+                    val values = h.optJSONObject("registry") ?: return@firstOrNull false
+                    values.keys().asSequence().any { id -> values.getJSONObject(id).optString("hive") == k.optString("hive") && values.getJSONObject(id).optString("key").lowercase(Locale.ROOT).let { it == lower || it.startsWith("$lower\\") } }
+                }
+                if (heir != null) {
+                    (heir.optJSONArray("keys") ?: JSONArray().also { heir.put("keys", it) }).put(JSONObject(k.toString()))
+                    handed += heir
+                }
+            }
+            regs.values.forEach { it.save() }
+        } finally {
+            regs.values.forEach { it.close() }
+        }
+
+        val dirs = json.optJSONArray("dirs") ?: JSONArray()
+        val folders = (0 until dirs.length()).map { dirs.getString(it) }.sortedByDescending { it.length }
+        for (rel in folders) {
+            val folder = File(wine, rel)
+            if (folder.isDirectory && !Files.isSymbolicLink(folder.toPath()) && NativeFileIndex.names(folder)?.isEmpty() == true) {
+                folder.delete()
+            } else if (folder.isDirectory) {
+                // Still holds a later component's files: the folder goes when that one does.
+                val heir = later.firstOrNull { h -> h.optJSONObject("files")?.keys()?.asSequence()?.any { it.startsWith("$rel/") } == true }
+                if (heir != null) {
+                    val theirs = heir.optJSONArray("dirs") ?: JSONArray().also { heir.put("dirs", it) }
+                    if (!contains(theirs, rel)) theirs.put(rel)
+                    handed += heir
+                }
+            }
+        }
+        for (h in handed) write(File(dirOf(root, h.optString("name")), JOURNAL), h.toString(1))
+        obsolete.forEach { it.delete() }
+        check(FileUtils.delete(dir)) { "Could not remove journal for $name" }
+        onProgress(1f)
+
+        val notes = ArrayList<String>()
+        if (left > 0) notes += "$left file(s) or registry value(s) changed since it went in were left as they are"
+        return notes
+    }
+
+    /** A later component also wrote [rel]: its journal gets this one's original (or none, when this one added it). */
+    // Keep both journals recoverable until the successor journal is published.
+    private fun handFile(root: File, dir: File, entry: JSONObject, heir: JSONObject, rel: String,
+                         obsolete: MutableList<File>) {
+        val heirDir = dirOf(root, heir.optString("name"))
+        val theirs = heir.getJSONObject("files").getJSONObject(rel)
+        theirs.optString("backup").takeIf { it.isNotEmpty() }?.let {
+            require(it.all { c -> c in '0'..'9' })
+            obsolete += File(heirDir, "backup/$it")
+        }
+        theirs.remove("backup")
+        theirs.remove("link")
+        entry.optString("backup").takeIf { it.isNotEmpty() }?.let { id ->
+            require(id.all { c -> c in '0'..'9' })
+            val from = File(dir, "backup/$id")
+            val next = nextBackup(heir)
+            val to = File(heirDir, "backup/$next")
+            PrefixPlacer.backup(from.absolutePath.toByteArray(), to.absolutePath.toByteArray())
+            theirs.put("backup", next)
+        }
+        if (entry.has("link")) theirs.put("link", entry.getString("link"))
+    }
+
+    /** Puts [rel] back as it was; false when it changed since and is left as it is. */
+    private fun restoreFile(dir: File, wine: File, rel: String, entry: JSONObject): Boolean {
+        require(rel.split('/').none { it.isEmpty() || it == "." || it == ".." })
+        val backup = entry.optString("backup").takeIf { it.isNotEmpty() }?.let {
+            require(it.all { c -> c in '0'..'9' })
+            File(dir, "backup/$it").absolutePath.toByteArray()
+        }
+        return PrefixPlacer.rollback(
+            File(wine, rel).absolutePath.toByteArray(), backup,
+            entry.optString("link").takeIf { it.isNotEmpty() }?.toByteArray(),
+            if (entry.has("size")) entry.getLong("size") else -2L,
+            if (entry.has("sha256")) entry.getString("sha256").toByteArray() else null,
+            entry.optLong("mtime", -1L)
+        )
+    }
+
+    private fun stamp(entry: JSONObject, f: File) {
+        if (!Files.isSymbolicLink(f.toPath()) && f.isFile) {
+            entry.put("size", f.length()).put("mtime", f.lastModified() / 1000).put("sha256", Sha256Util.fileHash(f))
+        } else {
+            entry.put("size", -1L)
+            entry.remove("mtime")
+        }
+    }
+
+    private fun nextBackup(json: JSONObject): String {
+        val n = json.optInt("next", 0)
+        json.put("next", n + 1)
+        return n.toString()
+    }
+
+    private fun contains(a: JSONArray, s: String): Boolean = (0 until a.length()).any { a.optString(it) == s }
+
+    private fun read(dir: File): JSONObject? = try {
+        val f = File(dir, JOURNAL)
+        if (f.isFile) JSONObject(f.readText()) else null
+    } catch (e: Exception) {
+        Log.w(TAG, "read $dir", e)
+        null
+    }
+
+    private fun all(root: File): List<JSONObject> =
+        NativeFileIndex.folders(File(root, DIR)).orEmpty().mapNotNull { read(it) }
+
+    private fun write(file: File, text: String) {
+        if (!FileUtils.writeString(file, text))
+            throw java.io.IOException("Cannot publish journal $file")
+    }
+}
