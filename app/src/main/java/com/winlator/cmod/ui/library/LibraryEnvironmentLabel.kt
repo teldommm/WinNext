@@ -4,6 +4,7 @@ import android.content.Context
 import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.WineInfo
+import com.winlator.cmod.core.RuntimeSelection
 
 private fun environmentText(
     context: Context,
@@ -13,7 +14,7 @@ private fun environmentText(
     shortcuts: Map<String, Shortcut>
 ): String = runCatching {
     val shortcut = shortcuts[shortcutPath] ?: return@runCatching fallback
-    val info = WineInfo.fromIdentifier(context, contents, shortcut.container.getWineVersion())
+    val info = RuntimeSelection.wine(context, contents, shortcut.container.getWineVersion())
     var version = info.fullVersion()
     if (version.endsWith(".0")) version = version.dropLast(2)
     (if (info.type.equals("proton", true)) "Proton " else "Wine ") + version + " " + info.getArch()

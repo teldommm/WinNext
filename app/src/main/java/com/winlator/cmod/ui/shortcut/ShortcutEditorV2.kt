@@ -99,6 +99,8 @@ import com.winlator.cmod.core.GpuTurbo
 import com.winlator.cmod.core.DirectXInput
 import com.winlator.cmod.core.GameThreadHints
 import com.winlator.cmod.core.LaunchEnvironment
+import com.winlator.cmod.core.RuntimeSelection
+import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.OpenGLDriverDefaults
 import com.winlator.cmod.core.AudioOutputSettings
 import com.winlator.cmod.core.StringUtils
@@ -207,9 +209,13 @@ private fun shortcutCategoryLabel(category: String): String = when (category) {
     else -> category
 }
 
-private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsManager) {
     val container: Container = shortcut.container
-    val arm64 = container.getWineVersion().contains("arm64ec", true)
+    private val wine = RuntimeSelection.wine(container.manager.context, contents, container.wineVersion)
+    val arm64 = wine.isArm64EC
+    private val graphics = RuntimeSelection.graphics(arm64, container, shortcut)
+    private val translators = RuntimeSelection.translators(arm64, container, shortcut)
+    val containerEmulator64 = RuntimeSelection.translators(arm64, container, null).emulator64
 
     var name by mutableStateOf(com.winlator.cmod.steam.SteamGames.displayName(shortcut))
     var executablePath by mutableStateOf(shortcut.targetPath)
@@ -232,13 +238,13 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
     var filterMode by mutableIntStateOf(shortcut.getRendererFilterMode())
     var surfaceFormat by mutableStateOf(shortcut.getSurfaceFormat())
     var surfaceUbwc by mutableStateOf(shortcut.isSurfaceUbwc())
-    var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(shortcut.getExtra("graphicsDriver", container.getGraphicsDriver())))
+    var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(graphics.driver))
     private val defaultDriverVersion = runCatching {
         val context = container.manager.context
         if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, context)) DefaultVersion.WRAPPER_ADRENO else DefaultVersion.WRAPPER
     }.getOrDefault(DefaultVersion.WRAPPER)
     var graphicsConfig by mutableStateOf(
-        shortcut.getExtra("graphicsDriverConfig", container.getGraphicsDriverConfig()).let { raw ->
+        graphics.driverConfig.let { raw ->
             if (readConfig(raw, "version", ';').isBlank()) writeConfig(raw, "version", defaultDriverVersion, ';') else raw
         }
     )
@@ -262,8 +268,8 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
     ))
     var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(
         shortcut.getExtra(DirectAudioDriver.EXTRA_MIC, container.getExtra(DirectAudioDriver.EXTRA_MIC, "0"))))
-    var wrapper by mutableStateOf(StringUtils.parseIdentifier(shortcut.getExtra("dxwrapper", container.getDXWrapper())))
-    var wrapperConfig by mutableStateOf(shortcut.getExtra("dxwrapperConfig", container.getDXWrapperConfig()))
+    var wrapper by mutableStateOf(StringUtils.parseIdentifier(graphics.wrapper))
+    var wrapperConfig by mutableStateOf(graphics.wrapperConfig)
     var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
     var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
     var vkd3dLevel by mutableStateOf(DXVKConfig.vkd3dFeatureLevel(readConfig(wrapperConfig, "vkd3dLevel", ',')))
@@ -278,14 +284,11 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
     var wineRenderer by mutableStateOf(readConfig(wrapperConfig, "renderer", ',').ifBlank { "vulkan" })
     var videoMemory by mutableStateOf(readConfig(wrapperConfig, "videoMemorySize", ',').ifBlank { "2048" })
 
-    private val emulatorRaw = StringUtils.parseIdentifier(shortcut.getExtra("emulator", container.getEmulator()))
-    var emulator by mutableStateOf(if (!arm64) "Box64" else if (emulatorRaw.equals("FEXCore", true)) "FEXCore" else "WOWBox64")
-    var emulator64Override by mutableStateOf(shortcut.getExtra(Container.EXTRA_EMULATOR64)
-        .takeIf { it.isNotBlank() }?.let(Container::normalizeEmulator64).orEmpty())
-    val emulator64: String get() = emulator64Override.ifBlank { container.emulator64 }
-    var fexVersion by mutableStateOf(shortcut.getExtra("fexcoreVersion", container.getFEXCoreVersion().orEmpty()))
-    var boxVersion by mutableStateOf(shortcut.getExtra("box64Version", container.getBox64Version().orEmpty()))
-    var fexPreset by mutableStateOf(shortcut.getExtra("fexcorePreset", container.getFEXCorePreset()))
+    var emulator by mutableStateOf(translators.emulator32)
+    var emulator64 by mutableStateOf(translators.emulator64)
+    var fexVersion by mutableStateOf(translators.fexVersion)
+    var boxVersion by mutableStateOf(translators.boxVersion)
+    var fexPreset by mutableStateOf(translators.fexPreset)
     var forceSsbs by mutableStateOf(
         when (shortcut.getExtra("forceSsbs")) {
             "1" -> true
@@ -293,7 +296,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
             else -> container.isForceSsbs()
         }
     )
-    var boxPreset by mutableStateOf(shortcut.getExtra("box64Preset", container.getBox64Preset()))
+    var boxPreset by mutableStateOf(translators.boxPreset)
 
     var controlsProfile by mutableStateOf(shortcut.getExtra("controlsProfile", "0"))
     var displayMode by mutableIntStateOf(shortcut.getDisplayMode())
@@ -509,9 +512,10 @@ internal fun ShortcutEditorV2(
 ) {
     val context: android.content.Context = activity
     val dialogView = LocalView.current
-    val state = remember(shortcut.file.path) {
+    val contents = remember(context) { ContentsManager(context).apply { syncContents() } }
+    val state = remember(shortcut.file.path, contents) {
         OpenGLDriverDefaults.initialize(context, shortcut.container)
-        ShortcutEditorStateV2(shortcut)
+        ShortcutEditorStateV2(shortcut, contents)
     }
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
@@ -679,7 +683,8 @@ internal fun ShortcutEditorV2(
         HomeShortcuts.updatePinned(context, Shortcut(target, moved))
         // Architecture guard (arm64ec DXVK/VKD3D, DirectAudio) for the moved shortcut; the
         // container-deletion salvage path (ShortcutRelocation.moveAll) uses the same helper.
-        ShortcutRelocation.sanitizeForContainer(Shortcut(target, moved), target)
+        ShortcutRelocation.sanitizeForContainer(Shortcut(target, moved), target,
+            RuntimeSelection.wine(context, contents, target.wineVersion))
         // A Steam game keeps its Steam files inside the prefix, so it must be set up again in the new container.
         shortcut.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
             Shortcut(target, moved).apply { putExtra("steamConfigured", "0"); saveData() }
@@ -937,7 +942,7 @@ private fun ShortcutCategoryV2(
                 }
             }
             SettingsCard {
-                val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.container.getWineVersion())
+                val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.container.wineVersion)
                 AudioDriverOptions(
                     driver = Container.resolveAudioDriver(s.audio),
                     driverEntries = visibleAudioEntries,
@@ -1176,13 +1181,12 @@ private fun ShortcutCategoryV2(
             SettingsCard {
                 if (s.arm64) {
                     SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64")) {
-                        s.emulator = it; s.extra("emulator", if (it == "FEXCore") "FEXCore" else "Box64")
+                        s.emulator = it; s.extra("emulator", RuntimeSelection.storedEmulator(s.arm64, it))
                     }
                     SettingsDivider()
                     SettingMappedChoice(uiStr(R.string.ui_64_bit_emulator), s.emulator64, emulator64Labels) {
-                        val override = it.takeUnless { choice -> choice == s.container.emulator64 }
-                        s.emulator64Override = override.orEmpty()
-                        s.extra(Container.EXTRA_EMULATOR64, override)
+                        s.emulator64 = it
+                        s.extra(Container.EXTRA_EMULATOR64, it.takeUnless { choice -> choice == s.containerEmulator64 })
                     }
                     val fex64 = s.emulator64 == Container.DEFAULT_EMULATOR
                     RevealSection(visible = fex64 || s.emulator == Container.DEFAULT_EMULATOR) {
@@ -1196,7 +1200,7 @@ private fun ShortcutCategoryV2(
                         SettingsDivider()
                         SettingMappedChoice(uiStr(if (fex64) R.string.fexcore_preset else R.string.ui_fexcore_preset_32), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
                     }
-                    RevealSection(visible = ForceSsbs.isSupportedWine(s.container.getWineVersion())) {
+                    RevealSection(visible = ForceSsbs.isSupportedWine(s.container.wineVersion)) {
                         SettingsDivider()
                         SettingToggle(uiStr(R.string.ui_force_ssbs), s.forceSsbs) { enabled ->
                             s.forceSsbs = enabled

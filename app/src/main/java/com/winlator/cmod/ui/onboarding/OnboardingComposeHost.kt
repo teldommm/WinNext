@@ -24,7 +24,7 @@ import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.DefaultVersion
 import com.winlator.cmod.core.GPUInformation
-import com.winlator.cmod.core.WineInfo
+import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.fexcore.FEXCorePreset
 import com.winlator.cmod.ui.applyAppFullscreen
 import com.winlator.cmod.ui.theme.WinZTheme
@@ -193,7 +193,7 @@ private fun prepareInitialContainer(
     }
 
     val contents = ContentsManager(activity).apply { syncContents() }
-    val wineInfo = WineInfo.fromIdentifier(activity, contents, runtimeIdentifier)
+    val wineInfo = RuntimeSelection.wine(activity, contents, runtimeIdentifier)
     if (wineInfo.path.isNullOrBlank()) {
         WinToast.show(activity, uiStr(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
         return

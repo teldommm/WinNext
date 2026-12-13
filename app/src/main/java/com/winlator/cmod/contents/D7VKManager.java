@@ -8,6 +8,7 @@ import com.winlator.cmod.XServerDisplayActivity;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.WineInfo;
+import com.winlator.cmod.core.RuntimeSelection;
 
 import com.winlator.cmod.core.TarCompressorUtils;
 import java.io.File;
@@ -166,7 +167,7 @@ public final class D7VKManager {
         if (!(context instanceof XServerDisplayActivity)) return null;
         Container container = ((XServerDisplayActivity) context).getContainer();
         if (container == null) return null;
-        return WineInfo.fromIdentifier(context, manager, container.getWineVersion());
+        return RuntimeSelection.wine(context, manager, container.getWineVersion());
     }
 
     private static boolean extractBundled(Context context, File destination) {

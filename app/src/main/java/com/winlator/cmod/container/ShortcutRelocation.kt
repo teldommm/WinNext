@@ -2,8 +2,9 @@ package com.winlator.cmod.container
 
 import com.winlator.cmod.core.NativeFileIndex
 import android.content.Context
-import com.winlator.cmod.core.DefaultVersion
-import com.winlator.cmod.core.KeyValueSet
+import com.winlator.cmod.contents.ContentsManager
+import com.winlator.cmod.core.RuntimeSelection
+import com.winlator.cmod.core.WineInfo
 import com.winlator.cmod.directaudio.DirectAudioDriver
 import com.winlator.cmod.steam.SteamGames
 import com.winlator.cmod.ui.library.HomeShortcuts
@@ -24,25 +25,13 @@ object ShortcutRelocation {
      * container's choice; XServerDisplayActivity applies the same fallback at launch, so this
      * mostly keeps the stored settings honest.
      */
-    fun sanitizeForContainer(shortcut: Shortcut, target: Container) {
-        var changed = false
-        val wrapperConfigExtra = shortcut.getExtra("dxwrapperConfig")
-        if (wrapperConfigExtra.isNotEmpty() && !target.getWineVersion().contains("arm64ec", true)) {
-            val config = KeyValueSet(wrapperConfigExtra)
-            val containerConfig = KeyValueSet(target.getDXWrapperConfig())
-            for (key in arrayOf("version", "vkd3dVersion")) {
-                if (config.get(key).contains("arm64ec", true)) {
-                    var fallback = containerConfig.get(key)
-                    if (fallback.contains("arm64ec", true) || fallback.isEmpty())
-                        fallback = if (key == "version") DefaultVersion.DXVK else DefaultVersion.VKD3D
-                    config.put(key, fallback)
-                    changed = true
-                }
-            }
-            if (changed) shortcut.putExtra("dxwrapperConfig", config.toString())
-        }
+    fun sanitizeForContainer(shortcut: Shortcut, target: Container, wine: WineInfo) {
+        val selected = shortcut.getExtra("dxwrapperConfig")
+        val wrapper = RuntimeSelection.wrapperConfig(wine.isArm64EC, selected, target.getDXWrapperConfig())
+        var changed = wrapper != selected
+        if (changed) shortcut.putExtra("dxwrapperConfig", wrapper)
         if (DirectAudioDriver.isSelected(shortcut.getExtra("audioDriver")) &&
-                DirectAudioDriver.flavorOf(target.getWineVersion()) == null) {
+                DirectAudioDriver.flavorOf(wine.identifier()) == null) {
             shortcut.putExtra("audioDriver", null)
             changed = true
         }
@@ -68,6 +57,8 @@ object ShortcutRelocation {
     fun moveAll(from: Container, target: Container, context: Context): Pair<Int, Int> {
         var moved = 0
         var skipped = 0
+        val contents = ContentsManager(context).apply { syncContents() }
+        val wine = RuntimeSelection.wine(context, contents, target.wineVersion)
         val files = NativeFileIndex.entries(from.getDesktopDir()) ?: return 0 to 0
         for (file in files) {
             if (!file.name.endsWith(".desktop")) continue
@@ -76,7 +67,7 @@ object ShortcutRelocation {
             val shortcut = Shortcut(from, file)
             if (!shortcut.cloneToContainer(target) || !dst.isFile()) { skipped++; continue }
             val movedShortcut = Shortcut(target, dst)
-            sanitizeForContainer(movedShortcut, target)
+            sanitizeForContainer(movedShortcut, target, wine)
             rebindSteam(shortcut, movedShortcut, context, target)
             HomeShortcuts.updatePinned(context, movedShortcut)
             moved++

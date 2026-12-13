@@ -33,6 +33,7 @@ import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.OpenGLDriverDefaults;
 import com.winlator.cmod.core.ProtonPackageManager;
 import com.winlator.cmod.core.WineInfo;
+import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.WineRuntimeGuard;
 import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.ui.filemanager.FilePickerDialog;
@@ -233,7 +234,7 @@ public class OnboardingActivity extends AppCompatActivity implements ComponentCa
             return;
         }
 
-        WineInfo wineInfo = WineInfo.fromIdentifier(this, contentsManager, runtime);
+        WineInfo wineInfo = RuntimeSelection.wine(this, contentsManager, runtime);
         if (wineInfo.path == null || wineInfo.path.isEmpty()) {
             finishing = false;
             WinToast.show(this, UiStrings.get(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG);

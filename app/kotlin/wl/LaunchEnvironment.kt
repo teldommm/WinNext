@@ -20,6 +20,8 @@ internal object LaunchEnvironment {
             ?: container.getExtra(AUTOMATIC_MESA_OVERRIDE, "0")) == "1"
     }
 
+    data class PreparedGuest(val command: String, val environment: Array<String>)
+
     @JvmStatic
     fun configured(container: Container, shortcut: Shortcut?): EnvVars {
         val config = Configuration(container, shortcut)
@@ -32,7 +34,9 @@ internal object LaunchEnvironment {
         target: EnvVars,
         container: Container,
         shortcut: Shortcut?,
-        overrides: EnvVars?,
+        locale: String,
+        prefix: String,
+        debugChannels: String?,
         driverDirectory: String,
         fallbackLibraryPath: String,
         freedreno: Boolean,
@@ -41,9 +45,19 @@ internal object LaunchEnvironment {
         val config = Configuration(container, shortcut)
         val entries = nativePrepare(
             target.toStringArray(), config.containerEntries, config.shortcutEntries, config.automaticMesa,
-            overrides?.toStringArray(), driverDirectory, fallbackLibraryPath, freedreno, cpuTopology
+            locale, prefix, debugChannels, driverDirectory, fallbackLibraryPath, freedreno, cpuTopology
         )
         target.replaceEntries(entries)
+    }
+
+    @JvmStatic
+    fun guest(
+        target: EnvVars, wineBin: String, box64Path: String, arm64: Boolean,
+        emulator32: String, screen: String, shortcut: Shortcut?
+    ): PreparedGuest {
+        val result = nativeGuest(target.toStringArray(), wineBin, box64Path, arm64,
+            emulator32, screen, shortcut?.launchArguments())
+        return PreparedGuest(result[0], result.copyOfRange(1, result.size))
     }
 
     @JvmStatic
@@ -59,10 +73,23 @@ internal object LaunchEnvironment {
         container: Array<String>,
         shortcut: Array<String>?,
         automaticMesa: Boolean,
-        overrides: Array<String>?,
+        locale: String,
+        prefix: String,
+        debugChannels: String?,
         driverDirectory: String,
         fallbackLibraryPath: String,
         freedreno: Boolean,
         cpuTopology: String
+    ): Array<String>
+
+    @JvmStatic
+    private external fun nativeGuest(
+        base: Array<String>,
+        wineBin: String,
+        box64Path: String,
+        arm64: Boolean,
+        emulator32: String,
+        screen: String,
+        shortcutArguments: String?
     ): Array<String>
 }

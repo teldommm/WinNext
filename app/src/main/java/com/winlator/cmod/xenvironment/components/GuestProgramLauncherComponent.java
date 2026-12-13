@@ -11,7 +11,6 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
-import com.winlator.cmod.box64.Box64Preset;
 import com.winlator.cmod.box64.Box64PresetManager;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.ssbs.ForceSsbs;
@@ -26,12 +25,13 @@ import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.GPUInformation;
 import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.OnExtractFileListener;
+import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.ProcessHelper;
+import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.TarCompressorUtils;
 import com.winlator.cmod.core.WineInfo;
 import com.winlator.cmod.core.WineVideoSettings;
 import com.winlator.cmod.core.WineRegistryEditor;
-import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.fexcore.FEXCorePresetManager;
 import com.winlator.cmod.xconnector.UnixSocketConfig;
 import com.winlator.cmod.xenvironment.EnvironmentComponent;
@@ -49,47 +49,18 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
-    private String guestExecutable;
     private static int pid = -1;
     private static long launchId;
-    private String[] bindingPaths;
-    private EnvVars envVars;
-    private WineInfo wineInfo;
-    private String box64Preset = Box64Preset.COMPATIBILITY;
-    private String fexcorePreset = FEXCorePreset.INTERMEDIATE;
-    private Callback<Integer> terminationCallback;
     private static final Object lock = new Object();
     private final ContentsManager contentsManager;
-    private final ContentProfile wineProfile;
-    private Container container;
+    private final WineInfo wineInfo;
+    private final Container container;
     private final Shortcut shortcut;
-
-    public void setWineInfo(WineInfo wineInfo) {
-        this.wineInfo = wineInfo;
-    }
-
-    public Container getContainer() { return this.container; }
-    public void setContainer(Container container) { this.container = container; }
-
-    private boolean systemVulkanFallback;
-
-    public void setSystemVulkanFallback(boolean enabled) { systemVulkanFallback = enabled; }
-
-    private ContentProfile resolveInstalledRuntimeProfile(ContentProfile.ContentType type, String version) {
-        ContentProfile exact = contentsManager.getProfileByEntryName(type + "-" + version);
-        if (exact != null && exact.remoteUrl == null) return exact;
-
-        ContentProfile bestMatch = null;
-        for (ContentProfile profile : contentsManager.getInstalledProfiles(type)) {
-            String entryName = ContentsManager.getEntryName(profile);
-            int separator = entryName.indexOf('-');
-            String versionId = separator >= 0 ? entryName.substring(separator + 1) : profile.verName;
-            if (version.equals(versionId) || version.equals(profile.verName)) {
-                if (bestMatch == null || profile.verCode > bestMatch.verCode) bestMatch = profile;
-            }
-        }
-        return bestMatch;
-    }
+    private final EnvVars envVars;
+    private final String screen;
+    private final boolean systemVulkanFallback;
+    private final RuntimeSelection.Translators translators;
+    private Callback<Integer> terminationCallback;
 
     private boolean applyRuntimeContent(
             ContentProfile.ContentType type,
@@ -97,7 +68,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             Context context,
             String bundledAsset,
             File destination) {
-        ContentProfile profile = resolveInstalledRuntimeProfile(type, version);
+        ContentProfile profile = RuntimeSelection.installedTranslator(contentsManager, type, version);
         if (profile != null) return contentsManager.applyContent(profile);
         // Bundled FEXCore archives carry the .wcp layout (system32/ + aarch64-unix/): route each part.
         if (type == ContentProfile.ContentType.CONTENT_TYPE_FEXCORE) {
@@ -148,10 +119,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         ImageFs imageFs = environment.getImageFs();
         Context context = environment.getContext();
 
-        String box64Version = container.getBox64Version();
-
-        if (shortcut != null)
-            box64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
+        String box64Version = translators.getBoxVersion();
 
         Log.d("GuestProgramLauncherComponent", "box64Version: " + box64Version);
 
@@ -184,13 +152,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         File system32dir = new File(rootDir + "/home/xuser/.wine/drive_c/windows/system32");
         boolean containerDataChanged = false;
 
-        String wowbox64Version = container.getBox64Version();
-        String fexcoreVersion = container.getFEXCoreVersion();
-
-        if (shortcut != null) {
-            wowbox64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
-            fexcoreVersion = shortcut.getExtra("fexcoreVersion", shortcut.container.getFEXCoreVersion());
-        }
+        String wowbox64Version = translators.getBoxVersion();
+        String fexcoreVersion = translators.getFexVersion();
 
         Log.d("GuestProgramLauncherComponent", "Runtime packages: WOWBox64 " + wowbox64Version + ", FEXCore " + fexcoreVersion);
 
@@ -209,8 +172,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             }
         }
 
-        ContentProfile fexcoreProfile = resolveInstalledRuntimeProfile(
-                ContentProfile.ContentType.CONTENT_TYPE_FEXCORE, fexcoreVersion);
+        ContentProfile fexcoreProfile = RuntimeSelection.installedTranslator(
+                contentsManager, ContentProfile.ContentType.CONTENT_TYPE_FEXCORE, fexcoreVersion);
         boolean fexcoreFilesMissing = fexcoreProfile != null
                 && !contentsManager.isContentApplied(fexcoreProfile);
         // The unix libs live in the ImageFs, which a system-files reinstall wipes; the container
@@ -252,16 +215,10 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     public void prepareX64Translator() throws TranslatorSetupException {
         if (!wineInfo.isArm64EC()) return;
 
-        String savedChoice = container.getExtra(Container.EXTRA_EMULATOR64);
-        if (shortcut != null) {
-            String override = shortcut.getExtra(Container.EXTRA_EMULATOR64).trim();
-            if (!override.isEmpty()) savedChoice = override;
-        }
-        String selection = Container.normalizeEmulator64(savedChoice);
         String prefixPath = envVars.get("WINEPREFIX");
         File prefix = new File(prefixPath.isEmpty() ? environment.getImageFs().wineprefix : prefixPath);
         try {
-            configureX64Translator(prefix, selection, !savedChoice.isEmpty());
+            configureX64Translator(prefix, translators.getEmulator64(), translators.getExplicitEmulator64());
         } catch (IOException e) {
             throw new TranslatorSetupException(e);
         }
@@ -316,10 +273,16 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         }
     }
 
-    public GuestProgramLauncherComponent(ContentsManager contentsManager, ContentProfile wineProfile, Shortcut shortcut) {
+    public GuestProgramLauncherComponent(ContentsManager contentsManager, WineInfo wineInfo,
+            Container container, Shortcut shortcut, EnvVars envVars, String screen, boolean systemVulkanFallback) {
         this.contentsManager = contentsManager;
-        this.wineProfile = wineProfile;
+        this.wineInfo = wineInfo;
+        this.container = container;
         this.shortcut = shortcut;
+        this.envVars = envVars;
+        this.screen = screen;
+        this.systemVulkanFallback = systemVulkanFallback;
+        this.translators = RuntimeSelection.translators(wineInfo.isArm64EC(), container, shortcut);
     }
 
     @Override
@@ -368,32 +331,6 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         this.terminationCallback = terminationCallback;
     }
 
-    public void setGuestExecutable(String guestExecutable) {
-        this.guestExecutable = guestExecutable;
-    }
-
-    public void setBindingPaths(String[] bindingPaths) {
-        this.bindingPaths = bindingPaths;
-    }
-
-    public EnvVars getEnvVars() {
-        return envVars;
-    }
-
-    public void setEnvVars(EnvVars envVars) {
-        this.envVars = envVars;
-    }
-
-    public String getBox64Preset() {
-        return box64Preset;
-    }
-
-    public void setBox64Preset(String box64Preset) {
-        this.box64Preset = box64Preset;
-    }
-
-    public void setFEXCorePreset (String fexcorePreset) { this.fexcorePreset = fexcorePreset; }
-
     private int execGuestProgram(long id) {
         Context context = environment.getContext();
         ImageFs imageFs = environment.getImageFs();
@@ -414,7 +351,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         EnvVars execEnvVars = new EnvVars();
 
         addBox64EnvVars(execEnvVars, enableBox64Logs);
-        execEnvVars.putAll(FEXCorePresetManager.getEnvVars(context, fexcorePreset));
+        execEnvVars.putAll(FEXCorePresetManager.getEnvVars(context, translators.getFexPreset()));
 
         String renderer = GPUInformation.getRenderer(null, null);
 
@@ -530,7 +467,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         execEnvVars.put("FAKE_EVDEV_DIR", devInputDir.getAbsolutePath());
         execEnvVars.put("FAKE_EVDEV_VIBRATION", "1");
 
-        if (this.envVars != null) execEnvVars.putAll(this.envVars);
+        execEnvVars.putAll(envVars);
         execEnvVars.remove("MANGOHUD");
         execEnvVars.remove("MANGOHUD_CONFIG");
 
@@ -543,7 +480,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         if (managedSsbs) {
             String override = shortcut == null ? "" : shortcut.getExtra("forceSsbs");
             boolean enabled = "1".equals(override)
-                    || (!"0".equals(override) && (container == null || container.isForceSsbs()));
+                    || (!"0".equals(override) && container.isForceSsbs());
             execEnvVars.put("WINE_FORCE_SSBS", enabled ? "1" : "0");
 
             // Probe the active Wine layer. Different packages can share the same Proton version.
@@ -563,7 +500,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
 
         if (systemVulkanFallback) AdrenotoolsManager.clearDriverEnvironment(execEnvVars);
 
-        if (container != null && execEnvVars.get("WRAPPER_PIPELINE_CACHE_PATH").isEmpty()
+        if (execEnvVars.get("WRAPPER_PIPELINE_CACHE_PATH").isEmpty()
                 && wrapperCachePath.equals(execEnvVars.get("WRAPPER_CACHE_PATH"))) {
             File cacheDir = shortcut != null ? shortcut.getPipelineCacheDir() : container.getDesktopPipelineCacheDir();
             if (cacheDir != null) {
@@ -574,57 +511,16 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             }
         }
 
-        // WRAPPER_SURFACE_FORMAT / WRAPPER_AHB_UBWC come in with this.envVars: XServerDisplayActivity
-        // sets them once, from the format the X server actually runs with.
-
-        // DisplayX has been removed (Vulkan is the only renderer), so its guest-side
-        // present layer must never be injected; strip it out if an old saved config
-        // still lists it among VK_INSTANCE_LAYERS.
-        final String displayXLayer = "VK_LAYER_DISPLAYX_display_x";
-        String enabledLayers = execEnvVars.get("VK_INSTANCE_LAYERS");
-        StringBuilder filteredLayers = new StringBuilder();
-        if (enabledLayers != null && !enabledLayers.isEmpty()) {
-            for (String layer : enabledLayers.split(":")) {
-                if (layer.isEmpty() || layer.equals(displayXLayer)) continue;
-                if (filteredLayers.length() > 0) filteredLayers.append(':');
-                filteredLayers.append(layer);
-            }
-        }
-        if (filteredLayers.length() > 0) {
-            execEnvVars.put("VK_INSTANCE_LAYERS", filteredLayers.toString());
-        } else {
-            execEnvVars.remove("VK_INSTANCE_LAYERS");
-        }
-
-        String emulator = container.getEmulator();
-        if (shortcut != null)
-            emulator = shortcut.getExtra("emulator", container.getEmulator());
-
-        String command = "";
-        String overriddenCommand = execEnvVars.get("GUEST_PROGRAM_LAUNCHER_COMMAND");
-        if (!overriddenCommand.isEmpty()) {
-            String[] parts = overriddenCommand.split(";");
-            for (String part : parts)
-                command += part + " ";
-            command = command.trim();
-        }
-        else {
-            if (wineInfo.isArm64EC()) {
-                command = winePath + "/" + guestExecutable;
-                String x86Translator = Container.DEFAULT_EMULATOR.equalsIgnoreCase(emulator)
-                        ? "libwow64fex.dll" : "wowbox64.dll";
-                execEnvVars.put("HODLL", x86Translator);
-                Log.i("GuestProgramLauncherComponent", "Configured x86 translator: " + x86Translator);
-            } else
-                command = imageFs.getBinDir() + "/box64 " + guestExecutable;
-        }
+        LaunchEnvironment.PreparedGuest guest = LaunchEnvironment.guest(execEnvVars, winePath,
+                imageFs.getBinDir() + "/box64", wineInfo.isArm64EC(),
+                translators.getEmulator32(), screen, shortcut);
 
         File box64File = new File(rootDir, "/usr/bin/box64");
         if (box64File.exists()) {
             FileUtils.chmod(box64File, 0755);
         }
 
-        return ProcessHelper.execGuest(command, execEnvVars.toStringArray(), rootDir, (status) -> {
+        return ProcessHelper.execGuest(guest.getCommand(), guest.getEnvironment(), rootDir, (status) -> {
             synchronized (lock) {
                 if (id != launchId) return;
                 pid = -1;
@@ -644,7 +540,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             envVars.put("BOX64_DYNAREC_MISSING", "1");
         }
 
-        envVars.putAll(Box64PresetManager.getEnvVars("box64", environment.getContext(), box64Preset));
+        envVars.putAll(Box64PresetManager.getEnvVars("box64", environment.getContext(), translators.getBoxPreset()));
         envVars.put("BOX64_X11GLX", "1");
         envVars.put("BOX64_NORCFILES", "1");
     }

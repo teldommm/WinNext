@@ -141,7 +141,7 @@ target_sources(ludashix11 PRIVATE
         winlator/thread_affinity.cpp
         winlator/thread_scanner.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/session/game_session.cpp
-        winlator/process/launch_environment.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/launch/launch_environment.cpp
         winlator/process/process_runtime.cpp
         winlator/process/supervisor.cpp
         winlator/process/process_jni.cpp

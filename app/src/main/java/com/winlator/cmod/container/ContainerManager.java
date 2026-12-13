@@ -14,6 +14,7 @@ import com.winlator.cmod.core.MSLink;
 import com.winlator.cmod.core.OnExtractFileListener;
 import com.winlator.cmod.core.TarCompressorUtils;
 import com.winlator.cmod.core.WineInfo;
+import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.WineThemeManager;
 import com.winlator.cmod.xenvironment.ImageFs;
 
@@ -276,7 +277,7 @@ public class ContainerManager {
     }
 
     public boolean extractContainerPatternFile(Container container, String wineVersion, ContentsManager contentsManager, File containerDir, OnExtractFileListener onExtractFileListener) {
-        WineInfo wineInfo = WineInfo.fromIdentifier(context, contentsManager, wineVersion);
+        WineInfo wineInfo = RuntimeSelection.wine(context, contentsManager, wineVersion);
         if (wineInfo.path == null || wineInfo.path.isEmpty()) return false;
         String containerPattern = wineVersion + "_container_pattern.tzst";
         boolean result = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, containerPattern, containerDir, onExtractFileListener);

@@ -7,9 +7,3 @@ internal val Container.dxWrapper: String
 
 internal val Container.dxWrapperConfig: String
     get() = getDXWrapperConfig()
-
-internal val Container.fexCoreVersion: String?
-    get() = getFEXCoreVersion()
-
-internal val Container.fexCorePreset: String
-    get() = getFEXCorePreset()

@@ -1,18 +1,9 @@
 package com.winlator.cmod.core;
 
-import android.content.Context;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
-
-import com.winlator.cmod.R;
-import com.winlator.cmod.contents.ContentProfile;
-import com.winlator.cmod.contents.ContentsManager;
-import com.winlator.cmod.xenvironment.ImageFs;
-
-import java.io.File;
 
 public class WineInfo implements Parcelable {
     public static final WineInfo MAIN_WINE_VERSION = new WineInfo("proton", "9.0", "arm64ec");
@@ -105,43 +96,6 @@ public class WineInfo implements Parcelable {
         dest.writeString(subversion);
         dest.writeString(arch);
         dest.writeString(path);
-    }
-
-    @NonNull
-    public static WineInfo fromIdentifier(Context context, ContentsManager contentsManager, String identifier) {
-        ImageFs imageFs = ImageFs.find(context);
-        String path = "";
-
-        Log.d("WineInfo", "Creating WineInfo from identifier " + identifier);
-
-        if (identifier.equals(MAIN_WINE_VERSION.identifier())) return new WineInfo(MAIN_WINE_VERSION.type, MAIN_WINE_VERSION.version, MAIN_WINE_VERSION.arch, imageFs.getRootDir().getPath() + "/opt/" + MAIN_WINE_VERSION.identifier());
-
-        ContentProfile wineProfile = contentsManager.getProfileByEntryName(identifier);
-
-        if (wineProfile != null && (wineProfile.type == ContentProfile.ContentType.CONTENT_TYPE_WINE || wineProfile.type == ContentProfile.ContentType.CONTENT_TYPE_PROTON)) {
-            int cut = identifier.lastIndexOf('-');
-            if (cut > 0) identifier = identifier.substring(0, cut);
-            identifier = identifier.toLowerCase();
-        }
-
-        String[] runtime = NativeFileIndex.runtime(identifier);
-
-        if (runtime != null) {
-            String[] wineVersions = context.getResources().getStringArray(R.array.wine_entries);
-            for (String wineVersion : wineVersions) {
-                if (wineVersion.contains(identifier)) {
-                    path = imageFs.getRootDir().getPath() + "/opt/" + identifier;
-                    break;
-                }
-            }
-            if (path.isEmpty() && ProtonPackageManager.isInstalled(context, identifier)) path = imageFs.getRootDir().getPath() + "/opt/" + identifier;
-
-            if (wineProfile != null && (wineProfile.type == ContentProfile.ContentType.CONTENT_TYPE_WINE || wineProfile.type == ContentProfile.ContentType.CONTENT_TYPE_PROTON))
-                path = contentsManager.getInstallDir(context, wineProfile).getPath();
-
-            return new WineInfo(runtime[0], runtime[1], runtime[2], runtime[3], path);
-        }
-        else return new WineInfo(MAIN_WINE_VERSION.type, MAIN_WINE_VERSION.version, MAIN_WINE_VERSION.arch, imageFs.getRootDir().getPath() + "/opt/" + MAIN_WINE_VERSION.identifier());
     }
 
     public static boolean isMainWineVersion(String wineVersion) {

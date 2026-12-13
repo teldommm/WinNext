@@ -89,7 +89,7 @@ import com.winlator.cmod.core.ImageUtils
 import com.winlator.cmod.core.AudioOutputSettings
 import com.winlator.cmod.core.StringUtils
 import com.winlator.cmod.core.VulkanPacer
-import com.winlator.cmod.core.WineInfo
+import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.core.WineRegistryEditor
 import com.winlator.cmod.core.WineThemeManager
 import com.winlator.cmod.fexcore.FEXCorePreset
@@ -168,6 +168,7 @@ private val containerComponentRowsV2 = listOf(
 private class ContainerEditorStateV2(
     context: Context,
     manager: ContainerManager,
+    contents: ContentsManager,
     val editing: Container?
 ) {
     private val preferredDriver = if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, context)) {
@@ -247,13 +248,17 @@ private class ContainerEditorStateV2(
     var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
     var ddrawWrapper by mutableStateOf(readConfig(wrapperConfig, "ddrawrapper", ',').ifBlank { "none" })
 
-    var emulator by mutableStateOf(editing?.emulator ?: "FEXCore")
-    var emulator64 by mutableStateOf(editing?.emulator64 ?: Container.DEFAULT_EMULATOR)
-    var fexVersion by mutableStateOf(editing?.fexCoreVersion ?: DefaultVersion.FEXCORE)
-    var boxVersion by mutableStateOf(editing?.box64Version ?: DefaultVersion.BOX64)
-    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: FEXCorePreset.INTERMEDIATE)
+    private val translators = editing?.let {
+        val wine = RuntimeSelection.wine(context, contents, it.wineVersion)
+        RuntimeSelection.translators(wine.isArm64EC, it, null)
+    }
+    var emulator by mutableStateOf(translators?.emulator32 ?: "FEXCore")
+    var emulator64 by mutableStateOf(translators?.emulator64 ?: Container.DEFAULT_EMULATOR)
+    var fexVersion by mutableStateOf(translators?.fexVersion ?: DefaultVersion.FEXCORE)
+    var boxVersion by mutableStateOf(translators?.boxVersion ?: DefaultVersion.BOX64)
+    var fexPreset by mutableStateOf(translators?.fexPreset ?: FEXCorePreset.INTERMEDIATE)
     var forceSsbs by mutableStateOf(editing?.isForceSsbs ?: true)
-    var boxPreset by mutableStateOf(editing?.box64Preset ?: Box64Preset.COMPATIBILITY)
+    var boxPreset by mutableStateOf(translators?.boxPreset ?: Box64Preset.COMPATIBILITY)
 
     var exclusive by mutableStateOf(editing?.isExclusiveXInput ?: true)
     var directXInput by mutableStateOf(editing?.let { DirectXInput.isEnabled(it, null) } ?: false)
@@ -336,7 +341,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     val manager = remember { ContainerManager(context) }
     val contents = remember { ContentsManager(context).apply { syncContents() } }
     val editing = remember(editId) { editId?.let(manager::getContainerById) }
-    val state = remember(editing?.id) { ContainerEditorStateV2(context, manager, editing) }
+    val state = remember(editing?.id) { ContainerEditorStateV2(context, manager, contents, editing) }
     val scope = rememberCoroutineScope()
 
     var category by remember { mutableStateOf("General") }
@@ -359,10 +364,10 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         }
     }
 
-    val selectedRuntimeLabel = runtimeOptions.firstOrNull { it.id == state.runtime }?.label.orEmpty()
-    val arm64 = selectedRuntimeLabel.contains("arm64ec", true) || runCatching {
-        state.runtime.isNotBlank() && WineInfo.fromIdentifier(context, contents, state.runtime).isArm64EC
-    }.getOrDefault(false)
+    val selectedWine = remember(state.runtime, revision) {
+        state.runtime.takeIf { it.isNotBlank() }?.let { RuntimeSelection.wine(context, contents, it) }
+    }
+    val arm64 = selectedWine?.isArm64EC == true
 
     LaunchedEffect(arm64, editing?.id) {
         if (editing == null) {
@@ -497,7 +502,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         container.setAudioDriver(state.audio)
         state.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) container.putExtra(key, value) }
         container.putExtra(DirectAudioDriver.EXTRA_MIC, if (state.directAudioMic) "1" else "0")
-        container.setEmulator(if (arm64) if (state.emulator == "FEXCore") "FEXCore" else "Box64" else "Box64")
+        container.setEmulator(RuntimeSelection.storedEmulator(arm64, state.emulator))
         container.setWinComponents(serializeContainerComponentsV2(state.components))
         container.setShowFPS(state.hudMode != 0)
         container.setDisplayMode(state.displayMode)
@@ -532,7 +537,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
 
     fun createContainer() {
         if (creating || state.runtime.isBlank()) return
-        val wineInfo = WineInfo.fromIdentifier(context, contents, state.runtime)
+        val wineInfo = RuntimeSelection.wine(context, contents, state.runtime)
         if (wineInfo.path.isNullOrBlank()) {
             WinToast.show(context, uiStr(R.string.ui_selected_wine_proton_is_not_installed), Toast.LENGTH_LONG)
             return
@@ -555,7 +560,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 put("dxwrapper", state.wrapper)
                 put("dxwrapperConfig", state.wrapperConfig)
                 put("audioDriver", state.audio)
-                put("emulator", if (arm64) if (state.emulator == "FEXCore") "FEXCore" else "Box64" else "Box64")
+                put("emulator", RuntimeSelection.storedEmulator(arm64, state.emulator))
                 put("wincomponents", serializeContainerComponentsV2(state.components))
                 put("drives", state.drives)
                 put("showFPS", state.hudMode != 0)

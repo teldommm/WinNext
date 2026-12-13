@@ -71,6 +71,7 @@ import com.winlator.cmod.core.GameSession;
 import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.OnExtractFileListener;
 import com.winlator.cmod.core.LaunchEnvironment;
+import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.OpenGLDriverLoader;
 import com.winlator.cmod.core.PreloaderDialog;
 import com.winlator.cmod.core.ProcessHelper;
@@ -210,7 +211,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private String graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER;
     private HashMap<String, String> graphicsDriverConfig;
     private String audioDriver = Container.DEFAULT_AUDIO_DRIVER;
-    private String emulator = Container.DEFAULT_EMULATOR;
     private String dxwrapper = Container.DEFAULT_DXWRAPPER;
     private KeyValueSet dxwrapperConfig;
     private String startupSelection;
@@ -303,7 +303,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     private String screenEffectProfile;
 
-    private GuestProgramLauncherComponent guestProgramLauncherComponent;
     private ThreadPlacementController threadPlacementController;
     private GameThreadHints gameThreadHints;
     private boolean gameInForeground, threadHintsGuestStarted;
@@ -321,7 +320,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         Log.i("Winlator_NativeX11", motionProfile.finish());
         motionProfile = null;
     }
-    private EnvVars overrideEnvVars;
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
@@ -448,19 +446,12 @@ public class XServerDisplayActivity extends AppCompatActivity {
         String shortcutPath = getIntent().getStringExtra("shortcut_path");
         Log.d("XServerDisplayActivity", "Shortcut Path: " + shortcutPath);
 
-        int containerId = getIntent().getIntExtra("container_id", 0);
-        Log.d("XServerDisplayActivity", "Container ID from Intent: " + containerId);
+        RuntimeSelection.Target target = RuntimeSelection.target(
+                getIntent().getIntExtra("container_id", 0), getIntent().getStringExtra("shortcut_name"), shortcutPath);
+        int containerId = target.getContainerId();
+        Log.d("XServerDisplayActivity", "Container ID from launch target: " + containerId);
         playtimePrefs = getSharedPreferences("playtime_stats", MODE_PRIVATE);
-        shortcutName = getIntent().getStringExtra("shortcut_name");
-        if (shortcutPath != null && !shortcutPath.isEmpty()) {
-            if (containerId == 0 || shortcutName == null || shortcutName.isEmpty()) {
-                Shortcut.Metadata metadata = new Shortcut.Metadata(new File(shortcutPath));
-                if (containerId == 0) containerId = metadata.containerId;
-                if (shortcutName == null || shortcutName.isEmpty()) shortcutName = metadata.name;
-            }
-        } else {
-            Log.d("XServerDisplayActivity", "No shortcut path provided, skipping shortcut parsing.");
-        }
+        shortcutName = target.getShortcutName();
 
         incrementPlayCount();
 
@@ -521,8 +512,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
         firstTimeBoot = container.getExtra("imgVersion").isEmpty();
 
-        String wineVersion = container.getWineVersion();
-        wineInfo = WineInfo.fromIdentifier(this, contentsManager, wineVersion);
+        wineInfo = RuntimeSelection.wine(this, contentsManager, container.getWineVersion());
+        if (wineInfo.path == null || wineInfo.path.isEmpty()) {
+            failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed));
+            return;
+        }
 
         imageFs.setWinePath(wineInfo.path);
 
@@ -538,13 +532,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
             ProcessHelper.addDebugCallback(winlatorLogcatLogger);
         }
 
-        graphicsDriver = container.getGraphicsDriver();
-        String graphicsDriverConfig = container.getGraphicsDriverConfig();
+        RuntimeSelection.Graphics graphics = RuntimeSelection.graphics(wineInfo.isArm64EC(), container, shortcut);
+        graphicsDriver = graphics.getDriver();
         audioDriver = Container.resolveAudioDriver(container.getAudioDriver());
-        emulator = container.getEmulator();
         midiSoundFont = container.getMIDISoundFont();
-        dxwrapper = container.getDXWrapper();
-        String dxwrapperConfig = container.getDXWrapperConfig();
+        dxwrapper = graphics.getWrapper();
         screenSize = container.getScreenSize();
         // Gamepad API (Exclusive Input + Enable XInput/DInput, shortcut overrides container).
         gamepadMode = GamepadMode.resolve(container, shortcut);
@@ -558,12 +550,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
             shortcut.putExtra("lastRunAt", String.valueOf(System.currentTimeMillis()));
             shortcut.saveData();
 
-            graphicsDriver = shortcut.getExtra("graphicsDriver", container.getGraphicsDriver());
-            graphicsDriverConfig = shortcut.getExtra("graphicsDriverConfig", container.getGraphicsDriverConfig());
             audioDriver = Container.resolveAudioDriver(shortcut.getExtra("audioDriver", container.getAudioDriver()));
-            emulator = shortcut.getExtra("emulator", container.getEmulator());
-            dxwrapper = shortcut.getExtra("dxwrapper", container.getDXWrapper());
-            dxwrapperConfig = shortcut.getExtra("dxwrapperConfig", container.getDXWrapperConfig());
             screenSize = shortcut.getExtra("screenSize", container.getScreenSize());
             lc_all = shortcut.getExtra("lc_all", container.getLC_ALL());
             midiSoundFont = shortcut.getExtra("midiSoundFont", container.getMIDISoundFont());
@@ -583,26 +570,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
             hideCursor = shortcut.getExtra("hideCursor").equals("1");
         }
 
-        this.graphicsDriverConfig = GraphicsDriverConfig.parseGraphicsDriverConfig(graphicsDriverConfig);
-        this.dxwrapperConfig = DXVKConfig.parseConfig(dxwrapperConfig);
-
-        // Architecture guard: DXVK/VKD3D builds with "arm64ec" in the name only run on
-        // arm64 (WoW) Wine. A shortcut moved from an arm64 container keeps its own
-        // dxwrapperConfig extra, so on an x86 container it would name an arm build that
-        // cannot work there. Fall back to the container's own choice, then to the default.
-        boolean arm64Wine = container.getWineVersion().toLowerCase().contains("arm64ec");
-        if (!arm64Wine) {
-            KeyValueSet containerWrapperConfig = DXVKConfig.parseConfig(container.getDXWrapperConfig());
-            String[] versionKeys = {"version", "vkd3dVersion"};
-            for (String key : versionKeys) {
-                if (this.dxwrapperConfig.get(key).toLowerCase().contains("arm64ec")) {
-                    String fallback = containerWrapperConfig.get(key);
-                    if (fallback.toLowerCase().contains("arm64ec") || fallback.isEmpty())
-                        fallback = key.equals("version") ? DefaultVersion.DXVK : DefaultVersion.VKD3D;
-                    this.dxwrapperConfig.put(key, fallback);
-                }
-            }
-        }
+        this.graphicsDriverConfig = GraphicsDriverConfig.parseGraphicsDriverConfig(graphics.getDriverConfig());
+        this.dxwrapperConfig = DXVKConfig.parseConfig(graphics.getWrapperConfig());
 
         // Same carryover guard for the audio driver: DirectAudio ships arm64ec-only builds
         // (proton-9/11-*-arm64ec). A shortcut moved from an arm64 container keeps its own
@@ -1213,57 +1182,18 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     private void setupXEnvironment() throws PackageManager.NameNotFoundException, IOException {
 
-        envVars.put("LC_ALL", lc_all);
-        envVars.put("WINEPREFIX", imageFs.wineprefix);
-
-        boolean enableWineDebug = preferences.getBoolean("enable_wine_debug", false);
-        String wineDebugChannels = preferences.getString("wine_debug_channels",
-                AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS);
-        envVars.put("WINEDEBUG", enableWineDebug && !wineDebugChannels.isEmpty()
-                ? "+" + wineDebugChannels.replace(",", ",+")
-                : "-all");
-
         String rootPath = imageFs.getRootDir().getPath();
         FileUtils.clear(imageFs.getTmpDir());
 
-        guestProgramLauncherComponent = new GuestProgramLauncherComponent(
-                contentsManager,
-                contentsManager.getProfileByEntryName(container.getWineVersion()),
-                shortcut);
-
-        if (container != null) {
-            guestProgramLauncherComponent.setContainer(this.container);
-            guestProgramLauncherComponent.setWineInfo(this.wineInfo);
-
-            String guestExecutable = "wine explorer /desktop=shell," + xServer.screenInfo + " " + getWineStartCommand();
-
-            guestProgramLauncherComponent.setGuestExecutable(guestExecutable);
-
-            boolean freedreno = "freedreno".equals(getSelectedOpenGLDriver());
-            File driverPath = OpenGLDriverLoader.resolve(this, freedreno);
-            Log.d("XServerDisplayActivity", "OpenGL driver directory: " + driverPath);
-            LaunchEnvironment.prepare(envVars, container, shortcut, overrideEnvVars,
-                    driverPath.getAbsolutePath(), imageFs.getLibDir() + ":/system/lib64",
-                    freedreno, wineCpuTopologyValue);
-            if (overrideEnvVars != null) overrideEnvVars.clear();
-
-            ArrayList<String> bindingPaths = new ArrayList<>();
-            for (String[] drive : container.drivesIterator()) {
-                bindingPaths.add(drive[1]);
-            }
-
-            guestProgramLauncherComponent.setBindingPaths(bindingPaths.toArray(new String[0]));
-
-            guestProgramLauncherComponent.setBox64Preset(
-                    shortcut != null
-                            ? shortcut.getExtra("box64Preset", container.getBox64Preset())
-                            : container.getBox64Preset());
-
-            guestProgramLauncherComponent.setFEXCorePreset(
-                    shortcut != null
-                            ? shortcut.getExtra("fexcorePreset", container.getFEXCorePreset())
-                            : container.getFEXCorePreset());
-        }
+        boolean freedreno = "freedreno".equals(getSelectedOpenGLDriver());
+        File driverPath = OpenGLDriverLoader.resolve(this, freedreno);
+        Log.d("XServerDisplayActivity", "OpenGL driver directory: " + driverPath);
+        String debugChannels = preferences.getBoolean("enable_wine_debug", false)
+                ? preferences.getString("wine_debug_channels", AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS)
+                : null;
+        LaunchEnvironment.prepare(envVars, container, shortcut, lc_all, imageFs.wineprefix,
+                debugChannels, driverPath.getAbsolutePath(), imageFs.getLibDir() + ":/system/lib64",
+                freedreno, wineCpuTopologyValue);
 
         XEnvironment prepared = new XEnvironment(this, imageFs);
         prepared.addComponent(
@@ -1310,8 +1240,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
             envVars.put("WRAPPER_AHB_UBWC", "1");
         }
 
-        guestProgramLauncherComponent.setEnvVars(envVars);
-        guestProgramLauncherComponent.setSystemVulkanFallback(guestVulkanDriverFallback);
+        GuestProgramLauncherComponent guestProgramLauncherComponent = new GuestProgramLauncherComponent(
+                contentsManager, wineInfo, container, shortcut, envVars, xServer.screenInfo.toString(),
+                guestVulkanDriverFallback);
         prepared.addComponent(guestProgramLauncherComponent);
         guestProgramLauncherComponent.prepareX64Translator();
         com.winlator.cmod.steam.SteamLaunch.apply(this, shortcut, envVars);
@@ -2923,29 +2854,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
     }
 
-    private String getWineStartCommand() {
-
-        EnvVars envVars = getOverrideEnvVars();
-
-        String args = "";
-
-        if (shortcut != null) {
-            args = shortcut.launchArguments();
-        } else {
-
-            if (envVars.has("EXTRA_EXEC_ARGS")) {
-                args += " " + envVars.get("EXTRA_EXEC_ARGS");
-                envVars.remove("EXTRA_EXEC_ARGS");
-            } else {
-                args += "\"wfm.exe\"";
-            }
-        }
-
-        String command = "winhandler.exe " + args;
-
-        return command;
-    }
-
     private String getExecutable() {
         return shortcut == null || shortcut.path == null ? "wfm.exe" : shortcut.getExecutable();
     }
@@ -2968,13 +2876,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     public void setDXWrapper(String dxwrapper) {
         this.dxwrapper = dxwrapper;
-    }
-
-    public EnvVars getOverrideEnvVars() {
-        if (overrideEnvVars == null) {
-            overrideEnvVars = new EnvVars();
-        }
-        return overrideEnvVars;
     }
 
     // DirectAudio is only offered for Proton 9 / 11 arm64ec; it must be on disk (Wine layer + prefix)
