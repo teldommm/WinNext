@@ -211,6 +211,32 @@ extern "C" JNIEXPORT jstring JNICALL SHORTCUT(relocate)(JNIEnv* e, jclass, jstri
     } ON_ERROR
 }
 
+extern "C" JNIEXPORT jstring JNICALL SHORTCUT(snapshotEnvironment)(
+        JNIEnv* e, jclass, jstring text, jstring environment) {
+    try {
+        Desktop desktop(readText(e, text));
+        for (size_t i = 5; i < desktop.fields.size(); i += 2) {
+            if (desktop.fields[i] == "envVars") return text;
+        }
+        string entry = "envVars=" + field(readText(e, environment)) + "\n";
+        string result;
+        bool inserted = false;
+        bool inExtras = false;
+        for (const auto& line : desktop.lines) {
+            auto trimmed = trim(line);
+            if (trimmed.starts_with('[')) inExtras = trimmed == "[Extra Data]";
+            if (inExtras && trimmed.starts_with("autoMesaGlVersionOverride=")) continue;
+            result += line + "\n";
+            if (!inserted && trimmed == "[Extra Data]") {
+                result += entry;
+                inserted = true;
+            }
+        }
+        if (!inserted) result += "\n[Extra Data]\n" + entry;
+        return e->NewStringUTF(result.c_str());
+    } ON_ERROR
+}
+
 extern "C" JNIEXPORT jstring JNICALL SHORTCUT(replaceTarget)(JNIEnv* e, jclass, jstring text, jstring target) {
     try {
         Desktop d(readText(e, text));

@@ -6,6 +6,7 @@ import android.os.Environment;
 import android.util.Log;
 
 import com.winlator.cmod.core.GuestProcesses;
+import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.xserver.SurfaceFormat;
 
@@ -150,49 +151,55 @@ public class Shortcut {
         catch (JSONException e) {}
     }
 
-    // Environment variables of a shortcut: once the shortcut has its own list ("envVars" extra,
-    // possibly empty), it fully replaces the container's one at launch. Without it the shortcut
-    // simply uses the container's variables.
+    // Missing only for shortcuts created before environment snapshots were introduced.
     public boolean hasOwnEnvVars() {
         return extraData.has("envVars");
     }
 
-    public String getEffectiveEnvVars() {
-        return getEffectiveEnvVars(container);
-    }
-
-    /** @param base the container the shortcut is actually launched with (may differ from {@link #container}). */
-    public String getEffectiveEnvVars(Container base) {
-        if (hasOwnEnvVars()) return getExtra("envVars");
-        return (base != null ? base : container).getEnvVars();
-    }
-
     public void setOwnEnvVars(String envVars) {
         putExtra("envVars", envVars != null ? envVars : "");
-    }
-
-    /** Drops the shortcut's own list: it follows the container's variables again. */
-    public void resetEnvVarsToContainer() {
-        putExtra("envVars", null);
+        putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null);
     }
 
     public void saveData() {
         if (!file.getName().endsWith(".desktop")) return;
 
-        String[] pairs = new String[extraData.length() * 2];
-        Iterator<String> keys = extraData.keys();
-        int i = 0;
-        while (keys.hasNext()) {
-            String key = keys.next();
-            pairs[i++] = key;
-            pairs[i++] = extraData.optString(key);
+        synchronized (Shortcut.class) {
+            try {
+                String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                // A container save may have captured the environment after this shortcut was opened.
+                if (!hasOwnEnvVars()) {
+                    String[] fields = NativeShortcut.parse(text);
+                    for (int i = 5; i < fields.length; i += 2) {
+                        if ("envVars".equals(fields[i])) {
+                            setOwnEnvVars(fields[i + 1]);
+                            putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE,
+                                    readAutomaticMesaMarker(fields));
+                            break;
+                        }
+                    }
+                }
+                String[] pairs = new String[extraData.length() * 2];
+                Iterator<String> keys = extraData.keys();
+                int i = 0;
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    pairs[i++] = key;
+                    pairs[i++] = extraData.optString(key);
+                }
+                FileUtils.writeString(file, NativeShortcut.save(text, pairs));
+            } catch (IOException e) {
+                Log.w("Shortcut", "Could not save shortcut", e);
+            }
         }
-        try {
-            String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-            FileUtils.writeString(file, NativeShortcut.save(text, pairs));
-        } catch (IOException e) {
-            Log.w("Shortcut", "Could not save shortcut", e);
+    }
+
+    private static String readAutomaticMesaMarker(String[] fields) {
+        String marker = null;
+        for (int i = 5; i < fields.length; i += 2) {
+            if (LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE.equals(fields[i])) marker = fields[i + 1];
         }
+        return marker;
     }
 
     public void genUUID() {
@@ -301,7 +308,25 @@ public class Shortcut {
 
     public boolean exportTo(File destination, int id) throws IOException {
         String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        text = NativeShortcut.snapshotEnvironment(text, LaunchEnvironment.configured(container, null).toString());
         return FileUtils.writeString(destination, NativeShortcut.relocate(text, id));
+    }
+
+    /** Captures the current environment for older shortcuts before the container changes. */
+    public static synchronized void snapshotExistingEnvironments(Container container, String environment)
+            throws IOException {
+        File desktop = container.getDesktopDir();
+        if (!desktop.exists()) return;
+        File[] files = desktop.listFiles((dir, name) -> name.endsWith(".desktop"));
+        if (files == null) throw new IOException("Could not read the container's shortcuts");
+        for (File file : files) {
+            if (!file.isFile()) continue;
+            String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            String snapshot = NativeShortcut.snapshotEnvironment(text, environment);
+            if (!text.equals(snapshot) && !FileUtils.writeString(file, snapshot)) {
+                throw new IOException("Could not save the environment for " + file.getName());
+            }
+        }
     }
 
     public boolean cloneToContainer(Container newContainer) {

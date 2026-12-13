@@ -1,5 +1,6 @@
 package com.winlator.cmod.core;
 
+import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.NativeShortcut;
 import android.content.Context;
 
@@ -31,11 +32,11 @@ public abstract class MSLink {
         }
     }
 
-    public static boolean createDesktopFile(File file, Context context) {
+    public static boolean createDesktopFile(File file, Context context, Container container) {
         try {
             String[] link = NativeWindows.readLink(NativeFiles.path(file));
             String name = FileUtils.getBasename(file.getName());
-            String entry = NativeShortcut.create(name, ImageFs.find(context).wineprefix,
+            String entry = NativeShortcut.createWithEnvironment(container, name, ImageFs.find(context).wineprefix,
                     link[0], link[1], null, -1, true);
             return FileUtils.writeString(new File(file.getParentFile(), name + ".desktop"), entry);
         } catch (IOException e) { return false; }

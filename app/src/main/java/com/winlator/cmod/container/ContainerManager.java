@@ -230,7 +230,7 @@ public class ContainerManager {
             for (File link : links) {
                 String path = link.getPath();
                 File target = new File(path.substring(0, path.length() - 4) + ".desktop");
-                if (!target.exists() && MSLink.createDesktopFile(link, context))
+                if (!target.exists() && MSLink.createDesktopFile(link, context, container))
                     shortcuts.add(new Shortcut(container, target));
             }
         }

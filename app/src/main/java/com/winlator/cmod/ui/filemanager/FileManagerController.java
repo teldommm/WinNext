@@ -600,7 +600,7 @@ public class FileManagerController {
             if (!shortcutsDir.exists()) shortcutsDir.mkdirs();
             File desktopFile = new File(shortcutsDir, displayName + ".desktop");
 
-            if (!FileUtils.writeString(desktopFile, NativeShortcut.create(displayName, winePrefix,
+            if (!FileUtils.writeString(desktopFile, NativeShortcut.createWithEnvironment(container, displayName, winePrefix,
                     unixPath, null, displayName, container.id, false))) {
                 throw new java.io.IOException("Could not write shortcut");
             }

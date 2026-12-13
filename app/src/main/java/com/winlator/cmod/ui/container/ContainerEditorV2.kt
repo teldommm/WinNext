@@ -73,12 +73,14 @@ import com.winlator.cmod.R
 import com.winlator.cmod.box64.Box64Preset
 import com.winlator.cmod.box64.Box64PresetManager
 import com.winlator.cmod.container.Container
+import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.xserver.SurfaceFormat
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.DefaultVersion
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.GPUInformation
+import com.winlator.cmod.core.LaunchEnvironment
 import com.winlator.cmod.core.OpenGLDriverDefaults
 import com.winlator.cmod.core.GpuTurbo
 import com.winlator.cmod.core.DirectXInput
@@ -122,7 +124,6 @@ import com.winlator.cmod.ui.settings.installRuntimeComponent
 import com.winlator.cmod.ui.settings.installWineRuntimeComponent
 import com.winlator.cmod.ui.settings.isDxvkCompatibleWithVkd3d
 import com.winlator.cmod.ui.settings.pickCompatibleInstalledDxvk
-import com.winlator.cmod.ui.settings.isTurnipDriver
 import com.winlator.cmod.ui.settings.isVkd3dEnabled
 import com.winlator.cmod.ui.settings.loadSettingsCatalog
 import com.winlator.cmod.ui.settings.cachedWineRuntimeOptions
@@ -277,7 +278,7 @@ private class ContainerEditorStateV2(
     var startup by mutableIntStateOf(editing?.startupSelection?.toInt() ?: Container.STARTUP_SELECTION_ESSENTIAL.toInt())
     var openGlDefaultInitialized by mutableStateOf((editing?.getExtra("openGlDefaultInitialized", "0") ?: "0") == "1")
     var envVars by mutableStateOf(
-        editing?.let { OpenGLDriverDefaults.effectiveEnvironment(it, null) } ?: Container.DEFAULT_ENV_VARS
+        editing?.let { LaunchEnvironment.configured(it, null).toString() } ?: Container.DEFAULT_ENV_VARS
     )
     val components = mutableStateMapOf<String, Int>().apply {
         putAll(parseContainerComponentsV2(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
@@ -353,7 +354,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     }
     LaunchedEffect(editing?.id, state.driverVersion) {
         if (!state.openGlDefaultInitialized) {
-            if (isTurnipDriver(state.driverVersion)) state.graphicsDriver = "freedreno"
+            if (OpenGLDriverDefaults.isTurnipDriver(state.driverVersion)) state.graphicsDriver = "freedreno"
             state.openGlDefaultInitialized = true
         }
     }
@@ -461,6 +462,16 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     }
 
     fun saveExisting(container: Container) {
+        val previousEnvironment = LaunchEnvironment.configured(container, null).toString()
+        if (previousEnvironment != state.envVars) {
+            try {
+                Shortcut.snapshotExistingEnvironments(container, previousEnvironment)
+            } catch (error: java.io.IOException) {
+                android.util.Log.w("ContainerEditor", "Could not preserve shortcut environments", error)
+                WinToast.show(context, uiStr(R.string.ui_could_not_preserve_shortcut_environments), Toast.LENGTH_LONG)
+                return
+            }
+        }
         container.setName(state.name.trim().ifBlank { container.name })
         container.setScreenSize(normalizeResolution(state.screen))
         container.setEnvVars(state.envVars)
@@ -509,7 +520,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         container.putExtra("hudMode", state.hudMode.toString())
         container.putExtra("mouseWarpOverride", state.mouseWarp)
         container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
-        container.putExtra("autoMesaGlVersionOverride", null)
+        container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
         container.saveData()
         applyMouseWarp(container)
     }

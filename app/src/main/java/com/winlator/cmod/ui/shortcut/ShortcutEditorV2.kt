@@ -58,7 +58,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -99,6 +98,7 @@ import com.winlator.cmod.core.GPUInformation
 import com.winlator.cmod.core.GpuTurbo
 import com.winlator.cmod.core.DirectXInput
 import com.winlator.cmod.core.GameThreadHints
+import com.winlator.cmod.core.LaunchEnvironment
 import com.winlator.cmod.core.OpenGLDriverDefaults
 import com.winlator.cmod.core.AudioOutputSettings
 import com.winlator.cmod.core.StringUtils
@@ -138,7 +138,6 @@ import com.winlator.cmod.ui.settings.installAdrenoDriver
 import com.winlator.cmod.ui.settings.installRuntimeComponent
 import com.winlator.cmod.ui.settings.isDxvkCompatibleWithVkd3d
 import com.winlator.cmod.ui.settings.pickCompatibleInstalledDxvk
-import com.winlator.cmod.ui.settings.isTurnipDriver
 import com.winlator.cmod.ui.settings.isVkd3dEnabled
 import com.winlator.cmod.ui.settings.loadSettingsCatalog
 import com.winlator.cmod.ui.settings.cachedWineRuntimeOptions
@@ -344,10 +343,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
     var lcAll by mutableStateOf(shortcut.getExtra("lc_all", container.getLC_ALL()))
     var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", container.getMIDISoundFont()))
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
-    // What the game actually gets: the shortcut's own list, or the container's one until the
-    // shortcut is edited (then it is saved as the shortcut's own list).
-    var envVars by mutableStateOf(OpenGLDriverDefaults.effectiveEnvironment(container, shortcut))
-    var hasOwnEnvironment by mutableStateOf(shortcut.hasOwnEnvVars())
+    var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
     var winlatorHudMode by mutableIntStateOf(
         shortcut.getExtra("hudMode", container.getExtra("hudMode", if (container.isShowFPS) "1" else "0")).toIntOrNull() ?: 0
     )
@@ -378,17 +374,6 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
             envSavePending = false
             save()
         }
-    }
-
-    fun resetEnvironmentToContainer() {
-        envSaveHandler.removeCallbacks(envSaveRunnable)
-        envSavePending = false
-        shortcut.resetEnvVarsToContainer()
-        envVars = OpenGLDriverDefaults.effectiveEnvironment(container, null)
-        dxvkHud = !envValue(envVars, "DXVK_HUD").isNullOrBlank()
-        renderingMode = renderingModeOf(envVars)
-        hasOwnEnvironment = false
-        save()
     }
 
     fun extra(key: String, value: String?) {
@@ -443,7 +428,6 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
         // Stored even when empty: "no variables" is a valid choice and must not fall back to the
         // container's list (putExtra(null) used to bring the deleted variables back).
         shortcut.setOwnEnvVars(envVars)
-        hasOwnEnvironment = true
         envSaveHandler.removeCallbacks(envSaveRunnable)
         envSavePending = true
         envSaveHandler.postDelayed(envSaveRunnable, 500)
@@ -527,7 +511,6 @@ internal fun ShortcutEditorV2(
     val dialogView = LocalView.current
     val state = remember(shortcut.file.path) {
         OpenGLDriverDefaults.initialize(context, shortcut.container)
-        OpenGLDriverDefaults.migrateShortcutEnvironment(shortcut)
         ShortcutEditorStateV2(shortcut)
     }
     val scope = rememberCoroutineScope()
@@ -1090,7 +1073,7 @@ private fun ShortcutCategoryV2(
                 VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
                     s.blacklistedExtensions = it; s.graphics("blacklistedExtensions", it)
                 }
-                RevealSection(visible = isTurnipDriver(s.driverVersion)) {
+                RevealSection(visible = OpenGLDriverDefaults.isTurnipDriver(s.driverVersion)) {
                     SettingsDivider()
                     SettingChoice("Rendering Mode", s.renderingMode, listOf("None", "Sysmem", "Gmem", "Autotuner Profiled")) { s.applyRenderingMode(it) }
                 }
@@ -1282,17 +1265,7 @@ private fun ShortcutCategoryV2(
             }
         }
 
-        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EnvironmentVariablesEditor(s.envVars, onChanged = { s.setEnvironment(it) })
-            if (s.hasOwnEnvironment) {
-                // The shortcut keeps its own copy of the variables; this makes it follow the
-                // container's list again (and pick up later changes made there).
-                TextButton(
-                    onClick = { s.resetEnvironmentToContainer() },
-                    modifier = Modifier.align(Alignment.End)
-                ) { Text(uiStr(R.string.ui_reset_to_container_variables)) }
-            }
-        }
+        "Environment" -> EnvironmentVariablesEditor(s.envVars, onChanged = { s.setEnvironment(it) })
 
         else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsCard {

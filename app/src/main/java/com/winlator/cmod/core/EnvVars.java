@@ -37,6 +37,11 @@ public class EnvVars implements Iterable<String> {
         for (String entry : values.trim().split("\\s+")) putEntry(entry);
     }
 
+    void replaceEntries(String[] entries) {
+        data.clear();
+        for (String entry : entries) putEntry(entry);
+    }
+
     private void putEntry(String entry) {
         int index = entry.indexOf('=');
         if (index > 0) data.put(entry.substring(0, index), entry.substring(index + 1));

@@ -70,7 +70,7 @@ import com.winlator.cmod.core.GameSaveManager;
 import com.winlator.cmod.core.GuestProcesses;
 import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.OnExtractFileListener;
-import com.winlator.cmod.core.OpenGLDriverDefaults;
+import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.OpenGLDriverLoader;
 import com.winlator.cmod.core.PreloaderDialog;
 import com.winlator.cmod.core.ProcessHelper;
@@ -1242,21 +1242,13 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
             guestProgramLauncherComponent.setGuestExecutable(guestExecutable);
 
-            // A shortcut's own list replaces the container's one.
-            envVars.putAll(OpenGLDriverDefaults.effectiveEnvironment(container, shortcut));
-
-            applyOpenGLDriverEnvVars();
-
-            if (!wineCpuTopologyValue.isEmpty()) {
-                envVars.put("WINE_CPU_TOPOLOGY", wineCpuTopologyValue);
-            }
-
-            if (!envVars.has("WINEESYNC")) {
-                envVars.put("WINEESYNC", "1");
-            }
-            if (!envVars.has("WINE_FAST_YIELD")) {
-                envVars.put("WINE_FAST_YIELD", "1");
-            }
+            boolean freedreno = "freedreno".equals(getSelectedOpenGLDriver());
+            File driverPath = OpenGLDriverLoader.resolve(this, freedreno);
+            Log.d("XServerDisplayActivity", "OpenGL driver directory: " + driverPath);
+            LaunchEnvironment.prepare(envVars, container, shortcut, overrideEnvVars,
+                    driverPath.getAbsolutePath(), imageFs.getLibDir() + ":/system/lib64",
+                    freedreno, wineCpuTopologyValue);
+            if (overrideEnvVars != null) overrideEnvVars.clear();
 
             ArrayList<String> bindingPaths = new ArrayList<>();
             for (String[] drive : container.drivesIterator()) {
@@ -1274,11 +1266,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
                     shortcut != null
                             ? shortcut.getExtra("fexcorePreset", container.getFEXCorePreset())
                             : container.getFEXCorePreset());
-        }
-
-        if (overrideEnvVars != null) {
-            envVars.putAll(overrideEnvVars);
-            overrideEnvVars.clear();
         }
 
         XEnvironment prepared = new XEnvironment(this, imageFs);
@@ -1417,10 +1404,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private XServerRendererView createRendererView() {
         // Opt-in Vulkan validation layer: WINLATOR_VULKAN_VALIDATION=1 in the container or
         // shortcut environment variables (needs libVkLayer_khronos_validation.so in the app).
-        EnvVars vulkanStartupVars = new EnvVars();
-        if (shortcut != null) vulkanStartupVars.putAll(shortcut.getEffectiveEnvVars(container));
-        else if (container != null) vulkanStartupVars.putAll(container.getEnvVars());
-        String validationValue = vulkanStartupVars.get("WINLATOR_VULKAN_VALIDATION");
+        String validationValue = container == null ? "" : LaunchEnvironment.configured(container, shortcut)
+                .get("WINLATOR_VULKAN_VALIDATION");
         boolean validationEnabled = "1".equals(validationValue)
                 || "true".equalsIgnoreCase(validationValue)
                 || "yes".equalsIgnoreCase(validationValue);
@@ -2502,30 +2487,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         if (version == null) return null;
         String[] parts = version.split("\\.");
         return parts.length >= 3 && parts[2].matches("\\d+") ? parts[2] : null;
-    }
-
-    private void applyOpenGLDriverEnvVars() throws IOException {
-        boolean freedreno = "freedreno".equals(getSelectedOpenGLDriver());
-        File driverPath = OpenGLDriverLoader.resolve(this, freedreno);
-        String libraryPath = envVars.get("LD_LIBRARY_PATH");
-        if (libraryPath.isEmpty()) libraryPath = imageFs.getLibDir() + ":/system/lib64";
-        envVars.put("LD_LIBRARY_PATH", driverPath.getAbsolutePath() + ":" + libraryPath);
-        Log.d("XServerDisplayActivity", "OpenGL driver directory: " + driverPath);
-
-        if (freedreno) envVars.remove("GALLIUM_DRIVER");
-        else envVars.put("GALLIUM_DRIVER", "zink");
-        envVars.put("MESA_LOADER_DRIVER_OVERRIDE", freedreno ? "kgsl" : "zink");
-
-        if (freedreno) {
-            envVars.remove("ZINK_DESCRIPTORS");
-            envVars.remove("ZINK_DEBUG");
-            envVars.remove("ZINK_INLINE_UNIFORMS");
-            if (!envVars.has("FD_MESA_DEBUG")) envVars.put("FD_MESA_DEBUG", "hiprio");
-            if (!envVars.has("vblank_mode")) envVars.put("vblank_mode", "0");
-        } else {
-            if (!envVars.has("ZINK_DESCRIPTORS")) envVars.put("ZINK_DESCRIPTORS", "lazy");
-            if (!envVars.has("ZINK_DEBUG")) envVars.put("ZINK_DEBUG", "compact");
-        }
     }
 
     // MESA_VK_WSI_DEBUG is a comma separated flag list: flags must not overwrite each other.

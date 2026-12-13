@@ -155,7 +155,7 @@ object SteamLaunch {
         val previous = if (file.isFile) Shortcut(container, file) else null
         val args = previous?.let(::gameArguments).orEmpty()
         if (previous != null) check(previous.setExecutablePath(target)) { "Could not update Steam shortcut" }
-        else file.writeText(NativeShortcut.create("Steam $id", null, target, null, null, -1, false))
+        else file.writeText(NativeShortcut.createWithEnvironment(container, "Steam $id", null, target, null, null, -1, false))
         Shortcut(container, file).apply {
             putExtra("steamAppId", id.toString()); putExtra("steamLaunchMode", mode); putExtra("execArgs", args.takeIf { it.isNotBlank() }); saveData()
         }

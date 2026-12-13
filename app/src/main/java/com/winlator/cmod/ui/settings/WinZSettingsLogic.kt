@@ -18,8 +18,3 @@ internal fun envPut(raw: String, key: String, value: String?): String {
     if (value.isNullOrBlank()) environment.remove(key) else environment.put(key, value)
     return environment.toString()
 }
-
-internal fun isTurnipDriver(version: String): Boolean {
-    val value = version.lowercase()
-    return value.contains("turnip") || value.startsWith("tu-") || value.startsWith("mesa-turnip")
-}
