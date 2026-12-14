@@ -99,6 +99,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `7f9cff7`. Migrated remote source preferences, the driver release catalog, and the Adrenotools driver manager to Kotlin. Kept the preference keys and driver metadata format. Catalog cache writes pair each response with its own ETag. This leaves 25 owned Java files.
 - [x] Item 10 host verification for this batch. Compiled the replacements against Android API 35 and ran the same Java callers against both revisions. Checked preference round trips, repository address normalization, catalog pagination and deduplication, ETag revalidation and fallback under rate limiting, ZIP installation and rejection, bundled driver restoration, driver ordering and removal, and SHA-256 verification during download. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
 
+- [ ] Item 10 continuation on `80dd672`. Migrated the Android app utilities, shortcut broadcast receiver, and logcat capture to Kotlin. Removed the shortcut broadcast fallback for Android versions below the supported minimum of API 28. This leaves 22 owned Java files.
+- [x] Item 10 host verification for this batch. Compiled the three replacements against Android API 35, compared their callable JVM signatures, and ran the same Java logcat harness against both revisions. The harness checked duplicate starts, callback output, restart, and invalid output paths. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -112,3 +115,5 @@ Extract the files and graphics continuation archive into the repository root at 
 Extract the runtime installation continuation archive into the repository root at `7ecdc20`, then run `git apply remove-item-10-runtime-install-java.patch` to remove the four replaced Java sources.
 
 Extract the driver catalog continuation archive into the repository root at `7f9cff7`, then run `git apply remove-item-10-driver-catalog-java.patch` to remove the three replaced Java sources.
+
+Extract the Android utilities continuation archive into the repository root at `80dd672`, then run `git apply remove-item-10-android-utilities-java.patch` to remove the three replaced Java sources.
