@@ -22,7 +22,7 @@ internal class GuestGraphicsPreparation(
             DXVKConfig.setEnvVars(context, wrapperConfig, env, lodBias)
             if (wrapperConfig.get("version") == "1.11.1-sarek") env.put("WRAPPER_NO_PATCH_OPCONSTCOMP", "1")
         } else {
-            WineD3DConfig.setEnvVars(context, wrapperConfig, graphicsConfig, env)
+            WineD3DConfig.setEnvVars(wrapperConfig, graphicsConfig, env)
         }
         if (!useDri3) {
             val flags = env.get("MESA_VK_WSI_DEBUG")

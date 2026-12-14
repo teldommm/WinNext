@@ -3,14 +3,13 @@ package com.winlator.cmod.container;
 import android.os.Environment;
 import android.util.Log;
 
-import com.winlator.cmod.box64.Box64Preset;
+import com.winlator.cmod.core.TranslatorPresets;
 import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.WineInfo;
 import com.winlator.cmod.core.WineThemeManager;
 import com.winlator.cmod.directaudio.DirectAudioDriver;
-import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.winhandler.WinHandler;
 import com.winlator.cmod.xserver.SurfaceFormat;
 import com.winlator.cmod.xenvironment.ImageFs;
@@ -106,11 +105,11 @@ public class Container {
     private boolean syncCpuTopology = false;
     private String desktopTheme = WineThemeManager.DEFAULT_DESKTOP_THEME;
     private String fexcoreVersion;
-    private String fexcorePreset = FEXCorePreset.INTERMEDIATE;
+    private String fexcorePreset = TranslatorPresets.INTERMEDIATE;
     // Force SSBS (arm64ec only, on by default): WINE_FORCE_SSBS=1 for layers carrying the ntdll fix plus
     // libssbs.so preloaded for layers that predate it. Always serialized so an "off" survives a reload.
     private boolean forceSsbs = true;
-    private String box64Preset = Box64Preset.COMPATIBILITY;
+    private String box64Preset = TranslatorPresets.COMPATIBILITY;
     private File rootDir;
     private JSONObject extraData;
     private String midiSoundFont = "";

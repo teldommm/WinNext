@@ -18,7 +18,7 @@ internal class TranslatorPresetStore(private val context: Context, private val p
     private val preferences: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     private val key = "${prefix}_custom_presets"
 
-    fun entries(): List<Array<String>> = rows().map { fieldSeparator.split(it) }
+    fun entries(): List<Array<String>> = rows().map { fieldSeparator.split(it, -1) }
 
     fun nextId(): Int = nextId(rows())
 
@@ -32,6 +32,18 @@ internal class TranslatorPresetStore(private val context: Context, private val p
                 if (index >= 0) records[index] = "$id|$name|$environment"
             }
             save(records)
+        }
+    }
+
+    fun duplicate(name: String, environment: EnvVars, builtInNames: List<String>) {
+        synchronized(writeLock) {
+            val records = rows()
+            val names = builtInNames.toHashSet()
+            records.mapNotNullTo(names) { fieldSeparator.split(it, -1).getOrNull(1) }
+            val duplicateName = generateSequence(1) { it + 1 }
+                .map { "$name ($it)" }
+                .first { it !in names }
+            save(records + "CUSTOM-${nextId(records)}|$duplicateName|$environment")
         }
     }
 

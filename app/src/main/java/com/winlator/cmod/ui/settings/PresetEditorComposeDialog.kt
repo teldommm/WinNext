@@ -83,8 +83,16 @@ import com.winlator.cmod.ui.theme.WinZShapes
 import com.winlator.cmod.ui.theme.hairlineColor
 import com.winlator.cmod.ui.theme.dividerColor
 import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlator.cmod.core.ArrayUtils
+import com.winlator.cmod.core.EnvVars
+import com.winlator.cmod.core.FileUtils
+import com.winlator.cmod.core.StringUtils
+import com.winlator.cmod.core.TranslatorPresets
+import org.json.JSONArray
+import org.json.JSONException
+import java.util.Locale
 
-data class PresetEditorVariable(
+private data class PresetEditorVariable(
     val name: String,
     val value: String,
     val values: List<String>,
@@ -93,25 +101,68 @@ data class PresetEditorVariable(
     val help: String?
 )
 
-fun interface PresetEditorSaveListener {
-    fun onSave(name: String, values: Map<String, String>)
-}
-
-// Same hosting technique as ThemedAlertHost/ThemedProgressHost/ThemedDownloadProgressHost: a
-// ComposeView added straight onto the activity's content root, not a real android.app.Dialog —
-// so it gets the exact same WinZOverlayTheme + single scrim + ThemedDialogSurface shell as every
-// other themed dialog in the app, instead of looking like its own, slightly different kind of
-// window. create() builds the view without attaching it (so callers can still wire
-// setOnConfirmCallback before anything is shown); show() attaches it.
+/** Preset editor overlay attached to the activity's content root. */
 object PresetEditorComposeDialog {
-    @JvmStatic
-    fun create(
+    internal fun showPreset(
+        context: Context,
+        translator: TranslatorPresets,
+        id: String?,
+        onSaved: () -> Unit,
+    ) {
+        val preset = id?.let { translator.list(context).firstOrNull { preset -> preset.id == it } }
+        val store = translator.store(context)
+        val name = preset?.name ?: "${context.getString(R.string.preset)}-${store.nextId()}"
+        val isReadOnly = preset != null && !TranslatorPresets.isCustom(preset.id)
+        val view = create(
+            context, context.getString(translator.titleRes), name, isReadOnly,
+            loadVariables(context, translator, preset?.id),
+        ) { editedName, values ->
+            val environment = EnvVars()
+            for ((key, value) in values) environment.put(key, value)
+            store.edit(preset?.id, editedName, environment)
+            onSaved()
+        }
+        show(context, view)
+    }
+
+    private fun loadVariables(
+        context: Context,
+        translator: TranslatorPresets,
+        presetId: String?,
+    ): List<PresetEditorVariable> {
+        val variables = ArrayList<PresetEditorVariable>()
+        try {
+            val data = JSONArray(FileUtils.readString(context, "${translator.prefix}_env_vars.json"))
+            val environment = presetId?.let { translator.environment(context, it) }
+            val isFex = translator == TranslatorPresets.FEXCORE
+            val envPrefix = if (isFex) "FEX_" else "BOX64_"
+            for (index in 0 until data.length()) {
+                val item = data.getJSONObject(index)
+                val name = item.getString("name")
+                val value = if (environment != null && environment.has(name)) environment.get(name)
+                else item.getString("defaultValue")
+                val suffix = name.replace(envPrefix, "").lowercase(Locale.ENGLISH)
+                val help = StringUtils.getString(context, "${translator.prefix}_env_var_help__$suffix")
+                variables.add(
+                    PresetEditorVariable(
+                        name, value, ArrayUtils.toStringArray(item.getJSONArray("values")).asList(),
+                        item.optBoolean("toggleSwitch", false), isFex && item.optBoolean("editText", false), help,
+                    )
+                )
+            }
+        } catch (_: JSONException) {
+            // Keep any variables already loaded from this definition.
+        }
+        return variables
+    }
+
+    private fun create(
         context: Context,
         title: String,
         initialName: String,
         readOnly: Boolean,
         variables: List<PresetEditorVariable>,
-        listener: PresetEditorSaveListener
+        onSave: (String, Map<String, String>) -> Unit
     ): View {
         lateinit var composeView: ComposeView
         composeView = ComposeView(context).apply {
@@ -154,7 +205,7 @@ object PresetEditorComposeDialog {
                                         variables = variables,
                                         onCancel = dismiss,
                                         onSave = { name, values ->
-                                            listener.onSave(name, values)
+                                            onSave(name, values)
                                             dismiss()
                                         }
                                     )
@@ -168,8 +219,7 @@ object PresetEditorComposeDialog {
         return composeView
     }
 
-    @JvmStatic
-    fun show(context: Context, view: View) {
+    private fun show(context: Context, view: View) {
         if (view.parent != null) return
         val root = (context as Activity).findViewById<ViewGroup>(android.R.id.content)
         root.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

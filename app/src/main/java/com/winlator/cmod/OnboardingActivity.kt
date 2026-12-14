@@ -15,9 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.winlator.cmod.box64.Box64Preset
+import com.winlator.cmod.core.TranslatorPresets
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.ContainerManager
+import com.winlator.cmod.components.ContentsSource
 import com.winlator.cmod.contents.ContentProfile
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.AppUtils
@@ -27,7 +28,6 @@ import com.winlator.cmod.core.ProtonPackageManager
 import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.core.WineInfo
 import com.winlator.cmod.core.WineRuntimeGuard
-import com.winlator.cmod.fexcore.FEXCorePreset
 import com.winlator.cmod.ui.UiStrings
 import com.winlator.cmod.ui.filemanager.FilePickerDialog
 import com.winlator.cmod.ui.onboarding.OnboardingComposeHost
@@ -185,9 +185,9 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
                 put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
                 put("drives", Container.DEFAULT_DRIVES)
                 put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
-                put("box64Preset", Box64Preset.COMPATIBILITY)
+                put("box64Preset", TranslatorPresets.COMPATIBILITY)
                 put("fexcoreVersion", DefaultVersion.FEXCORE)
-                put("fexcorePreset", FEXCorePreset.INTERMEDIATE)
+                put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
                 put("wineVersion", runtime)
             }
             OpenGLDriverDefaults.initialize(this, data)
@@ -213,7 +213,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
         val bundled = WineInfo.MAIN_WINE_VERSION.identifier()
         if (WineRuntimeGuard.isBundledMainInstalled(this)) return bundled
         for (type in ContentProfile.ContentType.values()) {
-            val typeName = ComponentCatalogController.displayType(type)
+            val typeName = ContentsSource.displayType(type)
             if (typeName != "Wine" && typeName != "Proton") continue
             val installed = contentsManager.getInstalledProfiles(type).firstOrNull()
             if (installed != null) return ContentsManager.getEntryName(installed)

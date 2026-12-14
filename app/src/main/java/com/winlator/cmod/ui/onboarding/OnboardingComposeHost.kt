@@ -19,14 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.winlator.cmod.box64.Box64Preset
+import com.winlator.cmod.core.TranslatorPresets
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.DefaultVersion
 import com.winlator.cmod.core.GPUInformation
 import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.fexcore.FEXCorePreset
 import com.winlator.cmod.ui.applyAppFullscreen
 import com.winlator.cmod.ui.theme.WinZTheme
 import kotlinx.coroutines.CoroutineScope
@@ -228,9 +227,9 @@ private fun prepareInitialContainer(
             put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
             put("drives", Container.DEFAULT_DRIVES)
             put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
-            put("box64Preset", Box64Preset.COMPATIBILITY)
+            put("box64Preset", TranslatorPresets.COMPATIBILITY)
             put("fexcoreVersion", DefaultVersion.FEXCORE)
-            put("fexcorePreset", FEXCorePreset.INTERMEDIATE)
+            put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
             put("wineVersion", runtimeIdentifier)
         }
 

@@ -83,7 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.appcompat.app.AppCompatActivity
 import com.winlator.cmod.R
 import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.box64.Box64PresetManager
+import com.winlator.cmod.core.TranslatorPresets
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.container.SaveProfiles
@@ -105,7 +105,6 @@ import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.OpenGLDriverDefaults
 import com.winlator.cmod.core.AudioOutputSettings
 import com.winlator.cmod.core.StringUtils
-import com.winlator.cmod.fexcore.FEXCorePresetManager
 import com.winlator.cmod.inputcontrols.InputControlsManager
 import com.winlator.cmod.midi.MidiManager
 import com.winlator.cmod.core.GuestProcesses
@@ -542,8 +541,8 @@ internal fun ShortcutEditorV2(
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
     val soundFonts = remember { loadShortcutSoundFontsV2(context) }
-    val fexPresets = remember { FEXCorePresetManager.getPresets(context).associate { it.id to it.name } }
-    val boxPresets = remember { Box64PresetManager.getPresets("box64", context).associate { it.id to it.name } }
+    val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
+    val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
     val profiles = remember {
         linkedMapOf("0" to uiStr(R.string.ui_none)).apply {
             InputControlsManager(context).getProfiles(true).forEach { put(it.id.toString(), it.name) }

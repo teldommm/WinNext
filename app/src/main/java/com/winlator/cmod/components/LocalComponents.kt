@@ -2,7 +2,7 @@ package com.winlator.cmod.components
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.components.offline.OfflineTools
+import com.winlator.cmod.core.NativeFileIndex
 import com.winlator.cmod.core.TarCompressorUtils
 import com.winlator.cmod.core.FileUtils
 import org.json.JSONObject
@@ -101,7 +101,7 @@ object LocalComponents {
     fun files(context: Context, component: LocalComponent, staging: File?): Map<String, File> {
         val root = dir(context)
         val local = File(root, component.id)
-        val files = OfflineTools.walkFiles(local).associateBy { it.relativeTo(local).invariantSeparatorsPath }.toMutableMap()
+        val files = NativeFileIndex.walkFiles(local).associateBy { it.relativeTo(local).invariantSeparatorsPath }.toMutableMap()
         for (path in component.sharedFiles) files[path] = File(root, "shared/$path")
         component.legacyAsset?.let { asset ->
             val temp = requireNotNull(staging)

@@ -23,16 +23,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.preference.PreferenceManager
 import com.winlator.cmod.MainActivity
 import com.winlator.cmod.R
-import com.winlator.cmod.box64.Box64EditPresetDialog
-import com.winlator.cmod.box64.Box64Preset
-import com.winlator.cmod.box64.Box64PresetManager
+import com.winlator.cmod.core.TranslatorPresets
 import com.winlator.cmod.core.AppDefaults
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.PreloaderDialog
 import com.winlator.cmod.core.RemoteSources
-import com.winlator.cmod.fexcore.FEXCoreEditPresetDialog
-import com.winlator.cmod.fexcore.FEXCorePreset
-import com.winlator.cmod.fexcore.FEXCorePresetManager
 import com.winlator.cmod.steamgrid.ArtworkRepository
 import com.winlator.cmod.midi.MidiManager
 import com.winlator.cmod.ui.ThemedAlertHost
@@ -110,8 +105,8 @@ internal class SettingsScreenState(
     }
 
     private fun buildModel(): SettingsModel {
-        val box64Choices = Box64PresetManager.getPresets("box64", activity).map { SettingChoice(it.id, it.name) }
-        val fexChoices = FEXCorePresetManager.getPresets(activity).map { SettingChoice(it.id, it.name) }
+        val box64Choices = TranslatorPresets.BOX64.list(activity).map { SettingChoice(it.id, it.name) }
+        val fexChoices = TranslatorPresets.FEXCORE.list(activity).map { SettingChoice(it.id, it.name) }
 
         val soundFontChoices = ArrayList<SettingChoice>()
         soundFontChoices.add(SettingChoice(MidiManager.DEFAULT_SF2_FILE, MidiManager.DEFAULT_SF2_FILE))
@@ -134,9 +129,9 @@ internal class SettingsScreenState(
 
         return SettingsModel(
             box64Choices,
-            preferences.getString("box64_preset", Box64Preset.COMPATIBILITY) ?: Box64Preset.COMPATIBILITY,
+            preferences.getString("box64_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
             fexChoices,
-            preferences.getString("fexcore_preset", FEXCorePreset.COMPATIBILITY) ?: FEXCorePreset.COMPATIBILITY,
+            preferences.getString("fexcore_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_WINLATOR_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
@@ -321,24 +316,14 @@ internal class SettingsScreenState(
     }
 
     override fun onPresetAction(kind: String, id: String, action: String) {
-        val box64 = "box64" == kind
+        val translator = if (kind == "box64") TranslatorPresets.BOX64 else TranslatorPresets.FEXCORE
         when (action) {
             "add", "edit" -> {
                 val presetId = if (action == "edit") id else null
-                if (box64) {
-                    val dialog = Box64EditPresetDialog(activity, "box64", presetId)
-                    dialog.setOnConfirmCallback {
-                        rebuild()
-                        WinToast.show(activity, if (presetId == null) uiStr(R.string.ui_preset_added) else uiStr(R.string.ui_preset_saved), Toast.LENGTH_SHORT)
-                    }
-                    dialog.show()
-                } else {
-                    val dialog = FEXCoreEditPresetDialog(activity, presetId)
-                    dialog.setOnConfirmCallback {
-                        rebuild()
-                        WinToast.show(activity, if (presetId == null) uiStr(R.string.ui_preset_added) else uiStr(R.string.ui_preset_saved), Toast.LENGTH_SHORT)
-                    }
-                    dialog.show()
+                PresetEditorComposeDialog.showPreset(activity, translator, presetId) {
+                    rebuild()
+                    val message = if (presetId == null) R.string.ui_preset_added else R.string.ui_preset_saved
+                    WinToast.show(activity, uiStr(message), Toast.LENGTH_SHORT)
                 }
             }
             "duplicate" -> ThemedAlertHost.confirm(
@@ -347,15 +332,13 @@ internal class SettingsScreenState(
                 uiStr(R.string.do_you_want_to_duplicate_this_preset),
                 uiStr(R.string.ui_clone),
                 {
-                    if (box64) Box64PresetManager.duplicatePreset("box64", activity, id)
-                    else FEXCorePresetManager.duplicatePreset(activity, id)
+                    translator.duplicate(activity, id)
                     rebuild()
                     WinToast.show(activity, uiStr(R.string.ui_preset_duplicated), Toast.LENGTH_SHORT)
                 }
             )
             "remove" -> {
-                val custom = if (box64) id.startsWith(Box64Preset.CUSTOM) else id.startsWith(FEXCorePreset.CUSTOM)
-                if (!custom) {
+                if (!TranslatorPresets.isCustom(id)) {
                     WinToast.show(activity, uiStr(R.string.you_cannot_remove_this_preset), Toast.LENGTH_SHORT)
                     return
                 }
@@ -365,16 +348,10 @@ internal class SettingsScreenState(
                     uiStr(R.string.do_you_want_to_remove_this_preset),
                     uiStr(R.string.remove),
                     {
-                        if (box64) {
-                            Box64PresetManager.removePreset("box64", activity, id)
-                            if (id == preferences.getString("box64_preset", "")) {
-                                preferences.edit().putString("box64_preset", Box64Preset.COMPATIBILITY).apply()
-                            }
-                        } else {
-                            FEXCorePresetManager.removePreset(activity, id)
-                            if (id == preferences.getString("fexcore_preset", "")) {
-                                preferences.edit().putString("fexcore_preset", FEXCorePreset.COMPATIBILITY).apply()
-                            }
+                        translator.store(activity).remove(id)
+                        val key = "${translator.prefix}_preset"
+                        if (id == preferences.getString(key, "")) {
+                            preferences.edit().putString(key, TranslatorPresets.COMPATIBILITY).apply()
                         }
                         rebuild()
                         WinToast.show(activity, uiStr(R.string.ui_preset_removed), Toast.LENGTH_SHORT)
@@ -384,26 +361,22 @@ internal class SettingsScreenState(
             }
             "import" -> pickDocument(uiStr(R.string.ui_select_preset_file), listOf("wbp")) { uri ->
                 try {
-                    val stream = activity.contentResolver.openInputStream(uri)
-                    val imported = stream != null && (
-                        if (box64) Box64PresetManager.importPreset("box64", activity, stream)
-                        else FEXCorePresetManager.importPreset(activity, stream)
-                    )
+                    val imported = activity.contentResolver.openInputStream(uri)?.use {
+                        translator.store(activity).importPreset(it)
+                    } == true
                     rebuild()
-                    if (imported) WinToast.show(activity, uiStr(R.string.ui_preset_imported), Toast.LENGTH_SHORT)
-                    else WinToast.show(activity, uiStr(R.string.ui_unable_to_import_preset), Toast.LENGTH_SHORT)
-                } catch (ignored: FileNotFoundException) {
+                    val message = if (imported) R.string.ui_preset_imported else R.string.ui_unable_to_import_preset
+                    WinToast.show(activity, uiStr(message), Toast.LENGTH_SHORT)
+                } catch (_: FileNotFoundException) {
                     WinToast.show(activity, uiStr(R.string.ui_unable_to_import_preset), Toast.LENGTH_SHORT)
                 }
             }
             "export" -> {
-                val exportable = if (box64) id.startsWith(Box64Preset.CUSTOM) else id.startsWith(FEXCorePreset.CUSTOM)
-                if (!exportable) {
+                if (!TranslatorPresets.isCustom(id)) {
                     WinToast.show(activity, uiStr(R.string.ui_cannot_export_this_preset), Toast.LENGTH_SHORT)
                     return
                 }
-                if (box64) Box64PresetManager.exportPreset("box64", activity, id)
-                else FEXCorePresetManager.exportPreset(activity, id)
+                translator.store(activity).exportPreset(id)
             }
         }
     }

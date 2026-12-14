@@ -70,8 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.winlator.cmod.R
-import com.winlator.cmod.box64.Box64Preset
-import com.winlator.cmod.box64.Box64PresetManager
+import com.winlator.cmod.core.TranslatorPresets
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.container.ContainerManager
@@ -92,8 +91,6 @@ import com.winlator.cmod.core.VulkanPacer
 import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.core.WineRegistryEditor
 import com.winlator.cmod.core.WineThemeManager
-import com.winlator.cmod.fexcore.FEXCorePreset
-import com.winlator.cmod.fexcore.FEXCorePresetManager
 import com.winlator.cmod.midi.MidiManager
 import com.winlator.cmod.ui.settings.AudioDriverOptions
 import com.winlator.cmod.ui.settings.CpuSelectorRow
@@ -256,9 +253,9 @@ private class ContainerEditorStateV2(
     var emulator64 by mutableStateOf(translators?.emulator64 ?: Container.DEFAULT_EMULATOR)
     var fexVersion by mutableStateOf(translators?.fexVersion ?: DefaultVersion.FEXCORE)
     var boxVersion by mutableStateOf(translators?.boxVersion ?: DefaultVersion.BOX64)
-    var fexPreset by mutableStateOf(translators?.fexPreset ?: FEXCorePreset.INTERMEDIATE)
+    var fexPreset by mutableStateOf(translators?.fexPreset ?: TranslatorPresets.INTERMEDIATE)
     var forceSsbs by mutableStateOf(editing?.isForceSsbs ?: true)
-    var boxPreset by mutableStateOf(translators?.boxPreset ?: Box64Preset.COMPATIBILITY)
+    var boxPreset by mutableStateOf(translators?.boxPreset ?: TranslatorPresets.COMPATIBILITY)
 
     var exclusive by mutableStateOf(editing?.isExclusiveXInput ?: true)
     var directXInput by mutableStateOf(editing?.let { DirectXInput.isEnabled(it, null) } ?: false)
@@ -387,8 +384,8 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
     val soundFonts = remember(revision) { loadContainerSoundFontsV2(context) }
-    val fexPresets = remember { FEXCorePresetManager.getPresets(context).associate { it.id to it.name } }
-    val boxPresets = remember { Box64PresetManager.getPresets("box64", context).associate { it.id to it.name } }
+    val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
+    val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
 
     // Never null: starts from the cached/local catalog so the Compatibility and Video rows are
     // there from the first frame (see initialSettingsCatalog); the full load then refines it.

@@ -10,7 +10,7 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
-import com.winlator.cmod.box64.Box64PresetManager;
+import com.winlator.cmod.core.TranslatorPresets;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.ssbs.ForceSsbs;
 import com.winlator.cmod.container.Shortcut;
@@ -28,7 +28,6 @@ import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.TarCompressorUtils;
 import com.winlator.cmod.core.WineInfo;
 import com.winlator.cmod.core.WineRegistryEditor;
-import com.winlator.cmod.fexcore.FEXCorePresetManager;
 import com.winlator.cmod.xconnector.UnixSocketConfig;
 import com.winlator.cmod.xenvironment.EnvironmentComponent;
 import com.winlator.cmod.xenvironment.ImageFs;
@@ -382,8 +381,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
                 rootDir.getPath() + UnixSocketConfig.SYSVSHM_SERVER_PATH,
                 devInputDir.getAbsolutePath(), preloads.toArray(new String[0]));
         LaunchEnvironment.PreparedGuest guest = LaunchEnvironment.guest(envVars,
-                Box64PresetManager.getEnvVars("box64", context, translators.getBoxPreset()),
-                FEXCorePresetManager.getEnvVars(context, translators.getFexPreset()),
+                TranslatorPresets.BOX64.environment(context, translators.getBoxPreset()),
+                TranslatorPresets.FEXCORE.environment(context, translators.getFexPreset()),
                 paths, arm64, translators.getEmulator32(), screen, shortcut,
                 GPUInformation.getRenderer(null, null), primaryDns(context),
                 preferences.getBoolean("enable_box64_logs", false), ProcessHelper.PRINT_DEBUG,

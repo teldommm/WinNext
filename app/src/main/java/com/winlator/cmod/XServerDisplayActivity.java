@@ -898,6 +898,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
         stopThreadHints();
         releaseInGameControlsEditor();
         if (current == this) current = null;
+        if (debugDialog != null) {
+            ProcessHelper.removeDebugCallback(debugDialog);
+            debugDialog.close();
+            debugDialog = null;
+        }
         if (winlatorLogcatLogger != null) {
             ProcessHelper.removeDebugCallback(winlatorLogcatLogger);
             winlatorLogcatLogger.stop();
