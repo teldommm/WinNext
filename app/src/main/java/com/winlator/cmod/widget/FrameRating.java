@@ -2,7 +2,7 @@ package com.winlator.cmod.widget;
 
 import android.content.Context;
 import com.winlator.cmod.core.NativeMetrics;
-import java.util.concurrent.ScheduledFuture;
+import kotlinx.coroutines.Job;
 import android.content.SharedPreferences;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
@@ -32,7 +32,7 @@ public class FrameRating extends FrameLayout implements Runnable {
     private boolean nativeFrameMeter;
     private long nativeFrames, nativeElapsedMs;
     private final long[] memory = new long[NativeMetrics.COUNT];
-    private ScheduledFuture<?> memoryJob;
+    private Job memoryJob;
     private volatile String ramLabel = "N/A";
     private final TextView tvFPS;
     private final TextView tvRenderer;
@@ -130,7 +130,7 @@ public class FrameRating extends FrameLayout implements Runnable {
     }
 
     private void stopMemory() {
-        if (memoryJob != null) memoryJob.cancel(false);
+        if (memoryJob != null) memoryJob.cancel(null);
         memoryJob = null;
     }
 

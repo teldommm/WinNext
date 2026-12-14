@@ -10,7 +10,7 @@ import com.winlator.cmod.ui.library.LibraryItem
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import com.winlator.cmod.core.ApplicationTasks
 
 object SteamLibrary {
     private val artworkRevision = androidx.compose.runtime.mutableIntStateOf(0)
@@ -18,7 +18,7 @@ object SteamLibrary {
     private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     private val invalidateArtwork = Runnable { artworkRevision.intValue++ }
     @JvmStatic fun shortcutAppId(shortcut: com.winlator.cmod.container.Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
-    private val images = Executors.newFixedThreadPool(2)
+    private val images = ApplicationTasks(2)
     private val requested = ConcurrentHashMap.newKeySet<String>()
     fun appId(path: String): Int? = path.removePrefix("steam://").takeIf { path.startsWith("steam://") }?.toIntOrNull()
     fun items(context: Context, json: String, filterType: String = "game"): List<LibraryItem> {
@@ -57,7 +57,7 @@ object SteamLibrary {
         val target = artwork(context, id, type)
         if (target.isFile || !requested.add("$id-$type")) return
         val app = context.applicationContext
-        images.execute {
+        images.launch {
             try {
                 val image = if (type == "cover") "library_600x900_2x.jpg" else "header.jpg"
                 val request = Glide.with(app).downloadOnly().load("https://shared.steamstatic.com/store_item_assets/steam/apps/$id/$image").submit()

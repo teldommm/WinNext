@@ -796,18 +796,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
         savePlaytimeData();
         handler.removeCallbacks(savePlaytimeRunnable);
 
-        // The genuine Steam client must flush Cloud saves while Wine, network and audio are still up.
-        if (isRealSteamGame()) {
-            if (isPaused || backgroundSuspended || controlsEditorFroze) resumeGame();
-            if (!gameSession.requestStop()) return;
-            new Thread(() -> {
-                try {
-                    com.winlator.cmod.steam.SteamCloud.awaitShutdown(this, shortcut);
-                } finally {
-                    runOnUiThread(() -> finishGameSession(() -> completeExit(shutdownOverlay)));
-                }
-            }, "SteamCloudShutdown").start();
-        } else if (gameSession.requestStop()) finishGameSession(() -> completeExit(shutdownOverlay));
+        boolean flushSteamCloud = isRealSteamGame();
+        if (flushSteamCloud && (isPaused || backgroundSuspended || controlsEditorFroze)) resumeGame();
+        if (gameSession.requestStop()) {
+            finishGameSession(() -> completeExit(shutdownOverlay), flushSteamCloud);
+        }
     }
 
     private void failStartup(String message) {
@@ -819,24 +812,33 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 if (isDestroyed() || isFinishing()) return;
                 preloaderDialog.closeOnUiThread();
                 ThemedAlertHost.requiredInfo(this, message, () -> completeExit(null));
-            });
+            }, false);
         });
     }
 
-    private void finishGameSession(Runnable complete) {
+    private void finishGameSession(Runnable complete, boolean flushSteamCloud) {
+        Context context = getApplicationContext();
+        Runnable save = () -> GameLaunchPreparation.saveProgress(context, shortcut, true);
+        Runnable onComplete = () -> runOnUiThread(complete);
+        if (flushSteamCloud) {
+            com.winlator.cmod.steam.SteamCloud.finishGameSession(gameSession, context, shortcut,
+                    this::prepareSessionDrain, this::stopSessionComponents, save, onComplete);
+        } else {
+            prepareSessionDrain();
+            gameSession.finish(this::stopSessionComponents, save, onComplete);
+        }
+    }
+
+    private void prepareSessionDrain() {
         stopSessionInput();
 
         stopThreadPlacement(true);
         gpuTurboWanted = false;
         GpuTurbo.revert();
-
-        gameSession.finish(this::stopSessionComponents,
-                () -> GameLaunchPreparation.saveProgress(this, shortcut, true),
-                () -> runOnUiThread(complete));
     }
 
     private void completeExit(View shutdownOverlay) {
-        ThemedLoadingOverlayHost.dismiss(shutdownOverlay);
+        if (!isDestroyed()) ThemedLoadingOverlayHost.dismiss(shutdownOverlay);
         if (quitAfterExit) {
             stopService(new Intent(getApplicationContext(),
                     com.winlator.cmod.services.NotificationService.class));
@@ -890,6 +892,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         // Normal exit owns teardown after Steam has flushed its pending saves.
         boolean interrupted = exiting.compareAndSet(false, true);
         gameInForeground = false;
+        if (preloaderDialog != null) preloaderDialog.close();
         stopSessionInput();
         finishMotionProfile();
         stopThreadHints();

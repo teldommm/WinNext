@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +29,7 @@ import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.fexcore.FEXCorePreset
 import com.winlator.cmod.ui.applyAppFullscreen
 import com.winlator.cmod.ui.theme.WinZTheme
+import kotlinx.coroutines.CoroutineScope
 import org.json.JSONObject
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -180,6 +182,7 @@ private enum class OnboardingPage { Welcome, Theme, Components, Runtime, Access 
 
 private fun prepareInitialContainer(
     activity: Context,
+    scope: CoroutineScope,
     runtimeIdentifier: String,
     preparing: MutableState<Boolean>,
     ready: MutableState<Boolean>
@@ -231,7 +234,7 @@ private fun prepareInitialContainer(
             put("wineVersion", runtimeIdentifier)
         }
 
-        manager.createContainerAsync(data, contents) { created ->
+        manager.createContainerAsync(scope, data, contents) { created ->
             if (created == null) {
                 preparing.value = false
                 ready.value = false
@@ -259,6 +262,7 @@ private fun OnboardingFlow(
     managerMode: Boolean,
     cb: OnboardingCallbacks
 ) {
+    val scope = rememberCoroutineScope()
     val ready: State<Boolean> = state.coreReady
     val progress: State<Int> = state.coreProgress
     val bundledInstalled: State<Boolean> = state.bundledWineInstalled
@@ -360,7 +364,7 @@ private fun OnboardingFlow(
                         // Continue just goes forward again (the effect above won't re-fire).
                         page = OnboardingPage.Access
                     } else {
-                        prepareInitialContainer(activity, runtime, containerPreparing, containerReady)
+                        prepareInitialContainer(activity, scope, runtime, containerPreparing, containerReady)
                     }
                 }
             }

@@ -8,11 +8,6 @@ import com.winlator.cmod.xenvironment.components.PulseAudioComponent;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
-
 public class XEnvironment implements Iterable<EnvironmentComponent> {
     private final Object lifecycle = new Object();
     private volatile boolean stopped;
@@ -21,13 +16,8 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
     private final Context context;
     private final ImageFs imageFs;
     private final ArrayList<EnvironmentComponent> components = new ArrayList<>();
-    // Audio suspend/resume can block (pactl round-trip, AAudio state waits), so it runs off the
-    // UI thread; a single thread keeps pause/resume ordered.
-    private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "XEnvironment-audio");
-        thread.setDaemon(true);
-        return thread;
-    });
+    // Audio suspend and resume can block in pactl and must run in order.
+    private final SessionAudioTasks audio = new SessionAudioTasks();
 
     public XEnvironment(Context context, ImageFs imageFs) {
         this.context = context;
@@ -90,7 +80,13 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
 
     public void stopEnvironmentComponents() {
         stopped = true;
-        audioExecutor.shutdownNow();
+        try {
+            if (!audio.cancelAndWait()) {
+                android.util.Log.w("XEnvironment", "Audio worker did not stop in time");
+            }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+        }
         synchronized (lifecycle) {
             while (started > 0) {
                 try {
@@ -100,27 +96,14 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
                 }
             }
         }
-        try {
-            if (!audioExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
-                android.util.Log.w("XEnvironment", "Audio worker did not stop in time");
-            }
-        } catch (InterruptedException error) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     public void setAudioSuspended(boolean suspend) {
         PulseAudioComponent pulseAudio = getComponent(PulseAudioComponent.class);
-        try {
-            audioExecutor.execute(() -> {
-                if (pulseAudio != null) {
-                    if (suspend) pulseAudio.suspend();
-                    else pulseAudio.resume();
-                }
-            });
-        }
-        catch (RejectedExecutionException ignored) {
-            // Environment already stopped.
-        }
+        if (stopped || pulseAudio == null) return;
+        audio.submit(() -> {
+            if (suspend) pulseAudio.suspend();
+            else pulseAudio.resume();
+        });
     }
 }

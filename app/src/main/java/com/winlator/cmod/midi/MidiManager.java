@@ -16,11 +16,6 @@ public final class MidiManager {
     public static final int ERROR_EXIST = 1;
     public static final int ERROR_BADFORMAT = 2;
 
-    public interface OnSoundFontInstalledCallback {
-        void onSuccess();
-        void onFailed(int reason);
-    }
-
     static boolean validName(String name) {
         return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
                 && name.equals(new File(name).getName());
@@ -62,16 +57,11 @@ public final class MidiManager {
         }
     }
 
-    public static void installSF2File(Context context, Uri uri, OnSoundFontInstalledCallback callback) {
-        new Thread(() -> {
-            int result;
-            try {
-                result = install(context.getApplicationContext(), uri);
-            } catch (IOException | SecurityException e) {
-                result = ERROR_UNKNOWN;
-            }
-            if (result < 0) callback.onSuccess();
-            else callback.onFailed(result);
-        }, "WinLite-SF2-Import").start();
+    public static int installSF2File(Context context, Uri uri) {
+        try {
+            return install(context.getApplicationContext(), uri);
+        } catch (IOException | SecurityException e) {
+            return ERROR_UNKNOWN;
+        }
     }
 }

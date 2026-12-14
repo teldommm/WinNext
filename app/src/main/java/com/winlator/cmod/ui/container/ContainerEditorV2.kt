@@ -596,7 +596,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                     .put(GameThreadHints.EXTRA_ENABLED, if (state.threadHints) "1" else "0")
                     .put(GpuTurbo.EXTRA_ENABLED, if (state.gpuTurbo) "1" else "0"))
             }
-            manager.createContainerAsync(data, contents) { created ->
+            manager.createContainerAsync(scope, data, contents) { created ->
                 creating = false
                 if (created == null) WinToast.show(context, uiStr(R.string.ui_unable_to_create_container), Toast.LENGTH_LONG)
                 else {

@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.winlator.cmod.MainActivity;
 import com.winlator.cmod.R;
 import com.winlator.cmod.core.AppDefaults;
+import com.winlator.cmod.core.ApplicationTasks;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
 import com.winlator.cmod.contents.AdrenotoolsManager;
@@ -29,12 +30,12 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 public abstract class ImageFsInstaller {
     public static final byte LATEST_VERSION = 22;
+    private static final ApplicationTasks installations = new ApplicationTasks(1);
     
     public abstract interface onInstallationFinish {
         public void call();
@@ -69,7 +70,7 @@ public abstract class ImageFsInstaller {
         File rootDir = ImageFs.find(activity).getRootDir();
         final byte compressionRatio = 22;
 
-        if (dialog != null) activity.runOnUiThread(() -> dialog.setMessage(R.string.installing_wine_files));
+        if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setMessage(R.string.installing_wine_files));
 
         for (String version : versions) {
             File outFile = new File(rootDir, "opt/" + version);
@@ -81,7 +82,7 @@ public abstract class ImageFsInstaller {
                 if (size > 0) {
                     long totalSize = totalSizeRef.addAndGet(size);
                     final int progress = (int)(((float)totalSize / contentLength) * 100);
-                    if (dialog != null) activity.runOnUiThread(() -> dialog.setProgress(progress));
+                    if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
                 }
                 return file;
             });
@@ -90,7 +91,7 @@ public abstract class ImageFsInstaller {
 
     public static void installDriversFromAssets(final DownloadProgressDialog dialog, final AppCompatActivity activity) {
         
-        if (dialog != null) activity.runOnUiThread(() -> dialog.setMessage(R.string.installing_drivers_files));
+        if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setMessage(R.string.installing_drivers_files));
         AdrenotoolsManager adrenotoolsManager = new AdrenotoolsManager(activity);
         String[] adrenotoolsAssetDrivers = activity.getResources().getStringArray(R.array.wrapper_graphics_driver_version_entries);
 
@@ -104,7 +105,7 @@ public abstract class ImageFsInstaller {
                 if (size > 0) {
                     long totalSize = totalSizeRef.addAndGet(size);
                     final int progress = (int)(((float)totalSize / contentLength) * 100);
-                    if (dialog != null) activity.runOnUiThread(() -> dialog.setProgress(progress));
+                    if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
                 }
                 return file;
             });
@@ -121,7 +122,7 @@ public abstract class ImageFsInstaller {
         final DownloadProgressDialog dialog = new DownloadProgressDialog(activity);
         dialog.show(R.string.installing_system_files);
         
-        Executors.newSingleThreadExecutor().execute(() -> {
+        installations.launch(() -> {
             clearRootDir(rootDir);
             final byte compressionRatio = 22;
             final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
@@ -131,7 +132,7 @@ public abstract class ImageFsInstaller {
                 if (size > 0) {
                     long totalSize = totalSizeRef.addAndGet(size);
                     final int progress = (int)(((float)totalSize / contentLength) * 100);
-                    activity.runOnUiThread(() -> dialog.setProgress(progress));
+                    ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
                 }
                 return file;
             });
@@ -143,12 +144,16 @@ public abstract class ImageFsInstaller {
                 imageFs.createImgVersionFile(LATEST_VERSION);
                 FileUtils.symlink("libSDL2-2.0.so", new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
                 resetContainerImgVersions(activity);
-                WinToast.show(activity, UiStrings.get(R.string.ui_system_files_installed), Toast.LENGTH_SHORT);
+                ApplicationTasks.post(activity, () ->
+                        WinToast.show(activity, UiStrings.get(R.string.ui_system_files_installed), Toast.LENGTH_SHORT));
             }
-            else WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT);
+            else ApplicationTasks.post(activity, () ->
+                    WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT));
             
-            dialog.closeOnUiThread();
-            activity.runOnUiThread(() -> {if (callback != null) callback.call();});
+            ApplicationTasks.post(activity, () -> {
+                dialog.close();
+                if (callback != null) callback.call();
+            });
         });
     }
 
@@ -159,8 +164,7 @@ public abstract class ImageFsInstaller {
         File rootDir = imageFs.getRootDir();
         AppDefaults.resetEmulatorsVersion(activity);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        installations.launch(() -> {
             clearRootDir(rootDir);
             final byte compressionRatio = 22;
             final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
@@ -181,7 +185,7 @@ public abstract class ImageFsInstaller {
                                 lastProgressDispatch.set(now);
                                 lastPublishedProgress.set(progress);
                                 if (listener != null) {
-                                    activity.runOnUiThread(() -> listener.onProgress(progress));
+                                    ApplicationTasks.post(activity, () -> listener.onProgress(progress));
                                 }
                             }
                         }
@@ -191,19 +195,20 @@ public abstract class ImageFsInstaller {
             success = success && ALSAComponent.install(activity, rootDir);
             if (success) {
                 installWineFromAssets(null, activity);
-                if (listener != null) activity.runOnUiThread(() -> listener.onProgress(88));
+                if (listener != null) ApplicationTasks.post(activity, () -> listener.onProgress(88));
                 installDriversFromAssets(null, activity);
-                if (listener != null) activity.runOnUiThread(() -> listener.onProgress(96));
+                if (listener != null) ApplicationTasks.post(activity, () -> listener.onProgress(96));
                 imageFs.createImgVersionFile(LATEST_VERSION);
                 FileUtils.symlink("libSDL2-2.0.so",
                         new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
                 resetContainerImgVersions(activity);
             } else {
-                WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT);
+                ApplicationTasks.post(activity, () ->
+                        WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT));
             }
 
             final boolean completed = success;
-            activity.runOnUiThread(() -> {
+            ApplicationTasks.post(activity, () -> {
                 if (listener != null && completed) listener.onProgress(100);
                 if (listener != null) listener.onFinished(completed);
             });

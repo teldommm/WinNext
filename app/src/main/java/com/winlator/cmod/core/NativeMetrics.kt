@@ -1,12 +1,17 @@
 package com.winlator.cmod.core
 
-import android.os.Process
 import android.util.Log
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.ScheduledThreadPoolExecutor
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
-/** One serial worker for all visible metrics consumers. Idle threads expire. */
+/** Serializes native metrics sampling and cleanup across visible consumers. */
+@OptIn(ExperimentalCoroutinesApi::class)
 object NativeMetrics {
     const val CPU = 1
     const val MEMORY = 2
@@ -26,32 +31,28 @@ object NativeMetrics {
     const val MHZ = 8
     const val COUNT = 9
 
-    private val worker = ScheduledThreadPoolExecutor(1) { job ->
-        Thread({
-            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-            job.run()
-        }, "WinLite-metrics")
-    }
+    private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     init {
         System.loadLibrary("ludashix11")
-        worker.removeOnCancelPolicy = true
-        worker.setKeepAliveTime(5, TimeUnit.SECONDS)
-        worker.allowCoreThreadTimeOut(true)
     }
 
     @JvmStatic
-    fun every(intervalMs: Long, sample: Runnable): ScheduledFuture<*> =
-        worker.scheduleWithFixedDelay({
+    fun every(intervalMs: Long, sample: Runnable): Job = worker.launch {
+        while (isActive) {
             try {
                 sample.run()
             } catch (e: RuntimeException) {
                 Log.w("WinLite-metrics", "Sample failed", e)
             }
-        }, 0, intervalMs, TimeUnit.MILLISECONDS)
+            delay(intervalMs)
+        }
+    }
 
     @JvmStatic
-    fun afterSamples(cleanup: Runnable) = worker.execute(cleanup)
+    fun afterSamples(cleanup: Runnable) {
+        worker.launch { cleanup.run() }
+    }
 
     @JvmStatic
     @Synchronized

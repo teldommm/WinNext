@@ -1,5 +1,6 @@
 package com.winlator.cmod.steamgrid;
 
+import com.winlator.cmod.core.ApplicationTasks;
 import com.winlator.cmod.core.NativeWindows;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -37,8 +38,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -96,19 +95,8 @@ public final class ArtworkRepository {
 
     private static final String CACHE_PREFS = "artwork_cache";
 
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
-        Thread thread = new Thread(runnable, "artwork-worker");
-        thread.setDaemon(true);
-        return thread;
-    });
-
-    // Local, CPU/disk-only work (icon extraction, placeholder covers): its own thread so it never
-    // waits behind, or delays, a network job.
-    private static final ExecutorService LOCAL_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "artwork-local");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ApplicationTasks networkArtwork = new ApplicationTasks(2);
+    private static final ApplicationTasks localArtwork = new ApplicationTasks(1);
 
     private static volatile SteamGridDBApi api;
     // Base URL the cached Retrofit instance was built for; rebuilt when the address in Settings changes.
@@ -236,7 +224,7 @@ public final class ArtworkRepository {
     public static void deleteArtworkIfUnused(Context context, File removedShortcut) {
         final Context app = context.getApplicationContext();
         final String baseName = FileUtils.getBasename(removedShortcut.getPath());
-        EXECUTOR.execute(() -> {
+        networkArtwork.launch(() -> {
             try {
                 ArrayList<Shortcut> all = new ContainerManager(app).loadShortcuts();
                 if (all != null) {
@@ -257,7 +245,7 @@ public final class ArtworkRepository {
     // ------------------------------------------------------------------ offline placeholder cover
 
     public static void runLocal(Runnable task) {
-        LOCAL_EXECUTOR.execute(() -> {
+        localArtwork.launch(() -> {
             try {
                 task.run();
             } catch (Throwable error) {
@@ -365,7 +353,7 @@ public final class ArtworkRepository {
     // ------------------------------------------------------------------ async entry points
 
     public static void enqueue(Job job, Listener listener) {
-        EXECUTOR.execute(() -> {
+        networkArtwork.launch(() -> {
             Result result;
             try {
                 result = run(job);
@@ -380,7 +368,7 @@ public final class ArtworkRepository {
 
     /** Downloads one image from an arbitrary URL into dest (used for "direct image URL"). */
     public static void enqueueDirect(String url, File dest, int maxLongSide, Listener listener) {
-        EXECUTOR.execute(() -> {
+        networkArtwork.launch(() -> {
             Result result = new Result();
             try {
                 boolean saved = downloadTo(url, dest, maxLongSide);

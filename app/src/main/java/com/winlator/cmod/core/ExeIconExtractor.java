@@ -9,15 +9,11 @@ import android.util.Log;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 
 public class ExeIconExtractor {
 
     private static final String TAG = "ExeIconExtractor";
-
-    private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public static final int ICON_SIZE    = 256;
     public static final int COVER_WIDTH  = 600;
@@ -26,13 +22,6 @@ public class ExeIconExtractor {
 
     public static boolean extractIcon(File exeFile, File destinationFile) {
         return extractAndSave(exeFile, destinationFile, false);
-    }
-
-    public static void extractAsync(File exeFile, File destinationFile, boolean isCover, Runnable onComplete) {
-        executor.submit(() -> {
-            boolean ok = extractAndSave(exeFile, destinationFile, isCover);
-            if (ok && onComplete != null) onComplete.run();
-        });
     }
 
     /**

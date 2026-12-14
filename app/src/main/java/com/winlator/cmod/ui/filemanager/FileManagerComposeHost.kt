@@ -64,7 +64,7 @@ import com.winlator.cmod.ui.PortraitMainHeader
 import com.winlator.cmod.ui.theme.controlAccentColor
 import com.winlator.cmod.ui.theme.destructiveListColor
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -427,6 +427,9 @@ private fun formatSize(size: Long): String {
     return String.format(Locale.getDefault(), "%.1f %sB", size / (1L shl (z * 10)).toDouble(), " KMGTPE"[z])
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
+private val fileIconIo = Dispatchers.IO.limitedParallelism(1)
+
 @Composable
 private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
     val cachePath = entry.iconCachePath
@@ -435,18 +438,9 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
         // into view, or a folder you return to, don't flash the generic file icon first.
         val iconKey = remember(cachePath) { LibraryImageCache.keyFor(cachePath) }
         val bitmap by produceState(LibraryImageCache.peek(iconKey), entry.path, cachePath) {
-            value = withContext(Dispatchers.IO) {
+            value = withContext(fileIconIo) {
                 val cacheFile = File(cachePath)
-                if (!cacheFile.exists()) {
-                    // ExeIconExtractor.extractAsync runs the PE-resource parsing on its own
-                    // background thread and calls back (off the main thread) when the PNG has
-                    // been written; bridge that callback into this coroutine.
-                    suspendCancellableCoroutine<Unit> { cont ->
-                        ExeIconExtractor.extractAsync(File(entry.path), cacheFile, false) {
-                            if (cont.isActive) cont.resumeWith(Result.success(Unit))
-                        }
-                    }
-                }
+                if (!cacheFile.exists()) ExeIconExtractor.extractIcon(File(entry.path), cacheFile)
                 LibraryImageCache.load(cacheFile.absolutePath)
             }
         }

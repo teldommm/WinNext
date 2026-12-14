@@ -5,9 +5,11 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import kotlinx.coroutines.CoroutineScope;
 
 import com.winlator.cmod.R;
 import com.winlator.cmod.contents.ContentsManager;
+import com.winlator.cmod.core.ApplicationTasks;
 import com.winlator.cmod.core.Callback;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.MSLink;
@@ -26,9 +28,9 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.concurrent.Executors;
 
 public class ContainerManager {
+    private static final ApplicationTasks changes = new ApplicationTasks(1);
     private final ArrayList<Container> containers = new ArrayList<>();
     private int maxContainerId = 0;
     private final File homeDir;
@@ -100,27 +102,25 @@ public class ContainerManager {
         }
     }
 
-    public void createContainerAsync(final JSONObject data, ContentsManager contentsManager, Callback<Container> callback) {
-        final Handler handler = new Handler();
-        Executors.newSingleThreadExecutor().execute(() -> {
-            final Container container = createContainer(data, contentsManager);
-            handler.post(() -> callback.call(container));
+    public void createContainerAsync(CoroutineScope screen, JSONObject data, ContentsManager contentsManager,
+                                     Callback<Container> callback) {
+        changes.launch(() -> {
+            Container container = createContainer(data, contentsManager);
+            ApplicationTasks.post(screen, () -> callback.call(container));
         });
     }
 
-    public void duplicateContainerAsync(Container container, Runnable callback) {
-        final Handler handler = new Handler();
-        Executors.newSingleThreadExecutor().execute(() -> {
+    public void duplicateContainerAsync(CoroutineScope screen, Container container, Runnable callback) {
+        changes.launch(() -> {
             duplicateContainer(container);
-            handler.post(callback);
+            ApplicationTasks.post(screen, callback);
         });
     }
 
-    public void removeContainerAsync(Container container, Runnable callback) {
-        final Handler handler = new Handler();
-        Executors.newSingleThreadExecutor().execute(() -> {
+    public void removeContainerAsync(CoroutineScope screen, Container container, Runnable callback) {
+        changes.launch(() -> {
             removeContainer(container);
-            handler.post(callback);
+            ApplicationTasks.post(screen, callback);
         });
     }
 

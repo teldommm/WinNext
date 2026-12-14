@@ -1,13 +1,30 @@
 package com.winlator.cmod.core
 
-import java.util.concurrent.Executors
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 class GameSession private constructor(private val token: Long) {
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "WinLiteSession") }
+    private val work = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
+    init {
+        // The session owns preparation and finalization even if its activity is destroyed.
+        CoroutineScope(Dispatchers.IO).launch {
+            for (task in work) {
+                try {
+                    task()
+                } catch (failure: Exception) {
+                    Log.e("GameSession", "Session task failed", failure)
+                }
+            }
+        }
+    }
 
     @Synchronized
     fun prepare(task: Runnable) {
-        if (!worker.isShutdown) worker.execute(task)
+        work.trySend { task.run() }
     }
 
     fun startGuest(launch: Runnable): Boolean {
@@ -22,23 +39,35 @@ class GameSession private constructor(private val token: Long) {
 
     fun requestStop(): Boolean = nativeCommand(token, REQUEST_STOP)
 
-    @Synchronized
     fun finish(stopComponents: Runnable, save: Runnable, complete: Runnable) {
-        if (worker.isShutdown) return
-        worker.execute {
+        finish(stopComponents, save, complete) {}
+    }
+
+    @Synchronized
+    internal fun finish(
+        stopComponents: Runnable,
+        save: Runnable,
+        complete: Runnable,
+        beforeDrain: suspend () -> Unit,
+    ) {
+        work.trySend {
             try {
-                val stopped = try {
-                    nativeCommand(token, DRAIN, Thread.currentThread())
+                try {
+                    beforeDrain()
                 } finally {
-                    stopComponents.run()
+                    val stopped = try {
+                        nativeCommand(token, DRAIN, Thread.currentThread())
+                    } finally {
+                        stopComponents.run()
+                    }
+                    if (stopped) save.run()
                 }
-                if (stopped) save.run()
             } finally {
                 nativeCommand(token, RELEASE)
                 complete.run()
             }
         }
-        worker.shutdown()
+        work.close()
     }
 
     companion object {

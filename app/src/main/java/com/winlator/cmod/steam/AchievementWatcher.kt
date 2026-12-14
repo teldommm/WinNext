@@ -7,10 +7,12 @@ import android.util.Log
 import com.winlator.cmod.xenvironment.ImageFs
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Event-driven watcher for a running Steam game's Goldberg/GSE achievement store. When the emulator
@@ -78,8 +80,8 @@ class AchievementWatcher {
     private val observers = ArrayList<FileObserver>()
     // Directories currently watched — dedupes re-arms so repeated CREATE events don't pile up observers.
     private val watchedDirs = HashSet<String>()
-    private var scheduler: ScheduledExecutorService? = null
-    private var pending: ScheduledFuture<*>? = null
+    private var scope: CoroutineScope? = null
+    private var pending: Job? = null
     @Volatile private var started = false
 
     /**
@@ -108,9 +110,7 @@ class AchievementWatcher {
             earned.clear()
             for (f in candidates) earned.addAll(readEarned(f))
 
-            scheduler = Executors.newSingleThreadScheduledExecutor { r ->
-                Thread(r, "BH-AchvWatch").apply { isDaemon = true }
-            }
+            scope = CoroutineScope(Dispatchers.IO)
             started = true
             for (f in candidates) armForFile(f)
             Log.i(TAG, "watching appId=$appId (${earned.size} already earned) under $roaming")
@@ -128,10 +128,9 @@ class AchievementWatcher {
         for (o in observers) { try { o.stopWatching() } catch (_: Throwable) {} }
         observers.clear()
         watchedDirs.clear()
-        try { pending?.cancel(false) } catch (_: Throwable) {}
+        scope?.cancel()
         pending = null
-        try { scheduler?.shutdownNow() } catch (_: Throwable) {}
-        scheduler = null
+        scope = null
         earned.clear()
         candidates = emptyList()
         appContext = null
@@ -148,7 +147,8 @@ class AchievementWatcher {
      */
     @Synchronized
     private fun armForFile(jsonFile: File) {
-        if (!started || scheduler == null) return // stopped (or a late re-arm after stop)
+        val owner = scope ?: return
+        if (!started) return
         val watchDir = deepestExistingDir(jsonFile.parentFile) ?: return
         val watchPath = watchDir.absolutePath
         if (!watchedDirs.add(watchPath)) return // already watching this dir — nothing deeper appeared yet
@@ -157,10 +157,13 @@ class AchievementWatcher {
                 // A shared ancestor can cover both GSE spellings. Ignore unrelated
                 // stats/config writes without losing creation events for either store.
                 val touched = if (path == null) watchDir else File(watchDir, path)
-                val affected = affectedFiles(touched, candidates)
-                if (affected.isNotEmpty()) {
-                    scheduleDiff()
-                    affected.forEach { armForFile(it) }
+                synchronized(this) {
+                    if (scope !== owner) return@synchronized
+                    val affected = affectedFiles(touched, candidates)
+                    if (affected.isNotEmpty()) {
+                        scheduleDiff(owner)
+                        affected.forEach { armForFile(it) }
+                    }
                 }
             } catch (_: Throwable) { /* never let a callback crash the observer thread */ }
         }
@@ -201,12 +204,14 @@ class AchievementWatcher {
 
     // ── Diff + surface ──────────────────────────────────────────────────────────
 
-    private fun scheduleDiff() {
-        val sch = scheduler ?: return
-        try {
-            pending?.cancel(false)
-            pending = sch.schedule({ processChanges() }, DEBOUNCE_MS, TimeUnit.MILLISECONDS)
-        } catch (_: Throwable) { /* scheduler shutting down */ }
+    private fun scheduleDiff(owner: CoroutineScope) {
+        pending?.cancel()
+        pending = owner.launch {
+            delay(DEBOUNCE_MS)
+            synchronized(this@AchievementWatcher) {
+                if (scope === owner && pending === coroutineContext[Job]) processChanges()
+            }
+        }
     }
 
     @Synchronized

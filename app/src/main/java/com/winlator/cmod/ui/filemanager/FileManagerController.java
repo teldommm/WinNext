@@ -5,6 +5,7 @@ import com.winlator.cmod.core.FileTransfer;
 import com.winlator.cmod.core.NativeFileIndex;
 import com.winlator.cmod.ui.UiStrings;
 import com.winlator.cmod.R;
+import com.winlator.cmod.core.ScreenTasks;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Environment;
@@ -54,6 +55,7 @@ public class FileManagerController {
     private ContainerManager containerManager;
     private File clipboardFile = null;
     private boolean isCutOperation = false;
+    private final ScreenTasks tasks;
     private View progressOverlay;
     private volatile boolean isOperationCancelled = false;
 
@@ -71,6 +73,7 @@ public class FileManagerController {
 
     public FileManagerController(AppCompatActivity activity, Consumer<FileManagerModel> modelSink) {
         this.activity = activity;
+        this.tasks = new ScreenTasks(activity);
         this.modelSink = modelSink;
         containerManager = new ContainerManager(activity);
 
@@ -84,6 +87,10 @@ public class FileManagerController {
     // paste/progress callbacks can land after the screen is gone.
     public void setActive(boolean active) {
         this.active = active;
+        if (!active) {
+            tasks.cancel();
+            dismissProgressDialog();
+        }
     }
 
     // Rebuilds and publishes the model (first show, and whenever the tab is shown again).
@@ -686,29 +693,30 @@ public class FileManagerController {
     }
 
     private void executePaste(File source, File dest, boolean replace) {
+        if (!tasks.isActive() || progressOverlay != null) return;
         final boolean move = isCutOperation;
         isOperationCancelled = false;
         showProgressDialog(move ? "Moving..." : "Copying...");
-        new Thread(() -> {
+        tasks.launchCancellable(cancelled -> {
             String failure = null;
             boolean completed = false;
             try {
                 completed = FileTransfer.paste(source, dest, move, replace,
-                        () -> isOperationCancelled, this::updateProgress);
+                        () -> isOperationCancelled || cancelled.getAsBoolean(), this::updateProgress);
             } catch (IOException | RuntimeException error) {
                 failure = error.getMessage();
                 if (failure == null) failure = error.toString();
             }
             final String message = failure;
             final boolean success = completed;
-            activity.runOnUiThread(() -> {
+            tasks.post(() -> {
                 dismissProgressDialog();
                 if (message != null) WinToast.show(activity, message, Toast.LENGTH_LONG);
                 else WinToast.show(activity, UiStrings.get(success ? R.string.ui_success : R.string.ui_cancelled),
                         Toast.LENGTH_SHORT);
                 finishPaste(success && move);
             });
-        }, "WinLite-transfer").start();
+        });
     }
 
     private void finishPaste(boolean clearClipboard) {
@@ -730,7 +738,7 @@ public class FileManagerController {
     private void updateProgress(long current, long total) {
         int percent = total > 0 ? (int) ((current * 100) / total) : 0;
         final String status = formatSize(current) + " / " + formatSize(total);
-        activity.runOnUiThread(() -> ThemedProgressHost.update(progressOverlay, percent, status));
+        tasks.post(() -> ThemedProgressHost.update(progressOverlay, percent, status));
     }
 
     private void renameFile(File file) {

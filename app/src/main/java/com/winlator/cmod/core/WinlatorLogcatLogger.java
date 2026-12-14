@@ -14,9 +14,10 @@ public final class WinlatorLogcatLogger implements Callback<String> {
 
     private final File outputFile;
     private final Object writerLock = new Object();
+    private final ApplicationTasks captureTasks = new ApplicationTasks(1);
     private volatile boolean running;
     private java.lang.Process logcatProcess;
-    private Thread workerThread;
+    private boolean captureActive;
     private BufferedWriter writer;
 
     public WinlatorLogcatLogger(File outputFile) {
@@ -24,7 +25,7 @@ public final class WinlatorLogcatLogger implements Callback<String> {
     }
 
     public synchronized void start() {
-        if (running) return;
+        if (captureActive) return;
 
         File parent = outputFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -48,13 +49,13 @@ public final class WinlatorLogcatLogger implements Callback<String> {
         }
 
         running = true;
-        workerThread = new Thread(this::captureLoop, "WinlatorLogcat");
-        workerThread.setDaemon(true);
-        workerThread.start();
+        captureActive = true;
+        captureTasks.launch(this::captureLoop);
     }
 
     private void captureLoop() {
         try {
+            if (!running) return;
             int result = runLogcat("--uid=" + android.os.Process.myUid());
 
             if (running && result != 0) {
@@ -67,7 +68,7 @@ public final class WinlatorLogcatLogger implements Callback<String> {
             closeWriter();
             synchronized (this) {
                 logcatProcess = null;
-                workerThread = null;
+                captureActive = false;
                 running = false;
             }
         }
@@ -158,10 +159,6 @@ public final class WinlatorLogcatLogger implements Callback<String> {
         if (logcatProcess != null) {
             logcatProcess.destroy();
             logcatProcess = null;
-        }
-
-        if (workerThread != null) {
-            workerThread.interrupt();
         }
     }
 }

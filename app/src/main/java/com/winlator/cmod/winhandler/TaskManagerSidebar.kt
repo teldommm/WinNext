@@ -13,14 +13,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.LongBuffer
 import java.util.Locale
-import java.util.concurrent.ScheduledFuture
+import kotlinx.coroutines.Job
 
 class TaskManagerSidebar(
     private val activity: XServerDisplayActivity,
     private val state: TaskManagerPanelState,
 ) {
     @Volatile private var active: Run? = null
-    private var timer: ScheduledFuture<*>? = null
+    private var timer: Job? = null
 
     fun start() {
         if (active != null) return
@@ -33,7 +33,7 @@ class TaskManagerSidebar(
     fun stop() {
         if (active == null) return
         active = null
-        timer!!.cancel(false)
+        timer?.cancel()
         timer = null
         activity.winHandler.setOnGetProcessInfoListener(null)
     }

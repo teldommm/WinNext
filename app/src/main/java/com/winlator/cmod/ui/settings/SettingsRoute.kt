@@ -227,32 +227,25 @@ internal class SettingsScreenState(
 
     override fun onInstallSoundFont() {
         pickDocument(uiStr(R.string.ui_select_soundfont), listOf("sf2")) { uri ->
-            try {
+            scope.launch {
                 val dialog = PreloaderDialog(activity)
-                dialog.showOnUiThread(R.string.installing_content)
-                MidiManager.installSF2File(activity, uri, object : MidiManager.OnSoundFontInstalledCallback {
-                    override fun onSuccess() {
-                        dialog.closeOnUiThread()
-                        activity.runOnUiThread {
-                            WinToast.show(activity, uiStr(R.string.ui_soundfont_installed), Toast.LENGTH_SHORT)
-                            rebuild()
-                        }
+                dialog.show(R.string.installing_content)
+                val result = try {
+                    withContext(Dispatchers.IO) { MidiManager.installSF2File(activity, uri) }
+                } finally {
+                    dialog.close()
+                }
+                if (result < 0) {
+                    WinToast.show(activity, uiStr(R.string.ui_soundfont_installed), Toast.LENGTH_SHORT)
+                    rebuild()
+                } else {
+                    val message = when (result) {
+                        MidiManager.ERROR_BADFORMAT -> uiStr(R.string.ui_bad_soundfont_format)
+                        MidiManager.ERROR_EXIST -> uiStr(R.string.ui_soundfont_you_want_to_install_already_exi)
+                        else -> uiStr(R.string.ui_soundfont_installation_failed)
                     }
-
-                    override fun onFailed(reason: Int) {
-                        dialog.closeOnUiThread()
-                        val message = when (reason) {
-                            MidiManager.ERROR_BADFORMAT -> uiStr(R.string.ui_bad_soundfont_format)
-                            MidiManager.ERROR_EXIST -> uiStr(R.string.ui_soundfont_you_want_to_install_already_exi)
-                            else -> uiStr(R.string.ui_soundfont_installation_failed)
-                        }
-                        activity.runOnUiThread {
-                            ThemedAlertHost.info(activity, uiStr(R.string.ui_soundfont_install_failed), message)
-                        }
-                    }
-                })
-            } catch (e: Exception) {
-                WinToast.show(activity, uiStr(R.string.ui_unable_to_install_soundfont), Toast.LENGTH_SHORT)
+                    ThemedAlertHost.info(activity, uiStr(R.string.ui_soundfont_install_failed), message)
+                }
             }
         }
     }

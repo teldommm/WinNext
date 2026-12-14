@@ -22,6 +22,7 @@ import com.winlator.cmod.components.RemovePlan;
 import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
+import com.winlator.cmod.core.ScreenTasks;
 import com.winlator.cmod.core.ProtonPackageManager;
 import com.winlator.cmod.core.WineInfo;
 import com.winlator.cmod.core.WineRuntimeGuard;
@@ -38,9 +39,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Shared by OnboardingActivity (full first-run onboarding, still a standalone Activity)
@@ -58,7 +56,6 @@ public class ComponentCatalogController {
         Context context();
         AppCompatActivity hostActivity();
         boolean isAlive();
-        void runOnUi(Runnable action);
         void close();
     }
 
@@ -72,12 +69,12 @@ public class ComponentCatalogController {
     // Three single-thread queues, so that none of them can hold up another:
     //  io       - installs, removals and local packages (one at a time, guarded by installBusy);
     //  loadIo   - refreshing the lists from the network (can take a while on a slow server);
-    //  syncExec - turning the catalog into UI rows (reads the containers from disk).
+    //  rowTasks - turning the catalog into UI rows (reads the containers from disk).
     // Installs used to share one queue with the refresh, so pressing Download right after opening
     // the screen showed "Preparing" while nothing happened until every list had loaded.
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private final ExecutorService loadIo = Executors.newSingleThreadExecutor();
-    private final ExecutorService syncExec = Executors.newSingleThreadExecutor();
+    private final ScreenTasks io;
+    private final ScreenTasks loadIo;
+    private final ScreenTasks rowTasks;
     private final AtomicInteger loadGeneration = new AtomicInteger();
     private final AtomicInteger syncSequence = new AtomicInteger();
     private final ArrayList<ComponentEntry> catalog = new ArrayList<>();
@@ -89,6 +86,7 @@ public class ComponentCatalogController {
     private AdrenotoolsManager adrenotoolsManager;
     private OnboardingComposeController composeController;
     private boolean coreReady;
+    private boolean coreInstalling;
     private int coreProgress;
     private boolean installBusy;
     private String pendingInstallType;
@@ -98,6 +96,9 @@ public class ComponentCatalogController {
 
     public ComponentCatalogController(Host host) {
         this.host = host;
+        io = new ScreenTasks(host.hostActivity());
+        loadIo = new ScreenTasks(host.hostActivity());
+        rowTasks = new ScreenTasks(host.hostActivity());
     }
 
     public void initialize(String autoInstallType, String autoInstallVersion, int autoInstallVersionCode) {
@@ -143,9 +144,9 @@ public class ComponentCatalogController {
 
     public void shutdown() {
         loadGeneration.incrementAndGet();
-        io.shutdownNow();
-        loadIo.shutdownNow();
-        syncExec.shutdownNow();
+        io.cancel();
+        loadIo.cancel();
+        rowTasks.cancel();
     }
 
     public OnboardingCallbacks createCallbacks(ExtraCallbacks extra) {
@@ -207,20 +208,24 @@ public class ComponentCatalogController {
     }
 
     private void runOnUi(Runnable action) {
-        host.runOnUi(action);
+        io.post(action);
     }
 
     private void startCoreInstallation() {
-        if (installBusy) return;
+        if (installBusy || coreInstalling) return;
+        coreInstalling = true;
         ImageFsInstaller.installFromAssetsSilently(host.hostActivity(), new ImageFsInstaller.InstallationProgressListener() {
             @Override
             public void onProgress(int progress) {
+                if (!io.isActive()) return;
                 coreProgress = Math.max(0, Math.min(100, progress));
                 if (composeController != null) composeController.updateCore(coreReady, coreProgress);
             }
 
             @Override
             public void onFinished(boolean success) {
+                if (!io.isActive()) return;
+                coreInstalling = false;
                 coreReady = success;
                 coreProgress = success ? 100 : 0;
                 if (composeController != null) composeController.updateCore(coreReady, coreProgress);
@@ -249,7 +254,7 @@ public class ComponentCatalogController {
                 : ProtonPackageManager.DEFAULT_IDENTIFIER;
         composeController.setInstallBusy(bundledId, true);
         composeController.updateInstallProgress("Installing " + bundledName, -1);
-        io.execute(() -> {
+        io.launch(() -> {
             boolean success;
             try {
                 ImageFsInstaller.installWineFromAssets(null, host.hostActivity());
@@ -271,7 +276,7 @@ public class ComponentCatalogController {
 
     private void requestRemoveBundledRuntime() {
         if (installBusy) return;
-        io.execute(() -> {
+        io.launch(() -> {
             String using = WineRuntimeGuard.getContainerUsing(host.context(), WineInfo.MAIN_WINE_VERSION.identifier());
             runOnUi(() -> {
                 if (!host.isAlive()) return;
@@ -306,7 +311,7 @@ public class ComponentCatalogController {
                 ? ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER).title
                 : ProtonPackageManager.DEFAULT_IDENTIFIER;
         composeController.setInstallBusy(bundledId, true);
-        io.execute(() -> {
+        io.launch(() -> {
             boolean removed = WineRuntimeGuard.removeBundledMain(host.context());
             runOnUi(() -> {
                 installBusy = false;
@@ -322,7 +327,7 @@ public class ComponentCatalogController {
     // attempt. Other sources can still update independently. Installs run on a separate queue.
     private void loadCatalog() {
         final int generation = loadGeneration.incrementAndGet();
-        loadIo.execute(() -> {
+        loadIo.launch(() -> {
             if (generation != loadGeneration.get()) return;
             String firstError = null;
             int failures = 0;
@@ -394,11 +399,7 @@ public class ComponentCatalogController {
     private void syncComposeCatalog() {
         if (composeController == null || !host.isAlive()) return;
         final int sequence = syncSequence.incrementAndGet();
-        try {
-            syncExec.execute(() -> publishCatalog(sequence));
-        } catch (RejectedExecutionException ignored) {
-            // The screen is closing.
-        }
+        rowTasks.launch(() -> publishCatalog(sequence));
     }
 
     private void publishCatalog(int sequence) {
@@ -444,7 +445,7 @@ public class ComponentCatalogController {
         String id = entry.id;
         composeController.setInstallBusy(id, true);
         composeController.updateInstallProgress("Preparing " + entry.name, 0);
-        io.execute(() -> {
+        io.launch(() -> {
             String error = null;
             try {
                 entry.install(host.context(), this::postInstallProgress);
@@ -501,7 +502,7 @@ public class ComponentCatalogController {
         ComponentEntry entry = findComponent(componentId);
         if (entry == null || installBusy) return;
         // Working out whether the component may go reads the containers: off the UI thread.
-        io.execute(() -> {
+        io.launch(() -> {
             RemovePlan plan = entry.planRemoval(host.context());
             if (plan == null) return;
             runOnUi(() -> {
@@ -526,7 +527,7 @@ public class ComponentCatalogController {
         if (installBusy) return;
         installBusy = true;
         composeController.setInstallBusy(entry.id, true);
-        io.execute(() -> {
+        io.launch(() -> {
             String error = null;
             try {
                 entry.remove(host.context());
@@ -572,7 +573,7 @@ public class ComponentCatalogController {
         composeController.setInstallBusy("local", true);
         String displayName = localDisplayName(uri);
         composeController.updateInstallProgress("Preparing " + displayName, 0);
-        io.execute(() -> {
+        io.launch(() -> {
             switch (sniffLocalPackage(uri)) {
                 case LOCAL_PACKAGE_DRIVER:
                     installLocalDriver(uri, displayName);

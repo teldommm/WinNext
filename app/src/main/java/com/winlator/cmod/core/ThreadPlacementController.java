@@ -2,6 +2,7 @@ package com.winlator.cmod.core;
 
 /** Serializes lifecycle commands and transfers ownership once on release. */
 public final class ThreadPlacementController {
+    private static final ApplicationTasks releaseTasks = new ApplicationTasks(1);
     private long handle;
 
     public static ThreadPlacementController create() {
@@ -36,11 +37,6 @@ public final class ThreadPlacementController {
         handle = 0;
         ThreadAffinity.stop(owned);
         // Joining can wait for procfs or X11. Keep it off the UI thread when possible.
-        try {
-            new Thread(() -> ThreadAffinity.destroy(owned), "WinLiteGuestJoin").start();
-        } catch (RuntimeException | Error failure) {
-            ThreadAffinity.destroy(owned);
-            throw failure;
-        }
+        releaseTasks.launch(() -> ThreadAffinity.destroy(owned));
     }
 }

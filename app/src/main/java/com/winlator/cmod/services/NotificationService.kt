@@ -18,10 +18,17 @@ import com.winlator.cmod.XServerDisplayActivity
 import com.winlator.cmod.core.GameSession
 import com.winlator.cmod.steam.SteamService
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Keeps the library or a paused game session in a foreground service. */
 class NotificationService : Service() {
     private val exiting = AtomicBoolean()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_EXIT) {
@@ -68,10 +75,10 @@ class NotificationService : Service() {
         if (sessionMode && XServerDisplayActivity.requestQuit()) return
 
         // Stopping Wine can wait for guest processes.
-        Thread({
-            if (GameSession.stopOrphanedGuest()) {
+        serviceScope.launch {
+            if (withContext(Dispatchers.IO) { GameSession.stopOrphanedGuest() }) {
                 try {
-                    SteamService.shutdown(this)
+                    SteamService.shutdown(this@NotificationService)
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     running = false
@@ -83,7 +90,7 @@ class NotificationService : Service() {
             } else {
                 exiting.set(false)
             }
-        }, "WinLiteNotificationExit").start()
+        }
     }
 
     private fun ensureChannel() {
@@ -106,6 +113,7 @@ class NotificationService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         super.onDestroy()
         running = false
     }

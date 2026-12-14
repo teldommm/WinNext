@@ -11,10 +11,15 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.InetAddress
 import java.util.UUID
-import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One account connection: native Android outside games, resident client during Client games. */
+@OptIn(ExperimentalCoroutinesApi::class)
 object SteamSocial {
     data class Friend(val id: Long, val name: String, val state: Int, val app: Int, val avatarHash: String = "")
     data class Message(val key: String, val text: String, val self: Boolean, val time: Long)
@@ -25,9 +30,12 @@ object SteamSocial {
     val status = MutableStateFlow("")
     private val queued = AtomicBoolean(false)
     private var requestedPersonas: WinLiteSteamSession? = null
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "SteamSocialIO").apply { isDaemon = true } }
+    private val relayLock = Any()
+    private val relayWrites = Dispatchers.IO.limitedParallelism(1)
+    private var relayScope: CoroutineScope? = null
     @Volatile private var server: ServerSocket? = null
-    @Volatile private var socket: Socket? = null
+    private var socket: Socket? = null
+    private var handshake: Socket? = null
     private val pending = SteamPendingMessages()
     fun enabled(context: Context) = SteamSettings.enabled(context) && context.getSharedPreferences("steam-settings", 0).getBoolean("social", false)
     fun appEvent(context: Context) {
@@ -75,9 +83,27 @@ object SteamSocial {
     fun send(context: Context, id: Long, text: String): Boolean {
         if (!enabled(context) || text.isBlank() || text.length > 2048) return false
         if (SteamSession.gameActive) {
-            val peer = socket ?: run { status.value = "Steam chat unavailable in this session"; return false }
-            if (!pending.add(id, text)) { status.value = "Wait for pending messages"; return false }
-            io.execute { runCatching { command(peer, JSONObject().put("cmd", "chat_send").put("sid", id.toString()).put("text", text)) }.onFailure { status.value = "Message not sent" } }
+            synchronized(relayLock) {
+                val peer = socket
+                val scope = relayScope
+                if (peer == null || scope == null) {
+                    status.value = "Steam chat unavailable in this session"
+                    return false
+                }
+                if (!pending.add(id, text)) {
+                    status.value = "Wait for pending messages"
+                    return false
+                }
+                scope.launch(relayWrites) {
+                    runCatching {
+                        command(peer, JSONObject().put("cmd", "chat_send").put("sid", id.toString()).put("text", text))
+                    }.onFailure {
+                        synchronized(relayLock) {
+                            if (socket === peer) status.value = "Message not sent"
+                        }
+                    }
+                }
+            }
         } else {
             if (!SteamSession.signedIn) return false
             val transport = SteamSession.session ?: return false
@@ -93,31 +119,61 @@ object SteamSocial {
         }
         return true
     }
-    @Synchronized private fun command(peer: Socket, o: JSONObject) { val out = peer.getOutputStream(); out.write((o.toString()+"\n").toByteArray()); out.flush() }
-    fun beginGuest(context: Context, env: EnvVars, appId: Int) {
+    private fun command(peer: Socket, o: JSONObject) { val out = peer.getOutputStream(); out.write((o.toString()+"\n").toByteArray()); out.flush() }
+    fun beginGuest(context: Context, env: EnvVars, appId: Int) = synchronized(relayLock) {
         closeGuest()
         val nonce = UUID.randomUUID().toString()
         val listener = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 120000 }
+        val scope = CoroutineScope(Dispatchers.IO)
         server = listener
-        env.put("WINLITE_AGENT_PORT", listener.localPort); env.put("WINLITE_AGENT_NONCE", nonce)
+        relayScope = scope
+        env.put("WINLITE_AGENT_PORT", listener.localPort)
+        env.put("WINLITE_AGENT_NONCE", nonce)
         env.put("WINLITE_AGENT_FRIENDS", if (enabled(context)) "1" else "0")
         status.value = "Connecting to Steam client…"
-        Thread({
-            try {
-                while (server === listener) {
-                    val peer = listener.accept().apply { soTimeout = 3000 }
+        scope.launch { readGuestEvents(context.applicationContext, appId, listener, nonce) }
+        Unit
+    }
+
+    private fun readGuestEvents(context: Context, appId: Int, listener: ServerSocket, nonce: String) {
+        try {
+            while (server === listener) {
+                listener.accept().use { peer ->
+                    synchronized(relayLock) {
+                        if (server !== listener) return
+                        handshake = peer
+                    }
+                    peer.soTimeout = 3000
                     val input = peer.getInputStream().bufferedReader()
                     val hello = runCatching { JSONObject(readBounded(input) ?: "{}") }.getOrDefault(JSONObject())
-                    if (hello.optString("ev") != "hello" || hello.optString("nonce") != nonce) { peer.close(); continue }
-                    socket = peer; peer.soTimeout = 0; listener.close()
-                    while (!peer.isClosed) { val line = readBounded(input) ?: break; if (server !== listener) break; runCatching { event(context, appId, JSONObject(line)) } }
-                    break
+                    synchronized(relayLock) {
+                        if (server !== listener) return
+                        handshake = null
+                        if (hello.optString("ev") != "hello" || hello.optString("nonce") != nonce) return@use
+                        socket = peer
+                    }
+                    peer.soTimeout = 0
+                    listener.close()
+                    while (!peer.isClosed) {
+                        val line = readBounded(input) ?: break
+                        synchronized(relayLock) {
+                            if (server !== listener) return
+                            runCatching { event(context, appId, JSONObject(line)) }
+                        }
+                    }
+                    return
                 }
-            } catch (_: Exception) { } finally {
-                runCatching { listener.close() }
-                if (server === listener) { runCatching { socket?.close() }; socket = null; status.value = "Steam relay disconnected" }
             }
-        }, "SteamGuestEvents").apply { isDaemon = true }.start()
+        } catch (_: Exception) {
+            // Closing the listener or the peer wakes its blocking read.
+        } finally {
+            synchronized(relayLock) {
+                if (server === listener) {
+                    closeGuest()
+                    status.value = "Steam relay disconnected"
+                }
+            }
+        }
     }
     private fun readBounded(input: java.io.Reader): String? { val out = StringBuilder(); while (out.length < 262144) { val c = input.read(); if (c < 0) return null; if (c == 10) return out.toString(); out.append(c.toChar()) }; error("Oversized relay event") }
     private fun event(context: Context, appId: Int, o: JSONObject) {
@@ -131,5 +187,19 @@ object SteamSocial {
         }
     }
     fun reset() { closeGuest(); _friends.value = emptyList(); _messages.value = emptyMap(); requestedPersonas = null; status.value = "" }
-    @JvmStatic fun closeGuest() { val old = server; server = null; runCatching { socket?.close(); old?.close() }; socket = null; pending.clear() }
+    @JvmStatic
+    fun closeGuest() = synchronized(relayLock) {
+        val listener = server
+        val peer = socket
+        val connectingPeer = handshake
+        server = null
+        socket = null
+        handshake = null
+        relayScope?.cancel()
+        relayScope = null
+        runCatching { peer?.close() }
+        runCatching { connectingPeer?.close() }
+        runCatching { listener?.close() }
+        pending.clear()
+    }
 }

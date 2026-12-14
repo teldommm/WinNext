@@ -26,6 +26,7 @@ import androidx.preference.PreferenceManager;
 
 import com.winlator.cmod.MainActivity;
 import com.winlator.cmod.R;
+import com.winlator.cmod.core.ScreenTasks;
 import com.winlator.cmod.XServerDisplayActivity;
 import com.winlator.cmod.steamgrid.ArtworkRepository;
 import com.winlator.cmod.container.Container;
@@ -50,8 +51,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import com.winlator.cmod.core.AppDefaults;
 
 // Library screen logic — formerly ShortcutsFragment. Now a plain object owned by LibraryRoute
@@ -79,7 +78,7 @@ public class LibraryScreenController {
     // All disk work for the list (reading every container's desktop dir, parsing .desktop files,
     // decoding icons, probing cover/banner/icon files) runs here, one job at a time; results are
     // applied on the main thread. loadGeneration drops results superseded by a newer load.
-    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final ScreenTasks tasks;
     private int loadGeneration;
     private volatile Bitmap defaultIcon;
     // Runtime label per shortcut path, resolved on the loader with every full load; reused by the
@@ -100,6 +99,7 @@ public class LibraryScreenController {
 
     public LibraryScreenController(AppCompatActivity activity) {
         this.activity = activity;
+        this.tasks = new ScreenTasks(activity);
         manager = new ContainerManager(activity);
         preferences = PreferenceManager.getDefaultSharedPreferences(activity);
         if (!preferences.getBoolean("enhanced_library_migrated", false)) {
@@ -211,9 +211,9 @@ public class LibraryScreenController {
     // construction would miss containers created or removed since (the old fragment got a new
     // manager each time it was recreated).
     public void loadShortcutsList() {
-        if (loader.isShutdown()) return;
+        if (!tasks.isActive()) return;
         final int generation = ++loadGeneration;
-        loader.execute(() -> {
+        tasks.launch(() -> {
             ContainerManager freshManager = new ContainerManager(activity);
             ArrayList<Shortcut> shortcuts = freshManager.loadShortcuts();
             ArrayList<Shortcut> loaded = new ArrayList<>();
@@ -240,7 +240,7 @@ public class LibraryScreenController {
 
     // Stops background work; called when the Library route leaves composition.
     public void dispose() {
-        loader.shutdownNow();
+        tasks.cancel();
     }
 
     private Bitmap defaultIcon() {
@@ -253,8 +253,8 @@ public class LibraryScreenController {
     }
 
     private void postToUi(Runnable action) {
-        activity.runOnUiThread(() -> {
-            if (!activity.isDestroyed()) action.run();
+        tasks.post(() -> {
+            if (!activity.isFinishing()) action.run();
         });
     }
 
@@ -268,10 +268,10 @@ public class LibraryScreenController {
     // Re-publishes the current list (after artwork downloads, favorite/last-run changes). The
     // file probing moves to the loader; a full reload started in the meantime wins.
     private void publishLibraryItems() {
-        if (libraryController == null || loader.isShutdown()) return;
+        if (libraryController == null || !tasks.isActive()) return;
         final ArrayList<Shortcut> snapshot = new ArrayList<>(allShortcuts);
         final int generation = loadGeneration;
-        loader.execute(() -> {
+        tasks.launch(() -> {
             ArrayList<LibraryItem> items = buildLibraryItems(snapshot);
             postToUi(() -> {
                 if (generation == loadGeneration && libraryController != null) libraryController.setItems(items);

@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.winlator.cmod.R
 import com.winlator.cmod.container.Shortcut
+import com.winlator.cmod.core.GameSession
 import com.winlator.cmod.ui.library.GameSavesComposeDialog
 import com.winlator.cmod.ui.theme.WinZTheme
 import com.winlator.cmod.ui.uiStr
@@ -154,24 +155,47 @@ object SteamCloud {
             }
         }
     }
-    /** Called on a worker BEFORE Wine/network/audio are torn down. Bound all waits. */
-    @JvmStatic fun awaitShutdown(context: Context, shortcut: Shortcut?) {
+    @JvmStatic
+    fun finishGameSession(
+        session: GameSession,
+        context: Context,
+        shortcut: Shortcut?,
+        prepareToDrain: Runnable,
+        stopComponents: Runnable,
+        save: Runnable,
+        complete: Runnable,
+    ) {
+        session.finish(stopComponents, save, complete) {
+            try {
+                awaitShutdown(context, shortcut)
+            } finally {
+                withContext(Dispatchers.Main.immediate) { prepareToDrain.run() }
+            }
+        }
+    }
+
+    // Wine, networking and audio remain available while Steam flushes Cloud saves.
+    private suspend fun awaitShutdown(context: Context, shortcut: Shortcut?) {
         if (shortcut == null || shortcut.getExtra("steamAppId").isBlank() || shortcut.getExtra("steamLaunchMode") != "RealSteam") return
         val root = drive(shortcut)
         if (!File(root, "winlite-steam-launcher-ready.txt").isFile) return
         runCatching {
             File(root, "winlite-launcher.shutdown").writeText("shutdown")
             val deadline = android.os.SystemClock.elapsedRealtime() + 75000
-            while (!File(root, "winlite-steam-shutdown-complete.txt").exists() && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
+            val completed = File(root, "winlite-steam-shutdown-complete.txt")
+            while (!completed.exists() && android.os.SystemClock.elapsedRealtime() < deadline) delay(100)
             val status = File(root, "winlite-steam-cloud-status.txt")
             val id = shortcut.getExtra("steamAppId").toInt()
             if (status.isFile && parse(status.readText())?.id == id) {
                 val target = cached(context, id, shortcut)
                 target.parentFile?.mkdirs()
-                if (File(root, "winlite-steam-shutdown-complete.txt").isFile) status.copyTo(target, true)
+                if (completed.isFile) status.copyTo(target, true)
                 else target.writeText("appid=$id\nphase=exit\nstate=-1\ntransfers=0\n")
             }
-        }.onFailure { android.util.Log.w("SteamCloud", "Graceful shutdown did not complete", it) }
+        }.onFailure {
+            if (it is CancellationException) throw it
+            android.util.Log.w("SteamCloud", "Graceful shutdown did not complete", it)
+        }
     }
     fun showStatus(fragment: Fragment, id: Int, shortcut: Shortcut) = showStatus(fragment.requireActivity(), id, shortcut)
     fun showStatus(activity: ComponentActivity, id: Int, shortcut: Shortcut) {

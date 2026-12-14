@@ -34,7 +34,6 @@ fun ComponentManagerRoute(onClose: () -> Unit) {
             override fun context(): Context = activity
             override fun hostActivity(): AppCompatActivity = activity
             override fun isAlive(): Boolean = alive[0]
-            override fun runOnUi(action: Runnable) = activity.runOnUiThread(action)
             override fun close() = currentOnClose()
         })
     }

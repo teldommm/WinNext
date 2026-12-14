@@ -12,6 +12,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.winlator.cmod.box64.Box64Preset
@@ -92,7 +93,6 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
     override fun context(): Context = this
     override fun hostActivity(): AppCompatActivity = this
     override fun isAlive(): Boolean = !isFinishing
-    override fun runOnUi(action: Runnable) = runOnUiThread(action)
     override fun close() = finish()
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -192,7 +192,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
             }
             OpenGLDriverDefaults.initialize(this, data)
 
-            manager.createContainerAsync(data, contentsManager) { created ->
+            manager.createContainerAsync(lifecycleScope, data, contentsManager) { created ->
                 if (created == null) {
                     completingOnboarding = false
                     WinToast.show(this, UiStrings.get(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)

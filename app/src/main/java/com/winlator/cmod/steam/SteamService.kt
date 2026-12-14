@@ -8,7 +8,7 @@ import com.winlator.cmod.ui.uiStr
 import com.winlator.cmod.feature.stores.steam.winlitesteam.*
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.Executors
+import com.winlator.cmod.core.ApplicationTasks
 
 /** Owns the native session so navigation and screen rotation do not interrupt a download. */
 class SteamService : Service() {
@@ -52,7 +52,7 @@ class SteamService : Service() {
 object SteamSession {
     /** How long a finished library sync keeps answering new sessions before PICS is asked again. */
     private const val LIBRARY_CACHE_TTL_MS = 6L * 60 * 60 * 1000
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = ApplicationTasks(1)
     private val main = Handler(Looper.getMainLooper())
     @Volatile var session: WinLiteSteamSession? = null
         private set
@@ -232,7 +232,7 @@ object SteamSession {
         }
     }
     fun message(text: String) { status = text }
-    fun work(action: () -> Unit) { worker.execute { try { action() } catch (e: Exception) { status = e.message ?: "Steam operation failed" } catch (e: LinkageError) { status = "Steam native library unavailable" } } }
+    fun work(action: () -> Unit) { worker.launch { try { action() } catch (e: Exception) { status = e.message ?: "Steam operation failed" } catch (e: LinkageError) { status = "Steam native library unavailable" } } }
     fun open(context: Context) {
         if (!SteamSettings.enabled(context) || gameActive) return
         app = context.applicationContext

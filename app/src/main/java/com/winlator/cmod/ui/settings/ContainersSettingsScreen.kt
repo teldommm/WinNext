@@ -72,6 +72,7 @@ import com.winlator.cmod.ui.ThemedAlertHost
 import com.winlator.cmod.ui.theme.controlAccentColor
 import com.winlator.cmod.ui.theme.destructiveListColor
 import com.winlator.cmod.ui.theme.ThemedDialog
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -109,6 +110,7 @@ fun ContainersSettingsRoute(isTop: Boolean, onBack: () -> Unit, onOpenEditor: (I
         onPauseOrDispose { }
     }
 
+    val scope = rememberCoroutineScope()
     ContainersSettingsScreen(
         containers = containers,
         propertiesContainer = propertiesContainer,
@@ -126,12 +128,12 @@ fun ContainersSettingsRoute(isTop: Boolean, onBack: () -> Unit, onOpenEditor: (I
         onRun = { id ->
             activity.startActivity(Intent(activity, XServerDisplayActivity::class.java).putExtra("container_id", id))
         },
-        onDuplicate = { id -> duplicateContainer(activity, id, refresh) },
-        onRemove = { id -> removeContainer(activity, id, refresh) }
+        onDuplicate = { id -> duplicateContainer(activity, scope, id, refresh) },
+        onRemove = { id -> removeContainer(activity, scope, id, refresh) }
     )
 }
 
-private fun duplicateContainer(activity: AppCompatActivity, id: Int, refresh: () -> Unit) {
+private fun duplicateContainer(activity: AppCompatActivity, scope: CoroutineScope, id: Int, refresh: () -> Unit) {
     val manager = ContainerManager(activity)
     val container = manager.getContainerById(id) ?: return
     ThemedAlertHost.confirm(
@@ -140,7 +142,7 @@ private fun duplicateContainer(activity: AppCompatActivity, id: Int, refresh: ()
         uiStr(R.string.ui_a_copy_of_and_its_container_files_will_be, container.name),
         uiStr(R.string.duplicate),
         onConfirm = {
-            manager.duplicateContainerAsync(container) {
+            manager.duplicateContainerAsync(scope, container) {
                 refresh()
                 WinToast.show(activity, uiStr(R.string.ui_container_duplicated), Toast.LENGTH_SHORT)
             }
@@ -148,14 +150,14 @@ private fun duplicateContainer(activity: AppCompatActivity, id: Int, refresh: ()
     )
 }
 
-private fun removeContainer(activity: AppCompatActivity, id: Int, refresh: () -> Unit) {
+private fun removeContainer(activity: AppCompatActivity, scope: CoroutineScope, id: Int, refresh: () -> Unit) {
     val manager = ContainerManager(activity)
     val container = manager.getContainerById(id) ?: return
     val shortcuts = manager.loadShortcuts().filter { it.container.id == id }
     val others = manager.containers.filter { it.id != id }
 
     fun doRemove() {
-        manager.removeContainerAsync(container) {
+        manager.removeContainerAsync(scope, container) {
             refresh()
             WinToast.show(activity, uiStr(R.string.ui_container_removed), Toast.LENGTH_SHORT)
         }

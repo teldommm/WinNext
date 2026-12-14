@@ -5,7 +5,10 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 object ProcessSupervisor {
@@ -16,7 +19,7 @@ object ProcessSupervisor {
     private const val TAG = "ProcessSupervisor"
     private const val EXIT_EVENT = 65536
     private val launches = HashMap<Int, Child>()
-    private val callbacks = Executors.newCachedThreadPool()
+    private val callbacks = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sequence = 0
     private var pumping = false
 
@@ -97,7 +100,7 @@ object ProcessSupervisor {
             } else {
                 child.streams?.forEach { it.finish() }
                 child.completion?.let { completion ->
-                    callbacks.execute { completion.call(value - EXIT_EVENT) }
+                    callbacks.launch { completion.call(value - EXIT_EVENT) }
                 }
             }
         }

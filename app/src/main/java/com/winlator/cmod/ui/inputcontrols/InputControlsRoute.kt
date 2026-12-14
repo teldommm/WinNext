@@ -37,12 +37,12 @@ import com.winlator.cmod.widget.InputControlsView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 // Input Controls as a plain composable tab of MainShell — the first screen moved off Fragments.
@@ -322,63 +322,70 @@ internal class InputControlsScreenState(
     }
 
     private fun downloadProfileList() {
-        val loadingOverlay = ThemedLoadingOverlayHost.show(activity, activity.getString(R.string.loading))
-        HttpUtils.download(RemoteSources.inputControlsUrl(activity, "index.txt")) { content ->
-            activity.runOnUiThread {
-                ThemedLoadingOverlayHost.dismiss(loadingOverlay)
-                if (content == null) {
-                    WinToast.show(activity, uiStr(R.string.ui_unable_to_load_profile_list), Toast.LENGTH_SHORT)
-                    return@runOnUiThread
+        scope.launch {
+            val loadingOverlay = ThemedLoadingOverlayHost.show(activity, activity.getString(R.string.loading))
+            val content = try {
+                withContext(Dispatchers.IO) {
+                    HttpUtils.download(RemoteSources.inputControlsUrl(activity, "index.txt"))
                 }
-                val items = content.split("\n")
-                ThemedAlertHost.multiChoice(activity, uiStr(R.string.ui_import_profile), items, uiStr(R.string.ui_download_2), { positions ->
-                    if (positions.isNotEmpty()) {
-                        ThemedAlertHost.confirm(
-                            activity,
-                            uiStr(R.string.ui_download_profiles_2),
-                            uiStr(R.string.ui_do_you_want_to_download_the_selected_prof),
-                            uiStr(R.string.ui_download_2),
-                            { downloadSelectedProfiles(items, positions) }
-                        )
-                    }
-                })
+            } finally {
+                ThemedLoadingOverlayHost.dismiss(loadingOverlay)
             }
+            if (content == null) {
+                WinToast.show(activity, uiStr(R.string.ui_unable_to_load_profile_list), Toast.LENGTH_SHORT)
+                return@launch
+            }
+            val items = content.split("\n")
+            ThemedAlertHost.multiChoice(activity, uiStr(R.string.ui_import_profile), items, uiStr(R.string.ui_download_2), { positions ->
+                if (positions.isNotEmpty()) {
+                    ThemedAlertHost.confirm(
+                        activity,
+                        uiStr(R.string.ui_download_profiles_2),
+                        uiStr(R.string.ui_do_you_want_to_download_the_selected_prof),
+                        uiStr(R.string.ui_download_2),
+                        { downloadSelectedProfiles(items, positions) }
+                    )
+                }
+            })
         }
     }
 
     private fun downloadSelectedProfiles(items: List<String>, positions: List<Int>) {
         val manager = manager ?: return
-        val downloadOverlay = ThemedLoadingOverlayHost.show(activity, activity.getString(R.string.downloading_file))
-        currentProfile = null
-        val processed = AtomicInteger()
-        val imported = AtomicInteger()
-        for (position in positions) {
-            HttpUtils.download(RemoteSources.inputControlsUrl(activity, items[position])) { content ->
-                try {
-                    if (content != null) {
-                        manager.importProfile(JSONObject(content))
-                        imported.incrementAndGet()
-                    }
-                } catch (ignored: JSONException) {
-                }
-                if (processed.incrementAndGet() == positions.size) {
-                    activity.runOnUiThread {
-                        ThemedLoadingOverlayHost.dismiss(downloadOverlay)
-                        rebuild()
-                        val ok = imported.get()
-                        val failed = positions.size - ok
-                        when {
-                            ok == 0 -> WinToast.show(activity, uiStr(R.string.ui_unable_to_download_profiles), Toast.LENGTH_LONG)
-                            failed > 0 -> WinToast.show(
-                                activity,
-                                uiStr(R.string.ui_downloaded_of_profiles_failed, ok, positions.size, failed),
-                                Toast.LENGTH_LONG
-                            )
-                            ok == 1 -> WinToast.show(activity, uiStr(R.string.ui_profile_downloaded), Toast.LENGTH_SHORT)
-                            else -> WinToast.show(activity, uiStr(R.string.ui_profiles_downloaded, ok), Toast.LENGTH_SHORT)
+        scope.launch {
+            val overlay = ThemedLoadingOverlayHost.show(activity, activity.getString(R.string.downloading_file))
+            currentProfile = null
+            val imported = try {
+                withContext(Dispatchers.IO) {
+                    positions.count { position ->
+                        ensureActive()
+                        val text = HttpUtils.download(RemoteSources.inputControlsUrl(activity, items[position]))
+                        ensureActive()
+                        try {
+                            if (text == null) false
+                            else {
+                                manager.importProfile(JSONObject(text))
+                                true
+                            }
+                        } catch (_: JSONException) {
+                            false
                         }
                     }
                 }
+            } finally {
+                ThemedLoadingOverlayHost.dismiss(overlay)
+            }
+            rebuild()
+            val failed = positions.size - imported
+            when {
+                imported == 0 -> WinToast.show(activity, uiStr(R.string.ui_unable_to_download_profiles), Toast.LENGTH_LONG)
+                failed > 0 -> WinToast.show(
+                    activity,
+                    uiStr(R.string.ui_downloaded_of_profiles_failed, imported, positions.size, failed),
+                    Toast.LENGTH_LONG
+                )
+                imported == 1 -> WinToast.show(activity, uiStr(R.string.ui_profile_downloaded), Toast.LENGTH_SHORT)
+                else -> WinToast.show(activity, uiStr(R.string.ui_profiles_downloaded, imported), Toast.LENGTH_SHORT)
             }
         }
     }

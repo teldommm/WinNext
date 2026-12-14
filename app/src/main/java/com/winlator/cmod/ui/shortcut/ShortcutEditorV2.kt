@@ -2,6 +2,7 @@
 
 package com.winlator.cmod.ui.shortcut
 
+import com.winlator.cmod.core.ApplicationTasks
 import com.winlator.cmod.core.NativeWindows
 import com.winlator.cmod.core.NativeFileIndex
 import com.winlator.cmod.ui.theme.accentSliderColors
@@ -170,6 +171,8 @@ import com.winlator.cmod.ui.theme.CategoryNavEntry
 import com.winlator.cmod.ui.theme.CategoryNavRow
 import com.winlator.cmod.ui.theme.TablerIcons
 import com.winlator.cmod.ui.theme.WinZMotion
+
+private val saveProfileRenames = ApplicationTasks(1)
 
 private val shortcutComponentRowsV2 = listOf(
     "direct3d" to "Direct3D",
@@ -602,10 +605,10 @@ internal fun ShortcutEditorV2(
             // The save profile folder follows the shortcut's name (it is found by id, not by name).
             val newName = rename.newName
             val oldName = shortcut.name
-            Thread {
+            saveProfileRenames.launch {
                 SaveProfiles.onShortcutRenamed(shortcut, newName)
                 GameSaveManager.onShortcutRenamed(oldName, newName)
-            }.start()
+            }
         }
         onShortcutsChanged()
         close()

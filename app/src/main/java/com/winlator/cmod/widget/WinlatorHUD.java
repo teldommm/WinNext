@@ -2,7 +2,7 @@ package com.winlator.cmod.widget;
 
 import android.content.Context;
 import com.winlator.cmod.core.NativeMetrics;
-import java.util.concurrent.ScheduledFuture;
+import kotlinx.coroutines.Job;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -206,7 +206,7 @@ public class WinlatorHUD extends View {
     private boolean redrawScheduled = false;
 
     private final long[] metrics = new long[NativeMetrics.COUNT];
-    private ScheduledFuture<?> statsJob;
+    private Job statsJob;
     private volatile int statsGeneration;
 
     private final BatteryManager batteryManager;
@@ -1348,7 +1348,7 @@ public class WinlatorHUD extends View {
     private void stopStatsThread() {
         if (statsJob == null) return;
         ++statsGeneration;
-        statsJob.cancel(false);
+        statsJob.cancel(null);
         uiHandler.removeCallbacks(applyStatsRunnable);
         statsJob = null;
         NativeMetrics.afterSamples(NativeMetrics::stopGpu);
