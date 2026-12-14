@@ -1,0 +1,2693 @@
+diff --git a/app/src/main/java/com/winlator/cmod/core/CPUStatus.java b/app/src/main/java/com/winlator/cmod/core/CPUStatus.java
+deleted file mode 100755
+index 745808a..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/CPUStatus.java
++++ /dev/null
+@@ -1,16 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-/** A missing counter or an unprimed baseline is not a CPU frequency estimate. */
+-public final class CPUStatus {
+-    private CPUStatus() {}
+-
+-    public static String panelLabel(long[] values) {
+-        int percent = (int) values[NativeMetrics.USAGE];
+-        long mhz = values[NativeMetrics.MHZ];
+-        return percent < 0 && mhz > 0 ? mhz + " MHz" : label(percent);
+-    }
+-
+-    public static String label(int percent) {
+-        return percent >= 0 && percent <= 100 ? percent + "%" : "N/A";
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ExternalControllerBinding.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ExternalControllerBinding.java
+deleted file mode 100755
+index df6baab..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ExternalControllerBinding.java
++++ /dev/null
+@@ -1,96 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import android.view.KeyEvent;
+-import android.view.MotionEvent;
+-
+-import androidx.annotation.NonNull;
+-
+-import org.json.JSONException;
+-import org.json.JSONObject;
+-
+-public class ExternalControllerBinding {
+-    public static final byte AXIS_X_NEGATIVE = -1;
+-    public static final byte AXIS_X_POSITIVE = -2;
+-    public static final byte AXIS_Y_NEGATIVE = -3;
+-    public static final byte AXIS_Y_POSITIVE = -4;
+-    public static final byte AXIS_Z_NEGATIVE = -5;
+-    public static final byte AXIS_Z_POSITIVE = -6;
+-    public static final byte AXIS_RZ_NEGATIVE = -7;
+-    public static final byte AXIS_RZ_POSITIVE = -8;
+-    private short keyCode;
+-    private Binding binding = Binding.NONE;
+-
+-    public int getKeyCode() {
+-        return keyCode;
+-    }
+-
+-    public void setKeyCode(int keyCode) {
+-        this.keyCode = (short)keyCode;
+-    }
+-
+-    public Binding getBinding() {
+-        return binding;
+-    }
+-
+-    public void setBinding(Binding binding) {
+-        this.binding = binding;
+-    }
+-
+-    public JSONObject toJSONObject() {
+-        try {
+-            JSONObject controllerBindingJSONObject = new JSONObject();
+-            controllerBindingJSONObject.put("keyCode", keyCode);
+-            controllerBindingJSONObject.put("binding", binding.name());
+-            return controllerBindingJSONObject;
+-        }
+-        catch (JSONException e) {
+-            return null;
+-        }
+-    }
+-
+-    @NonNull
+-    @Override
+-    public String toString() {
+-        switch (keyCode) {
+-            case AXIS_X_NEGATIVE:
+-                return "AXIS X-";
+-            case AXIS_X_POSITIVE:
+-                return "AXIS X+";
+-            case AXIS_Y_NEGATIVE:
+-                return "AXIS Y-";
+-            case AXIS_Y_POSITIVE:
+-                return "AXIS Y+";
+-            case AXIS_Z_NEGATIVE:
+-                return "AXIS Z-";
+-            case AXIS_Z_POSITIVE:
+-                return "AXIS Z+";
+-            case AXIS_RZ_NEGATIVE:
+-                return "AXIS RZ-";
+-            case AXIS_RZ_POSITIVE:
+-                return "AXIS RZ+";
+-            default:
+-                return KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("_", " ");
+-        }
+-    }
+-
+-
+-    public static int getKeyCodeForAxis(int axis, byte sign) {
+-        switch (axis) {
+-            case MotionEvent.AXIS_X:
+-                return sign > 0 ? AXIS_X_POSITIVE : AXIS_X_NEGATIVE;
+-            case MotionEvent.AXIS_Y:
+-                return sign > 0 ? AXIS_Y_POSITIVE : AXIS_Y_NEGATIVE;
+-            case MotionEvent.AXIS_Z:
+-                return sign > 0 ? AXIS_Z_POSITIVE : AXIS_Z_NEGATIVE;
+-            case MotionEvent.AXIS_RZ:
+-                return sign > 0 ? AXIS_RZ_POSITIVE : AXIS_RZ_NEGATIVE;
+-            case MotionEvent.AXIS_HAT_X:
+-                return sign > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+-            case MotionEvent.AXIS_HAT_Y:
+-                return sign > 0 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
+-            default:
+-                return KeyEvent.KEYCODE_UNKNOWN;
+-        }
+-    }
+-
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/GamepadState.java b/app/src/main/java/com/winlator/cmod/inputcontrols/GamepadState.java
+deleted file mode 100755
+index b6bdc2f..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/GamepadState.java
++++ /dev/null
+@@ -1,82 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import java.nio.ByteBuffer;
+-
+-public class GamepadState {
+-    public float thumbLX = 0;
+-    public float thumbLY = 0;
+-    public float thumbRX = 0;
+-    public float thumbRY = 0;
+-    public float triggerL = 0;
+-    public float triggerR = 0;
+-    public final boolean[] dpad = new boolean[4];
+-    public short buttons = 0;
+-
+-    public byte getPovHat() {
+-        byte povHat = -1;
+-        if (dpad[0] && dpad[1]) povHat = 1;
+-        else if (dpad[1] && dpad[2]) povHat = 3;
+-        else if (dpad[2] && dpad[3]) povHat = 5;
+-        else if (dpad[3] && dpad[0]) povHat = 7;
+-        else if (dpad[0]) povHat = 0;
+-        else if (dpad[1]) povHat = 2;
+-        else if (dpad[2]) povHat = 4;
+-        else if (dpad[3]) povHat = 6;
+-        return povHat;
+-    }
+-
+-    public void writeTo(ByteBuffer buffer) {
+-        buffer.putShort(buttons);
+-        buffer.put(getPovHat());
+-        buffer.putShort((short)(thumbLX * Short.MAX_VALUE));
+-        buffer.putShort((short)(thumbLY * Short.MAX_VALUE));
+-        buffer.putShort((short)(thumbRX * Short.MAX_VALUE));
+-        buffer.putShort((short)(thumbRY * Short.MAX_VALUE));
+-        buffer.put((byte)(triggerL * 255));
+-        buffer.put((byte)(triggerR * 255));
+-    }
+-
+-    /**
+-     * True when nothing is pressed or deflected (sticks/triggers within a small dead band). Used to
+-     * tell a device that is really being played from one that only reports idle state.
+-     */
+-    public boolean isNeutral() {
+-        if (buttons != 0) return false;
+-        for (boolean d : dpad) if (d) return false;
+-        final float eps = 0.05f;
+-        return Math.abs(thumbLX) < eps && Math.abs(thumbLY) < eps
+-                && Math.abs(thumbRX) < eps && Math.abs(thumbRY) < eps
+-                && triggerL < eps && triggerR < eps;
+-    }
+-
+-    public void setPressed(int buttonIdx, boolean pressed) {
+-        int flag = 1<<buttonIdx;
+-        if (pressed) {
+-            buttons |= flag;
+-        }
+-        else buttons &= ~flag;
+-    }
+-
+-    public boolean isPressed(int buttonIdx) {
+-        return (buttons & (1<<buttonIdx)) != 0;
+-    }
+-
+-    public byte getDPadX() {
+-        return (byte)(dpad[1] ? 1 : (dpad[3] ? -1 : 0));
+-    }
+-
+-    public byte getDPadY() {
+-        return (byte)(dpad[0] ? -1 : (dpad[2] ? 1 : 0));
+-    }
+-
+-    public void copy(GamepadState other) {
+-        this.thumbLX = other.thumbLX;
+-        this.thumbLY = other.thumbLY;
+-        this.thumbRX = other.thumbRX;
+-        this.thumbRY = other.thumbRY;
+-        this.triggerL = other.triggerL;
+-        this.triggerR = other.triggerR;
+-        this.buttons = other.buttons;
+-        System.arraycopy(other.dpad, 0, this.dpad, 0, 4);
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/RangeScroller.java b/app/src/main/java/com/winlator/cmod/inputcontrols/RangeScroller.java
+deleted file mode 100755
+index 4d127d2..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/RangeScroller.java
++++ /dev/null
+@@ -1,141 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import com.winlator.cmod.math.NativeInput;
+-import android.graphics.Rect;
+-
+-import com.winlator.cmod.widget.InputControlsView;
+-import com.winlator.cmod.widget.TouchpadView;
+-
+-public class RangeScroller {
+-    private final InputControlsView inputControlsView;
+-    private final ControlElement element;
+-    private float scrollOffset;
+-    private float lastPosition;
+-    private long touchTime;
+-    private Binding binding = Binding.NONE;
+-    private boolean isActionDown = false;
+-    private boolean scrolling = false;
+-    private Binding heldBinding = Binding.NONE;
+-    private final Runnable hold = this::holdBinding;
+-    private final Runnable release = this::releaseBinding;
+-
+-    public RangeScroller(InputControlsView inputControlsView, ControlElement element) {
+-        this.inputControlsView = inputControlsView;
+-        this.element = element;
+-    }
+-
+-    public float getElementSize() {
+-        Rect boundingBox = element.getBoundingBox();
+-        return (float)Math.max(boundingBox.width(), boundingBox.height()) / element.getBindingCount();
+-    }
+-
+-    public float getScrollSize() {
+-        return getElementSize() * element.getRange().max;
+-    }
+-
+-    public float getScrollOffset() {
+-        return scrollOffset;
+-    }
+-
+-    public Binding getBinding() {
+-        return binding;
+-    }
+-
+-    public boolean isScrolling() {
+-        return scrolling;
+-    }
+-
+-    public byte[] getRangeIndex() {
+-        ControlElement.Range range = element.getRange();
+-        byte from = (byte)NativeInput.rangeIndex(scrollOffset, getElementSize(), range.max);
+-        byte to = (byte)(from + element.getBindingCount() + 1);
+-        return new byte[]{from, to};
+-    }
+-
+-    private Binding getBindingByPosition(float x, float y) {
+-        Rect boundingBox = element.getBoundingBox();
+-        ControlElement.Range range = element.getRange();
+-        float local = element.getOrientation() == 0 ? x - boundingBox.left : y - boundingBox.top;
+-        int index = NativeInput.rangeIndex(local + scrollOffset, getElementSize(), range.max);
+-
+-        switch (range) {
+-            case FROM_A_TO_Z:
+-                return Binding.valueOf("KEY_"+((char)(65 + index)));
+-            case FROM_0_TO_9:
+-                return Binding.valueOf("KEY_"+((index + 1) % 10));
+-            case FROM_F1_TO_F12:
+-                return Binding.valueOf("KEY_F"+(index + 1));
+-            case FROM_NP0_TO_NP9:
+-                return Binding.valueOf("KEY_KP_"+((index + 1) % 10));
+-            default:
+-                return Binding.NONE;
+-        }
+-    }
+-
+-    private boolean isTap() {
+-        return (System.currentTimeMillis() - touchTime) < TouchpadView.MAX_TAP_MILLISECONDS;
+-    }
+-
+-    private void holdBinding() {
+-        if (heldBinding != Binding.NONE) return;
+-        heldBinding = binding;
+-        inputControlsView.handleInputEvent(heldBinding, true);
+-    }
+-
+-    private void releaseBinding() {
+-        inputControlsView.removeCallbacks(release);
+-        if (heldBinding == Binding.NONE) return;
+-        inputControlsView.handleInputEvent(heldBinding, false);
+-        heldBinding = Binding.NONE;
+-    }
+-
+-    public void cancelTouch() {
+-        inputControlsView.removeCallbacks(hold);
+-        releaseBinding();
+-        isActionDown = false;
+-        scrolling = false;
+-    }
+-
+-    public void handleTouchDown(float x, float y) {
+-        cancelTouch();
+-
+-        isActionDown = true;
+-        binding = getBindingByPosition(x, y);
+-        touchTime = System.currentTimeMillis();
+-        lastPosition = element.getOrientation() == 0 ? x : y;
+-        element.setBinding(Binding.NONE);
+-
+-        inputControlsView.postDelayed(hold, TouchpadView.MAX_TAP_MILLISECONDS);
+-    }
+-
+-    public void handleTouchMove(float x, float y) {
+-        if (isActionDown) {
+-            float position = element.getOrientation() == 0 ? x : y;
+-            float deltaPosition = position - lastPosition;
+-
+-            float density = inputControlsView.getResources().getDisplayMetrics().density;
+-            float next = NativeInput.rangeScroll(scrollOffset, deltaPosition, getScrollSize(),
+-                    scrolling ? 0 : TouchpadView.TAP_TRAVEL_DP * density);
+-            if (!Float.isNaN(next)) {
+-                scrolling = true;
+-                inputControlsView.removeCallbacks(hold);
+-                releaseBinding();
+-                scrollOffset = next;
+-                lastPosition = position;
+-                inputControlsView.invalidate();
+-            }
+-        }
+-    }
+-
+-    public void handleTouchUp() {
+-        if (isActionDown) {
+-            inputControlsView.removeCallbacks(hold);
+-            if (isTap() && !scrolling) {
+-                holdBinding();
+-                inputControlsView.postDelayed(release, 30);
+-            }
+-            else releaseBinding();
+-        }
+-        isActionDown = false;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/widget/FrameRating.java b/app/src/main/java/com/winlator/cmod/widget/FrameRating.java
+deleted file mode 100755
+index 9cfdaa8..0000000
+--- a/app/src/main/java/com/winlator/cmod/widget/FrameRating.java
++++ /dev/null
+@@ -1,323 +0,0 @@
+-package com.winlator.cmod.widget;
+-
+-import android.content.Context;
+-import com.winlator.cmod.core.NativeMetrics;
+-import kotlinx.coroutines.Job;
+-import android.content.SharedPreferences;
+-import android.util.AttributeSet;
+-import android.view.LayoutInflater;
+-import android.graphics.drawable.Drawable;
+-import android.view.View;
+-import android.view.ViewGroup;
+-import android.widget.FrameLayout;
+-import android.widget.TextView;
+-
+-import com.winlator.cmod.R;
+-
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.container.Shortcut;
+-import com.winlator.cmod.core.GPUInformation;
+-import com.winlator.cmod.core.StringUtils;
+-
+-import java.util.HashMap;
+-import java.util.Locale;
+-import java.util.concurrent.atomic.AtomicInteger;
+-
+-public class FrameRating extends FrameLayout implements Runnable {
+-    private Context context;
+-    private final AtomicInteger frameCount = new AtomicInteger();
+-    private static final long SAMPLE_MS = 500;
+-    private long lastSampleNs;
+-    private float lastFPS = 0;
+-    private boolean nativeFrameMeter;
+-    private long nativeFrames, nativeElapsedMs;
+-    private final long[] memory = new long[NativeMetrics.COUNT];
+-    private Job memoryJob;
+-    private volatile String ramLabel = "N/A";
+-    private final TextView tvFPS;
+-    private final TextView tvRenderer;
+-    private final TextView tvGPU;
+-    private final TextView tvRAM;
+-    private HashMap graphicsDriverConfig;
+-    private static final String PREFS = "winlator_hud";
+-    private static final String KEY_VIS = "hud_vis";
+-    // Classic's own size/opacity. Distinct from the Modern HUD's hud_scale / hud_alpha_int, which
+-    // live in the same prefs file, so the two styles keep separate settings.
+-    private static final String KEY_SCALE = "classic_hud_scale";
+-    private static final String KEY_ALPHA = "classic_hud_alpha_int";
+-    private final SharedPreferences prefs;
+-    private float requestedScale;
+-    private volatile boolean userEnabled = false;
+-    // Row backgrounds (#33000000 in frame_rating.xml). Opacity is applied only to these so the
+-    // text stays fully opaque, matching the Modern HUD where hud_alpha only affects the bg paint.
+-    private final java.util.ArrayList<Drawable> rowBackgrounds = new java.util.ArrayList<>();
+-
+-    private String lastKnownRenderer = null;
+-
+-    public FrameRating(Context context, HashMap graphicsDriverConfig) {
+-        this(context, graphicsDriverConfig ,null);
+-    }
+-
+-    public FrameRating(Context context, HashMap graphicsDriverConfig, AttributeSet attrs) {
+-        this(context, graphicsDriverConfig, attrs, 0);
+-    }
+-
+-    public FrameRating(Context context, HashMap graphicsDriverConfig, AttributeSet attrs, int defStyleAttr) {
+-        super(context, attrs, defStyleAttr);
+-        this.context = context;
+-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        View view = LayoutInflater.from(context).inflate(R.layout.frame_rating, this, false);
+-        tvFPS = view.findViewById(R.id.TVFPS);
+-        tvRenderer = view.findViewById(R.id.TVRenderer);
+-        tvRenderer.setText("Vulkan");
+-        tvGPU = view.findViewById(R.id.TVGPU);
+-        tvGPU.setText(GPUInformation.getRenderer(graphicsDriverConfig.get("version").toString(), context));
+-        tvRAM = view.findViewById(R.id.TVRAM);
+-        this.graphicsDriverConfig = graphicsDriverConfig;
+-        addView(view);
+-        if (view instanceof ViewGroup) {
+-            ViewGroup root = (ViewGroup) view;
+-            for (int i = 0; i < root.getChildCount(); i++) {
+-                Drawable bg = root.getChildAt(i).getBackground();
+-                if (bg != null) {
+-                    bg = bg.mutate();
+-                    root.getChildAt(i).setBackground(bg);
+-                    rowBackgrounds.add(bg);
+-                }
+-            }
+-        }
+-
+-        // The horizontal pivot follows the parent's start edge in applyFittedScale().
+-        setPivotY(0f);
+-        requestedScale = prefs.getFloat(KEY_SCALE, 1f);
+-        applyBackgroundAlpha(prefs.getInt(KEY_ALPHA, WinlatorHUD.DEFAULT_ALPHA_PERCENT) / 100f);
+-    }
+-
+-    @Override
+-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        // Measure the full labels so scaling can fit the content even in a narrow window.
+-        int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+-        super.onMeasure(unspecified, unspecified);
+-    }
+-
+-    @Override
+-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+-        super.onLayout(changed, left, top, right, bottom);
+-        applyFittedScale();
+-    }
+-
+-    private void applyFittedScale() {
+-        if (!(getParent() instanceof View)) return;
+-        View parent = (View) getParent();
+-        boolean rtl = parent.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+-        setPivotX(rtl ? getWidth() : 0f);
+-        int availableWidth = rtl ? getRight() : parent.getWidth() - getLeft();
+-        float scale = WinlatorHUD.fitScale(requestedScale, getWidth(), getHeight(),
+-                availableWidth, parent.getHeight() - getTop());
+-        setScaleX(scale);
+-        setScaleY(scale);
+-    }
+-
+-    private void startMemory() {
+-        if (memoryJob != null) return;
+-        memoryJob = NativeMetrics.every(SAMPLE_MS, () -> {
+-            NativeMetrics.read(NativeMetrics.MEMORY, memory);
+-            long total = memory[NativeMetrics.TOTAL_KIB], avail = memory[NativeMetrics.AVAILABLE_KIB];
+-            ramLabel = total > 0 && avail >= 0
+-                    ? StringUtils.formatBytes((total - avail) * 1024L, false)
+-                        + " GB Used / " + StringUtils.formatBytes(total * 1024L) + " Total" : "N/A";
+-        });
+-    }
+-
+-    private void stopMemory() {
+-        if (memoryJob != null) memoryJob.cancel(null);
+-        memoryJob = null;
+-    }
+-
+-    private void refreshRendererText() {
+-        tvRenderer.setText(lastKnownRenderer != null ? lastKnownRenderer : "Vulkan");
+-    }
+-
+-    public void setRenderer(String renderer) {
+-        final String clean = renderer != null ? renderer.trim() : "";
+-        lastKnownRenderer = clean.isEmpty() ? null : clean;
+-        refreshRendererText();
+-    }
+-
+-    public void setGpuName (String gpuName) {
+-        if (gpuName == null || gpuName.trim().isEmpty()) return;
+-        tvGPU.setText(gpuName.trim());
+-    }
+-
+-    // The renderer window is gone: back to "Vulkan" and the configured driver's GPU name, like the
+-    // Modern HUD (the next window reports its own engine name).
+-    public void reset() {
+-        resetFrameStats();
+-        tvFPS.setText("0");
+-        lastKnownRenderer = null;
+-        refreshRendererText();
+-        tvGPU.setText(GPUInformation.getRenderer(graphicsDriverConfig.get("version").toString(), context));
+-    }
+-
+-    private void resetFrameStats() {
+-        stopMemory();
+-        removeCallbacks(this);
+-        resetFrameCounter();
+-    }
+-
+-    // persist = false for live slider drags; written once when the slider is released.
+-    public void setHudScale(float scale, boolean persist) {
+-        requestedScale = scale;
+-        applyFittedScale();
+-        if (persist) prefs.edit().putFloat(KEY_SCALE, scale).apply();
+-    }
+-
+-    public void setHudAlpha(float alpha, boolean persist) {
+-        float clamped = Math.max(0f, Math.min(1f, alpha));
+-        applyBackgroundAlpha(clamped);
+-        if (persist) prefs.edit().putInt(KEY_ALPHA, Math.round(clamped * 100f)).apply();
+-    }
+-
+-    /** "Reset HUD Layout": natural size, 50% opacity. Visibility and the shown rows are untouched. */
+-    public void resetLayout() {
+-        resetSavedLayout(context);
+-        setHudScale(1f, false);
+-        applyBackgroundAlpha(WinlatorHUD.DEFAULT_ALPHA_PERCENT / 100f);
+-    }
+-
+-    // ColorDrawable.setAlpha modulates the XML color's own alpha, so 1.0 keeps the original #33.
+-    private void applyBackgroundAlpha(float alpha) {
+-        int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f);
+-        for (Drawable bg : rowBackgrounds) bg.setAlpha(a);
+-    }
+-
+-    public static void resetSavedLayout(Context context) {
+-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+-                .remove(KEY_SCALE)
+-                .remove(KEY_ALPHA)
+-                .apply();
+-    }
+-
+-    // Slider positions: size 50% = 1.0x (same mapping as the Modern HUD), opacity in percent.
+-    public static int getSavedScalePercent(Context context) {
+-        return Math.round(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+-                .getFloat(KEY_SCALE, 1f) * 50f);
+-    }
+-
+-    public static int getSavedAlphaPercent(Context context) {
+-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_ALPHA, WinlatorHUD.DEFAULT_ALPHA_PERCENT);
+-    }
+-
+-    public boolean hasSavedPref() {
+-        return prefs.contains(KEY_VIS);
+-    }
+-
+-    public boolean isSavedVisible() {
+-        return prefs.getBoolean(KEY_VIS, false);
+-    }
+-
+-    public void enableByUser() {
+-        userEnabled = true;
+-        prefs.edit().putBoolean(KEY_VIS, true).apply();
+-
+-        update();
+-    }
+-
+-    public void disableByUser() {
+-        disableByUser(true);
+-    }
+-
+-    public void disableByUser(boolean savePrefs) {
+-        userEnabled = false;
+-        resetFrameStats();
+-        if (savePrefs) prefs.edit().putBoolean(KEY_VIS, false).apply();
+-        setVisibility(View.GONE);
+-    }
+-
+-    public boolean isUserEnabled() {
+-        return userEnabled;
+-    }
+-
+-    /** Shows the HUD (a rated window was picked); no frame of its own any more. */
+-    public void update() {
+-        if (!userEnabled) return;
+-        post(this);
+-    }
+-
+-    public void onFrame() {
+-        if (!userEnabled) return;
+-        frameCount.incrementAndGet();
+-        if (getVisibility() == GONE) update();
+-    }
+-
+-    void resetNativeFrameCounter() {
+-        nativeFrameMeter = true;
+-        nativeFrames = nativeElapsedMs = 0;
+-        lastFPS = 0;
+-        tvFPS.setText("0");
+-    }
+-
+-    void onNativeFrames(long count, long intervalMs) {
+-        if (!userEnabled || intervalMs <= 0) return;
+-        nativeFrames += count;
+-        nativeElapsedMs += intervalMs;
+-        if (nativeElapsedMs >= SAMPLE_MS) {
+-            lastFPS = nativeFrames * 1000f / nativeElapsedMs;
+-            nativeFrames = nativeElapsedMs = 0;
+-            update();
+-        }
+-    }
+-
+-    void setNativeGpuName(String name) {
+-        if (name.isEmpty())
+-            tvGPU.setText(GPUInformation.getRenderer(graphicsDriverConfig.get("version").toString(), context));
+-        else
+-            setGpuName(name);
+-    }
+-
+-    void resetFrameCounter() {
+-        frameCount.set(0);
+-        post(() -> {
+-            lastSampleNs = 0;
+-            lastFPS = 0;
+-            tvFPS.setText("0");
+-        });
+-    }
+-
+-    @Override
+-    protected void onWindowVisibilityChanged(int visibility) {
+-        super.onWindowVisibilityChanged(visibility);
+-        if (visibility == VISIBLE) {
+-            if (getVisibility() == VISIBLE) update();
+-        } else {
+-            removeCallbacks(this);
+-            stopMemory();
+-        }
+-    }
+-
+-    @Override
+-    protected void onDetachedFromWindow() {
+-        removeCallbacks(this);
+-        stopMemory();
+-        super.onDetachedFromWindow();
+-    }
+-
+-    @Override
+-    public void run() {
+-        if (!userEnabled) return;
+-        if (getVisibility() == GONE) setVisibility(View.VISIBLE);
+-        if (getWindowVisibility() != VISIBLE) return;
+-        long now = System.nanoTime();
+-        if (lastSampleNs == 0) lastSampleNs = now;
+-        long elapsed = now - lastSampleNs;
+-        if (!nativeFrameMeter && elapsed >= SAMPLE_MS * 1_000_000L) {
+-            lastFPS = frameCount.getAndSet(0) * 1_000_000_000f / elapsed;
+-            lastSampleNs = now;
+-        }
+-        tvFPS.setText(String.format(Locale.ENGLISH, "%.1f", lastFPS));
+-        startMemory();
+-        tvRAM.setText(ramLabel);
+-        removeCallbacks(this);
+-        postDelayed(this, SAMPLE_MS);
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/widget/FrameTimeHistory.kt b/app/src/main/java/com/winlator/cmod/widget/FrameTimeHistory.kt
+deleted file mode 100755
+index 1d3ed19..0000000
+--- a/app/src/main/java/com/winlator/cmod/widget/FrameTimeHistory.kt
++++ /dev/null
+@@ -1,51 +0,0 @@
+-package com.winlator.cmod.widget
+-
+-/** Recent X11 frame intervals for the Modern HUD's ms readout. */
+-internal class FrameTimeHistory {
+-    private val frameIntervalsNs = IntArray(FRAME_HISTORY_CAPACITY)
+-    private var intervalIndex = 0
+-    private var intervalCount = 0
+-    private var lastNs = 0L
+-
+-    @Synchronized
+-    fun add(timeNs: Long) {
+-        val elapsedNs = timeNs - lastNs
+-        if (lastNs == 0L || elapsedNs < 0 || elapsedNs >= STALL_NS) {
+-            reset()
+-        } else if (elapsedNs > 0) {
+-            frameIntervalsNs[intervalIndex] = elapsedNs.toInt()
+-            intervalIndex = (intervalIndex + 1) % FRAME_HISTORY_CAPACITY
+-            intervalCount = minOf(intervalCount + 1, FRAME_HISTORY_CAPACITY)
+-        }
+-        lastNs = timeNs
+-    }
+-
+-    @Synchronized
+-    fun averageFrameTimeMs(nowNs: Long): Double {
+-        if (intervalCount == 0 || nowNs - lastNs >= STALL_NS) return 0.0
+-
+-        var sumNs = 0L
+-        var count = 0
+-        var index = intervalIndex
+-        // Use the newest complete intervals covering roughly two seconds.
+-        while (count < intervalCount && sumNs < AVERAGE_WINDOW_NS) {
+-            if (index == 0) index = FRAME_HISTORY_CAPACITY
+-            sumNs += frameIntervalsNs[--index]
+-            count++
+-        }
+-        return sumNs / (count * 1_000_000.0)
+-    }
+-
+-    @Synchronized
+-    fun reset() {
+-        lastNs = 0
+-        intervalIndex = 0
+-        intervalCount = 0
+-    }
+-
+-    private companion object {
+-        const val STALL_NS = 1_000_000_000L
+-        const val AVERAGE_WINDOW_NS = 2_000_000_000L
+-        const val FRAME_HISTORY_CAPACITY = 5_000
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/widget/TouchHaptics.java b/app/src/main/java/com/winlator/cmod/widget/TouchHaptics.java
+deleted file mode 100755
+index 372bed4..0000000
+--- a/app/src/main/java/com/winlator/cmod/widget/TouchHaptics.java
++++ /dev/null
+@@ -1,231 +0,0 @@
+-package com.winlator.cmod.widget;
+-
+-import android.content.Context;
+-import android.os.Build;
+-import android.os.Handler;
+-import android.os.Looper;
+-import android.os.SystemClock;
+-import android.os.VibrationEffect;
+-import android.os.Vibrator;
+-import android.os.VibratorManager;
+-
+-// The single owner of the phone's vibrator: haptic feedback for the on-screen controls (the
+-// sidebar's touchscreen "Vibration" switch) and game rumble played on the phone (the on-screen
+-// gamepad, and a physical controller without a motor of its own).
+-//
+-// One owner because the phone has one actuator and a new vibrate() replaces whatever is
+-// playing. A touch click used to cut a running rumble off, and a "stop" from the game used to
+-// cancel touch clicks (patched with a per-slot "rumbleUntil" in WinHandler). Now a click played
+-// during a rumble resumes the rumble for its remaining time, and a stop only cancels a rumble
+-// this class is actually playing for that slot.
+-//
+-// Touch feedback, two weights:
+-//   PRESS — a button press, a D-pad direction from rest, a swipe onto another button
+-//   TICK  — the D-pad rolling to another direction without lifting (lighter than a press)
+-// Sticks (fixed and dynamic) and trackpads don't vibrate at all: continuous input.
+-// Each weight is built once, best available first:
+-//   Android 11+ composition primitives (crispest, if the motor supports them)
+-//   → Android 10+ predefined effects (tuned by the OEM for its motor)
+-//   → a very short one-shot, with an explicit amplitude where the motor allows it.
+-//
+-// Rumble: strong/weak (0..65535, the evdev FF_RUMBLE magnitudes) are mixed into one perceived
+-// intensity on a perceptual curve (a linear 0..255 mapping left mid and low rumble below what a
+-// phone's linear motor can be felt at). Short pulses become a composition primitive (THUD for
+-// a strong-motor hit, CLICK otherwise) when supported, so a shot / recoil is a knock instead of
+-// a buzz; longer ones are a one-shot with amplitude.
+-//
+-// No VibrationAttributes on purpose: both follow the system's general vibration settings. The
+-// Vibrator is called directly (not View.performHapticFeedback): the game has its own on/off
+-// switch, and routing through the system "touch feedback" setting would silently mute it for
+-// anyone who turned that off.
+-public final class TouchHaptics {
+-    public static final int NONE = -1;
+-    public static final int PRESS = 0;
+-    public static final int TICK = 1;
+-
+-    // Ticks closer together than this are dropped, so a finger wobbling on a D-pad boundary
+-    // can't turn into a continuous rattle.
+-    private static final long MIN_TICK_INTERVAL_MS = 35;
+-
+-    // Rumble shorter than this is played as a primitive (if supported).
+-    private static final int RUMBLE_PULSE_MAX_MS = 50;
+-    // evdev replay.length 0 = "play until stopped". Capped, so a lost stop (crashed or paused
+-    // game) can't leave the phone vibrating; games refresh a held rumble well within this.
+-    private static final int RUMBLE_UNTIL_STOPPED_MS = 10_000;
+-    // Lowest amplitude used for a non-zero rumble: below roughly this a linear motor is not felt.
+-    private static final int RUMBLE_MIN_AMPLITUDE = 40;
+-    // The weak (high-frequency) motor of a pad is felt as much lighter than the strong one.
+-    private static final float RUMBLE_WEAK_WEIGHT = 0.6f;
+-    // Remaining rumble shorter than this is not worth resuming after a click.
+-    private static final long RUMBLE_RESUME_MIN_MS = 20;
+-
+-    private static TouchHaptics shared;
+-
+-    /** The process-wide instance (the phone has one vibrator). */
+-    public static synchronized TouchHaptics shared(Context context) {
+-        if (shared == null) shared = new TouchHaptics(context.getApplicationContext());
+-        return shared;
+-    }
+-
+-    private final Vibrator vibrator;
+-    private final boolean amplitudeControl;
+-    private final boolean clickPrimitive;
+-    private final boolean thudPrimitive;
+-    private final VibrationEffect pressEffect;
+-    private final VibrationEffect tickEffect;
+-    private final long pressMs;
+-    private final long tickMs;
+-    private final Handler handler = new Handler(Looper.getMainLooper());
+-    private long lastTickAt;
+-
+-    // Rumble currently playing on the phone (guarded by "this").
+-    private int rumbleSlot = -1;
+-    private int rumbleAmplitude;
+-    private long rumbleEndAt;
+-    // Bumped on every rumble change, so a pending resume of an older rumble does nothing.
+-    private int rumbleGeneration;
+-
+-    private TouchHaptics(Context context) {
+-        Vibrator v = null;
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-            VibratorManager manager = (VibratorManager) context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+-            if (manager != null) v = manager.getDefaultVibrator();
+-        }
+-        if (v == null) v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+-        vibrator = (v != null && v.hasVibrator()) ? v : null;
+-
+-        if (vibrator != null) {
+-            amplitudeControl = vibrator.hasAmplitudeControl();
+-            clickPrimitive = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+-                    && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK);
+-            thudPrimitive = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+-                    && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_THUD);
+-            pressEffect = buildTouch(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f, VibrationEffect.EFFECT_CLICK, 16, 190);
+-            tickEffect = buildTouch(VibrationEffect.Composition.PRIMITIVE_TICK, 0.7f, VibrationEffect.EFFECT_TICK, 8, 120);
+-            pressMs = touchDurationMs(VibrationEffect.Composition.PRIMITIVE_CLICK, 30);
+-            tickMs = touchDurationMs(VibrationEffect.Composition.PRIMITIVE_TICK, 15);
+-        } else {
+-            amplitudeControl = clickPrimitive = thudPrimitive = false;
+-            pressEffect = tickEffect = null;
+-            pressMs = tickMs = 0;
+-        }
+-    }
+-
+-    // ---------- Touch feedback ----------
+-
+-    public void play(int kind) {
+-        if (vibrator == null || kind == NONE) return;
+-
+-        long now = SystemClock.uptimeMillis();
+-        if (kind == TICK) {
+-            if (now - lastTickAt < MIN_TICK_INTERVAL_MS) return;
+-            lastTickAt = now;
+-        }
+-
+-        VibrationEffect effect = kind == TICK ? tickEffect : pressEffect;
+-        if (effect == null) return;
+-
+-        synchronized (this) {
+-            vibrator.vibrate(effect);
+-            // The click replaced a running rumble: resume it once the click is over.
+-            long clickMs = kind == TICK ? tickMs : pressMs;
+-            if (rumbleSlot >= 0 && rumbleEndAt - (now + clickMs) >= RUMBLE_RESUME_MIN_MS) {
+-                final int generation = ++rumbleGeneration;
+-                handler.postDelayed(() -> resumeRumble(generation), clickMs);
+-            }
+-        }
+-    }
+-
+-    private synchronized void resumeRumble(int generation) {
+-        if (generation != rumbleGeneration || rumbleSlot < 0) return;
+-        long remaining = rumbleEndAt - SystemClock.uptimeMillis();
+-        if (remaining < RUMBLE_RESUME_MIN_MS) return;
+-        vibrator.vibrate(VibrationEffect.createOneShot(remaining, rumbleAmplitude));
+-    }
+-
+-    private VibrationEffect buildTouch(int primitive, float scale, int predefined, int fallbackMs, int fallbackAmplitude) {
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && vibrator.areAllPrimitivesSupported(primitive)) {
+-            return VibrationEffect.startComposition().addPrimitive(primitive, scale).compose();
+-        }
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-            return VibrationEffect.createPredefined(predefined);
+-        }
+-        int amplitude = vibrator.hasAmplitudeControl() ? fallbackAmplitude : VibrationEffect.DEFAULT_AMPLITUDE;
+-        return VibrationEffect.createOneShot(fallbackMs, amplitude);
+-    }
+-
+-    // How long a touch effect occupies the motor (for resuming a rumble after it).
+-    private long touchDurationMs(int primitive, long fallbackMs) {
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vibrator.areAllPrimitivesSupported(primitive)) {
+-            int[] durations = vibrator.getPrimitiveDurations(primitive);
+-            if (durations.length > 0 && durations[0] > 0) return durations[0];
+-        }
+-        return fallbackMs;
+-    }
+-
+-    // ---------- Game rumble ----------
+-
+-    /**
+-     * Plays a game rumble on the phone for {@code slot}. strong/weak are evdev magnitudes
+-     * (0..65535); durationMs 0 means "until stopped". Both magnitudes 0 is a stop.
+-     */
+-    public synchronized void rumble(int slot, int strong, int weak, int durationMs) {
+-        if (vibrator == null) return;
+-        if (strong <= 0 && weak <= 0) {
+-            stopRumble(slot);
+-            return;
+-        }
+-
+-        float intensity = Math.min(1f, Math.max(strong, weak * RUMBLE_WEAK_WEIGHT) / 65535f);
+-        // Perceptual curve: a linear motor's felt strength grows much slower than amplitude.
+-        float perceived = (float) Math.sqrt(intensity);
+-        int duration = durationMs > 0 ? durationMs : RUMBLE_UNTIL_STOPPED_MS;
+-        long now = SystemClock.uptimeMillis();
+-
+-        rumbleGeneration++;
+-        if (durationMs > 0 && durationMs <= RUMBLE_PULSE_MAX_MS && (thudPrimitive || clickPrimitive)) {
+-            boolean strongHit = strong >= weak && thudPrimitive;
+-            int primitive = strongHit ? VibrationEffect.Composition.PRIMITIVE_THUD
+-                    : clickPrimitive ? VibrationEffect.Composition.PRIMITIVE_CLICK
+-                    : VibrationEffect.Composition.PRIMITIVE_THUD;
+-            vibrator.vibrate(VibrationEffect.startComposition()
+-                    .addPrimitive(primitive, Math.max(0.3f, perceived)).compose());
+-            // A pulse is not resumed after a click; it is still "ours" for a stop.
+-            rumbleSlot = slot;
+-            rumbleAmplitude = 0;
+-            rumbleEndAt = now;
+-            return;
+-        }
+-
+-        int amplitude = amplitudeControl
+-                ? Math.round(RUMBLE_MIN_AMPLITUDE + (255 - RUMBLE_MIN_AMPLITUDE) * perceived)
+-                : VibrationEffect.DEFAULT_AMPLITUDE;
+-        vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+-        rumbleSlot = slot;
+-        rumbleAmplitude = amplitude;
+-        rumbleEndAt = now + duration;
+-    }
+-
+-    /** Stops the rumble of {@code slot} if it is the one playing; never touches clicks. */
+-    public synchronized void stopRumble(int slot) {
+-        if (vibrator == null || rumbleSlot != slot) return;
+-        boolean playing = SystemClock.uptimeMillis() < rumbleEndAt;
+-        clearRumble();
+-        if (playing) vibrator.cancel();
+-    }
+-
+-    /** Stops any rumble (game paused / closed, fake input torn down). */
+-    public synchronized void stopAllRumble() {
+-        if (vibrator == null || rumbleSlot < 0) return;
+-        boolean playing = SystemClock.uptimeMillis() < rumbleEndAt;
+-        clearRumble();
+-        if (playing) vibrator.cancel();
+-    }
+-
+-    private void clearRumble() {
+-        rumbleGeneration++;
+-        rumbleSlot = -1;
+-        rumbleAmplitude = 0;
+-        rumbleEndAt = 0;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java b/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
+deleted file mode 100755
+index dd31928..0000000
+--- a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
++++ /dev/null
+@@ -1,1705 +0,0 @@
+-package com.winlator.cmod.widget;
+-
+-import android.content.Context;
+-import com.winlator.cmod.core.NativeMetrics;
+-import kotlinx.coroutines.Job;
+-import android.content.Intent;
+-import android.content.IntentFilter;
+-import android.content.SharedPreferences;
+-import android.graphics.Canvas;
+-import android.graphics.Color;
+-import android.graphics.Paint;
+-import android.graphics.Path;
+-import android.graphics.Rect;
+-import android.graphics.RectF;
+-import android.graphics.Typeface;
+-import android.os.BatteryManager;
+-import android.os.Handler;
+-import android.os.Looper;
+-import android.util.AttributeSet;
+-import android.view.MotionEvent;
+-import android.view.View;
+-
+-import com.winlator.cmod.core.CPUStatus;
+-import com.winlator.cmod.core.GPUInformation;
+-
+-import java.util.ArrayList;
+-import java.util.Locale;
+-import java.util.concurrent.atomic.AtomicInteger;
+-
+-public class WinlatorHUD extends View {
+-    public static final String PREFS = "winlator_hud";
+-    private static final String KEY_X = "hud_x";
+-    private static final String KEY_Y = "hud_y";
+-    private static final String KEY_VIS = "hud_vis";
+-    public static final String KEY_SHOW = "hud_show";
+-    private static final String KEY_SCALE = "hud_scale";
+-    private static final String KEY_ALPHA = "hud_alpha_int";
+-    public static final String KEY_OUTLINE = "hud_outline";
+-    public static final int DEFAULT_ALPHA_PERCENT = 50;
+-    private static final String KEY_VERT = "hud_vertical";
+-    private static final String KEY_ALIGN_RIGHT = "hud_align_right";
+-    public static final String KEY_DUAL_CELL = "hud_dual_cell_correction";
+-
+-    public static final int SHOW_FPS = 1;
+-    public static final int SHOW_GPU_USAGE = 1 << 1;
+-    public static final int SHOW_CPU_USAGE = 1 << 2;
+-    public static final int SHOW_POWER = 1 << 3;
+-    public static final int SHOW_RENDERER = 1 << 5;
+-    public static final int SHOW_RAM = 1 << 6;
+-    public static final int SHOW_GPU_NAME = 1 << 7;
+-    public static final int SHOW_CPU_TEMP = 1 << 8;
+-    public static final int SHOW_BATTERY_TEMP = 1 << 9;
+-    public static final int SHOW_CHARGE_STATE = 1 << 10;
+-    public static final int SHOW_FRAME_GRAPH = 1 << 12;
+-    public static final int SHOW_AVG_MS = 1 << 13;
+-    private static final int SHOW_FPS_VALUES = SHOW_FPS | SHOW_AVG_MS;
+-    private static final String ZERO_AVG_MS = "0.0ms";
+-
+-    public static final int SHOW_GPU = SHOW_GPU_USAGE;
+-    public static final int SHOW_CPU = SHOW_CPU_USAGE;
+-    public static final int SHOW_BATT = SHOW_POWER;
+-
+-    private static final int SHOW_DEFAULT = SHOW_FPS | SHOW_GPU_USAGE | SHOW_CPU_USAGE
+-            | SHOW_POWER | SHOW_RENDERER | SHOW_RAM | SHOW_GPU_NAME | SHOW_CPU_TEMP
+-            | SHOW_BATTERY_TEMP | SHOW_CHARGE_STATE | SHOW_FRAME_GRAPH | SHOW_AVG_MS;
+-
+-    private static final int C_BG = Color.argb(180, 0, 0, 0);
+-    private static final int C_BORDER = Color.argb(128, 0xA0, 0xA0, 0xA0);
+-    private static final int C_BORDER_PRESSED = Color.argb(240, 0xFF, 0xFF, 0xFF);
+-    private static final int C_WHITE = Color.WHITE;
+-    private static final int C_GPU_NAME = Color.rgb(0xA9, 0xD6, 0xFF);
+-    private static final int C_GPU_USAGE = Color.rgb(0xE0, 0x40, 0xFB);
+-    private static final int C_CPU = Color.rgb(0x00, 0xE5, 0xFF);
+-    private static final int C_BATT = Color.rgb(0xFF, 0x80, 0x00);
+-    private static final int C_CHG = Color.rgb(0x40, 0xC4, 0x40);
+-    private static final int C_TEMP = Color.rgb(0xEF, 0x53, 0x50);
+-    private static final int C_FPS = Color.rgb(0x76, 0xFF, 0x03);
+-    private static final int C_REND = Color.rgb(0xFF, 0xEA, 0x00);
+-    private static final int C_RAM = Color.rgb(0xB0, 0xFF, 0xB0);
+-    private static final int C_SEP = Color.rgb(0x60, 0x60, 0x60);
+-    private static final int C_GRAPH = Color.rgb(0x00, 0xFF, 0x00);
+-    private static final int C_GRAPH_BASELINE = Color.argb(128, 0x60, 0x60, 0x60);
+-
+-    private static final int TEXT_FLAGS = Paint.ANTI_ALIAS_FLAG
+-            | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG;
+-    private static final long STATS_INTERVAL_MS = 1500L;
+-    private static final float DRAG_THRESH = 10f;
+-    private static final long FPS_SNAPSHOT_MIN_NS = 350_000_000L;
+-    private static final long GRAPH_HISTORY_NS = 15_600_000_000L;
+-    // Buffer one FPS snapshot plus a little slack for the UI timer.
+-    private static final long GRAPH_SCROLL_DELAY_NS = 450_000_000L;
+-    private static final int GRAPH_SAMPLES =
+-            (int) ((GRAPH_HISTORY_NS + GRAPH_SCROLL_DELAY_NS) / FPS_SNAPSHOT_MIN_NS) + 3;
+-    private static final long GRAPH_REDRAW_MS = 30L;
+-    private static final int GRAPH_MIN_FPS = 30;
+-    private static final int GRAPH_MAX_FPS = 120;
+-    private static final double GRAPH_LOG_SPAN = Math.log((double) GRAPH_MAX_FPS / GRAPH_MIN_FPS);
+-    private static final long GRAPH_GAP_NS = 1_000_000_000L;
+-
+-    private float TS, TSR, PAD, CORNER;
+-    private float horizontalGraphWidth, standaloneVerticalGraphWidth;
+-    private float wHorizontalPercent, wHorizontalTemp, wHorizontalPower;
+-    private float wHorizontalFps, wHorizontalAvg;
+-    private float textBaselineOffset, rendererBaselineOffset, separatorBaselineOffset, separatorTextOffset;
+-
+-    private final Paint pBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final Paint pBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final Paint pBorderPressed = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final Paint pVal = new Paint(TEXT_FLAGS);
+-    private final Paint pGpuName = new Paint(TEXT_FLAGS);
+-    private final Paint pGpuUsage = new Paint(TEXT_FLAGS);
+-    private final Paint pCpu = new Paint(TEXT_FLAGS);
+-    private final Paint pBat = new Paint(TEXT_FLAGS);
+-    private final Paint pTmp = new Paint(TEXT_FLAGS);
+-    private final Paint pFps = new Paint(TEXT_FLAGS);
+-    private final Paint pRend = new Paint(TEXT_FLAGS);
+-    private final Paint pRam = new Paint(TEXT_FLAGS);
+-    private final Paint pSep = new Paint(TEXT_FLAGS);
+-    private final Paint pChg = new Paint(TEXT_FLAGS);
+-    private final Paint pGraph = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final Paint pGraphBaseline = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final int[] graphSamples = new int[GRAPH_SAMPLES];
+-    private final long[] graphSampleTimesNs = new long[GRAPH_SAMPLES];
+-    private final Path graphPath = new Path();
+-    private int graphIndex, graphCount;
+-    private long graphTimeOffsetNs;
+-    private long graphPausedAtNs;
+-    private float graphPathWidth;
+-
+-    private final RectF bgRect = new RectF();
+-    private final HorizontalRow horizontalRow = new HorizontalRow();
+-
+-    private float wLabelGpu, wLabelCpu, wLabelRam, wLabelPwr, wLabelTmp, wLabelFps, wSep;
+-    private float wVal100pct, wValCpuTemp, wValFps, wValWatt, wChg, wChgStandalone;
+-    private float wValAvgMs;
+-    private float pairGap;
+-
+-    private volatile String strGpu = "N/A", strCpuUsage = "N/A", strCpuTemp = "";
+-    private volatile String strRam = "N/A", strPwr = "N/A", strTmp = "", strFps = "0";
+-    private String strAvg = ZERO_AVG_MS;
+-    private volatile String strRend = "Vulkan", gpuNameLabel = "";
+-    private String detectedGpuName = "";
+-    private boolean nativeGpuNameReported;
+-
+-    private volatile float wDynRend, wDynGpuName;
+-
+-    private volatile int showMask = SHOW_DEFAULT;
+-    private float hudAlpha = DEFAULT_ALPHA_PERCENT / 100f;
+-    private boolean showOutline = true;
+-    private volatile boolean userEnabled = false;
+-    private volatile boolean rendererActive = false;
+-    private boolean vertical = false;
+-
+-    private final SharedPreferences prefs;
+-    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+-    private final SharedPreferences.OnSharedPreferenceChangeListener prefListener =
+-            (sharedPreferences, key) -> {
+-                if (KEY_OUTLINE.equals(key)) {
+-                    showOutline = sharedPreferences.getBoolean(KEY_OUTLINE, true);
+-                    invalidate();
+-                    return;
+-                }
+-                if (!KEY_SHOW.equals(key)) return;
+-                final int newMask = sharedPreferences.getInt(KEY_SHOW, SHOW_DEFAULT);
+-                uiHandler.post(() -> {
+-                    if (showMask == newMask) return;
+-                    showMask = newMask;
+-                    stopStatsThread();
+-                    startStatsThread();
+-                    refreshAverageText();
+-                    requestRelayout();
+-                });
+-            };
+-
+-    private final AtomicInteger frameCount = new AtomicInteger();
+-    private final FrameTimeHistory frameTimes = new FrameTimeHistory();
+-    private long lastFpsNs = 0;
+-    private float snapFps = 0;
+-    private boolean nativeFrameMeter;
+-    private double snapSourceFrameTimeMs;
+-    private long nativeSourceFrames, nativeGeneratedFrames;
+-
+-    private int snapGpu = -1, snapCpu = -1, snapCpuTemp = -1;
+-    // Battery power magnitude in mW; PWR_NA when unavailable.
+-    private static final int PWR_NA = Integer.MIN_VALUE;
+-    // |PWR| below this (mW) is shown without a sign: it rounds to 0.0W.
+-    private static final int PWR_SIGN_MIN_MW = 50;
+-    private int snapMw = PWR_NA;
+-    // Sign shown with PWR: 1 = "+", -1 = "−", 0 = none (direction unknown).
+-    private int snapPwrSign = 0;
+-    private int snapTmp = -1, snapPct = -1, snapRam = -1;
+-    private volatile boolean snapCharging = false;
+-
+-    private volatile String rendererLabel = "Vulkan";
+-    private boolean isNative = false;
+-    private boolean mesaRendererActive = false;
+-
+-    private float touchX, touchY, startX, startY;
+-    private boolean dragging = false;
+-    private float requestedScale = 1f;
+-
+-    // Horizontal content fills the view. Vertical content can be narrower than its reserved
+-    // width, so it hugs the edge on its side of the screen.
+-    private boolean alignRight = false;
+-    private long touchDownMs = 0;
+-    private boolean redrawScheduled = false;
+-
+-    private final long[] metrics = new long[NativeMetrics.COUNT];
+-    private Job statsJob;
+-    private volatile int statsGeneration;
+-
+-    private final BatteryManager batteryManager;
+-    private final IntentFilter batteryIntentFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+-
+-    // Read failures are never latched: the old code gave up for good after 3 failed reads and left
+-    // the last value frozen.
+-    private int gpuConsecutiveFailures;
+-    private int battConsecutiveFailures;
+-    // After this many failed reads in a row the metric shows N/A (and keeps being retried).
+-    private static final int FAILURES_BEFORE_NA = 3;
+-
+-    // Set on the stats thread when a value string changed; widths are then measured on the UI
+-    // thread (Paint isn't thread-safe, and the UI thread draws with the same Paints).
+-    private volatile boolean statsDirty = false;
+-    private boolean layoutCharging = false;
+-
+-    private final Runnable applyStatsRunnable = this::applyStatsOnUi;
+-    private final View.OnLayoutChangeListener parentLayoutListener =
+-            (v, l, t, r, b, ol, ot, orr, ob) -> clampToParent(false);
+-
+-    private final Runnable redrawRunnable = () -> {
+-        redrawScheduled = false;
+-        try {
+-            snapshot();
+-            invalidate();
+-        } catch (Exception ignored) {}
+-        if (getVisibility() == VISIBLE) scheduleRedraw();
+-    };
+-
+-    private final Runnable graphRedrawRunnable = () -> {
+-        if ((showMask & SHOW_FRAME_GRAPH) != 0 && isShown() && getWindowVisibility() == VISIBLE) {
+-            postInvalidateOnAnimation();
+-        }
+-    };
+-
+-    public WinlatorHUD(Context context) {
+-        this(context, null);
+-    }
+-
+-    public WinlatorHUD(Context context, AttributeSet attrs) {
+-        super(context, attrs);
+-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        batteryManager = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+-
+-        float density = context.getResources().getDisplayMetrics().density;
+-        TS = 12f * density;
+-        horizontalGraphWidth = 84f * density;
+-        standaloneVerticalGraphWidth = 84f * density;
+-        TSR = 11f * density;
+-        PAD = 6f * density;
+-        CORNER = 5f * density;
+-
+-        // Scale from the top-left corner, so the saved x/y is where the HUD's corner really is
+-        // (scaling around the centre pushed a scaled-up HUD past the screen edge).
+-        setPivotX(0f);
+-        setPivotY(0f);
+-
+-        initPaints(density);
+-        detectGpuNameOnce();
+-        loadPrefs();
+-        refreshBackendRenderer(false);
+-        setLayerType(LAYER_TYPE_HARDWARE, null);
+-    }
+-
+-    private void initPaints(float density) {
+-        Typeface mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+-        pBg.setStyle(Paint.Style.FILL);
+-        pBg.setColor(C_BG);
+-        pBorder.setStyle(Paint.Style.STROKE);
+-        pBorder.setStrokeWidth(density);
+-        pBorder.setColor(C_BORDER);
+-        pBorderPressed.setStyle(Paint.Style.STROKE);
+-        pBorderPressed.setStrokeWidth(1.5f * density);
+-        pBorderPressed.setColor(C_BORDER_PRESSED);
+-
+-        pVal.setTextSize(TS); pVal.setTypeface(mono); pVal.setColor(C_WHITE);
+-        pGpuName.setTextSize(TS); pGpuName.setTypeface(mono); pGpuName.setColor(C_GPU_NAME);
+-        pGpuUsage.setTextSize(TS); pGpuUsage.setTypeface(mono); pGpuUsage.setColor(C_GPU_USAGE);
+-        pCpu.setTextSize(TS); pCpu.setTypeface(mono); pCpu.setColor(C_CPU);
+-        pBat.setTextSize(TS); pBat.setTypeface(mono); pBat.setColor(C_BATT);
+-        pTmp.setTextSize(TS); pTmp.setTypeface(mono); pTmp.setColor(C_TEMP);
+-        pGraph.setColor(C_GRAPH);
+-        pGraph.setStyle(Paint.Style.STROKE);
+-        pGraph.setStrokeWidth(1.5f * density);
+-        pGraph.setStrokeCap(Paint.Cap.ROUND);
+-        pGraphBaseline.setColor(C_GRAPH_BASELINE);
+-        pGraphBaseline.setStrokeWidth(density);
+-        pFps.setTextSize(TS); pFps.setTypeface(mono); pFps.setColor(C_FPS);
+-        pRend.setTextSize(TSR); pRend.setTypeface(mono); pRend.setColor(C_REND);
+-        pRam.setTextSize(TS); pRam.setTypeface(mono); pRam.setColor(C_RAM);
+-        pSep.setTextSize(TS); pSep.setTypeface(mono); pSep.setColor(C_SEP);
+-        pChg.setTextSize(TS); pChg.setTypeface(mono); pChg.setColor(C_CHG);
+-
+-        // Use a fixed glyph height so changing values keep the same baseline.
+-        Rect bounds = new Rect();
+-        pVal.getTextBounds("0", 0, 1, bounds);
+-        textBaselineOffset = -bounds.exactCenterY();
+-        pRend.getTextBounds("0", 0, 1, bounds);
+-        rendererBaselineOffset = -bounds.exactCenterY();
+-        pSep.getTextBounds("|", 0, 1, bounds);
+-        separatorBaselineOffset = -bounds.exactCenterY();
+-        separatorTextOffset = PAD - bounds.left;
+-        wSep = PAD * 2 + bounds.width();
+-
+-        wLabelGpu = pGpuUsage.measureText("GPU ");
+-        wLabelCpu = pCpu.measureText("CPU ");
+-        wLabelRam = pRam.measureText("RAM ");
+-        wLabelPwr = pBat.measureText("PWR ");
+-        wLabelTmp = pTmp.measureText("BAT ");
+-        wLabelFps = pFps.measureText("FPS ");
+-        pairGap = pVal.measureText(" ") + 2f * density;
+-
+-        wVal100pct = pVal.measureText("100%");
+-        wValCpuTemp = pVal.measureText("150°C");
+-        wValFps = pVal.measureText("999");
+-        wValAvgMs = pVal.measureText("999.9ms");
+-        wHorizontalPercent = pVal.measureText("99%");
+-        wHorizontalTemp = pVal.measureText("99°C");
+-        wHorizontalPower = Math.max(pVal.measureText("+9.9W"), pVal.measureText("\u22129.9W"));
+-        wHorizontalFps = pVal.measureText("99");
+-        wHorizontalAvg = pVal.measureText("99.9ms");
+-        wValWatt = Math.max(pVal.measureText("+99.9W"), pVal.measureText("\u221299.9W"));
+-        wChg = pChg.measureText(" CHG");
+-        wChgStandalone = pChg.measureText("CHG");
+-
+-        wDynRend = pRend.measureText(strRend);
+-        wDynGpuName = 0f;
+-    }
+-
+-    private void detectGpuNameOnce() {
+-        try {
+-            String name = sanitizeGpuName(GPUInformation.getRenderer(null, getContext()));
+-            if (isUsefulGpuName(name)) {
+-                detectedGpuName = name;
+-                if (!nativeGpuNameReported) {
+-                    gpuNameLabel = name;
+-                    wDynGpuName = pGpuName.measureText(gpuNameLabel);
+-                }
+-            }
+-        } catch (Throwable ignored) {}
+-    }
+-
+-    private String sanitizeGpuName(String name) {
+-        if (name == null) return "";
+-        return name.trim().replaceFirst("(?i)^wrapper\\s*[:\\-]?\\s*", "").trim();
+-    }
+-
+-    private boolean isUsefulGpuName(String name) {
+-        if (name == null) return false;
+-        String value = name.trim();
+-        if (value.isEmpty()) return false;
+-        String lower = value.toLowerCase(Locale.US);
+-        return !"unknown".equals(lower) && !"device".equals(lower) && !"n/a".equals(lower);
+-    }
+-
+-    private String resolveBackendRenderer() {
+-        return "Vulkan";
+-    }
+-
+-    private void refreshBackendRenderer(boolean relayout) {
+-        if (mesaRendererActive) return;
+-        rendererLabel = resolveBackendRenderer();
+-        strRend = rendererLabel;
+-        wDynRend = pRend.measureText(strRend);
+-        if (relayout) requestRelayout();
+-    }
+-
+-    public void onFrame(long timeNs) {
+-        if (!rendererActive && !userEnabled) return;
+-        frameTimes.add(timeNs);
+-        frameCount.incrementAndGet();
+-    }
+-
+-    void resetNativeFrameCounter() {
+-        nativeFrameMeter = true;
+-        resetFrameStats();
+-    }
+-
+-    void startNativeFrameSample() {
+-        nativeSourceFrames = nativeGeneratedFrames = 0;
+-        lastFpsNs = System.nanoTime();
+-    }
+-
+-    void pauseNativeFrameSampling() {
+-        nativeSourceFrames = nativeGeneratedFrames = 0;
+-        lastFpsNs = 0;
+-        if (graphCount > 0 && graphPausedAtNs == 0L) {
+-            graphPausedAtNs = System.nanoTime();
+-        }
+-    }
+-
+-    void onNativeFrames(long sourceCount, long generatedCount) {
+-        if (!userEnabled) return;
+-        if (lastFpsNs == 0) {
+-            startNativeFrameSample();
+-            return;
+-        }
+-        nativeSourceFrames += sourceCount;
+-        nativeGeneratedFrames += generatedCount;
+-    }
+-
+-    public void update() {
+-        onFrame(System.nanoTime());
+-    }
+-
+-    private void applyStatsOnUi() {
+-        boolean statsChanged = statsDirty;
+-        if (statsChanged) statsDirty = false;
+-        boolean charging = snapCharging;
+-        boolean chargingChanged = charging != layoutCharging;
+-        layoutCharging = charging;
+-        if (vertical ? chargingChanged && (showMask & SHOW_CHARGE_STATE) != 0
+-                : (statsChanged || chargingChanged) && getWidth() != measureHorizontalWidth()) {
+-            requestRelayout();
+-        } else {
+-            invalidate();
+-        }
+-    }
+-
+-    private void readStats() {
+-        int mask = showMask;
+-        int fields = 0;
+-        if ((mask & SHOW_CPU_USAGE) != 0) fields |= NativeMetrics.CPU;
+-        if ((mask & SHOW_CPU_TEMP) != 0) fields |= NativeMetrics.TEMPERATURE;
+-        if ((mask & SHOW_RAM) != 0) fields |= NativeMetrics.MEMORY;
+-        if ((mask & SHOW_GPU_USAGE) != 0) fields |= NativeMetrics.GPU;
+-        if ((mask & SHOW_POWER) != 0) fields |= NativeMetrics.POWER;
+-        if (fields != 0) NativeMetrics.read(fields, metrics);
+-        if ((fields & NativeMetrics.GPU) != 0) readGpu();
+-        if ((mask & (SHOW_CPU_USAGE | SHOW_CPU_TEMP)) != 0) readCpu();
+-        if ((fields & NativeMetrics.MEMORY) != 0) readRam();
+-        if ((mask & (SHOW_POWER | SHOW_BATTERY_TEMP | SHOW_CHARGE_STATE)) != 0) readBattery();
+-    }
+-
+-    private void readGpu() {
+-        int value = (int) metrics[NativeMetrics.BUSY];
+-
+-        if (value >= 0) {
+-            gpuConsecutiveFailures = 0;
+-            if (value != snapGpu) {
+-                snapGpu = value;
+-                strGpu = value + "%";
+-                statsDirty = true;
+-            }
+-            return;
+-        }
+-
+-        // Keep retrying every cycle; after a few misses show N/A rather than a stale number.
+-        if (++gpuConsecutiveFailures >= FAILURES_BEFORE_NA && snapGpu != -1) {
+-            snapGpu = -1;
+-            strGpu = "N/A";
+-            statsDirty = true;
+-        }
+-    }
+-
+-    private void readCpu() {
+-        int usage = (int) metrics[NativeMetrics.USAGE];
+-        int temp = (int) metrics[NativeMetrics.CELSIUS];
+-        if (usage == snapCpu && temp == snapCpuTemp) return;
+-
+-        snapCpu = usage;
+-        snapCpuTemp = temp;
+-        strCpuUsage = CPUStatus.label(usage);
+-        strCpuTemp = temp > 0 ? temp + "°C" : "N/A";
+-        statsDirty = true;
+-    }
+-
+-    private void readRam() {
+-        long total = metrics[NativeMetrics.TOTAL_KIB];
+-        long avail = metrics[NativeMetrics.AVAILABLE_KIB];
+-        int value = total > 0 && avail >= 0 ? (int) (100L * (total - avail) / total) : -1;
+-        if (value != snapRam) {
+-            snapRam = value;
+-            strRam = value >= 0 ? value + "%" : "N/A";
+-            statsDirty = true;
+-        }
+-    }
+-
+-    private void readBattery() {
+-        try {
+-            // Fresh sticky intent on every read (registerReceiver(null, ...) is one cheap binder
+-            // call, no receiver is registered), so plug state, status and the PWR sign derived
+-            // from them always describe the same moment.
+-            Intent batt = getContext().registerReceiver(null, batteryIntentFilter);
+-            if (batt == null) return;
+-
+-            int rawTemp = batt.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
+-            int tempC = rawTemp > 0 ? Math.round(rawTemp / 10f) : -1;
+-            if (tempC != snapTmp) {
+-                snapTmp = tempC;
+-                strTmp = tempC > 0 ? tempC + "°C" : "N/A";
+-                statsDirty = true;
+-            }
+-
+-            snapPct = batt.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+-            int status = batt.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+-            int plugged = batt.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+-            // CHG = on external power. Status alone missed plugged-in states that report
+-            // NOT_CHARGING / DISCHARGING: charge limit (80-85 %), battery protection, thermal
+-            // pause and bypass ("power the device, not the battery") gaming modes.
+-            boolean charging = plugged != 0
+-                    || status == BatteryManager.BATTERY_STATUS_CHARGING
+-                    || status == BatteryManager.BATTERY_STATUS_FULL;
+-
+-            if ((showMask & SHOW_POWER) == 0) {
+-                snapCharging = charging;
+-                return;
+-            }
+-            int voltageMv = batt.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
+-            if (voltageMv <= 0) {
+-                long voltageUv = metrics[NativeMetrics.VOLTAGE];
+-                if (voltageUv != 0L) {
+-                    voltageMv = (int) (Math.abs(voltageUv) / 1000L);
+-                }
+-            }
+-
+-            // Direction comes only from the state reported in this same sticky intent, never
+-            // from the sign of CURRENT_NOW / current_now: that sign differs between devices, and
+-            // some kernels report the magnitude only. It used to be learned and stored in prefs,
+-            // and a wrongly learned value (plug-in race, unsigned kernel, old builds) showed
+-            // "-" on the charger in every later session.
+-            //  - status CHARGING                     -> "+" (matches the CHG label);
+-            //  - on battery                          -> "-" (nothing else can feed the battery);
+-            //  - external power, DISCHARGING         -> "-" (charger can't cover the load);
+-            //  - external power, FULL / NOT_CHARGING -> no sign (bypass / charge limit, ~0 W).
+-            boolean onExternalPower = plugged != 0;
+-            boolean statusCharging = status == BatteryManager.BATTERY_STATUS_CHARGING;
+-            boolean statusDischarging = status == BatteryManager.BATTERY_STATUS_DISCHARGING;
+-            int sign;
+-            if (statusCharging) sign = 1;
+-            else if (!onExternalPower) sign = -1;
+-            else if (statusDischarging) sign = -1;
+-            else sign = 0;
+-
+-            float amps = getBatteryCurrentAmps(onExternalPower,
+-                    !onExternalPower && statusDischarging, statusCharging);
+-            float watts = (!Float.isNaN(amps) && voltageMv > 0)
+-                    ? (voltageMv / 1000f) * amps : Float.NaN;
+-
+-            // Only when the current is unavailable. A real 0 A net current on external power
+-            // (bypass / charge limit) is a valid reading and must stay 0.0W.
+-            if (Float.isNaN(watts)) {
+-                long powerUw = metrics[NativeMetrics.WATTS];
+-                if (powerUw != 0L) watts = Math.abs(powerUw) / 1_000_000f;
+-            }
+-
+-            if (!Float.isNaN(watts) && prefs.getBoolean(KEY_DUAL_CELL, false)) {
+-                watts *= 2f;
+-            }
+-
+-            // Magnitude in mW; the direction is kept separately in "sign".
+-            int mw = Float.isNaN(watts) ? PWR_NA : Math.round(watts * 1000f);
+-            // Below 50 mW the value prints as 0.0W, so a sign there is noise ("+0.0W"/"−0.0W").
+-            if (mw != PWR_NA && Math.abs(mw) < PWR_SIGN_MIN_MW) sign = 0;
+-            boolean chargingChanged = charging != snapCharging;
+-            snapCharging = charging;
+-
+-            if (mw != snapMw || sign != snapPwrSign || chargingChanged) {
+-                snapMw = mw;
+-                snapPwrSign = sign;
+-                if (mw == PWR_NA) {
+-                    strPwr = "N/A";
+-                } else {
+-                    String prefix = sign > 0 ? "+" : sign < 0 ? "\u2212" : "";
+-                    strPwr = prefix + String.format(Locale.US, "%.1fW", Math.abs(mw) / 1000f);
+-                }
+-                statsDirty = true;
+-            }
+-            battConsecutiveFailures = 0;
+-        } catch (Exception e) {
+-            // Used to disable battery reading for good (PWR/BAT frozen). Now: retry every
+-            // cycle, and show N/A after a few misses in a row.
+-            if (++battConsecutiveFailures >= FAILURES_BEFORE_NA && (snapMw != PWR_NA || snapTmp != -1)) {
+-                snapMw = PWR_NA;
+-                snapPwrSign = 0;
+-                snapTmp = -1;
+-                strPwr = "N/A";
+-                strTmp = "N/A";
+-                statsDirty = true;
+-            }
+-        }
+-    }
+-
+-    // ---------- Current unit ----------
+-    // CURRENT_NOW is documented in microamps, but some devices (many Samsung, some Huawei)
+-    // report milliamps. A magnitude >= 20000 can only be uA (20 A is not a phone current).
+-    // A smaller one is ambiguous, and the old guess ("mA until a >= 20000 reading is seen",
+-    // kept in a static field per process) read the near-zero net current of bypass / charge
+-    // limit / FULL as amps: a few mA showed as +20..50 W on the charger, possibly for the whole
+-    // session. Now the unit is learned per source and stored in prefs (device calibration, like
+-    // the screen layout), so it is decided once per install:
+-    //  - any reading >= 20000                      -> uA (certain);
+-    //  - certain discharge with 50..19999 (raw)    -> mA (in uA that would be < 20 mA while the
+-    //    screen is on and a game runs, which is impossible), after SIGN_CONFIRM_SAMPLES samples.
+-    // Until it is learned, an ambiguous reading is interpreted by state:
+-    //  - external power, status CHARGING           -> mA (real charging is well above 20 mA);
+-    //  - external power, FULL / NOT_CHARGING / ...  -> uA (bypass, limit: net current ~0);
+-    //  - on battery                                -> mA (a uA discharge can't be that small).
+-    private static final String KEY_UNIT_BM = "hud_current_unit_bm";
+-    private static final String KEY_UNIT_SYSFS = "hud_current_unit_sysfs";
+-    private static final int UNIT_UNKNOWN = 0;
+-    private static final int UNIT_MICRO = 1;
+-    private static final int UNIT_MILLI = 2;
+-    private static final long UNIT_CERTAIN_UA = 20000L;
+-    private static final long UNIT_LEARN_MIN_RAW = 50L;
+-    private String unitLearnKey = null;
+-    private int unitLearnCount = 0;
+-
+-    /** Converts a raw CURRENT_NOW magnitude to amps, learning the source's unit on the way. */
+-    private float currentMagnitudeToAmps(long magnitude, String unitKey, boolean onExternalPower,
+-                                         boolean confirmedDischarging, boolean statusCharging) {
+-        int unit = prefs.getInt(unitKey, UNIT_UNKNOWN);
+-
+-        if (magnitude >= UNIT_CERTAIN_UA) {
+-            unitLearnCount = 0;
+-            if (unit != UNIT_MICRO) prefs.edit().putInt(unitKey, UNIT_MICRO).apply();
+-            return magnitude / 1_000_000f;
+-        }
+-
+-        if (unit == UNIT_UNKNOWN && confirmedDischarging && magnitude >= UNIT_LEARN_MIN_RAW) {
+-            if (unitKey.equals(unitLearnKey)) {
+-                unitLearnCount++;
+-            } else {
+-                unitLearnKey = unitKey;
+-                unitLearnCount = 1;
+-            }
+-            if (unitLearnCount >= SIGN_CONFIRM_SAMPLES) {
+-                unit = UNIT_MILLI;
+-                prefs.edit().putInt(unitKey, UNIT_MILLI).apply();
+-                unitLearnCount = 0;
+-            }
+-        } else {
+-            unitLearnCount = 0; // confirmations must be consecutive
+-        }
+-
+-        boolean milli;
+-        if (unit == UNIT_MICRO) milli = false;
+-        else if (unit == UNIT_MILLI) milli = true;
+-        else if (onExternalPower) milli = statusCharging;
+-        else milli = true;
+-        return milli ? magnitude / 1000f : magnitude / 1_000_000f;
+-    }
+-
+-    // ---------- Current magnitude ----------
+-    // Consecutive confirming samples (stats thread only) needed to store a learned unit.
+-    private static final int SIGN_CONFIRM_SAMPLES = 2;
+-
+-    /**
+-     * Magnitude of the battery current in A; NaN if unavailable. The direction is not taken
+-     * from here (see readBattery). On external power a net current of 0 is a real reading (the
+-     * charger covers the whole load: bypass charging / charge limit) and returns 0.
+-     */
+-    private float getBatteryCurrentAmps(boolean onExternalPower, boolean confirmedDischarging,
+-                                        boolean statusCharging) {
+-        long raw = Long.MIN_VALUE;
+-        String unitKey = KEY_UNIT_BM;
+-        if (batteryManager != null) {
+-            raw = batteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+-        }
+-        if (raw == Long.MIN_VALUE || (raw == 0L && !onExternalPower)) {
+-            long sysfs = metrics[NativeMetrics.CURRENT];
+-            if (sysfs != 0L) {
+-                raw = sysfs;
+-                unitKey = KEY_UNIT_SYSFS;
+-            }
+-        }
+-        if (raw == Long.MIN_VALUE) return Float.NaN;
+-        if (raw == 0L) return onExternalPower ? 0f : Float.NaN;
+-
+-        return currentMagnitudeToAmps(Math.abs(raw), unitKey, onExternalPower,
+-                confirmedDischarging, statusCharging);
+-    }
+-
+-    private void snapshot() {
+-        long now = System.nanoTime();
+-        if (lastFpsNs == 0) {
+-            if (nativeFrameMeter) return;
+-            lastFpsNs = now;
+-        }
+-        long dt = now - lastFpsNs;
+-        if (dt < FPS_SNAPSHOT_MIN_NS) return;
+-
+-        long frames;
+-        if (nativeFrameMeter) {
+-            frames = nativeSourceFrames + nativeGeneratedFrames;
+-            snapSourceFrameTimeMs = nativeSourceFrames > 0 ? dt / (nativeSourceFrames * 1_000_000.0) : 0;
+-            nativeSourceFrames = nativeGeneratedFrames = 0;
+-        } else {
+-            frames = frameCount.getAndSet(0);
+-        }
+-        snapFps = frames * 1_000_000_000f / dt;
+-        lastFpsNs = now;
+-
+-        int fps = Math.round(snapFps);
+-        updateFpsText(fps);
+-        // Start each graph only after measuring frames from the rated game window.
+-        if (graphCount > 0 || frames > 0) {
+-            recordGraphFps(fps, now);
+-        }
+-        refreshAverageText();
+-    }
+-
+-    private void updateFpsText(int fps) {
+-        strFps = Integer.toString(fps);
+-    }
+-
+-    private void refreshAverageText() {
+-        if ((showMask & SHOW_AVG_MS) != 0) {
+-            double averageMs = 0;
+-            if (rendererActive && snapFps > 0f)
+-                averageMs = nativeFrameMeter ? snapSourceFrameTimeMs : frameTimes.averageFrameTimeMs(System.nanoTime());
+-            updateAverageText(averageMs);
+-        }
+-    }
+-
+-    private void updateAverageText(double ms) {
+-        strAvg = ms > 0 ? String.format(Locale.US, "%.1fms", ms) : ZERO_AVG_MS;
+-    }
+-
+-    @Override
+-    protected void onDraw(Canvas canvas) {
+-        if (getVisibility() != VISIBLE) return;
+-
+-        int save = canvas.save();
+-        try {
+-            if (vertical) drawVertical(canvas);
+-            else drawHorizontal(canvas);
+-        } catch (Exception ignored) {
+-        } finally {
+-            canvas.restoreToCount(save);
+-        }
+-    }
+-
+-    private void drawPanel(Canvas canvas, float width, float height) {
+-        bgRect.set(0f, 0f, width, height);
+-        canvas.drawRoundRect(bgRect, CORNER, CORNER, pBg);
+-        if (!showOutline) return;
+-
+-        Paint border = isPressed() ? pBorderPressed : pBorder;
+-        float inset = border.getStrokeWidth() * 0.5f;
+-        bgRect.inset(inset, inset);
+-        float radius = CORNER - inset;
+-        canvas.drawRoundRect(bgRect, radius, radius, border);
+-    }
+-
+-    private void drawHorizontal(Canvas canvas) {
+-        float rowH = TS + PAD * 2;
+-        drawPanel(canvas, getWidth(), rowH);
+-        collectHorizontalRow().draw(canvas, getWidth(), rowH * 0.5f);
+-    }
+-
+-    private HorizontalRow collectHorizontalRow() {
+-        HorizontalRow row = horizontalRow;
+-        row.reset();
+-
+-        if ((showMask & SHOW_RENDERER) != 0) {
+-            row.startGroup();
+-            row.addText(strRend, pRend, wDynRend);
+-        }
+-        if ((showMask & SHOW_GPU_NAME) != 0 && !gpuNameLabel.isEmpty()) {
+-            row.startGroup();
+-            row.addText(gpuNameLabel, pGpuName, wDynGpuName);
+-        }
+-        if ((showMask & SHOW_GPU_USAGE) != 0) {
+-            row.startGroup();
+-            row.addText("GPU ", pGpuUsage, wLabelGpu);
+-            row.addText(strGpu, pVal, wHorizontalPercent);
+-        }
+-        if ((showMask & (SHOW_CPU_USAGE | SHOW_CPU_TEMP)) != 0) {
+-            row.startGroup();
+-            row.addText("CPU ", pCpu, wLabelCpu);
+-            if ((showMask & SHOW_CPU_USAGE) != 0) {
+-                row.addText(strCpuUsage, pVal, wHorizontalPercent);
+-            }
+-            if ((showMask & SHOW_CPU_TEMP) != 0) {
+-                String temp = strCpuTemp;
+-                if ((showMask & SHOW_CPU_USAGE) != 0 && !temp.isEmpty()) row.addGap(pairGap);
+-                row.addText(temp, pVal, wHorizontalTemp);
+-            }
+-        }
+-        if ((showMask & SHOW_RAM) != 0) {
+-            row.startGroup();
+-            row.addText("RAM ", pRam, wLabelRam);
+-            row.addText(strRam, pVal, wHorizontalPercent);
+-        }
+-        boolean showCharge = (showMask & SHOW_CHARGE_STATE) != 0 && layoutCharging;
+-        if ((showMask & SHOW_POWER) != 0) {
+-            row.startGroup();
+-            row.addText("PWR ", pBat, wLabelPwr);
+-            row.addText(strPwr, pVal, wHorizontalPower);
+-            if (showCharge) row.addText(" CHG", pChg, wChg);
+-        } else if (showCharge) {
+-            row.startGroup();
+-            row.addText("CHG", pChg, wChgStandalone);
+-        }
+-        if ((showMask & SHOW_BATTERY_TEMP) != 0) {
+-            row.startGroup();
+-            row.addText("BAT ", pTmp, wLabelTmp);
+-            row.addText(strTmp, pVal, wHorizontalTemp);
+-        }
+-
+-        boolean showFps = (showMask & SHOW_FPS) != 0;
+-        boolean showAvg = (showMask & SHOW_AVG_MS) != 0;
+-        if (showFps || showAvg) {
+-            row.startGroup();
+-            if (showFps) {
+-                row.addText("FPS ", pFps, wLabelFps);
+-                row.addText(strFps, pVal, wHorizontalFps);
+-            }
+-            if (showAvg) {
+-                if (showFps) row.addGap(pairGap);
+-                row.addText(strAvg, pVal, wHorizontalAvg);
+-            }
+-        }
+-        if ((showMask & SHOW_FRAME_GRAPH) != 0) {
+-            row.startGroup();
+-            row.hasGraph = true;
+-        }
+-        return row;
+-    }
+-
+-    private int measureHorizontalWidth() {
+-        return (int) Math.ceil(collectHorizontalRow().preferredWidth());
+-    }
+-
+-    private static final class HorizontalText {
+-        final String text;
+-        final Paint paint;
+-        final float offset;
+-        final int separators;
+-
+-        HorizontalText(String text, Paint paint, float offset, int separators) {
+-            this.text = text;
+-            this.paint = paint;
+-            this.offset = offset;
+-            this.separators = separators;
+-        }
+-    }
+-
+-    private final class HorizontalRow {
+-        private final ArrayList<HorizontalText> texts = new ArrayList<>();
+-        private float textWidth, compactTextWidth;
+-        private int separators;
+-        private boolean hasGroup, hasGraph;
+-
+-        void reset() {
+-            texts.clear();
+-            textWidth = 0f;
+-            compactTextWidth = 0f;
+-            separators = 0;
+-            hasGroup = false;
+-            hasGraph = false;
+-        }
+-
+-        void startGroup() {
+-            if (hasGroup) separators++;
+-            hasGroup = true;
+-        }
+-
+-        void addText(String text, Paint paint, float compactWidth) {
+-            if (text.isEmpty()) return;
+-            texts.add(new HorizontalText(text, paint, textWidth, separators));
+-            textWidth += paint.measureText(text);
+-            compactTextWidth += compactWidth;
+-        }
+-
+-        void addGap(float gap) {
+-            textWidth += gap;
+-            compactTextWidth += gap;
+-        }
+-
+-        float preferredWidth() {
+-            // Budget 5 dp on each side of a separator, keeping the outer margins at 6 dp.
+-            return PAD * 2 + compactTextWidth + separators * (wSep - PAD / 3f) + graphWidth();
+-        }
+-
+-        // Use natural text widths. Share spare room or a small overflow evenly between the
+-        // separators, keeping the graph anchored at the end of the panel at its full width.
+-        void draw(Canvas canvas, float width, float centerY) {
+-            float separatorGlyph = wSep - PAD * 2;
+-            float remaining = width - graphWidth() - separators * separatorGlyph;
+-            float minPadding = PAD * 0.5f;
+-            float edgePadding = PAD;
+-            float separatorPadding = PAD;
+-            if (separators > 0) {
+-                separatorPadding = Math.max(minPadding,
+-                        (remaining - textWidth - edgePadding * 2) / (separators * 2));
+-            } else {
+-                edgePadding = Math.max(minPadding, (remaining - textWidth) * 0.5f);
+-            }
+-            float separatorWidth = separatorGlyph + separatorPadding * 2;
+-            float textBudget = remaining - edgePadding * 2 - separators * separatorPadding * 2;
+-            float textScale = textWidth > 0f
+-                    ? Math.min(1f, Math.max(0f, textBudget) / textWidth) : 1f;
+-
+-            int drawnSeparators = 0;
+-            for (int i = 0; i < texts.size(); i++) {
+-                HorizontalText item = texts.get(i);
+-                float x = edgePadding + item.offset * textScale + item.separators * separatorWidth;
+-                if (item.separators > drawnSeparators) {
+-                    drawSeparator(canvas, x - separatorWidth, centerY, separatorPadding);
+-                    drawnSeparators = item.separators;
+-                }
+-                float baseline = centerY + (item.paint == pRend ? rendererBaselineOffset : textBaselineOffset);
+-                if (textScale < 1f) {
+-                    // Extreme readings can exceed the spacing budget, especially with only one
+-                    // metric enabled. Fit the text without truncating values or moving the edge.
+-                    int save = canvas.save();
+-                    try {
+-                        canvas.scale(textScale, 1f, x, baseline);
+-                        canvas.drawText(item.text, x, baseline, item.paint);
+-                    } finally {
+-                        canvas.restoreToCount(save);
+-                    }
+-                } else {
+-                    canvas.drawText(item.text, x, baseline, item.paint);
+-                }
+-            }
+-            if (hasGraph) {
+-                float x = width - edgePadding - horizontalGraphWidth;
+-                if (separators > drawnSeparators) {
+-                    drawSeparator(canvas, x - separatorWidth, centerY, separatorPadding);
+-                }
+-                drawFrameGraph(canvas, x, centerY, horizontalGraphWidth);
+-            }
+-        }
+-
+-        private float graphWidth() {
+-            return hasGraph ? horizontalGraphWidth : 0f;
+-        }
+-
+-        private void drawSeparator(Canvas canvas, float x, float centerY, float padding) {
+-            canvas.drawText("|", x + separatorTextOffset - PAD + padding,
+-                    centerY + separatorBaselineOffset, pSep);
+-        }
+-    }
+-
+-    void resetGameFrameMeter() {
+-        frameCount.set(0);
+-        frameTimes.reset();
+-        uiHandler.post(() -> {
+-            snapFps = 0f;
+-            snapSourceFrameTimeMs = 0;
+-            lastFpsNs = 0;
+-            updateFpsText(0);
+-            clearFpsGraph();
+-            refreshAverageText();
+-        });
+-    }
+-
+-    private void drawVertical(Canvas canvas) {
+-        float lineH = TS + PAD * 2;
+-        float rows = countVerticalRows();
+-        float width = getWidth();
+-        float right = width - PAD;
+-        float height = rows * lineH + PAD;
+-
+-        drawPanel(canvas, width, height);
+-
+-        float firstRowCenterY = (lineH + PAD) * 0.5f;
+-        float baseline = firstRowCenterY + textBaselineOffset;
+-
+-        if ((showMask & SHOW_RENDERER) != 0) {
+-            canvas.drawText(strRend, PAD, firstRowCenterY + rendererBaselineOffset, pRend);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_GPU_NAME) != 0 && !gpuNameLabel.isEmpty()) {
+-            canvas.drawText(gpuNameLabel, PAD, baseline, pGpuName);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_GPU_USAGE) != 0) {
+-            canvas.drawText("GPU ", PAD, baseline, pGpuUsage);
+-            drawVerticalValue(canvas, PAD + wLabelGpu, baseline, right, strGpu);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & (SHOW_CPU_USAGE | SHOW_CPU_TEMP)) != 0) {
+-            canvas.drawText("CPU ", PAD, baseline, pCpu);
+-            String usage = (showMask & SHOW_CPU_USAGE) != 0 ? strCpuUsage : "";
+-            String temp = (showMask & SHOW_CPU_TEMP) != 0 ? strCpuTemp : "";
+-            drawVerticalValues(canvas, PAD + wLabelCpu, baseline, right, usage, temp, pVal, pairGap);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_RAM) != 0) {
+-            canvas.drawText("RAM ", PAD, baseline, pRam);
+-            drawVerticalValue(canvas, PAD + wLabelRam, baseline, right, strRam);
+-            baseline += lineH;
+-        }
+-
+-        boolean showCharge = (showMask & SHOW_CHARGE_STATE) != 0 && layoutCharging;
+-        if ((showMask & SHOW_POWER) != 0) {
+-            canvas.drawText("PWR ", PAD, baseline, pBat);
+-            drawVerticalValues(canvas, PAD + wLabelPwr, baseline, right,
+-                    strPwr, showCharge ? " CHG" : "", pChg, 0f);
+-            baseline += lineH;
+-        } else if (showCharge) {
+-            canvas.drawText("CHG", PAD, baseline, pChg);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_BATTERY_TEMP) != 0) {
+-            canvas.drawText("BAT ", PAD, baseline, pTmp);
+-            drawVerticalValue(canvas, PAD + wLabelTmp, baseline, right, strTmp);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_FPS_VALUES) != 0) {
+-            boolean showFps = (showMask & SHOW_FPS) != 0;
+-            if (showFps) canvas.drawText("FPS ", PAD, baseline, pFps);
+-            String avg = (showMask & SHOW_AVG_MS) != 0 ? strAvg : "";
+-            drawVerticalValues(canvas, showFps ? PAD + wLabelFps : PAD, baseline, right,
+-                    showFps ? strFps : "", avg, pVal, pairGap);
+-            baseline += lineH;
+-        }
+-
+-        if ((showMask & SHOW_FRAME_GRAPH) != 0) {
+-            drawFrameGraph(canvas, PAD, baseline - textBaselineOffset, width - PAD * 2);
+-        }
+-    }
+-
+-    private void drawVerticalValue(Canvas canvas, float x, float baseline, float right, String value) {
+-        drawVerticalValues(canvas, x, baseline, right, value, "", pVal, 0f);
+-    }
+-
+-    private void drawVerticalValues(Canvas canvas, float x, float baseline, float right,
+-                                    String value, String extra, Paint extraPaint, float gap) {
+-        float valueWidth = pVal.measureText(value);
+-        float extraWidth = extra.isEmpty() ? 0f : extraPaint.measureText(extra);
+-        float extraOffset = valueWidth + (!value.isEmpty() && !extra.isEmpty() ? gap : 0f);
+-        float totalWidth = extraOffset + extraWidth;
+-        float availableWidth = right - x;
+-        if (totalWidth <= 0f || availableWidth <= 0f) return;
+-
+-        // Keep normal readings at their natural width and fit longer ones inside the row.
+-        boolean fit = totalWidth > availableWidth;
+-        int save = fit ? canvas.save() : 0;
+-        try {
+-            if (fit) canvas.scale(availableWidth / totalWidth, 1f, x, baseline);
+-            if (!value.isEmpty()) canvas.drawText(value, x, baseline, pVal);
+-            if (!extra.isEmpty()) canvas.drawText(extra, x + extraOffset, baseline, extraPaint);
+-        } finally {
+-            if (fit) canvas.restoreToCount(save);
+-        }
+-    }
+-
+-    private void drawFrameGraph(Canvas canvas, float left, float rowCenterY, float width) {
+-        if (width <= 0f || graphCount == 0) return;
+-        float bottom = rowCenterY + TS * 0.5f;
+-        canvas.drawLine(left, bottom, left + width, bottom, pGraphBaseline);
+-
+-        if (graphCount < 2) return;
+-
+-        long newestNs = graphSampleTimesNs[(graphIndex + GRAPH_SAMPLES - 1) % GRAPH_SAMPLES];
+-        long graphNowNs = graphPausedAtNs != 0L ? graphPausedAtNs : System.nanoTime();
+-        long visibleEndNs = Math.min(graphNowNs - graphTimeOffsetNs - GRAPH_SCROLL_DELAY_NS, newestNs);
+-        float pixelsPerNs = width / GRAPH_HISTORY_NS;
+-        if (graphPathWidth != width) rebuildGraphPath(width, pixelsPerNs, newestNs);
+-
+-        float right = left + width;
+-        float stroke = pGraph.getStrokeWidth();
+-        int save = canvas.save();
+-        canvas.clipRect(left, bottom - TS - stroke, right, bottom + stroke);
+-        canvas.translate(right + (newestNs - visibleEndNs) * pixelsPerNs, bottom);
+-        canvas.drawPath(graphPath, pGraph);
+-        canvas.restoreToCount(save);
+-
+-        if (graphPausedAtNs == 0L && visibleEndNs < newestNs) {
+-            uiHandler.removeCallbacks(graphRedrawRunnable);
+-            uiHandler.postDelayed(graphRedrawRunnable, GRAPH_REDRAW_MS);
+-        }
+-    }
+-
+-    private void rebuildGraphPath(float width, float pixelsPerNs, long newestNs) {
+-        int first = (graphIndex - graphCount + GRAPH_SAMPLES) % GRAPH_SAMPLES;
+-        long timeNs = graphSampleTimesNs[first];
+-        float x = (timeNs - newestNs) * pixelsPerNs;
+-        float y = -TS * frameGraphFraction(graphSamples[first]);
+-        graphPath.rewind();
+-        graphPath.moveTo(x, y);
+-        for (int i = 1; i < graphCount; i++) {
+-            int index = (first + i) % GRAPH_SAMPLES;
+-            long nextTimeNs = graphSampleTimesNs[index];
+-            float nextX = (nextTimeNs - newestNs) * pixelsPerNs;
+-            float nextY = -TS * frameGraphFraction(graphSamples[index]);
+-            if (nextTimeNs - timeNs >= GRAPH_GAP_NS) {
+-                graphPath.moveTo(nextX, nextY);
+-            } else {
+-                float third = (nextX - x) / 3f;
+-                // Horizontal tangents preserve the measured extremes and keep each segment
+-                // intact as newer samples arrive, even while the segment is already visible.
+-                graphPath.cubicTo(x + third, y, nextX - third, nextY, nextX, nextY);
+-            }
+-            timeNs = nextTimeNs;
+-            x = nextX;
+-            y = nextY;
+-        }
+-        graphPathWidth = width;
+-    }
+-
+-    private static float frameGraphFraction(int fps) {
+-        int bounded = Math.max(GRAPH_MIN_FPS, Math.min(fps, GRAPH_MAX_FPS));
+-        return (float) (Math.log((double) bounded / GRAPH_MIN_FPS) / GRAPH_LOG_SPAN);
+-    }
+-
+-    private void recordGraphFps(int fps, long nowNs) {
+-        if (graphPausedAtNs != 0L) {
+-            // Resume the graph clock with the first measured interval.
+-            graphTimeOffsetNs += nowNs - graphPausedAtNs;
+-            graphPausedAtNs = 0L;
+-        }
+-        long sampleTimeNs = nowNs - graphTimeOffsetNs;
+-        if (graphCount > 0) {
+-            int previous = (graphIndex + GRAPH_SAMPLES - 1) % GRAPH_SAMPLES;
+-            int previousFps = graphSamples[previous];
+-            if (fps == 0 && previousFps == 0) return;
+-            if (fps == 0 || previousFps == 0) {
+-                // Fit each side of the stall into one scroll interval so the curve stays connected.
+-                long skippedNs = Math.max(0L,
+-                        sampleTimeNs - graphSampleTimesNs[previous] - GRAPH_SCROLL_DELAY_NS);
+-                graphTimeOffsetNs += skippedNs;
+-                sampleTimeNs -= skippedNs;
+-            }
+-        }
+-        graphSamples[graphIndex] = fps;
+-        graphSampleTimesNs[graphIndex] = sampleTimeNs;
+-        graphIndex = (graphIndex + 1) % GRAPH_SAMPLES;
+-        graphCount = Math.min(graphCount + 1, GRAPH_SAMPLES);
+-        graphPathWidth = 0f;
+-    }
+-
+-    private void clearFpsGraph() {
+-        graphIndex = 0;
+-        graphCount = 0;
+-        graphTimeOffsetNs = 0L;
+-        graphPausedAtNs = 0L;
+-        graphPathWidth = 0f;
+-        uiHandler.removeCallbacks(graphRedrawRunnable);
+-        invalidate();
+-    }
+-
+-    private float measureVerticalWidth() {
+-        float padding = PAD * 2;
+-        float width = padding;
+-
+-        if ((showMask & SHOW_RENDERER) != 0) {
+-            width = Math.max(width, PAD * 2 + wDynRend);
+-        }
+-        if ((showMask & SHOW_GPU_NAME) != 0 && !gpuNameLabel.isEmpty()) {
+-            width = Math.max(width, PAD * 2 + wDynGpuName);
+-        }
+-        if ((showMask & SHOW_GPU_USAGE) != 0) {
+-            width = Math.max(width,
+-                    PAD * 2 + wLabelGpu + wVal100pct);
+-        }
+-        if ((showMask & (SHOW_CPU_USAGE | SHOW_CPU_TEMP)) != 0) {
+-            float row = wLabelCpu;
+-            if ((showMask & SHOW_CPU_USAGE) != 0) {
+-                row += wVal100pct;
+-            }
+-            if ((showMask & SHOW_CPU_TEMP) != 0) {
+-                if ((showMask & SHOW_CPU_USAGE) != 0) row += pairGap;
+-                row += wValCpuTemp;
+-            }
+-            width = Math.max(width, PAD * 2 + row);
+-        }
+-        if ((showMask & SHOW_RAM) != 0) {
+-            width = Math.max(width,
+-                    PAD * 2 + wLabelRam + wVal100pct);
+-        }
+-        boolean showCharge = (showMask & SHOW_CHARGE_STATE) != 0 && layoutCharging;
+-        if ((showMask & SHOW_POWER) != 0) {
+-            float row = wLabelPwr + wValWatt;
+-            if (showCharge) row += wChg;
+-            width = Math.max(width, PAD * 2 + row);
+-        } else if (showCharge) {
+-            width = Math.max(width, PAD * 2 + wChgStandalone);
+-        }
+-        if ((showMask & SHOW_BATTERY_TEMP) != 0) {
+-            width = Math.max(width,
+-                    PAD * 2 + wLabelTmp + wValCpuTemp);
+-        }
+-        if ((showMask & SHOW_FPS_VALUES) != 0) {
+-            boolean showFps = (showMask & SHOW_FPS) != 0;
+-            boolean showAvg = (showMask & SHOW_AVG_MS) != 0;
+-            float row = showFps ? wLabelFps + wValFps : wValAvgMs;
+-            if (showFps && showAvg) {
+-                // Three FPS digits or a longer frame time fit without reserving both at once.
+-                row = wLabelFps + pairGap
+-                        + Math.max(wValFps + wHorizontalAvg, wHorizontalFps + wValAvgMs);
+-            }
+-            width = Math.max(width, PAD * 2 + row);
+-        }
+-        if (width == padding && (showMask & SHOW_FRAME_GRAPH) != 0) {
+-            return padding + standaloneVerticalGraphWidth;
+-        }
+-        return width;
+-    }
+-
+-    @Override
+-    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+-        super.onSizeChanged(w, h, oldw, oldh);
+-        // Keep the right edge anchored when a right-aligned HUD is resized.
+-        if (alignRight && oldw > 0 && w != oldw && getParent() instanceof View) {
+-            View parent = (View) getParent();
+-            float scale = fitScale(requestedScale, w, h, parent.getWidth(), parent.getHeight());
+-            setX(getX() + oldw * getScaleX() - w * scale);
+-        }
+-    }
+-
+-    @Override
+-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        float lineH = TS + PAD * 2;
+-        float width = vertical ? measureVerticalWidth() : measureHorizontalWidth();
+-        float height = vertical ? countVerticalRows() * lineH + PAD : lineH;
+-        setMeasuredDimension((int) Math.ceil(width), (int) Math.ceil(height));
+-    }
+-
+-    private float countVerticalRows() {
+-        float rows = 0;
+-        if ((showMask & SHOW_RENDERER) != 0) rows++;
+-        if ((showMask & SHOW_GPU_NAME) != 0 && !gpuNameLabel.isEmpty()) rows++;
+-        if ((showMask & SHOW_GPU_USAGE) != 0) rows++;
+-        if ((showMask & (SHOW_CPU_USAGE | SHOW_CPU_TEMP)) != 0) rows++;
+-        if ((showMask & SHOW_RAM) != 0) rows++;
+-        if ((showMask & SHOW_POWER) != 0) rows++;
+-        else if ((showMask & SHOW_CHARGE_STATE) != 0 && layoutCharging) rows++;
+-        if ((showMask & SHOW_BATTERY_TEMP) != 0) rows++;
+-        if ((showMask & SHOW_FPS_VALUES) != 0) rows++;
+-        if ((showMask & SHOW_FRAME_GRAPH) != 0) rows++;
+-        return Math.max(1, rows);
+-    }
+-
+-    @Override
+-    public boolean onTouchEvent(MotionEvent event) {
+-        switch (event.getActionMasked()) {
+-            case MotionEvent.ACTION_DOWN:
+-                if (event.getPointerCount() > 1) return true;
+-                touchX = event.getRawX();
+-                touchY = event.getRawY();
+-                startX = getX();
+-                startY = getY();
+-                dragging = false;
+-                touchDownMs = System.currentTimeMillis();
+-                setPressed(true);
+-                invalidate();
+-                return true;
+-
+-            case MotionEvent.ACTION_MOVE:
+-                float dx = event.getRawX() - touchX;
+-                float dy = event.getRawY() - touchY;
+-                if (!dragging && Math.hypot(dx, dy) > DRAG_THRESH) dragging = true;
+-                if (dragging) {
+-                    setX(startX + dx);
+-                    setY(startY + dy);
+-                    clampToParent(false);
+-                }
+-                return true;
+-
+-            case MotionEvent.ACTION_POINTER_UP:
+-            case MotionEvent.ACTION_CANCEL:
+-                dragging = false;
+-                touchDownMs = 0;
+-                setPressed(false);
+-                invalidate();
+-                return true;
+-
+-            case MotionEvent.ACTION_UP:
+-                setPressed(false);
+-                invalidate();
+-                if (event.getPointerCount() > 1) {
+-                    dragging = false;
+-                    return true;
+-                }
+-
+-                if (dragging) {
+-                    savePosition();
+-                } else if (touchDownMs > 0
+-                        && System.currentTimeMillis() - touchDownMs < 300) {
+-                    vertical = !vertical;
+-                    prefs.edit().putBoolean(KEY_VERT, vertical).apply();
+-                    requestRelayout();
+-                    uiHandler.postDelayed(this::ensureVisible, 250);
+-                }
+-                dragging = false;
+-                return true;
+-
+-            default:
+-                return false;
+-        }
+-    }
+-
+-    @Override
+-    protected void onAttachedToWindow() {
+-        super.onAttachedToWindow();
+-        prefs.registerOnSharedPreferenceChangeListener(prefListener);
+-        showOutline = prefs.getBoolean(KEY_OUTLINE, true);
+-        if (getParent() instanceof View) ((View) getParent()).addOnLayoutChangeListener(parentLayoutListener);
+-        if (userEnabled) {
+-            uiHandler.removeCallbacks(redrawRunnable);
+-            redrawScheduled = false;
+-            setVisibility(VISIBLE);
+-            scheduleRedraw();
+-            // onDetachedFromWindow stopped the stats thread; without this GPU/CPU/RAM/PWR
+-            // stayed frozen after a re-attach while FPS kept updating.
+-            startStatsThread();
+-        }
+-    }
+-
+-    @Override
+-    protected void onDetachedFromWindow() {
+-        super.onDetachedFromWindow();
+-        setPressed(false);
+-        prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
+-        if (getParent() instanceof View) ((View) getParent()).removeOnLayoutChangeListener(parentLayoutListener);
+-        uiHandler.removeCallbacks(applyStatsRunnable);
+-        uiHandler.removeCallbacks(redrawRunnable);
+-        uiHandler.removeCallbacks(graphRedrawRunnable);
+-        stopStatsThread();
+-        redrawScheduled = false;
+-    }
+-
+-    private void startStatsThread() {
+-        if (statsJob != null || !userEnabled || !isAttachedToWindow() || getWindowVisibility() != VISIBLE) return;
+-        int sensors = SHOW_GPU_USAGE | SHOW_CPU_USAGE | SHOW_CPU_TEMP | SHOW_RAM
+-                | SHOW_POWER | SHOW_BATTERY_TEMP | SHOW_CHARGE_STATE;
+-        if ((showMask & sensors) == 0) return;
+-        int generation = ++statsGeneration;
+-        statsJob = NativeMetrics.every(STATS_INTERVAL_MS, () -> {
+-            if (generation != statsGeneration) return;
+-            readStats();
+-            if (generation == statsGeneration) uiHandler.post(applyStatsRunnable);
+-        });
+-    }
+-
+-    private void stopStatsThread() {
+-        if (statsJob == null) return;
+-        ++statsGeneration;
+-        statsJob.cancel(null);
+-        uiHandler.removeCallbacks(applyStatsRunnable);
+-        statsJob = null;
+-        NativeMetrics.afterSamples(NativeMetrics::stopGpu);
+-    }
+-
+-    private void ensureVisible() {
+-        if (userEnabled) {
+-            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+-            scheduleRedraw();
+-        }
+-    }
+-
+-    private void savePosition() {
+-        prefs.edit()
+-                .putFloat(KEY_X, getX())
+-                .putFloat(KEY_Y, getY())
+-                .putBoolean(KEY_ALIGN_RIGHT, alignRight)
+-                .apply();
+-    }
+-
+-    static float fitScale(float requested, int width, int height, int availableWidth, int availableHeight) {
+-        if (width <= 0 || height <= 0 || availableWidth <= 0 || availableHeight <= 0) return requested;
+-        return Math.min(requested, Math.min((float) availableWidth / width, (float) availableHeight / height));
+-    }
+-
+-    private void clampToParent(boolean persist) {
+-        if (!(getParent() instanceof View)) return;
+-        View parent = (View) getParent();
+-        int pw = parent.getWidth();
+-        int ph = parent.getHeight();
+-        if (pw <= 0 || ph <= 0 || getWidth() <= 0 || getHeight() <= 0) return;
+-        float s = fitScale(requestedScale, getWidth(), getHeight(), pw, ph);
+-        setScaleX(s);
+-        setScaleY(s);
+-        alignRight = getX() + getWidth() * s * 0.5f > pw * 0.5f;
+-        float maxX = Math.max(0f, pw - getWidth() * s);
+-        float maxY = Math.max(0f, ph - getHeight() * s);
+-        float x = Math.max(0f, Math.min(maxX, getX()));
+-        float y = Math.max(0f, Math.min(maxY, getY()));
+-        if (x != getX() || y != getY()) {
+-            setX(x);
+-            setY(y);
+-            if (persist) savePosition();
+-        }
+-    }
+-
+-    @Override
+-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+-        super.onLayout(changed, left, top, right, bottom);
+-        clampToParent(false);
+-    }
+-
+-    private void scheduleRedraw() {
+-        if (!redrawScheduled) {
+-            redrawScheduled = true;
+-            uiHandler.postDelayed(redrawRunnable, (showMask & SHOW_FRAME_GRAPH) != 0 ? 100 : 400);
+-        }
+-    }
+-
+-    @Override
+-    protected void onVisibilityChanged(View changedView, int visibility) {
+-        super.onVisibilityChanged(changedView, visibility);
+-        if (visibility == VISIBLE && userEnabled) {
+-            scheduleRedraw();
+-        } else {
+-            uiHandler.removeCallbacks(redrawRunnable);
+-            redrawScheduled = false;
+-        }
+-    }
+-
+-    @Override
+-    protected void onWindowVisibilityChanged(int visibility) {
+-        super.onWindowVisibilityChanged(visibility);
+-        if (visibility == VISIBLE && userEnabled) {
+-            uiHandler.removeCallbacks(redrawRunnable);
+-            redrawScheduled = false;
+-            uiHandler.postDelayed(this::ensureVisible, 150);
+-            startStatsThread();
+-        } else if (visibility != VISIBLE) {
+-            // Game not on screen: stop polling sysfs. Besides wasting battery, the idle GPU
+-            // while in another app used to trip the (now removed) permanent GPU "failure" latch.
+-            stopStatsThread();
+-        }
+-    }
+-
+-    private void loadPrefs() {
+-        showMask = prefs.getInt(KEY_SHOW, SHOW_DEFAULT);
+-        applyHudAlpha(prefs.getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT) / 100f);
+-        vertical = prefs.getBoolean(KEY_VERT, false);
+-        requestedScale = prefs.getFloat(KEY_SCALE, 1f);
+-        alignRight = prefs.getBoolean(KEY_ALIGN_RIGHT, false);
+-        setX(prefs.getFloat(KEY_X, DEFAULT_POS));
+-        setY(prefs.getFloat(KEY_Y, DEFAULT_POS));
+-        userEnabled = false;
+-        setVisibility(GONE);
+-    }
+-
+-    public static boolean isOptionEnabled(Context context, int bit) {
+-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        return (prefs.getInt(KEY_SHOW, SHOW_DEFAULT) & bit) != 0;
+-    }
+-
+-    // percent = scale * 50, the inverse of onHudScale()'s "1f + (percent - 50f) / 50f" — so a
+-    // freshly-opened HUD Size slider reflects the actually-persisted scale (50% = 1.0x) instead
+-    // of always showing 0 regardless of the saved value.
+-    public static int getSavedScalePercent(Context context) {
+-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        float scale = prefs.getFloat(KEY_SCALE, 1f);
+-        return Math.round(scale * 50f);
+-    }
+-
+-    public static int getSavedAlphaPercent(Context context) {
+-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        return prefs.getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT);
+-    }
+-
+-    public static void setOptionPreference(Context context, int bit, boolean enabled) {
+-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        int mask = prefs.getInt(KEY_SHOW, SHOW_DEFAULT);
+-        mask = enabled ? (mask | bit) : (mask & ~bit);
+-        prefs.edit().putInt(KEY_SHOW, mask).apply();
+-    }
+-
+-    public boolean hasSavedPref() {
+-        return prefs.contains(KEY_VIS);
+-    }
+-
+-    public boolean isSavedVisible() {
+-        return prefs.getBoolean(KEY_VIS, false);
+-    }
+-
+-    public boolean isUserEnabled() {
+-        return userEnabled;
+-    }
+-
+-    public void enableByUser() {
+-        userEnabled = true;
+-        prefs.edit().putBoolean(KEY_VIS, true).apply();
+-        uiHandler.removeCallbacks(redrawRunnable);
+-        redrawScheduled = false;
+-        if (!mesaRendererActive) refreshBackendRenderer(true);
+-        startStatsThread();
+-        setVisibility(VISIBLE);
+-        scheduleRedraw();
+-    }
+-
+-    public void disableByUser() {
+-        disableByUser(true);
+-    }
+-
+-    public void disableByUser(boolean savePrefs) {
+-        userEnabled = false;
+-        stopStatsThread();
+-        if (savePrefs) prefs.edit().putBoolean(KEY_VIS, false).apply();
+-        uiHandler.removeCallbacks(redrawRunnable);
+-        redrawScheduled = false;
+-        setVisibility(GONE);
+-    }
+-
+-    public void onRendererDetected(String name) {
+-        rendererActive = true;
+-        uiHandler.post(() -> {
+-            if (name != null && !name.trim().isEmpty()) {
+-                mesaRendererActive = true;
+-                rendererLabel = name.trim();
+-                strRend = rendererLabel;
+-                wDynRend = pRend.measureText(strRend);
+-                requestRelayout();
+-            } else {
+-                mesaRendererActive = false;
+-                refreshBackendRenderer(true);
+-            }
+-
+-            if (userEnabled) {
+-                startStatsThread();
+-                setVisibility(VISIBLE);
+-                scheduleRedraw();
+-            }
+-        });
+-    }
+-
+-    public void onRendererGone() {
+-        rendererActive = false;
+-        uiHandler.post(() -> {
+-            clearFpsGraph();
+-            refreshAverageText();
+-            mesaRendererActive = false;
+-            refreshBackendRenderer(true);
+-        });
+-
+-        uiHandler.postDelayed(() -> {
+-            if (rendererActive) return;
+-            resetFrameStats();
+-
+-            if (userEnabled) {
+-                invalidate();
+-                return;
+-            }
+-
+-            uiHandler.removeCallbacks(redrawRunnable);
+-            redrawScheduled = false;
+-            stopStatsThread();
+-            setVisibility(GONE);
+-        }, 400);
+-    }
+-
+-    public void setRenderer(String name) {
+-        if (name == null || name.trim().isEmpty()) return;
+-
+-        rendererActive = true;
+-        String clean = name.trim();
+-        uiHandler.post(() -> {
+-            mesaRendererActive = true;
+-            rendererLabel = clean;
+-            strRend = rendererLabel;
+-            wDynRend = pRend.measureText(strRend);
+-            requestRelayout();
+-
+-            if (userEnabled) {
+-                startStatsThread();
+-                if (getVisibility() != VISIBLE) {
+-                    setVisibility(VISIBLE);
+-                    scheduleRedraw();
+-                }
+-            }
+-        });
+-    }
+-
+-    void setNativeGpuName(String name) {
+-        String clean = sanitizeGpuName(name);
+-        nativeGpuNameReported = isUsefulGpuName(clean);
+-        String label = nativeGpuNameReported ? clean : detectedGpuName;
+-        if (label.equals(gpuNameLabel)) return;
+-        gpuNameLabel = label;
+-        wDynGpuName = pGpuName.measureText(label);
+-        requestRelayout();
+-    }
+-
+-    public void setGpuName(String name) {
+-        String clean = sanitizeGpuName(name);
+-        if (!isUsefulGpuName(clean) || clean.equals(gpuNameLabel)) return;
+-
+-        gpuNameLabel = clean;
+-        uiHandler.post(() -> {
+-            wDynGpuName = pGpuName.measureText(gpuNameLabel);
+-            requestRelayout();
+-        });
+-    }
+-
+-    public void setHudScale(float scale) {
+-        setHudScale(scale, true);
+-    }
+-
+-    // persist = false for live slider drags: only the view changes, SharedPreferences are
+-    // written once when the slider is released instead of on every drag tick.
+-    public void setHudScale(float scale, boolean persist) {
+-        requestedScale = scale;
+-        clampToParent(persist);
+-        if (persist) prefs.edit().putFloat(KEY_SCALE, scale).apply();
+-    }
+-
+-    public void setHudAlpha(float alpha) {
+-        setHudAlpha(alpha, true);
+-    }
+-
+-    public void setHudAlpha(float alpha, boolean persist) {
+-        applyHudAlpha(alpha);
+-        if (persist) prefs.edit().putInt(KEY_ALPHA, (int) (hudAlpha * 100)).apply();
+-        invalidate();
+-    }
+-
+-    private void applyHudAlpha(float alpha) {
+-        hudAlpha = Math.max(0f, Math.min(1f, alpha));
+-        pBg.setAlpha((int) (Color.alpha(C_BG) * hudAlpha));
+-        float detailOpacity = 0.5f + 0.5f * hudAlpha;
+-        pBorder.setAlpha(Math.round(Color.alpha(C_BORDER) * detailOpacity));
+-        pBorderPressed.setAlpha(Math.round(Color.alpha(C_BORDER_PRESSED) * detailOpacity));
+-        pSep.setAlpha(Math.round(Color.alpha(C_SEP) * detailOpacity));
+-        pGraphBaseline.setAlpha(Math.round(Color.alpha(C_GRAPH_BASELINE) * detailOpacity));
+-    }
+-
+-    private void resetFrameStats() {
+-        nativeSourceFrames = nativeGeneratedFrames = 0;
+-        frameCount.set(0);
+-        frameTimes.reset();
+-        snapFps = 0;
+-        snapSourceFrameTimeMs = 0;
+-        lastFpsNs = 0;
+-        clearFpsGraph();
+-        updateFpsText(0);
+-        updateAverageText(0);
+-    }
+-
+-    public void reset() {
+-        resetFrameStats();
+-        mesaRendererActive = false;
+-        refreshBackendRenderer(true);
+-    }
+-
+-    // Default layout: top-left corner (16, 16), 1.0x size, 50% opacity, horizontal. Used by
+-    // "Reset HUD Layout" in the in-game sidebar. Visibility stays as it is.
+-    private static final float DEFAULT_POS = 16f;
+-
+-    public void resetLayout() {
+-        // Prefs first and synchronously: the sidebar re-reads the metric checkboxes and the
+-        // dual-cell toggle from them right after this returns, so a posted reset would race it.
+-        resetSavedLayout(getContext());
+-        resetSavedMetrics(getContext());
+-        uiHandler.post(() -> {
+-            showMask = SHOW_DEFAULT;
+-            stopStatsThread();
+-            startStatsThread();
+-            alignRight = false;
+-            setX(DEFAULT_POS);
+-            setY(DEFAULT_POS);
+-            requestedScale = 1f;
+-            applyHudAlpha(DEFAULT_ALPHA_PERCENT / 100f);
+-            vertical = false;
+-            requestRelayout();
+-        });
+-    }
+-
+-    // Prefs-only variants for when the HUD view doesn't exist yet; it reads these on creation.
+-    // Restore the default metrics and turn off dual-cell correction. Writing the mask makes
+-    // the pref listener see the change. The learned current-unit keys are cleared
+-    // too (relearned on the next reads), so a reset also recovers from a wrongly learned unit.
+-    public static void resetSavedMetrics(Context context) {
+-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+-                .putInt(KEY_SHOW, SHOW_DEFAULT)
+-                .remove(KEY_DUAL_CELL)
+-                .remove(KEY_UNIT_BM)
+-                .remove(KEY_UNIT_SYSFS)
+-                .apply();
+-    }
+-    public static void resetSavedLayout(Context context) {
+-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+-                .remove(KEY_X)
+-                .remove(KEY_Y)
+-                .remove(KEY_SCALE)
+-                .remove(KEY_ALPHA)
+-                .remove(KEY_OUTLINE)
+-                .remove(KEY_VERT)
+-                .remove(KEY_ALIGN_RIGHT)
+-                .apply();
+-    }
+-
+-    private void requestRelayout() {
+-        try {
+-            requestLayout();
+-            invalidate();
+-        } catch (Exception ignored) {}
+-    }
+-
+-}

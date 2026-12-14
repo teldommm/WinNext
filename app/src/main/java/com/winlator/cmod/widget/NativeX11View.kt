@@ -159,7 +159,6 @@ class NativeX11View(
                 if (!newGeneratedBaseline) classicHud?.onNativeFrames(sourceDelta + generatedDelta, now - hudTime)
             }
         } else if (hudWindow != 0L) {
-            resetHudFrameCounters()
             modernHud?.setNativeGpuName("")
             modernHud?.onRendererGone()
             classicHud?.let {
