@@ -31,7 +31,7 @@
 
 ## Implementation status
 
-Base: WinNext `baffbfe`. Items 1–5 are in this revision. The current overlay implements item 6. Android device verification remains open.
+Base for the Kotlin migration: WinNext `c066b2a`, which includes item 6. Android device verification remains open.
 
 - [x] In `main`: Wine prefix access and the shared `GameSession` JNI lifecycle for starting, pausing, resuming, and stopping. The prefix stays reserved through save handling.
 - [x] In `main`: native launch-environment rules and independent shortcut environment snapshots, including explicit empty lists and preservation when moving or updating a shortcut.
@@ -66,6 +66,11 @@ Base: WinNext `baffbfe`. Items 1–5 are in this revision. The current overlay i
 
 Within `core`, Android services and settings adapters include `AppUtils`, `AudioOutputSettings` and `WinlatorFilesProvider`. File and component I/O include `FileUtils`, `Downloader` and `TarCompressorUtils`. Wine and process integration includes `WineInfo`, `WineRegistryEditor` and `ProcessSupervisor`. JNI adapters include `NativeFiles`, `NativeFileIndex`, `NativeWindows` and `NativeMetrics`. The remaining Java code supplies these entry points for the Android app and native libraries.
 
-- [ ] Next: item 7, move the remaining Core computation to C++20.
+- [ ] Item 7: move the remaining Core computation to C++20.
+- [ ] Item 8, in progress: migrated the main, onboarding, control editor and external controller binding activities, the foreground notification service, both X server renderer views, and the touchpad.
+- [x] Item 8 JNI source migration: moved the remaining Java JNI owners to Kotlin, including registry and save profiles, downloads, process supervision, Direct XInput, the task manager, and the guest input handler.
+- [ ] Item 8 remaining: migrate `XServerDisplayActivity`, `InputControlsView`, and `WinlatorHUD`.
+- [x] Item 8 host verification: compiled the Android Java and Kotlin sources against API 35 in a temporary build with native targets and asset downloads disabled. Compared the descriptors and flags of 161 JNI methods, checked native-to-Kotlin callbacks, and preserved all 29 JVM entry points and constants of `TouchpadView`. Exercised downloader verification, cancellation, and rollback and Wine registry commit and rollback through host JNI. Tested the archive on a clean checkout and on one with the first update applied.
+- [ ] Item 8 device verification: exercise notification actions, game launch, X11 surface transitions, input and native callbacks on Android.
 
-Extract the archive into the WinNext repository root. This stage has no source files to remove.
+Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.

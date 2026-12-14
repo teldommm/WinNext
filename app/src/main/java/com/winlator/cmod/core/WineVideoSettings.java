@@ -6,7 +6,7 @@ public final class WineVideoSettings {
     private WineVideoSettings() {}
 
     public static boolean isDisabled(String name, String value) {
-        return DXGI_DEVICE_MANAGER_WORKAROUND.equals(name) && (value.trim().isEmpty() || "0".equals(value.trim()));
+        return DXGI_DEVICE_MANAGER_WORKAROUND.equals(name) && LaunchEnvironment.isVideoOverrideDisabled(value);
     }
 
     public static void apply(EnvVars environment) {

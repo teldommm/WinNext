@@ -94,7 +94,7 @@ internal class GuestGraphicsPreparation(
             }
             if (patch == null || !drivers.setDriverById(env, imageFs, driver)) {
                 Log.w(TAG, "Using system Vulkan because guest driver is unavailable: $driver")
-                AdrenotoolsManager.clearDriverEnvironment(env)
+                LaunchEnvironment.clearDriverEnvironment(env)
                 fallback = true
                 patch = null
             }

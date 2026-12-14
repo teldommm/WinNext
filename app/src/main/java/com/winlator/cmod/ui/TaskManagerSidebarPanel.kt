@@ -68,9 +68,7 @@ interface TaskManagerCallbacks {
     fun onProcessorAffinityChanged(pid: Int, affinityMask: Int)
 }
 
-// Plain observable holder, not a data class — TaskManagerSidebar.java mutates these
-// properties directly (they compile to normal getX()/setX() from Java) on every timer
-// tick or complete process snapshot, and Compose recomposes whatever actually changed.
+// The task manager updates these properties after a metrics sample or a complete process snapshot.
 class TaskManagerPanelState {
     var cpuLabel: String by mutableStateOf("--%")
     var memoryLabel: String by mutableStateOf("-- / --")

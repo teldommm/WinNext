@@ -3,7 +3,6 @@ package com.winlator.cmod.xenvironment.components;
 import android.app.Service;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -15,7 +14,6 @@ import com.winlator.cmod.box64.Box64PresetManager;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.ssbs.ForceSsbs;
 import com.winlator.cmod.container.Shortcut;
-import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.core.Callback;
@@ -23,14 +21,12 @@ import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.EnvVars;
 import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.GPUInformation;
-import com.winlator.cmod.core.KeyValueSet;
 import com.winlator.cmod.core.OnExtractFileListener;
 import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.ProcessHelper;
 import com.winlator.cmod.core.RuntimeSelection;
 import com.winlator.cmod.core.TarCompressorUtils;
 import com.winlator.cmod.core.WineInfo;
-import com.winlator.cmod.core.WineVideoSettings;
 import com.winlator.cmod.core.WineRegistryEditor;
 import com.winlator.cmod.fexcore.FEXCorePresetManager;
 import com.winlator.cmod.xconnector.UnixSocketConfig;
@@ -39,13 +35,11 @@ import com.winlator.cmod.xenvironment.ImageFs;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetAddress;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
@@ -306,26 +300,51 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         }
     }
 
-    private static String mergePreloadValue(String baseValue, String overrideValue) {
-        if (overrideValue == null || overrideValue.isEmpty()) {
-            return baseValue == null ? "" : baseValue;
-        }
-        if (baseValue == null || baseValue.isEmpty()) {
-            return overrideValue;
-        }
-        if (overrideValue.equals(baseValue)) {
-            return baseValue;
-        }
-        return baseValue + ":" + overrideValue;
-    }
-    private static String appendFirstExistingPreload(String ldPreload, File[] candidates) {
+    private static void addFirstExistingPreload(List<String> preloads, File... candidates) {
         for (File candidate : candidates) {
             if (candidate.exists()) {
-                return mergePreloadValue(ldPreload, candidate.getAbsolutePath());
+                preloads.add(candidate.getAbsolutePath());
+                return;
             }
         }
-        return ldPreload;
-   }
+    }
+
+    private static String primaryDns(Context context) {
+        ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Service.CONNECTIVITY_SERVICE);
+        Network network = manager == null ? null : manager.getActiveNetwork();
+        LinkProperties properties = network == null ? null : manager.getLinkProperties(network);
+        if (properties == null) return null;
+        List<InetAddress> servers = properties.getDnsServers();
+        return servers.isEmpty() ? null : servers.get(0).getHostAddress();
+    }
+
+    private static File installFakeInput(File nativeLibDir, File guestLibDir) {
+        File source = new File(nativeLibDir, "libfakeinput.so");
+        File destination = new File(guestLibDir, "libfakeinput.so");
+        try {
+            if (source.exists()) {
+                FileUtils.copy(source, destination);
+            } else {
+                Log.e("GuestLauncher", "libfakeinput.so not found: " + source.getAbsolutePath());
+            }
+        } catch (Exception error) {
+            Log.e("GuestLauncher", "Could not install libfakeinput.so", error);
+        }
+        return destination;
+    }
+
+    private String installSsbsPreload(ImageFs imageFs, File nativeLibDir) {
+        // Probe the active Wine layer. Different packages can share the same Proton version.
+        File ntdll = new File(imageFs.getWinePath(), "lib/wine/aarch64-unix/ntdll.so");
+        if (FileUtils.fileContainsAny(ntdll, "WINE_FORCE_SSBS")) return null;
+
+        File source = new File(nativeLibDir, "libssbs.so");
+        File destination = new File(imageFs.getLibDir(), "libssbs.so");
+        if (source.isFile() && !FileUtils.copy(source, destination)) {
+            Log.w("GuestLauncher", "Could not install libssbs.so");
+        }
+        return destination.isFile() && destination.length() > 0 ? destination.getAbsolutePath() : null;
+    }
 
     public void setTerminationCallback(Callback<Integer> terminationCallback) {
         this.terminationCallback = terminationCallback;
@@ -337,183 +356,44 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         File rootDir = imageFs.getRootDir();
 
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean enableBox64Logs = preferences.getBoolean("enable_box64_logs", false);
-        boolean openWithAndroidBrowser = preferences.getBoolean("open_with_android_browser", false);
-        boolean shareAndroidClipboard = preferences.getBoolean("share_android_clipboard", false);
+        File nativeLibDir = new File(context.getApplicationInfo().nativeLibraryDir);
+        File guestLibDir = imageFs.getLibDir();
+        List<String> preloads = new ArrayList<>();
+        File sysvshm = new File(guestLibDir, "libandroid-sysvshm.so");
+        if (sysvshm.exists()) preloads.add(sysvshm.getPath());
+        File fakeInput = installFakeInput(nativeLibDir, guestLibDir);
+        if (fakeInput.exists()) preloads.add(fakeInput.getAbsolutePath());
+        addFirstExistingPreload(preloads,
+                new File("/system/lib64/libjpeg.so"), new File("/system_ext/lib64/libjpeg.so"));
+        addFirstExistingPreload(preloads,
+                new File("/system/lib64/libcrypto.so"), new File("/system_ext/lib64/libcrypto.so"),
+                new File(guestLibDir, "libcrypto.so.3"));
 
-        if (openWithAndroidBrowser)
-            this.envVars.put("WINE_OPEN_WITH_ANDROID_BROWSER", "1");
-        if (shareAndroidClipboard) {
-            this.envVars.put("WINE_FROM_ANDROID_CLIPBOARD", "1");
-            this.envVars.put("WINE_TO_ANDROID_CLIPBOARD", "1");
-        }
-
-        EnvVars execEnvVars = new EnvVars();
-
-        addBox64EnvVars(execEnvVars, enableBox64Logs);
-        execEnvVars.putAll(FEXCorePresetManager.getEnvVars(context, translators.getFexPreset()));
-
-        String renderer = GPUInformation.getRenderer(null, null);
-
-        if (renderer.contains("Mali")) 
-            execEnvVars.put("BOX64_MMAP32", "0");
-
-        if (execEnvVars.get("BOX64_MMAP32").equals("1") && !wineInfo.isArm64EC()) {
-            Log.d("GuestProgramLauncherComponent", "Disabling map memory placed");
-            execEnvVars.put("WRAPPER_DISABLE_PLACED", "1");
-        }
-
-        execEnvVars.put("HOME", imageFs.home_path);
-        execEnvVars.put("USER", ImageFs.USER);
-        execEnvVars.put("TMPDIR", rootDir.getPath() + "/usr/tmp");
-        execEnvVars.put("XDG_DATA_DIRS", rootDir.getPath() + "/usr/share");
-        execEnvVars.put("LD_LIBRARY_PATH", rootDir.getPath() + "/usr/lib" + ":" + "/system/lib64");
-        execEnvVars.put("XDG_CONFIG_DIRS", rootDir.getPath() + "/usr/etc/xdg");
-        execEnvVars.put("GST_PLUGIN_PATH", rootDir.getPath() + "/usr/lib/gstreamer-1.0");
-        execEnvVars.put("FONTCONFIG_PATH", rootDir.getPath() + "/usr/etc/fonts");
-        execEnvVars.put("VK_LAYER_PATH", rootDir.getPath() + "/usr/share/vulkan/implicit_layer.d" + ":" + rootDir.getPath() + "/usr/share/vulkan/explicit_layer.d");
-        execEnvVars.put("WRAPPER_LAYER_PATH", rootDir.getPath() + "/usr/lib");
-        final String wrapperCachePath = new File(rootDir, "usr/var/cache").getPath();
-        execEnvVars.put("WRAPPER_CACHE_PATH", wrapperCachePath);
-        // The native supervisor prepares this mailbox when the guest is launched.
-        final String pipelineCacheRequest = new File(wrapperCachePath, "pipeline_cache.request").getPath();
-        execEnvVars.put("WRAPPER_PIPELINE_CACHE_REQUEST", pipelineCacheRequest);
-        execEnvVars.put("WINE_NO_DUPLICATE_EXPLORER", "1");
-        execEnvVars.put("PREFIX", rootDir.getPath() + "/usr");
-        execEnvVars.put("DISPLAY", ":0");
-        execEnvVars.put("WINE_DISABLE_FULLSCREEN_HACK", "1");
-        execEnvVars.put("GST_PLUGIN_FEATURE_RANK", "ximagesink:3000");
-        execEnvVars.put("ALSA_CONFIG_PATH", rootDir.getPath() + "/usr/share/alsa/alsa.conf" + ":" + rootDir.getPath() + "/usr/etc/alsa/conf.d/android_alsa.conf");
-        execEnvVars.put("ALSA_PLUGIN_DIR", rootDir.getPath() + "/usr/lib/alsa-lib");
-        execEnvVars.put("OPENSSL_CONF", rootDir.getPath() + "/usr/etc/tls/openssl.cnf");
-        execEnvVars.put("SSL_CERT_FILE", rootDir.getPath() + "/usr/etc/tls/cert.pem");
-        execEnvVars.put("SSL_CERT_DIR", rootDir.getPath() + "/usr/etc/tls/certs");
-        execEnvVars.put("WINE_X11FORCEGLX", "1");
-        execEnvVars.put("WINE_GST_NO_GL", "1");
-        execEnvVars.put("SteamGameId", "0");
-        execEnvVars.put("PROTON_AUDIO_CONVERT", "0");
-        execEnvVars.put("PROTON_VIDEO_CONVERT", "0");
-        execEnvVars.put("PROTON_DEMUX", "0");
-
-        String winePath = imageFs.getWinePath() + "/bin";
-
-        Log.d("GuestProgramLauncherComponent", "WinePath is " + winePath);
-
-        execEnvVars.put("PATH", winePath + ":" +
-                rootDir.getPath() + "/usr/bin");
-
-        execEnvVars.put("ANDROID_SYSVSHM_SERVER", rootDir.getPath() + UnixSocketConfig.SYSVSHM_SERVER_PATH);
-
-        String primaryDNS = "8.8.4.4";
-        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Service.CONNECTIVITY_SERVICE);
-        Network network = connectivityManager == null ? null : connectivityManager.getActiveNetwork();
-        LinkProperties properties = network == null ? null : connectivityManager.getLinkProperties(network);
-        if (properties != null) {
-            List<InetAddress> servers = properties.getDnsServers();
-            if (!servers.isEmpty()) primaryDNS = servers.get(0).getHostAddress();
-        }
-        execEnvVars.put("ANDROID_RESOLV_DNS", primaryDNS);
-        execEnvVars.put("WINE_NEW_NDIS", "1");
-
-        String ld_preload = "";
-
-        if ((new File(imageFs.getLibDir(), "libandroid-sysvshm.so")).exists()){
-            ld_preload = imageFs.getLibDir() + "/libandroid-sysvshm.so";
-        }
-
-        File fakeinputDest = new File(imageFs.getLibDir(), "libfakeinput.so");
-        String nativeLibDir = environment.getContext().getApplicationInfo().nativeLibraryDir;
-        File fakeinputSrc = new File(nativeLibDir, "libfakeinput.so");
-
-        Log.d("GuestLauncher", "nativeLibDir: " + nativeLibDir);
-        Log.d("GuestLauncher", "fakeinputSrc exists: " + fakeinputSrc.exists());
-        Log.d("GuestLauncher", "fakeinputDest: " + fakeinputDest.getAbsolutePath());
-
-        try {
-            if (fakeinputSrc.exists()) {
-                FileUtils.copy(fakeinputSrc, fakeinputDest);
-                Log.d("GuestLauncher", "Copied libfakeinput.so to imagefs");
-            } else {
-                Log.e("GuestLauncher", "libfakeinput.so NOT FOUND in APK: " + fakeinputSrc.getAbsolutePath());
-            }
-        } catch (Exception e) {
-            Log.e("GuestLauncher", "Failed to copy libfakeinput.so: " + e.getMessage());
-            e.printStackTrace();
-        }
-
-        Log.d("GuestLauncher", "fakeinputDest exists after copy: " + fakeinputDest.exists());
-        if (fakeinputDest.exists()) {
-            if (!ld_preload.isEmpty()) ld_preload += ":";
-            ld_preload += fakeinputDest.getAbsolutePath();
-        }
-
-        File[] jpegCandidates = new File[] {
-            new File("/system/lib64/libjpeg.so"),
-            new File("/system_ext/lib64/libjpeg.so"),
-        };
-        
-        ld_preload = appendFirstExistingPreload(ld_preload, jpegCandidates);
-
-        File[] cryptoCandidates = new File[] {
-            new File("/system/lib64/libcrypto.so"),
-            new File("/system_ext/lib64/libcrypto.so"),
-            new File(imageFs.getLibDir(), "libcrypto.so.3"),
-        };
-        
-        ld_preload = appendFirstExistingPreload(ld_preload, cryptoCandidates);
-
-        File devInputDir = new File(imageFs.getRootDir(), "dev/input");
+        File devInputDir = new File(rootDir, "dev/input");
         devInputDir.mkdirs();
-        execEnvVars.put("FAKE_EVDEV_DIR", devInputDir.getAbsolutePath());
-        execEnvVars.put("FAKE_EVDEV_VIBRATION", "1");
 
-        execEnvVars.putAll(envVars);
-        execEnvVars.remove("MANGOHUD");
-        execEnvVars.remove("MANGOHUD_CONFIG");
+        boolean arm64 = wineInfo.isArm64EC();
+        String ssbs = LaunchEnvironment.ssbs(arm64 && ForceSsbs.isSupportedWine(wineInfo.identifier()),
+                container.isForceSsbs(), shortcut == null ? "" : shortcut.getExtra("forceSsbs"));
+        String ssbsPreload = "1".equals(ssbs) ? installSsbsPreload(imageFs, nativeLibDir) : null;
 
-        boolean managedSsbs = wineInfo.isArm64EC() && ForceSsbs.isSupportedWine(wineInfo.identifier());
-        java.util.Set<String> preloads = new java.util.LinkedHashSet<>();
-        for (String preload : (ld_preload + ":" + execEnvVars.get("LD_PRELOAD")).split("[:\\s]+")) {
-            if (preload.isEmpty() || (managedSsbs && new File(preload).getName().equals("libssbs.so"))) continue;
-            preloads.add(preload);
-        }
-        if (managedSsbs) {
-            String override = shortcut == null ? "" : shortcut.getExtra("forceSsbs");
-            boolean enabled = "1".equals(override)
-                    || (!"0".equals(override) && container.isForceSsbs());
-            execEnvVars.put("WINE_FORCE_SSBS", enabled ? "1" : "0");
-
-            // Probe the active Wine layer. Different packages can share the same Proton version.
-            File ntdll = new File(imageFs.getWinePath(), "lib/wine/aarch64-unix/ntdll.so");
-            if (enabled && !FileUtils.fileContainsAny(ntdll, "WINE_FORCE_SSBS")) {
-                File source = new File(nativeLibDir, "libssbs.so");
-                File destination = new File(imageFs.getLibDir(), "libssbs.so");
-                if (source.isFile() && !FileUtils.copy(source, destination)) {
-                    Log.w("GuestLauncher", "Could not install libssbs.so");
-                }
-                if (destination.isFile() && destination.length() > 0) preloads.add(destination.getAbsolutePath());
-            }
-        }
-        if (preloads.isEmpty()) execEnvVars.remove("LD_PRELOAD");
-        else execEnvVars.put("LD_PRELOAD", String.join(":", preloads));
-        WineVideoSettings.apply(execEnvVars);
-
-        if (systemVulkanFallback) AdrenotoolsManager.clearDriverEnvironment(execEnvVars);
-
-        if (execEnvVars.get("WRAPPER_PIPELINE_CACHE_PATH").isEmpty()
-                && wrapperCachePath.equals(execEnvVars.get("WRAPPER_CACHE_PATH"))) {
-            File cacheDir = shortcut != null ? shortcut.getPipelineCacheDir() : container.getDesktopPipelineCacheDir();
-            if (cacheDir != null) {
-                execEnvVars.put("WRAPPER_PIPELINE_CACHE_PATH", cacheDir.getPath());
-            } else {
-                // An unusable managed directory must not create cache entries in the shared cache.
-                execEnvVars.put("WRAPPER_PIPELINE_CACHE", "0");
-            }
-        }
-
-        LaunchEnvironment.PreparedGuest guest = LaunchEnvironment.guest(execEnvVars, winePath,
-                imageFs.getBinDir() + "/box64", wineInfo.isArm64EC(),
-                translators.getEmulator32(), screen, shortcut);
+        LaunchEnvironment.GuestPaths paths = new LaunchEnvironment.GuestPaths(rootDir.getPath(), imageFs.home_path, ImageFs.USER,
+                imageFs.getWinePath() + "/bin", imageFs.getBinDir() + "/box64",
+                rootDir.getPath() + UnixSocketConfig.SYSVSHM_SERVER_PATH,
+                devInputDir.getAbsolutePath(), preloads.toArray(new String[0]));
+        LaunchEnvironment.PreparedGuest guest = LaunchEnvironment.guest(envVars,
+                Box64PresetManager.getEnvVars("box64", context, translators.getBoxPreset()),
+                FEXCorePresetManager.getEnvVars(context, translators.getFexPreset()),
+                paths, arm64, translators.getEmulator32(), screen, shortcut,
+                GPUInformation.getRenderer(null, null), primaryDns(context),
+                preferences.getBoolean("enable_box64_logs", false), ProcessHelper.PRINT_DEBUG,
+                preferences.getBoolean("open_with_android_browser", false),
+                preferences.getBoolean("share_android_clipboard", false), systemVulkanFallback,
+                ssbs, ssbsPreload, () -> {
+                    File cacheDir = shortcut != null ? shortcut.getPipelineCacheDir()
+                            : container.getDesktopPipelineCacheDir();
+                    return cacheDir == null ? null : cacheDir.getPath();
+                });
 
         File box64File = new File(rootDir, "/usr/bin/box64");
         if (box64File.exists()) {
@@ -529,19 +409,5 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             if (terminationCallback != null)
                 terminationCallback.call(status);
         });
-    }
-
-    private void addBox64EnvVars(EnvVars envVars, boolean enableLogs) {
-        envVars.put("BOX64_NOBANNER", ProcessHelper.PRINT_DEBUG && enableLogs ? "0" : "1");
-        envVars.put("BOX64_DYNAREC", "1");
-
-        if (enableLogs) {
-            envVars.put("BOX64_LOG", "1");
-            envVars.put("BOX64_DYNAREC_MISSING", "1");
-        }
-
-        envVars.putAll(Box64PresetManager.getEnvVars("box64", environment.getContext(), translators.getBoxPreset()));
-        envVars.put("BOX64_X11GLX", "1");
-        envVars.put("BOX64_NORCFILES", "1");
     }
 }

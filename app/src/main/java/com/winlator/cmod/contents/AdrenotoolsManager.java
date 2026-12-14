@@ -304,12 +304,4 @@ public class AdrenotoolsManager {
         }
         return true;
     }
-
-    public static void clearDriverEnvironment(EnvVars envVars) {
-        envVars.remove("ADRENOTOOLS_DRIVER_PATH");
-        envVars.remove("ADRENOTOOLS_HOOKS_PATH");
-        envVars.remove("ADRENOTOOLS_DRIVER_NAME");
-        envVars.remove("ADRENOTOOLS_REDIRECT_DIR");
-        envVars.remove("ADRENOTOOLS_DRIVER_FILE_REDIRECT");
-    }
 }

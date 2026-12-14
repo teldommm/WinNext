@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.winlator.cmod.R;
 import com.winlator.cmod.core.EnvVars;
+import com.winlator.cmod.core.LaunchEnvironment;
 import com.winlator.cmod.core.TranslatorPresetStore;
 
 import java.io.InputStream;
@@ -11,79 +12,16 @@ import java.util.ArrayList;
 
 public class FEXCorePresetManager {
     public static EnvVars getEnvVars(Context context, String id) {
-        EnvVars envVars = new EnvVars();
+        if (!id.startsWith(FEXCorePreset.CUSTOM)) return LaunchEnvironment.fexPreset(id);
 
-        if (id.equals(FEXCorePreset.STABILITY)) {
-            envVars.put("FEX_TSOENABLED", "1");
-            envVars.put("FEX_VECTORTSOENABLED", "1");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "1");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "1");
-            envVars.put("FEX_X87REDUCEDPRECISION", "0");
-            envVars.put("FEX_MULTIBLOCK", "0");
-        }
-        else if (id.equals(FEXCorePreset.COMPATIBILITY)) {
-            envVars.put("FEX_TSOENABLED", "1");
-            envVars.put("FEX_VECTORTSOENABLED", "1");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "1");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "1");
-            envVars.put("FEX_X87REDUCEDPRECISION", "0");
-            envVars.put("FEX_MULTIBLOCK", "1");
-        }
-        else if (id.equals(FEXCorePreset.INTERMEDIATE)) {
-            envVars.put("FEX_TSOENABLED", "1");
-            envVars.put("FEX_VECTORTSOENABLED", "0");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "1");
-            envVars.put("FEX_X87REDUCEDPRECISION", "1");
-            envVars.put("FEX_MULTIBLOCK", "1");
-        }
-        else if (id.equals(FEXCorePreset.PERFORMANCE) || id.equals(FEXCorePreset.PERFORMANCE_TSO)) {
-            // Performance TSO is identical to Performance, except that TSO is switched on.
-            envVars.put("FEX_TSOENABLED", id.equals(FEXCorePreset.PERFORMANCE_TSO) ? "1" : "0");
-            envVars.put("FEX_VECTORTSOENABLED", "0");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
-            envVars.put("FEX_X87REDUCEDPRECISION", "1");
-            envVars.put("FEX_MULTIBLOCK", "1");
-            envVars.put("FEX_DYNAMICL1CACHE", "1");
-            envVars.put("FEX_DISABLEL2CACHE", "0");
-        }
-        else if (id.equals(FEXCorePreset.EXTREME)) {
-            envVars.put("FEX_TSOENABLED", "0");
-            envVars.put("FEX_VECTORTSOENABLED", "0");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
-            envVars.put("FEX_X87REDUCEDPRECISION", "1");
-            envVars.put("FEX_MULTIBLOCK", "1");
-
-            // Based from PERFORMANCE
-            envVars.put("FEX_SMALLTSCSCALE", "1");
-            envVars.put("FEX_VOLATILEMETADATA", "1");
-        }
-        else if (id.equals(FEXCorePreset.DENUVO)) {
-            envVars.put("FEX_TSOENABLED", "0");
-            envVars.put("FEX_VECTORTSOENABLED", "0");
-            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
-            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
-            envVars.put("FEX_X87REDUCEDPRECISION", "1");
-            envVars.put("FEX_MULTIBLOCK", "1");
-
-            // Based from EXTREME
-            envVars.put("FEX_SMALLTSCSCALE", "1");
-            envVars.put("FEX_VOLATILEMETADATA", "1");
-            envVars.put("FEX_SMCCHECKS", "full");
-            envVars.put("FEX_HIDEHYPERVISORBIT", "1");
-        }
-        else if (id.startsWith(FEXCorePreset.CUSTOM)) {
-            for (String[] preset : new TranslatorPresetStore(context, "fexcore").entries()) {
-                if (preset[0].equals(id)) {
-                    envVars.putAll(preset[2]);
-                    break;
-                }
+        EnvVars environment = new EnvVars();
+        for (String[] preset : new TranslatorPresetStore(context, "fexcore").entries()) {
+            if (preset[0].equals(id)) {
+                environment.putAll(preset[2]);
+                break;
             }
         }
-
-        return envVars;
+        return environment;
     }
 
     public static ArrayList<FEXCorePreset> getPresets(Context context) {

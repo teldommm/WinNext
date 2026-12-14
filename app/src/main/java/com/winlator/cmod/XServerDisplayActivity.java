@@ -427,23 +427,10 @@ public class XServerDisplayActivity extends AppCompatActivity {
             }
         }
 
-        taskAffinityMask = (short) ProcessHelper.getAffinityMask(container.getCPUList(true));
-        taskAffinityMaskWoW64 = (short) ProcessHelper.getAffinityMask(container.getCPUListWoW64(true));
-
-        String affinityCpuList = container.getCPUList(true);
-
-        if (shortcut != null) {
-            affinityCpuList = shortcut.getExtra("cpuList", container.getCPUList(true));
-            taskAffinityMask = (short) ProcessHelper.getAffinityMask(affinityCpuList);
-            taskAffinityMaskWoW64 = taskAffinityMask;
-        }
-
-        boolean syncCpuTopology = shortcut != null
-                ? shortcut.getExtra("syncCpuTopology", container.isSyncCpuTopology() ? "1" : "").equals("1")
-                : container.isSyncCpuTopology();
-
-        String wineCpuTopologyValue = syncCpuTopology && affinityCpuList != null && !affinityCpuList.isEmpty()
-                ? affinityCpuList.split(",").length + ":" + affinityCpuList : "";
+        LaunchEnvironment.CpuAffinity affinity = LaunchEnvironment.cpuAffinity(container, shortcut);
+        taskAffinityMask = affinity.getNativeMask();
+        taskAffinityMaskWoW64 = affinity.getWow64Mask();
+        String wineCpuTopologyValue = affinity.getTopology();
         WineInfo wineInfo = RuntimeSelection.wine(this, contentsManager, container.getWineVersion());
         if (wineInfo.path == null || wineInfo.path.isEmpty()) {
             failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed));

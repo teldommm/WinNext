@@ -177,7 +177,7 @@ object ComponentUndo {
                         if (item.getString("hive") == hive) known += item.getString("key").lowercase(Locale.ROOT)
                     }
                     for (i in rows.indices step 4) {
-                        val key = rows[i]
+                        val key = checkNotNull(rows[i])
                         val valueName = rows[i + 1]
                         if (valueName == null) {
                             if (known.add(key.lowercase(Locale.ROOT)))
