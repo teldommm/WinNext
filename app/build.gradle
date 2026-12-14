@@ -162,7 +162,6 @@ android {
     buildToolsVersion "35.0.0"
     sourceSets.main.java.srcDir("kotlin/wl")
     sourceSets.main.assets.srcDir(winLiteXInputAssets)
-    sourceSets.main.java.exclude("com/winlator/cmod/core/KgslGpuLoad.java")
 
     lint {
         disable 'ExpiredTargetSdkVersion'

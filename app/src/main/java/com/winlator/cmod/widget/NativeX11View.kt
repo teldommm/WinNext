@@ -208,7 +208,7 @@ class NativeX11View(
             layoutParams = FrameLayout.LayoutParams(-1, -1)
             holder.addCallback(this)
             updateOptions()
-            inputProxy.setXServerView(this)
+            inputProxy.xServerView = this
         } catch (failure: Throwable) {
             close()
             throw failure

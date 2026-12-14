@@ -127,7 +127,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
             paused = value
             if (runtime != 0L) nativeEnable(runtime, !paused && !mouseDisabled)
         }
-        activity.xServer?.setLocalInputEnabled(!value)
+        activity.xServer?.isLocalInputEnabled = !value
         if (!value) return
 
         val heldControllers = HashSet<ExternalController>()

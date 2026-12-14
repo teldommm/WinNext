@@ -482,7 +482,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
 
     private fun moveDelta(dx: Int, dy: Int) {
         if (xServer.isRelativeMouseMovement) {
-            xServer.winHandler.mouseEvent(MouseEventFlags.MOVE, dx.toFloat(), dy.toFloat(), 0)
+            xServer.winHandler?.mouseEvent(MouseEventFlags.MOVE, dx.toFloat(), dy.toFloat(), 0)
         } else {
             xServer.injectPointerMoveDelta(dx, dy)
         }
@@ -569,7 +569,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         externalMouseLastY = point[1]
         val dx = externalMouseMotion.x()
         val dy = externalMouseMotion.y()
-        if (dx != 0 || dy != 0) xServer.winHandler.mouseEvent(MouseEventFlags.MOVE, dx.toFloat(), dy.toFloat(), 0)
+        if (dx != 0 || dy != 0) xServer.winHandler?.mouseEvent(MouseEventFlags.MOVE, dx.toFloat(), dy.toFloat(), 0)
     }
 
     private fun clickScrollButton(button: Button) {
@@ -615,7 +615,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
                 Button.BUTTON_RIGHT -> if (pressed) MouseEventFlags.RIGHTDOWN else MouseEventFlags.RIGHTUP
                 else -> if (pressed) MouseEventFlags.MIDDLEDOWN else MouseEventFlags.MIDDLEUP
             }
-            xServer.winHandler.mouseEvent(flags, 0f, 0f, 0)
+            xServer.winHandler?.mouseEvent(flags, 0f, 0f, 0)
         } else if (pressed) {
             xServer.injectPointerButtonPress(button)
         } else {
@@ -634,7 +634,6 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
 
     fun setTouchMode(mode: Int) {
         val selected = if (mode == MODE_TOUCHSCREEN) MODE_TOUCHSCREEN else MODE_TRACKPAD
-        xServer.setSimulateTouchScreen(selected == MODE_TOUCHSCREEN)
         if (touchMode == selected) return
         touchMode = selected
         resetInputState()
