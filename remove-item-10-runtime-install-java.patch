@@ -1,0 +1,771 @@
+diff --git a/app/src/main/java/com/winlator/cmod/contents/D7VKManager.java b/app/src/main/java/com/winlator/cmod/contents/D7VKManager.java
+deleted file mode 100755
+index 80b5f5b..0000000
+--- a/app/src/main/java/com/winlator/cmod/contents/D7VKManager.java
++++ /dev/null
+@@ -1,180 +0,0 @@
+-package com.winlator.cmod.contents;
+-
+-import com.winlator.cmod.core.NativeWindows;
+-import android.content.Context;
+-import android.util.Log;
+-
+-import com.winlator.cmod.XServerDisplayActivity;
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.core.WineInfo;
+-import com.winlator.cmod.core.RuntimeSelection;
+-
+-import com.winlator.cmod.core.TarCompressorUtils;
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.Arrays;
+-import java.util.List;
+-import java.util.Locale;
+-
+-public final class D7VKManager {
+-    public static final String BUNDLED_VERSION = "2.2";
+-    public static final String BUNDLED_ASSET = "ddrawrapper/d7vk.tzst";
+-    private static final String CUSTOM_PREFIX = "D7VK-";
+-
+-    private D7VKManager() {}
+-
+-    public static boolean isD7VK(String selection) {
+-        return selection != null && (selection.equalsIgnoreCase("d7vk")
+-                || selection.regionMatches(true, 0, CUSTOM_PREFIX, 0, CUSTOM_PREFIX.length()));
+-    }
+-
+-    public static List<String> getWrapperEntries(Context context) {
+-        List<String> entries = new ArrayList<>(Arrays.asList(
+-                "none", "wined3d", "cnc-ddraw", "dd7to9", "d7vk"));
+-        ContentsManager manager = new ContentsManager(context);
+-        manager.syncContents();
+-        for (ContentProfile profile : manager.getInstalledProfiles(ContentProfile.ContentType.CONTENT_TYPE_D7VK)) {
+-            entries.add(ContentsManager.getEntryName(profile));
+-        }
+-        return entries;
+-    }
+-
+-    public static String getWrapperLabel(String entry) {
+-        if (entry == null) return "";
+-        if (entry.equalsIgnoreCase("d7vk")) return "D7VK " + BUNDLED_VERSION;
+-        if (entry.regionMatches(true, 0, CUSTOM_PREFIX, 0, CUSTOM_PREFIX.length())) {
+-            String label = entry.substring(CUSTOM_PREFIX.length());
+-            int lastDash = label.lastIndexOf('-');
+-            if (lastDash > 0) label = label.substring(0, lastDash);
+-            return "D7VK " + label;
+-        }
+-        return entry;
+-    }
+-
+-    public static boolean isD7VKAssetRequest(String assetFile) {
+-        if (assetFile == null) return false;
+-        String normalized = NativeWindows.unix(assetFile);
+-        if (BUNDLED_ASSET.equalsIgnoreCase(normalized)) return true;
+-        int slash = normalized.lastIndexOf('/');
+-        String name = slash >= 0 ? normalized.substring(slash + 1) : normalized;
+-        return name.regionMatches(true, 0, CUSTOM_PREFIX, 0, CUSTOM_PREFIX.length())
+-                && name.toLowerCase(Locale.ENGLISH).endsWith(".tzst");
+-    }
+-
+-    public static String selectionFromAssetRequest(String assetFile) {
+-        if (assetFile == null) return "";
+-        String normalized = NativeWindows.unix(assetFile);
+-        if (BUNDLED_ASSET.equalsIgnoreCase(normalized)) return "d7vk";
+-        int slash = normalized.lastIndexOf('/');
+-        String file = slash >= 0 ? normalized.substring(slash + 1) : normalized;
+-        return file.toLowerCase(Locale.ENGLISH).endsWith(".tzst")
+-                ? file.substring(0, file.length() - 5)
+-                : file;
+-    }
+-
+-    public static boolean applyInstalled(Context context, String selection, File destination) {
+-        if (!isD7VK(selection) || destination == null) return false;
+-
+-        File bundledDir = null;
+-        try {
+-            ContentsManager manager = new ContentsManager(context);
+-            manager.syncContents();
+-
+-            WineInfo wineInfo = resolveWineInfo(context, manager);
+-            if (wineInfo == null || wineInfo.path == null || wineInfo.path.isEmpty()) {
+-                Log.e("D7VK", "Unable to resolve the selected Wine runtime");
+-                return false;
+-            }
+-
+-            final boolean win64 = wineInfo.isWin64();
+-            final boolean arm64ec = wineInfo.isArm64EC();
+-            final File wineDir = new File(wineInfo.path);
+-
+-            ContentProfile profile;
+-            File sourceDir;
+-            if ("d7vk".equalsIgnoreCase(selection)) {
+-                bundledDir = new File(context.getCacheDir(), "d7vk-bundled");
+-                if (!extractBundled(context, bundledDir)) return false;
+-
+-                ContentProfile.ContentFile dll = new ContentProfile.ContentFile();
+-                dll.source = "syswow64/ddraw.dll";
+-                dll.target = "${syswow64}/ddraw.dll";
+-                profile = new ContentProfile();
+-                profile.type = ContentProfile.ContentType.CONTENT_TYPE_D7VK;
+-                profile.fileList = Arrays.asList(dll);
+-                sourceDir = bundledDir;
+-            } else {
+-                profile = manager.getProfileByEntryName(selection);
+-                if (profile == null || profile.remoteUrl != null) return false;
+-                sourceDir = ContentsManager.getInstallDir(context, profile);
+-            }
+-
+-            if (profile.type != ContentProfile.ContentType.CONTENT_TYPE_D7VK
+-                    || profile.fileList == null || profile.fileList.isEmpty()) {
+-                return false;
+-            }
+-
+-            File canonicalSourceDir = sourceDir.getCanonicalFile();
+-            List<File[]> copies = new ArrayList<>();
+-
+-            for (ContentProfile.ContentFile entry : profile.fileList) {
+-                if (entry == null || entry.source == null || entry.target == null) return false;
+-
+-                boolean x86 = "${syswow64}/ddraw.dll".equals(entry.target);
+-                if (!x86 && !"${system32}/ddraw.dll".equals(entry.target)) return false;
+-                if (!x86 && !win64) continue;
+-
+-                File source = new File(canonicalSourceDir, entry.source).getCanonicalFile();
+-                if (!source.toPath().startsWith(canonicalSourceDir.toPath()) || !source.isFile()) return false;
+-
+-                String architecture = x86
+-                        ? "i386-windows"
+-                        : arm64ec ? "aarch64-windows" : "x86_64-windows";
+-                File builtin = new File(wineDir, "lib/wine/" + architecture + "/ddraw.dll").getCanonicalFile();
+-                if (!builtin.isFile()) return false;
+-
+-                File targetDir = new File(destination, x86 && win64 ? "syswow64" : "system32");
+-                if (!targetDir.isDirectory()) return false;
+-                copies.add(new File[]{source, builtin, targetDir});
+-            }
+-
+-            if (copies.isEmpty()) return false;
+-
+-            for (File[] copy : copies) {
+-                File source = copy[0];
+-                File builtin = copy[1];
+-                File targetDir = copy[2];
+-                File proxy = new File(targetDir, "ddraw_.dll");
+-                File target = new File(targetDir, "ddraw.dll");
+-
+-                if ((proxy.exists() && !proxy.delete()) || (target.exists() && !target.delete())) return false;
+-                if (!FileUtils.copy(builtin, proxy) || !proxy.isFile() || proxy.length() != builtin.length()) return false;
+-                if (!FileUtils.copy(source, target) || !target.isFile() || target.length() != source.length()) return false;
+-            }
+-
+-            Log.d("D7VK", "Applied D7VK wrapper: " + getWrapperLabel(selection));
+-            return true;
+-        } catch (Exception e) {
+-            Log.e("D7VK", "Unable to apply " + selection, e);
+-            return false;
+-        } finally {
+-            if (bundledDir != null) FileUtils.delete(bundledDir);
+-        }
+-    }
+-
+-    private static WineInfo resolveWineInfo(Context context, ContentsManager manager) {
+-        if (!(context instanceof XServerDisplayActivity)) return null;
+-        Container container = ((XServerDisplayActivity) context).getContainer();
+-        if (container == null) return null;
+-        return RuntimeSelection.wine(context, manager, container.getWineVersion());
+-    }
+-
+-    private static boolean extractBundled(Context context, File destination) {
+-        FileUtils.delete(destination);
+-        if (!destination.mkdirs() && !destination.isDirectory()) return false;
+-
+-        return TarCompressorUtils.extractRegularAsset(TarCompressorUtils.Type.ZSTD, context,
+-                BUNDLED_ASSET, destination) && new File(destination, "syswow64/ddraw.dll").isFile();
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java b/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java
+deleted file mode 100755
+index 830e44a..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java
++++ /dev/null
+@@ -1,129 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-
+-import com.winlator.cmod.xenvironment.ImageFs;
+-import com.winlator.cmod.xenvironment.ImageFsInstaller;
+-
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.Arrays;
+-import java.util.Collections;
+-import java.util.List;
+-
+-public abstract class ProtonPackageManager {
+-    public static final String DEFAULT_IDENTIFIER = "proton-9.0-arm64ec";
+-    // Where the bundled runtime comes from at build time (see downloadProton in app/build.gradle).
+-    private static final String BUNDLED_URL = "https://github.com/teldommm/WinLite/releases/download/Assest/proton-9.0-arm64ec.tar.zst";
+-
+-    public static class PackageInfo {
+-        public final String identifier;
+-        public final String title;
+-        public final String fileName;
+-        public final long[] partSizes;
+-        public final String directUrl;
+-        public final String sha256;
+-
+-        public PackageInfo(String identifier, String title, String fileName, long[] partSizes) {
+-            this(identifier, title, fileName, partSizes, null, null);
+-        }
+-
+-        public PackageInfo(String identifier, String title, String fileName, long[] partSizes, String directUrl) {
+-            this(identifier, title, fileName, partSizes, directUrl, null);
+-        }
+-
+-        public PackageInfo(String identifier, String title, String fileName, long[] partSizes,
+-                           String directUrl, String sha256) {
+-            this.identifier = identifier;
+-            this.title = title;
+-            this.fileName = fileName;
+-            this.partSizes = partSizes;
+-            this.directUrl = directUrl;
+-            this.sha256 = sha256;
+-        }
+-    }
+-
+-    // The only package the app itself knows about: the Proton that ships inside the APK. Every other
+-    // Proton (and Wine) comes from the component catalog (contents.json, Winlator servers) and is
+-    // handled like any other catalog component - nothing else is hard-coded here.
+-    private static final List<PackageInfo> PACKAGES = Arrays.asList(
+-            new PackageInfo(DEFAULT_IDENTIFIER, "Proton 9 arm64ec", "proton-9.0-arm64ec.tar.zst",
+-                    new long[]{65421756L}, BUNDLED_URL,
+-                    "2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b")
+-    );
+-
+-    public static List<PackageInfo> getPackages() {
+-        return new ArrayList<>(PACKAGES);
+-    }
+-
+-    public static PackageInfo getPackage(String identifier) {
+-        for (PackageInfo packageInfo : PACKAGES)
+-            if (packageInfo.identifier.equals(identifier)) return packageInfo;
+-        return null;
+-    }
+-
+-    public static boolean isKnownPackage(String identifier) {
+-        return getPackage(identifier) != null;
+-    }
+-
+-    public static File getInstallDir(Context context, String identifier) {
+-        return new File(ImageFs.find(context).getRootDir(), "opt/" + identifier);
+-    }
+-
+-    public static boolean isInstalled(Context context, String identifier) {
+-        return NativeFileIndex.populated(getInstallDir(context, identifier));
+-    }
+-
+-    public static List<String> getInstalledIdentifiers(Context context) {
+-        ArrayList<String> identifiers = new ArrayList<>();
+-        for (PackageInfo packageInfo : getPackages())
+-            if (isInstalled(context, packageInfo.identifier)) identifiers.add(packageInfo.identifier);
+-        identifiers.addAll(getInstalledUnlisted(context));
+-        return identifiers;
+-    }
+-
+-    /**
+-     * Proton runtimes that are installed (a non-empty {@code opt/proton-*} folder) but that no list
+-     * mentions: installed from a package that used to be built into the app. They stay usable and
+-     * removable instead of silently disappearing.
+-     */
+-    public static List<String> getInstalledUnlisted(Context context) {
+-        File opt = new File(ImageFs.find(context).getRootDir(), "opt");
+-        List<String> found = NativeFileIndex.runtimes(opt, "proton-");
+-        found.removeIf(ProtonPackageManager::isKnownPackage);
+-        Collections.sort(found);
+-        return found;
+-    }
+-
+-    /**
+-     * Downloads a package into {@code output}, verifying its size (when known) and, when the
+-     * package has one, its SHA-256. The reason for a failure is in the exception.
+-     */
+-    public static void downloadPackageOrThrow(PackageInfo packageInfo, File output, Callback<Integer> progressCallback)
+-            throws Downloader.DownloadException {
+-        if (packageInfo == null || output == null || packageInfo.directUrl == null) {
+-            throw new Downloader.DownloadException(Downloader.Reason.INVALID_URL, "This package has no download address");
+-        }
+-        long size = packageInfo.partSizes != null && packageInfo.partSizes.length > 0 ? packageInfo.partSizes[0] : 0L;
+-        Downloader.Options options = new Downloader.Options().expectedSize(size).sha256(packageInfo.sha256);
+-        if (progressCallback != null) {
+-            options.progress(percent -> {
+-                if (percent >= 0) progressCallback.call(percent);
+-            });
+-        }
+-        Downloader.downloadToFile(packageInfo.directUrl, output, options);
+-    }
+-
+-    public static boolean installPackage(Context context, String identifier, File archiveFile) {
+-        boolean installed = ImageFsInstaller.installWineArchive(context, identifier, archiveFile);
+-        if (!installed || !isInstalled(context, identifier)) {
+-            deletePackage(context, identifier);
+-            return false;
+-        }
+-        return true;
+-    }
+-
+-    public static void deletePackage(Context context, String identifier) {
+-        FileUtils.delete(getInstallDir(context, identifier));
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/TarCompressorUtils.java b/app/src/main/java/com/winlator/cmod/core/TarCompressorUtils.java
+deleted file mode 100755
+index 5c1a890..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/TarCompressorUtils.java
++++ /dev/null
+@@ -1,191 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.content.res.AssetFileDescriptor;
+-import android.net.Uri;
+-import android.util.Log;
+-
+-import com.winlator.cmod.contents.D7VKManager;
+-
+-import java.io.File;
+-import java.io.FileInputStream;
+-import java.io.FileNotFoundException;
+-import java.io.FilterInputStream;
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.io.UncheckedIOException;
+-
+-public abstract class TarCompressorUtils {
+-    public enum Type {XZ, ZSTD}
+-
+-    public interface ExclusionFilter {
+-        boolean shouldInclude(File file);
+-    }
+-
+-    public interface OnExtractProgressListener {
+-        void onProgress(int progress);
+-    }
+-
+-    private static final class ProgressInputStream extends FilterInputStream {
+-        private final long totalBytes;
+-        private final OnExtractProgressListener listener;
+-        private long bytesRead;
+-        private int lastProgress = Integer.MIN_VALUE;
+-
+-        private ProgressInputStream(InputStream input, long totalBytes, OnExtractProgressListener listener) {
+-            super(input);
+-            this.totalBytes = totalBytes;
+-            this.listener = listener;
+-            reportProgress();
+-        }
+-
+-        private void reportProgress() {
+-            int progress = totalBytes > 0
+-                    ? (int)Math.min(100L, (bytesRead * 100L) / totalBytes)
+-                    : -1;
+-            if (progress != lastProgress) {
+-                lastProgress = progress;
+-                listener.onProgress(progress);
+-            }
+-        }
+-
+-        @Override
+-        public int read() throws IOException {
+-            int value = super.read();
+-            if (value >= 0) {
+-                bytesRead++;
+-                reportProgress();
+-            }
+-            return value;
+-        }
+-
+-        @Override
+-        public int read(byte[] buffer, int offset, int length) throws IOException {
+-            int count = super.read(buffer, offset, length);
+-            if (count > 0) {
+-                bytesRead += count;
+-                reportProgress();
+-            }
+-            return count;
+-        }
+-    }
+-
+-    private static int codec(Type type) {
+-        return type == Type.XZ ? NativeArchive.XZ : NativeArchive.ZSTD;
+-    }
+-
+-    public static void compress(Type type, File file, File destination, int level) {
+-        compress(type, new File[]{file}, destination, level, null);
+-    }
+-
+-    public static void compress(Type type, File file, File destination, int level, ExclusionFilter filter) {
+-        compress(type, new File[]{file}, destination, level, filter);
+-    }
+-
+-    public static void compress(Type type, File[] files, File destination, int level, ExclusionFilter filter) {
+-        create(files, destination, codec(type), level, filter);
+-    }
+-
+-    public static void archive(File[] files, File destination, ExclusionFilter filter) {
+-        create(files, destination, NativeArchive.TAR, 0, filter);
+-    }
+-
+-    private static void create(File[] files, File destination, int codec, int level, ExclusionFilter filter) {
+-        try {
+-            NativeArchive.create(files, destination, codec, level, filter == null ? null : filter::shouldInclude);
+-        } catch (IOException e) {
+-            throw new UncheckedIOException(e);
+-        }
+-    }
+-
+-    public static boolean extractRegularAsset(Type type, Context context, String asset, File destination) {
+-        try {
+-            return unpack(type, context.getAssets().open(asset), destination, null, NativeArchive.NO_LINKS);
+-        } catch (IOException e) {
+-            return false;
+-        }
+-    }
+-
+-    public static boolean extract(Type type, Context context, String assetFile, File destination) {
+-        return extract(type, context, assetFile, destination, null);
+-    }
+-
+-    public static boolean extract(Type type, Context context, String assetFile, File destination, OnExtractFileListener onExtractFileListener) {
+-        if (type == Type.ZSTD && D7VKManager.isD7VKAssetRequest(assetFile)) {
+-            return D7VKManager.applyInstalled(context, D7VKManager.selectionFromAssetRequest(assetFile), destination);
+-        }
+-        try {
+-            return unpack(type, context.getAssets().open(assetFile), destination, onExtractFileListener, NativeArchive.BUNDLED_LINKS);
+-        }
+-        catch (IOException e) {
+-            return false;
+-        }
+-    }
+-
+-    public static boolean extract(Type type, Context context, Uri source, File destination) {
+-        return extract(type, context, source, destination, null);
+-    }
+-
+-    public static boolean extract(Type type, Context context, Uri source, File destination,
+-                                  OnExtractFileListener onExtractFileListener) {
+-        return extract(type, context, source, destination, onExtractFileListener, null);
+-    }
+-
+-    public static boolean extract(Type type, Context context, Uri source, File destination,
+-                                  OnExtractFileListener onExtractFileListener,
+-                                  OnExtractProgressListener progressListener) {
+-        if (source == null) return false;
+-        try {
+-            InputStream input;
+-            long totalBytes = -1;
+-            if (source.toString().startsWith("/")) {
+-                File sourceFile = new File(source.toString());
+-                totalBytes = sourceFile.length();
+-                input = new FileInputStream(sourceFile);
+-            } else {
+-                try (AssetFileDescriptor descriptor =
+-                             context.getContentResolver().openAssetFileDescriptor(source, "r")) {
+-                    if (descriptor != null) totalBytes = descriptor.getLength();
+-                } catch (IOException ignored) {
+-                }
+-                input = context.getContentResolver().openInputStream(source);
+-            }
+-
+-            if (progressListener != null && input != null) {
+-                input = new ProgressInputStream(input, totalBytes, progressListener);
+-            }
+-            boolean result = unpack(type, input, destination, onExtractFileListener, NativeArchive.INTERNAL_LINKS);
+-            if (result && progressListener != null) progressListener.onProgress(100);
+-            return result;
+-        }
+-        catch (FileNotFoundException e) {
+-            return false;
+-        }
+-    }
+-
+-    public static boolean extract(Type type, File source, File destination) {
+-        return extract(type, source, destination, null);
+-    }
+-
+-    public static boolean extract(Type type, File source, File destination, OnExtractFileListener onExtractFileListener) {
+-        if (source == null || !source.isFile()) return false;
+-        try {
+-            return unpack(type, new FileInputStream(source), destination, onExtractFileListener, NativeArchive.INTERNAL_LINKS);
+-        }
+-        catch (FileNotFoundException e) {
+-            return false;
+-        }
+-    }
+-
+-    private static boolean unpack(Type type, InputStream source, File destination,
+-                                  OnExtractFileListener listener, int links) {
+-        if (source == null) return false;
+-        try (InputStream input = source) {
+-            NativeArchive.extract(input, destination, codec(type), links, listener);
+-            return true;
+-        } catch (IOException e) {
+-            Log.w("TarCompressorUtils", "Archive extraction failed", e);
+-            return false;
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
+deleted file mode 100755
+index 3030e68..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
++++ /dev/null
+@@ -1,246 +0,0 @@
+-package com.winlator.cmod.xenvironment;
+-
+-import com.winlator.cmod.core.NativeFileIndex;
+-import com.winlator.cmod.xenvironment.components.ALSAComponent;
+-import com.winlator.cmod.ui.UiStrings;
+-import android.content.Context;
+-import android.os.SystemClock;
+-import android.widget.Toast;
+-import com.winlator.cmod.ui.toast.WinToast;
+-
+-import androidx.appcompat.app.AppCompatActivity;
+-
+-import com.winlator.cmod.MainActivity;
+-import com.winlator.cmod.R;
+-import com.winlator.cmod.core.AppDefaults;
+-import com.winlator.cmod.core.ApplicationTasks;
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.container.ContainerManager;
+-import com.winlator.cmod.contents.AdrenotoolsManager;
+-import com.winlator.cmod.core.AppUtils;
+-import com.winlator.cmod.core.DownloadProgressDialog;
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.core.PreloaderDialog;
+-import com.winlator.cmod.core.TarCompressorUtils;
+-import com.winlator.cmod.core.WineInfo;
+-
+-import org.json.JSONArray;
+-import org.json.JSONException;
+-import org.json.JSONObject;
+-
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.concurrent.atomic.AtomicInteger;
+-import java.util.concurrent.atomic.AtomicLong;
+-
+-public abstract class ImageFsInstaller {
+-    public static final byte LATEST_VERSION = 22;
+-    private static final ApplicationTasks installations = new ApplicationTasks(1);
+-    
+-    public abstract interface onInstallationFinish {
+-        public void call();
+-    }
+-
+-    public interface InstallationProgressListener {
+-        void onProgress(int progress);
+-        void onFinished(boolean success);
+-    }
+-
+-    private static void resetContainerImgVersions(Context context) {
+-        ContainerManager manager = new ContainerManager(context);
+-        for (Container container : manager.getContainers()) {
+-            container.putExtra("imgVersion", null);
+-            container.saveData();
+-        }
+-    }
+-
+-    public static boolean installWineArchive(final Context context, String version, File archiveFile) {
+-        File rootDir = ImageFs.find(context).getRootDir();
+-        File outFile = new File(rootDir, "opt/" + version);
+-        FileUtils.delete(outFile);
+-        outFile.mkdirs();
+-        boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, archiveFile, outFile);
+-        if (!success) success = TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, archiveFile, outFile);
+-        if (!success) FileUtils.delete(outFile);
+-        return success;
+-    }
+-
+-    public static void installWineFromAssets(final DownloadProgressDialog dialog, final AppCompatActivity activity) {
+-        String[] versions = activity.getResources().getStringArray(R.array.wine_entries);
+-        File rootDir = ImageFs.find(activity).getRootDir();
+-        final byte compressionRatio = 22;
+-
+-        if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setMessage(R.string.installing_wine_files));
+-
+-        for (String version : versions) {
+-            File outFile = new File(rootDir, "opt/" + version);
+-            outFile.mkdirs();
+-            final long contentLength = (long)(FileUtils.getSize(activity, version + ".tar.zst") * (100.0f / compressionRatio));
+-            AtomicLong totalSizeRef = new AtomicLong();
+-
+-            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, version + ".tar.zst", outFile, (file, size) -> {
+-                if (size > 0) {
+-                    long totalSize = totalSizeRef.addAndGet(size);
+-                    final int progress = (int)(((float)totalSize / contentLength) * 100);
+-                    if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
+-                }
+-                return file;
+-            });
+-         }
+-    }
+-
+-    public static void installDriversFromAssets(final DownloadProgressDialog dialog, final AppCompatActivity activity) {
+-        
+-        if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setMessage(R.string.installing_drivers_files));
+-        AdrenotoolsManager adrenotoolsManager = new AdrenotoolsManager(activity);
+-        String[] adrenotoolsAssetDrivers = activity.getResources().getStringArray(R.array.wrapper_graphics_driver_version_entries);
+-
+-        for (String driver : adrenotoolsAssetDrivers) {
+-            if (driver.equalsIgnoreCase("System") || !adrenotoolsManager.isFromResources(driver))
+-                continue;
+-            final byte compressionRatio = 22;
+-            final long contentLength = (long)(FileUtils.getSize(activity, adrenotoolsManager.getAssetPath(driver)) * (100.0f / compressionRatio));
+-            AtomicLong totalSizeRef = new AtomicLong();
+-            adrenotoolsManager.extractDriverFromResources(driver, (file, size) -> {
+-                if (size > 0) {
+-                    long totalSize = totalSizeRef.addAndGet(size);
+-                    final int progress = (int)(((float)totalSize / contentLength) * 100);
+-                    if (dialog != null) ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
+-                }
+-                return file;
+-            });
+-         }   
+-    }
+-
+-    public static void installFromAssets(final MainActivity activity, onInstallationFinish callback) {
+-        AppUtils.keepScreenOn(activity);
+-        ImageFs imageFs = ImageFs.find(activity);
+-        File rootDir = imageFs.getRootDir();
+-
+-        AppDefaults.resetEmulatorsVersion(activity);
+-
+-        final DownloadProgressDialog dialog = new DownloadProgressDialog(activity);
+-        dialog.show(R.string.installing_system_files);
+-        
+-        installations.launch(() -> {
+-            clearRootDir(rootDir);
+-            final byte compressionRatio = 22;
+-            final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
+-            AtomicLong totalSizeRef = new AtomicLong();
+-
+-            boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, "imagefs.tar.zst", rootDir, (file, size) -> {
+-                if (size > 0) {
+-                    long totalSize = totalSizeRef.addAndGet(size);
+-                    final int progress = (int)(((float)totalSize / contentLength) * 100);
+-                    ApplicationTasks.post(activity, () -> dialog.setProgress(progress));
+-                }
+-                return file;
+-            });
+-
+-            success = success && ALSAComponent.install(activity, rootDir);
+-            if (success) {
+-                installWineFromAssets(dialog, activity);
+-                installDriversFromAssets(dialog, activity);
+-                imageFs.createImgVersionFile(LATEST_VERSION);
+-                FileUtils.symlink("libSDL2-2.0.so", new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
+-                resetContainerImgVersions(activity);
+-                ApplicationTasks.post(activity, () ->
+-                        WinToast.show(activity, UiStrings.get(R.string.ui_system_files_installed), Toast.LENGTH_SHORT));
+-            }
+-            else ApplicationTasks.post(activity, () ->
+-                    WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT));
+-            
+-            ApplicationTasks.post(activity, () -> {
+-                dialog.close();
+-                if (callback != null) callback.call();
+-            });
+-        });
+-    }
+-
+-    public static void installFromAssetsSilently(final AppCompatActivity activity,
+-                                                   final InstallationProgressListener listener) {
+-        AppUtils.keepScreenOn(activity);
+-        ImageFs imageFs = ImageFs.find(activity);
+-        File rootDir = imageFs.getRootDir();
+-        AppDefaults.resetEmulatorsVersion(activity);
+-
+-        installations.launch(() -> {
+-            clearRootDir(rootDir);
+-            final byte compressionRatio = 22;
+-            final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
+-            AtomicLong totalSizeRef = new AtomicLong();
+-            AtomicLong lastProgressDispatch = new AtomicLong(0L);
+-            AtomicInteger lastPublishedProgress = new AtomicInteger(-1);
+-
+-            boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity,
+-                    "imagefs.tar.zst", rootDir, (file, size) -> {
+-                        if (size > 0 && contentLength > 0) {
+-                            long totalSize = totalSizeRef.addAndGet(size);
+-                            int progress = Math.min(75, (int)(((float)totalSize / contentLength) * 75));
+-                            long now = SystemClock.uptimeMillis();
+-                            int previous = lastPublishedProgress.get();
+-                            if (progress > previous
+-                                    && (progress >= 75 || progress - previous >= 2)
+-                                    && now - lastProgressDispatch.get() >= 120L) {
+-                                lastProgressDispatch.set(now);
+-                                lastPublishedProgress.set(progress);
+-                                if (listener != null) {
+-                                    ApplicationTasks.post(activity, () -> listener.onProgress(progress));
+-                                }
+-                            }
+-                        }
+-                        return file;
+-                    });
+-
+-            success = success && ALSAComponent.install(activity, rootDir);
+-            if (success) {
+-                installWineFromAssets(null, activity);
+-                if (listener != null) ApplicationTasks.post(activity, () -> listener.onProgress(88));
+-                installDriversFromAssets(null, activity);
+-                if (listener != null) ApplicationTasks.post(activity, () -> listener.onProgress(96));
+-                imageFs.createImgVersionFile(LATEST_VERSION);
+-                FileUtils.symlink("libSDL2-2.0.so",
+-                        new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
+-                resetContainerImgVersions(activity);
+-            } else {
+-                ApplicationTasks.post(activity, () ->
+-                        WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT));
+-            }
+-
+-            final boolean completed = success;
+-            ApplicationTasks.post(activity, () -> {
+-                if (listener != null && completed) listener.onProgress(100);
+-                if (listener != null) listener.onFinished(completed);
+-            });
+-        });
+-    }
+-
+-    public static boolean installIfNeeded(final MainActivity activity, onInstallationFinish callback) {
+-        ImageFs imageFs = ImageFs.find(activity);
+-        
+-        if (!imageFs.isValid() || imageFs.getVersion() < LATEST_VERSION) {
+-            installFromAssets(activity, callback);
+-            return true;
+-        }    
+-        
+-        return false;
+-    }
+-
+-    private static void clearRootDir(File rootDir) {
+-        if (rootDir.isDirectory()) {
+-            File[] files = NativeFileIndex.entries(rootDir);
+-            if (files != null) {
+-                for (File file : files) {
+-                    if (file.isDirectory()) {
+-                        String name = file.getName();
+-                        if (name.equals("home")) {
+-                            continue;
+-                        }
+-                    }
+-                    FileUtils.delete(file);
+-                }
+-            }
+-        }
+-        else rootDir.mkdirs();
+-    }
+-}
+\ No newline at end of file
