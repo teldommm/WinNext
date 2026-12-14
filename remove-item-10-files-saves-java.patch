@@ -1,0 +1,1662 @@
+diff --git a/app/src/main/java/com/winlator/cmod/contents/ContentProfile.java b/app/src/main/java/com/winlator/cmod/contents/ContentProfile.java
+deleted file mode 100755
+index afef218..0000000
+--- a/app/src/main/java/com/winlator/cmod/contents/ContentProfile.java
++++ /dev/null
+@@ -1,68 +0,0 @@
+-package com.winlator.cmod.contents;
+-
+-import androidx.annotation.NonNull;
+-
+-import java.util.List;
+-
+-public class ContentProfile {
+-    public static final String MARK_TYPE = "type";
+-    public static final String MARK_VERSION_NAME = "versionName";
+-    public static final String MARK_VERSION_CODE = "versionCode";
+-    public static final String MARK_DESC = "description";
+-    public static final String MARK_FILE_LIST = "files";
+-    public static final String MARK_FILE_SOURCE = "source";
+-    public static final String MARK_FILE_TARGET = "target";
+-    public static final String MARK_WINE = "wine";
+-    public static final String MARK_WINE_BINPATH = "binPath";
+-    public static final String MARK_WINE_LIBPATH = "libPath";
+-    public static final String MARK_WINE_PREFIX_PACK = "prefixPack";
+-
+-    public enum ContentType {
+-        CONTENT_TYPE_WINE("Wine"),
+-        CONTENT_TYPE_PROTON("Proton"),
+-        CONTENT_TYPE_DXVK("DXVK"),
+-        CONTENT_TYPE_D7VK("D7VK"),
+-        CONTENT_TYPE_VKD3D("VKD3D"),
+-        CONTENT_TYPE_BOX64("Box64"),
+-        CONTENT_TYPE_WOWBOX64("WOWBox64"),
+-        CONTENT_TYPE_FEXCORE("FEXCore");
+-
+-        final String typeName;
+-
+-        ContentType(String typeName) {
+-            this.typeName = typeName;
+-        }
+-
+-        @NonNull
+-        @Override
+-        public String toString() {
+-            return typeName;
+-        }
+-
+-        public static ContentType getTypeByName(String name) {
+-            for (ContentType type : ContentType.values())
+-                if (type.typeName.toLowerCase().equals(name.toLowerCase()))
+-                    return type;
+-            return null;
+-        }
+-    }
+-
+-    public static class ContentFile {
+-        public String source;
+-        public String target;
+-    }
+-
+-    public ContentType type;
+-    public String verName;
+-    public int verCode;
+-    public String desc;
+-    public List<ContentFile> fileList;
+-    public String wineLibPath;
+-    public String wineBinPath;
+-    public String winePrefixPack;
+-    public String remoteUrl;
+-    /** Optional SHA-256 (hex) of the remote archive, from the catalog; verified after download when present. */
+-    public String remoteSha256;
+-    /** Catalog only: the catalog's author marked this version as the recommended one ("recommended": true). */
+-    public boolean remoteRecommended;
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/ExeIconExtractor.java b/app/src/main/java/com/winlator/cmod/core/ExeIconExtractor.java
+deleted file mode 100755
+index 7365683..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/ExeIconExtractor.java
++++ /dev/null
+@@ -1,228 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.graphics.Canvas;
+-import android.graphics.Paint;
+-import android.graphics.Rect;
+-import android.util.Log;
+-
+-import java.io.File;
+-import java.io.FileOutputStream;
+-
+-
+-public class ExeIconExtractor {
+-
+-    private static final String TAG = "ExeIconExtractor";
+-
+-    public static final int ICON_SIZE    = 256;
+-    public static final int COVER_WIDTH  = 600;
+-    public static final int COVER_HEIGHT = 900;
+-
+-
+-    public static boolean extractIcon(File exeFile, File destinationFile) {
+-        return extractAndSave(exeFile, destinationFile, false);
+-    }
+-
+-    /**
+-     * Builds the 600x900 placeholder cover (blurred colour wash of the icon, vignette, icon with a
+-     * shadow in the middle) from an icon the caller already has, and writes it atomically so a
+-     * half-written file is never picked up by a tile. The icon is not recycled here.
+-     */
+-    public static boolean saveCoverFromIcon(Bitmap icon, File destinationFile) {
+-        if (icon == null || icon.isRecycled() || icon.getWidth() <= 0 || icon.getHeight() <= 0) return false;
+-        File parent = destinationFile.getParentFile();
+-        if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+-        File temp = new File(destinationFile.getPath() + ".tmp");
+-        Bitmap cover = null;
+-        try {
+-            cover = buildCover(icon);
+-            try (FileOutputStream out = new FileOutputStream(temp)) {
+-                if (!cover.compress(Bitmap.CompressFormat.PNG, 100, out)) return false;
+-            }
+-            if (temp.renameTo(destinationFile)) return true;
+-            destinationFile.delete();
+-            return temp.renameTo(destinationFile);
+-        } catch (Exception e) {
+-            Log.e(TAG, "[saveCoverFromIcon] " + e.getMessage(), e);
+-            return false;
+-        } finally {
+-            if (cover != null && !cover.isRecycled()) cover.recycle();
+-            if (temp.exists()) temp.delete();
+-        }
+-    }
+-
+-    public static Bitmap extractBitmap(File exeFile) {
+-        try {
+-            return NativePe.icon(exeFile, DECODER);
+-        } catch (Exception e) {
+-            Log.e(TAG, "[extractBitmap] Unexpected exception for '" + exeFile.getName() + "': " + e.getMessage(), e);
+-            return null;
+-        }
+-    }
+-
+-
+-    private static boolean extractAndSave(File exeFile, File destinationFile, boolean isCover) {
+-        String label = isCover ? "cover" : "icon";
+-
+-        if (exeFile == null) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] exeFile is null");
+-            return false;
+-        }
+-        if (!exeFile.exists()) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] File not found: " + exeFile.getAbsolutePath());
+-            return false;
+-        }
+-        if (!exeFile.canRead()) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] No read permission: " + exeFile.getAbsolutePath());
+-            return false;
+-        }
+-
+-        Log.d(TAG, "[extractAndSave:" + label + "] Starting for: " + exeFile.getName()
+-                + "  (" + exeFile.length() + " bytes)");
+-
+-        Bitmap raw;
+-        try {
+-            raw = NativePe.icon(exeFile, DECODER);
+-        } catch (Exception e) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] Exception during PE extraction: " + e.getMessage(), e);
+-            return false;
+-        }
+-
+-        if (raw == null) {
+-            Log.w(TAG, "[extractAndSave:" + label + "] PE extraction returned null for: " + exeFile.getName()
+-                    + " — no icon found or format not supported");
+-            if (!isCover) return false;
+-            // Cover fallback: generate a 32x32 solid-color placeholder so the cover
+-            // pipeline still produces an image (dark blurred background + no icon).
+-            Log.d(TAG, "[extractAndSave:cover] Generating fallback solid-color cover");
+-            raw = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
+-            raw.eraseColor(0xFF1A1A2E);
+-        }
+-        Log.d(TAG, "[extractAndSave:" + label + "] Raw bitmap obtained: "
+-                + raw.getWidth() + "x" + raw.getHeight());
+-
+-        Bitmap result;
+-        try {
+-            if (isCover) {
+-                result = buildCover(raw);
+-            } else {
+-                result = Bitmap.createScaledBitmap(raw, ICON_SIZE, ICON_SIZE, true);
+-            }
+-        } catch (Exception e) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] Failed to build final bitmap: " + e.getMessage(), e);
+-            if (!raw.isRecycled()) raw.recycle();
+-            return false;
+-        }
+-
+-        File parentDir = destinationFile.getParentFile();
+-        if (parentDir != null && !parentDir.exists()) {
+-            boolean made = parentDir.mkdirs();
+-            if (!made) {
+-                Log.e(TAG, "[extractAndSave:" + label + "] Could not create output dir: "
+-                        + parentDir.getAbsolutePath());
+-                if (!raw.isRecycled()) raw.recycle();
+-                if (result != raw && !result.isRecycled()) result.recycle();
+-                return false;
+-            }
+-        }
+-
+-        try (FileOutputStream out = new FileOutputStream(destinationFile)) {
+-            boolean compressed = result.compress(Bitmap.CompressFormat.PNG, 100, out);
+-            if (!compressed) {
+-                Log.e(TAG, "[extractAndSave:" + label + "] Bitmap.compress() returned false for: "
+-                        + destinationFile.getAbsolutePath());
+-                return false;
+-            }
+-            Log.d(TAG, "[extractAndSave:" + label + "] Saved OK -> "
+-                    + destinationFile.getAbsolutePath());
+-        } catch (Exception e) {
+-            Log.e(TAG, "[extractAndSave:" + label + "] Failed to write PNG to: "
+-                    + destinationFile.getAbsolutePath() + " — " + e.getMessage(), e);
+-            return false;
+-        } finally {
+-            if (!raw.isRecycled()) raw.recycle();
+-            if (result != raw && !result.isRecycled()) result.recycle();
+-        }
+-
+-        return true;
+-    }
+-
+-
+-    private static Bitmap buildCover(Bitmap icon) {
+-        Bitmap cover = Bitmap.createBitmap(COVER_WIDTH, COVER_HEIGHT, Bitmap.Config.ARGB_8888);
+-        Canvas canvas = new Canvas(cover);
+-
+-        Bitmap tiny   = Bitmap.createScaledBitmap(icon, 6, 6, true);
+-        Bitmap bgFill = Bitmap.createScaledBitmap(tiny, COVER_WIDTH, COVER_HEIGHT, true);
+-        tiny.recycle();
+-        canvas.drawBitmap(bgFill, 0, 0, null);
+-        bgFill.recycle();
+-
+-        canvas.drawColor(0x99000000);
+-
+-        android.graphics.RadialGradient vignette = new android.graphics.RadialGradient(
+-                COVER_WIDTH  / 2f,
+-                COVER_HEIGHT / 2f,
+-                Math.max(COVER_WIDTH, COVER_HEIGHT) * 0.72f,
+-                new int[]{ 0x00000000, 0x99000000 },
+-                new float[]{ 0.35f, 1.0f },
+-                android.graphics.Shader.TileMode.CLAMP);
+-        Paint vignettePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+-        vignettePaint.setShader(vignette);
+-        canvas.drawRect(0, 0, COVER_WIDTH, COVER_HEIGHT, vignettePaint);
+-
+-        int idealDraw = (int) (Math.min(COVER_WIDTH, COVER_HEIGHT) * 0.72f);
+-        int srcSize   = Math.max(icon.getWidth(), icon.getHeight());
+-        int iconDraw  = (srcSize <= 32)
+-                ? Math.max(idealDraw / 2, (int) (Math.min(COVER_WIDTH, COVER_HEIGHT) * 0.40f))
+-                : idealDraw;
+-
+-        int left = (COVER_WIDTH  - iconDraw) / 2;
+-        // A little above centre: library tiles darken the bottom third for the title and put the
+-        // menu button in the top-right corner, so the icon sits clear of both.
+-        int top  = (COVER_HEIGHT - iconDraw) / 2 - (int) (COVER_HEIGHT * 0.04f);
+-
+-        Bitmap drawIcon = icon;
+-        if (srcSize < iconDraw) {
+-            int cur = srcSize;
+-            Bitmap stepped = icon;
+-            while (cur * 2 < iconDraw) {
+-                cur *= 2;
+-                Bitmap next = Bitmap.createScaledBitmap(stepped, cur, cur, true);
+-                if (stepped != icon) stepped.recycle();
+-                stepped = next;
+-            }
+-            drawIcon = stepped;
+-        }
+-
+-        int shadowOff = Math.max(4, iconDraw / 18);
+-        Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+-        shadowPaint.setColorFilter(new android.graphics.PorterDuffColorFilter(
+-                0xFF000000, android.graphics.PorterDuff.Mode.SRC_ATOP));
+-        shadowPaint.setAlpha(110);
+-        canvas.drawBitmap(drawIcon, null,
+-                new Rect(left + shadowOff, top + shadowOff,
+-                         left + iconDraw + shadowOff, top + iconDraw + shadowOff),
+-                shadowPaint);
+-
+-        Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+-        canvas.drawBitmap(drawIcon, null,
+-                new Rect(left, top, left + iconDraw, top + iconDraw),
+-                iconPaint);
+-
+-        if (drawIcon != icon) drawIcon.recycle();
+-
+-        return cover;
+-    }
+-
+-    private static final NativePe.Decoder<Bitmap> DECODER = new NativePe.Decoder<Bitmap>() {
+-        @Override public Bitmap png(byte[] data) {
+-            return BitmapFactory.decodeByteArray(data, 0, data.length);
+-        }
+-
+-        @Override public Bitmap argb(int[] pixels, int width, int height) {
+-            return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+-        }
+-    };
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/FileUtils.java b/app/src/main/java/com/winlator/cmod/core/FileUtils.java
+deleted file mode 100755
+index 818095a..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/FileUtils.java
++++ /dev/null
+@@ -1,338 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.content.res.AssetManager;
+-import android.database.Cursor;
+-import android.net.Uri;
+-import android.os.Environment;
+-import android.os.StatFs;
+-import android.provider.DocumentsContract;
+-import android.provider.OpenableColumns;
+-import android.system.ErrnoException;
+-import android.system.Os;
+-import android.util.Log;
+-
+-import java.io.BufferedReader;
+-import java.io.File;
+-import java.io.FileInputStream;
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.io.InputStreamReader;
+-import java.io.UnsupportedEncodingException;
+-import java.net.URLDecoder;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.util.ArrayList;
+-import java.util.UUID;
+-
+-public abstract class FileUtils {
+-
+-    private static final String TAG = "FileUtils";
+-
+-    public static byte[] read(Context context, String assetFile) {
+-        try (InputStream inStream = context.getAssets().open(assetFile)) {
+-            return StreamUtils.copyToByteArray(inStream);
+-        }
+-        catch (IOException e) {
+-            return null;
+-        }
+-    }
+-
+-    public static byte[] read(File file) {
+-        try { return NativeFiles.load(NativeFiles.path(file)); }
+-        catch (IOException e) { return null; }
+-    }
+-
+-    public static String readString(Context context, String assetFile) {
+-        byte[] data = read(context, assetFile);
+-        return data != null ? new String(data, StandardCharsets.UTF_8) : "";
+-    }
+-
+-    public static String readString(File file) {
+-        byte[] data = read(file);
+-        return data != null ? new String(data, StandardCharsets.UTF_8) : "";
+-    }
+-
+-    public static String readString(Context context, Uri uri) {
+-        StringBuilder sb = new StringBuilder();
+-        try (InputStream inputStream = context.getContentResolver().openInputStream(uri);
+-             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+-            String line;
+-            while ((line = reader.readLine()) != null) sb.append(line);
+-            return sb.toString();
+-        }
+-        catch (IOException e) {
+-            return null;
+-        }
+-    }
+-
+-    public static boolean write(File file, byte[] data) {
+-        try {
+-            NativeFiles.store(NativeFiles.path(file), data, null);
+-            return true;
+-        } catch (IOException e) { return false; }
+-    }
+-
+-    public static boolean writeString(File file, String data) {
+-        return write(file, data.getBytes(StandardCharsets.UTF_8));
+-    }
+-
+-    public static boolean symlink(File target, File link) {
+-        return symlink(target.getAbsolutePath(), link.getAbsolutePath());
+-    }
+-
+-    public static boolean symlink(String target, String link) {
+-        try {
+-            NativeFiles.linkTo(target.getBytes(StandardCharsets.UTF_8), NativeFiles.path(new File(link)));
+-            return true;
+-        } catch (IOException e) { return false; }
+-    }
+-
+-    public static boolean isSymlink(File file) {
+-        return Files.isSymbolicLink(file.toPath());
+-    }
+-
+-    private static boolean remove(File file, boolean clear) {
+-        if (file == null) return false;
+-        try {
+-            NativeFiles.remove(NativeFiles.path(file), clear);
+-            return true;
+-        } catch (IOException e) { return false; }
+-    }
+-
+-    public static boolean delete(File file) { return remove(file, false); }
+-    public static boolean clear(File file) { return remove(file, true); }
+-
+-    public static boolean isEmpty(File file) {
+-        if (file == null) return true;
+-        try { return NativeFiles.empty(NativeFiles.path(file)); }
+-        catch (IOException e) { return false; }
+-    }
+-
+-    public static boolean copy(File from, File to) { return copy(from, to, null); }
+-
+-    public static boolean copy(File from, File to, Callback<File> callback) {
+-        return NativeFiles.copy(from, to, callback, 0);
+-    }
+-
+-    public static boolean copyWithMode(File from, File to, int mode) {
+-        return NativeFiles.copy(from, to, null, mode);
+-    }
+-
+-    public static boolean copy(Context context, Object src, File dst, Callback<File> callback) {
+-        if (src instanceof File) return copy((File) src, dst, callback);
+-        if (!(src instanceof Uri)) return false;
+-        if (context == null) throw new IllegalArgumentException("Context required for URI");
+-        try (InputStream input = context.getContentResolver().openInputStream((Uri) src)) {
+-            if (input == null) return false;
+-            NativeFiles.store(NativeFiles.path(dst), null, input);
+-        } catch (IOException | SecurityException e) { return false; }
+-        if (callback != null) callback.call(dst);
+-        return true;
+-    }
+-
+-    public static boolean copy(Context context, Uri uri, File dest) {
+-        return copy(context, uri, dest, null);
+-    }
+-
+-    public static boolean copy(Context context, String asset, File dst) {
+-        AssetManager assets = context.getAssets();
+-        try {
+-            String[] children = assets.list(asset);
+-            if (children != null && children.length != 0) {
+-                if (isSymlink(dst) || (!dst.isDirectory() && !dst.mkdirs())) return false;
+-                for (String child : children) {
+-                    if (!copy(context, StringUtils.addEndSlash(asset) + child, new File(dst, child))) return false;
+-                }
+-            } else {
+-                if (dst.isDirectory()) dst = new File(dst, getName(asset));
+-                try (InputStream input = assets.open(asset)) {
+-                    NativeFiles.store(NativeFiles.path(dst), null, input);
+-                }
+-            }
+-            return true;
+-        } catch (IOException e) { return false; }
+-    }
+-
+-    public static ArrayList<String> readLines(File file) {
+-        ArrayList<String> lines = new ArrayList<>();
+-        try (FileInputStream fis = new FileInputStream(file)) {
+-            BufferedReader reader = new BufferedReader(new InputStreamReader(fis));
+-            String line;
+-            while ((line = reader.readLine()) != null) lines.add(line);
+-        }
+-        catch (IOException e) {
+-            e.printStackTrace();
+-        }
+-        return lines;
+-    }
+-
+-    public static String getName(String path) {
+-        return NativeWindows.pathPart(path, NativeWindows.NAME);
+-    }
+-
+-    public static String getBasename(String path) {
+-        return NativeWindows.pathPart(path, NativeWindows.STEM);
+-    }
+-
+-    public static String getDirname(String path) {
+-        return NativeWindows.pathPart(path, NativeWindows.DIRECTORY);
+-    }
+-
+-    public static void chmod(File file, int mode) {
+-        try {
+-            Os.chmod(file.getAbsolutePath(), mode);
+-        }
+-        catch (ErrnoException e) {}
+-    }
+-
+-    public static File createTempFile(File parent, String prefix) {
+-        File tempFile = null;
+-        boolean exists = true;
+-        while (exists) {
+-            tempFile = new File(parent, prefix+"-"+ UUID.randomUUID().toString().replace("-", "")+".tmp");
+-            exists = tempFile.exists();
+-        }
+-        return tempFile;
+-    }
+-
+-    public static String getFilePathFromUriUsingSAF(Context context, Uri uri) {
+-        Log.d(TAG, "getFilePathFromUriUsingSAF called with URI: " + uri.toString());
+-
+-        // A folder or file picked in the app's own picker is stored as a file:// URI (or a bare
+-        // absolute path); there is nothing to resolve. Older SAF tree URIs fall through below.
+-        if ("file".equals(uri.getScheme())) return uri.getPath();
+-        if (uri.getScheme() == null && uri.getPath() != null && uri.getPath().startsWith("/")) return uri.getPath();
+-
+-        String documentId;
+-        try {
+-            documentId = DocumentsContract.getTreeDocumentId(uri);
+-        } catch (IllegalArgumentException e) {
+-            Log.e(TAG, "Invalid URI: " + uri.toString(), e);
+-            return null;
+-        }
+-
+-        Log.d(TAG, "Document ID: " + documentId);
+-        String[] split = documentId.split(":");
+-        String type = split[0];
+-        String path = split.length > 1 ? split[1] : "";
+-
+-        try {
+-            path = URLDecoder.decode(path, "UTF-8");
+-        } catch (UnsupportedEncodingException e) {
+-            Log.e(TAG, "Error decoding path: " + path, e);
+-            return null;
+-        }
+-
+-        if ("primary".equalsIgnoreCase(type)) {
+-            return Environment.getExternalStorageDirectory() + "/" + path;
+-        }
+-
+-        String volumePath = "/storage/" + type + (path.isEmpty() ? "" : "/" + path);
+-        if (new File(volumePath).exists()) return volumePath;
+-
+-        Log.w(TAG, volumePath + " is not accessible, falling back to /mnt/media_rw");
+-        return "/mnt/media_rw/" + type + "/" + path;
+-    }
+-
+-    public static String getFilePathFromUri(Context context, Uri uri) {
+-        Log.d(TAG, "getFilePathFromUri called with URI: " + uri.toString());
+-        String filePath = getFilePathFromUriUsingSAF(context, uri);
+-        Log.d(TAG, "File path obtained: " + filePath);
+-        return filePath;
+-    }
+-
+-    public static boolean contentEquals(File origin, File target) {
+-        try { return NativeFiles.equal(NativeFiles.path(origin), NativeFiles.path(target)); }
+-        catch (IOException e) { return false; }
+-    }
+-
+-    public static long getSize(Context context, String assetFile) {
+-        try (InputStream inStream = context.getAssets().open(assetFile)) {
+-            return inStream.available();
+-        }
+-        catch (IOException e) {
+-            return 0;
+-        }
+-    }
+-
+-    public static long getInternalStorageSize() {
+-        File dataDir = Environment.getDataDirectory();
+-        StatFs stat = new StatFs(dataDir.getPath());
+-        long blockSize = stat.getBlockSizeLong();
+-        long totalBlocks = stat.getBlockCountLong();
+-        return totalBlocks * blockSize;
+-    }
+-
+-    public static boolean isDirectory(Context context, String assetFile) {
+-        try {
+-            String[] files = context.getAssets().list(assetFile);
+-            return files != null && files.length > 0;
+-        }
+-        catch (IOException e) {
+-            return false;
+-        }
+-    }
+-
+-    public static String getFileSuffix(File file) {
+-        return getFileSuffix(file.getAbsolutePath());
+-    }
+-
+-    public static String getFileSuffix(String path) {
+-        try {
+-            int lastDotIndex = path.lastIndexOf('.');
+-            return path.substring(lastDotIndex + 1);
+-        } catch (Exception e) {
+-            return "";
+-        }
+-    }
+-
+-    public static File getFileFromUri(Context context, Uri uri) {
+-        Log.d(TAG, "getFileFromUri called with URI: " + uri.toString());
+-
+-        String filePath = getFilePathFromUriUsingSAF(context, uri);
+-        if (filePath != null) {
+-            File file = new File(filePath);
+-            if (file.exists()) {
+-                return file;
+-            }
+-        }
+-
+-        try {
+-            File tempFile = File.createTempFile("restore_", ".tmp", context.getCacheDir());
+-            if (copy(context, uri, tempFile)) return tempFile;
+-            tempFile.delete();
+-        } catch (IOException e) {
+-            Log.e(TAG, "Failed to open URI: " + uri.toString(), e);
+-        }
+-
+-        return null;
+-    }
+-
+-    public static String getUriFileName(Context context, Uri uri) {
+-        // A file:// URI has no content provider to ask for a display name.
+-        if ("file".equals(uri.getScheme())) {
+-            String path = uri.getPath();
+-            return path != null ? new File(path).getName() : null;
+-        }
+-
+-        String fileName = null;
+-        Cursor cursor = context.getContentResolver().query(uri, null, null, null, null);
+-
+-        if (cursor != null && cursor.moveToFirst()) {
+-            int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+-            if (nameIndex != -1)
+-                fileName = cursor.getString(nameIndex);
+-            cursor.close();
+-        }
+-
+-        return fileName;
+-    }
+-
+-    public static boolean fileContainsAny(File file, String... markers) {
+-        byte[][] needles = new byte[markers.length][];
+-        for (int i = 0; i < markers.length; i++) needles[i] = markers[i].getBytes(StandardCharsets.US_ASCII);
+-        try { return NativeFiles.contains(NativeFiles.path(file), needles); }
+-        catch (IOException e) { return false; }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/GameSaveManager.java b/app/src/main/java/com/winlator/cmod/core/GameSaveManager.java
+deleted file mode 100755
+index 4d8bfb4..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/GameSaveManager.java
++++ /dev/null
+@@ -1,350 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.os.Environment;
+-import android.util.Log;
+-
+-import com.winlator.cmod.container.SaveProfiles;
+-import com.winlator.cmod.container.SaveRegistry;
+-import com.winlator.cmod.container.Shortcut;
+-import com.winlator.cmod.xenvironment.ImageFs;
+-
+-import org.json.JSONArray;
+-import org.json.JSONObject;
+-
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.Collections;
+-import java.util.List;
+-import java.util.Locale;
+-
+-/**
+- * Per-game save backups: a history of save states, for rolling back a broken or unwanted save
+- * (the live saves are in the save profile or the container; a backup is a snapshot of them).
+- *
+- * Kinds (from the file name): manual "yyyy-MM-dd_HH-mm-ss.zip", kept until deleted; automatic
+- * "auto_....zip", made when the game exits if the per-shortcut switch is on and the saves' content
+- * differs from the newest backup (path + size + CRC32 of every file, so rewriting a save with the
+- * same data or a log changing doesn't count, a deleted file does), newest AUTO_KEEP kept; "before-restore_....zip", the saves as they were
+- * before a restore, newest few kept.
+- *
+- * Backups live beside the public artwork directories:
+- *   /storage/emulated/0/Winlator/backups/<Game Name>/
+- *
+- * Save locations are discovered under the Wine user's common save roots, then persisted in
+- * save.json so discovery only has to succeed once. Automatic backups are intentionally scoped:
+- * if no per-game root is known they do nothing instead of archiving the whole Wine profile.
+- *
+- * For a shortcut with a save profile (own/shared), the "Wine profile" read and restored here is
+- * its folder in Winlator/saves (same relative layout: AppData, Documents, Saved Games, ...). For a
+- * shortcut without one it is the container's users folder; when another game's profile is still
+- * linked there, the container's own folders are put back first (SaveProfiles.prepareLocal).
+- */
+-public final class GameSaveManager {
+-    private static final String TAG = "GameSaveManager";
+-    public static final String EXTRA_ENABLED = "gameSavesEnabled";
+-    public static final String EXTRA_AUTO_BACKUP = "autoSaveBackup";
+-    /** Automatic backups (on game exit) keep the newest AUTO_KEEP; manual ones are never pruned. */
+-    private static final String AUTO_PREFIX = "auto_";
+-    private static final String BEFORE_RESTORE_PREFIX = "before-restore_";
+-    private static final String LEGACY_AUTO_FILE = "auto-latest.zip";
+-    public static final int AUTO_KEEP = 5;
+-    private static final int BEFORE_RESTORE_KEEP = 3;
+-    public static final String KIND_MANUAL = "manual";
+-    public static final String KIND_AUTO = "auto";
+-    public static final String KIND_BEFORE_RESTORE = "before-restore";
+-
+-    private static final String MAP_FILE = "save.json";
+-    private static final String[] IDENTITY_ROOTS = {
+-            "AppData/Roaming/FLT",
+-            "AppData/Roaming/GSE Saves/settings"
+-    };
+-
+-    private GameSaveManager() {}
+-
+-    public static final class BackupResult {
+-        public final boolean ok;
+-        public final String path;
+-        public final int fileCount;
+-        public final boolean wholeProfile;
+-        public final String error;
+-
+-        BackupResult(boolean ok, String path, int fileCount, boolean wholeProfile, String error) {
+-            this.ok = ok;
+-            this.path = path;
+-            this.fileCount = fileCount;
+-            this.wholeProfile = wholeProfile;
+-            this.error = error;
+-        }
+-    }
+-
+-    public static final class RestoreResult {
+-        public final boolean ok;
+-        public final int fileCount;
+-        public final String error;
+-
+-        RestoreResult(boolean ok, int fileCount, String error) {
+-            this.ok = ok;
+-            this.fileCount = fileCount;
+-            this.error = error;
+-        }
+-    }
+-
+-    public static File getBackupsRoot() {
+-        return new File(Environment.getExternalStorageDirectory(), "Winlator/backups");
+-    }
+-
+-    public static File getGameDir(Shortcut shortcut) {
+-        return new File(getBackupsRoot(), sanitize(shortcut.name));
+-    }
+-
+-    public static boolean isEnabled(Shortcut shortcut) {
+-        return "1".equals(shortcut.getExtra(EXTRA_ENABLED, "0"));
+-    }
+-
+-    public static void setEnabled(Shortcut shortcut, boolean enabled) {
+-        shortcut.putExtra(EXTRA_ENABLED, enabled ? "1" : "0");
+-        if (!enabled) shortcut.putExtra(EXTRA_AUTO_BACKUP, "0");
+-        shortcut.saveData();
+-    }
+-
+-    public static boolean isAutoBackupEnabled(Shortcut shortcut) {
+-        return "1".equals(shortcut.getExtra(EXTRA_AUTO_BACKUP, "0"));
+-    }
+-
+-    public static void setAutoBackupEnabled(Shortcut shortcut, boolean enabled) {
+-        shortcut.putExtra(EXTRA_AUTO_BACKUP, enabled ? "1" : "0");
+-        if (enabled) shortcut.putExtra(EXTRA_ENABLED, "1");
+-        shortcut.saveData();
+-    }
+-
+-    public static boolean shouldAutoBackup(Shortcut shortcut) {
+-        return isAutoBackupEnabled(shortcut);
+-    }
+-
+-    /** All backups of the game, newest first. */
+-    public static List<File> listBackups(Shortcut shortcut) {
+-        return listBackups(getGameDir(shortcut));
+-    }
+-
+-    private static List<File> listBackups(File dir) {
+-        File[] files = NativeFileIndex.endingIn(dir, ".zip");
+-        if (files == null || files.length == 0) return new ArrayList<>();
+-        List<File> list = new ArrayList<>(java.util.Arrays.asList(files));
+-        list.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+-        return list;
+-    }
+-
+-    public static File getLatestBackup(Shortcut shortcut) {
+-        List<File> list = listBackups(shortcut);
+-        return list.isEmpty() ? null : list.get(0);
+-    }
+-
+-    /** manual, auto or before-restore, from the file name. */
+-    public static String kindOf(File backup) {
+-        String name = backup.getName();
+-        if (name.startsWith(AUTO_PREFIX) || name.equals(LEGACY_AUTO_FILE)) return KIND_AUTO;
+-        if (name.startsWith(BEFORE_RESTORE_PREFIX)) return KIND_BEFORE_RESTORE;
+-        return KIND_MANUAL;
+-    }
+-
+-    /** Keeps the backups folder with the game when its shortcut is renamed. */
+-    public static void onShortcutRenamed(String oldName, String newName) {
+-        File from = new File(getBackupsRoot(), sanitize(oldName));
+-        File to = new File(getBackupsRoot(), sanitize(newName));
+-        if (!from.isDirectory() || from.getName().equalsIgnoreCase(to.getName())) return;
+-        if (to.exists()) {
+-            Log.w(TAG, "Backups of " + newName + " already exist, keeping " + from.getName());
+-            return;
+-        }
+-        if (!from.renameTo(to)) Log.w(TAG, "Could not rename backups " + from + " -> " + to);
+-    }
+-
+-    public static List<String> getSaveRoots(Shortcut shortcut) {
+-        List<String> remembered = loadMap(shortcut);
+-        if (!remembered.isEmpty()) return remembered;
+-        return rediscoverSaveRoots(shortcut);
+-    }
+-
+-    public static List<String> rediscoverSaveRoots(Shortcut shortcut) {
+-        List<String> roots = discover(shortcut);
+-        if (!roots.isEmpty()) saveMap(shortcut, roots);
+-        return roots;
+-    }
+-
+-    public static synchronized BackupResult backup(Shortcut shortcut, boolean automatic) {
+-        return backup(shortcut, automatic ? KIND_AUTO : KIND_MANUAL, null);
+-    }
+-
+-    /**
+-     * kind: manual (kept forever), auto (game exit; skipped when nothing changed since the newest
+-     * backup, newest AUTO_KEEP kept) or before-restore (safety copy; newest few kept).
+-     * protect: a backup that pruning must not delete (the one about to be restored).
+-     */
+-    private static BackupResult backup(Shortcut shortcut, String kind, File protect) {
+-        boolean automatic = KIND_AUTO.equals(kind);
+-        try {
+-            File profile = profileDir(shortcut, false);
+-            if (profile == null || !profile.isDirectory()) {
+-                return new BackupResult(false, null, 0, false,
+-                        profile == null ? "No save folder yet: start the game once" : "Wine profile not found");
+-            }
+-
+-            // A game's own save profile holds only that game: all of it (minus caches) is its saves.
+-            // Shared and container folders hold other games too: only the detected save folders.
+-            List<String> effectiveRoots = scopeRoots(shortcut, profile);
+-            boolean wholeProfile = effectiveRoots == null && !SaveProfiles.isOwn(shortcut);
+-            if (automatic && wholeProfile) {
+-                return new BackupResult(false, null, 0, false, "No per-game save location detected");
+-            }
+-
+-            File gameDir = getGameDir(shortcut);
+-            if (!gameDir.exists() && !gameDir.mkdirs()) {
+-                return new BackupResult(false, null, 0, wholeProfile, "Could not create backup folder");
+-            }
+-
+-            String prefix = automatic ? AUTO_PREFIX : KIND_BEFORE_RESTORE.equals(kind) ? BEFORE_RESTORE_PREFIX : "";
+-            File out = uniqueBackupFile(gameDir, prefix);
+-            int count = NativeZip.backup(profile, effectiveRoots, out,
+-                    automatic && getLatestBackup(shortcut) != null);
+-            if (count < 0)
+-                return new BackupResult(false, null, 0, false, "No changes since the last backup");
+-            if (count == 0)
+-                return new BackupResult(false, null, 0, wholeProfile, "No save files to back up");
+-            if (automatic) prune(gameDir, KIND_AUTO, AUTO_KEEP, protect);
+-            else if (KIND_BEFORE_RESTORE.equals(kind)) prune(gameDir, KIND_BEFORE_RESTORE, BEFORE_RESTORE_KEEP, protect);
+-            return new BackupResult(true, out.getAbsolutePath(), count, wholeProfile, null);
+-        } catch (Exception e) {
+-            Log.e(TAG, "Backup failed", e);
+-            return new BackupResult(false, null, 0, false,
+-                    e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+-        }
+-    }
+-
+-    private static File uniqueBackupFile(File dir, String prefix) {
+-        String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new java.util.Date());
+-        File out = new File(dir, prefix + stamp + ".zip");
+-        int n = 2;
+-        while (out.exists()) out = new File(dir, prefix + stamp + "-" + n++ + ".zip");
+-        return out;
+-    }
+-
+-    /**
+-     * What a backup of this game covers: null for everything in the profile (a game's own save
+-     * profile, or nothing detected), else the detected save folders plus identity and registry.
+-     */
+-    private static List<String> scopeRoots(Shortcut shortcut, File profile) {
+-        if (SaveProfiles.isOwn(shortcut)) return null;
+-        List<String> roots = getSaveRoots(shortcut);
+-        if (roots.isEmpty()) return null;
+-        List<String> effective = new ArrayList<>(roots);
+-        for (String identityRoot : IDENTITY_ROOTS) {
+-            if (new File(profile, identityRoot).exists() && !effective.contains(identityRoot)) effective.add(identityRoot);
+-        }
+-        if (new File(profile, SaveRegistry.FILE).isFile()) effective.add(SaveRegistry.FILE);
+-        return effective;
+-    }
+-
+-    /** Deletes the oldest backups of one kind beyond keep (never "protect"). */
+-    private static void prune(File dir, String kind, int keep, File protect) {
+-        int kept = 0;
+-        for (File f : listBackups(dir)) {
+-            if (!kind.equals(kindOf(f))) continue;
+-            if (protect != null && f.equals(protect)) continue;
+-            if (++kept > keep && !f.delete()) Log.w(TAG, "Could not prune old backup " + f);
+-        }
+-    }
+-
+-    /**
+-     * Restores one backup over the game's current saves (files in the backup replace the current
+-     * ones; others are left alone). The current saves are kept first as a before-restore backup.
+-     */
+-    public static synchronized RestoreResult restore(Shortcut shortcut, File archive) {
+-        if (archive == null || !archive.isFile()) return new RestoreResult(false, 0, "No backup found");
+-        BackupResult safety = backup(shortcut, KIND_BEFORE_RESTORE, archive);
+-        if (!safety.ok) Log.i(TAG, "No before-restore backup: " + safety.error);
+-
+-        try {
+-            File profile = profileDir(shortcut, true);
+-            if (profile == null || (!profile.exists() && !profile.mkdirs())) {
+-                return new RestoreResult(false, 0, "Could not create Wine profile");
+-            }
+-            int written = NativeZip.restore(profile, scopeRoots(shortcut, profile), archive, getGameDir(shortcut));
+-            return new RestoreResult(true, written, null);
+-        } catch (Exception e) {
+-            Log.e(TAG, "Restore failed", e);
+-            return new RestoreResult(false, 0,
+-                    e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+-        }
+-    }
+-
+-    /**
+-     * Where the game's save roots are resolved: its save profile when it has one (null if not
+-     * created yet and create is false), else the container's Wine user folder.
+-     */
+-    private static File profileDir(Shortcut shortcut, boolean create) {
+-        if (SaveProfiles.isEnabled(shortcut)) {
+-            return create ? SaveProfiles.obtainProfileDir(shortcut) : SaveProfiles.findProfileDir(shortcut);
+-        }
+-        // Mode off: the saves are the container's own folders (set aside while a profile is linked).
+-        if (!ProcessHelper.hasRunningWineProcesses()) {
+-            try { SaveProfiles.prepareLocal(shortcut.container); }
+-            catch (java.io.IOException e) {
+-                Log.e(TAG, "Cannot restore local saves", e);
+-                return null;
+-            }
+-        }
+-        return new File(shortcut.container.getRootDir(), ".wine/drive_c/users/" + ImageFs.USER);
+-    }
+-
+-    private static List<String> loadMap(Shortcut shortcut) {
+-        File mapFile = new File(getGameDir(shortcut), MAP_FILE);
+-        if (!mapFile.isFile()) return Collections.emptyList();
+-        try {
+-            JSONObject json = new JSONObject(FileUtils.readString(mapFile));
+-            JSONArray arr = json.optJSONArray("roots");
+-            if (arr == null) return Collections.emptyList();
+-            File profile = profileDir(shortcut, false);
+-            if (profile == null) return Collections.emptyList();
+-            List<String> valid = new ArrayList<>();
+-            for (int i = 0; i < arr.length(); i++) {
+-                String rel = arr.optString(i, "");
+-                if (!rel.isEmpty() && new File(profile, rel).exists()) valid.add(rel);
+-            }
+-            return valid;
+-        } catch (Exception e) {
+-            return Collections.emptyList();
+-        }
+-    }
+-
+-    private static void saveMap(Shortcut shortcut, List<String> roots) {
+-        try {
+-            File dir = getGameDir(shortcut);
+-            dir.mkdirs();
+-            JSONObject json = new JSONObject();
+-            json.put("game", shortcut.name);
+-            json.put("roots", new JSONArray(roots));
+-            json.put("updatedAt", System.currentTimeMillis());
+-            FileUtils.writeString(new File(dir, MAP_FILE), json.toString(2));
+-        } catch (Exception e) {
+-            Log.w(TAG, "Could not persist save map", e);
+-        }
+-    }
+-
+-    private static List<String> discover(Shortcut shortcut) {
+-        File profile = profileDir(shortcut, false);
+-        if (profile == null || !profile.isDirectory()) return Collections.emptyList();
+-
+-        try {
+-            return NativeZip.discover(profile, shortcut.name, shortcut.path, shortcut.wmClass);
+-        } catch (java.io.IOException e) {
+-            Log.w(TAG, "Cannot discover save folders", e);
+-            return Collections.emptyList();
+-        }
+-    }
+-
+-    private static String sanitize(String name) {
+-        if (name == null) return "Game";
+-        String safe = name.replaceAll("[/\\\\:*?\"<>|]", "_").trim();
+-        return safe.isEmpty() || safe.equals(".") || safe.equals("..") ? "Game" : safe;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java b/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java
+deleted file mode 100755
+index 7267207..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java
++++ /dev/null
+@@ -1,341 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import androidx.activity.ComponentActivity;
+-import android.content.Intent;
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.os.Environment;
+-import android.os.Looper;
+-import android.text.TextUtils;
+-import android.util.Log;
+-import android.view.View;
+-
+-import com.winlator.cmod.R;
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.container.ContainerManager;
+-import com.winlator.cmod.ui.PreloaderOverlayHost;
+-import com.winlator.cmod.ui.PreloaderOverlayState;
+-import com.winlator.cmod.ui.library.LibraryImageCache;
+-
+-import java.io.File;
+-import java.io.FileOutputStream;
+-import java.net.URLEncoder;
+-import java.nio.file.Files;
+-import java.nio.file.StandardCopyOption;
+-import java.util.function.BooleanSupplier;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+-import com.winlator.cmod.steamgrid.ArtworkRepository;
+-
+-public class PreloaderDialog {
+-    private static final String TAG = "PreloaderDialog";
+-    private static final Pattern THEGAMESDB_GAME_ID = Pattern.compile("game\\.php\\?id=(\\d+)", Pattern.CASE_INSENSITIVE);
+-    private static final int MAX_PAGE_BYTES = 8 * 1024 * 1024;
+-    private static final int MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+-
+-    private final ComponentActivity activity;
+-    private ScreenTasks artworkTasks;
+-    // The Compose overlay (see ui/PreloaderOverlayHost). State is what it draws; the view is only
+-    // held so close() can remove it.
+-    private final PreloaderOverlayState state = new PreloaderOverlayState();
+-    private View overlay;
+-    private Bitmap artworkBitmap;
+-    private long shownAtMillis;
+-    // The launch screen stays at least this long, so a game that starts at once still shows it.
+-    private static final long MIN_LAUNCH_MILLIS = 1800L;
+-
+-    public PreloaderDialog(ComponentActivity activity) {
+-        this.activity = activity;
+-    }
+-
+-    public synchronized void show(int textResId) {
+-        if (activity.isFinishing() || activity.isDestroyed()) return;
+-        if (isShowing()) return;
+-        close();
+-
+-        if (textResId == R.string.starting_up) {
+-            configureLaunchScreen(textResId);
+-        } else {
+-            configureStandardPreloader(textResId);
+-        }
+-        overlay = PreloaderOverlayHost.show(activity, state);
+-        shownAtMillis = android.os.SystemClock.uptimeMillis();
+-    }
+-
+-    private void configureLaunchScreen(int textResId) {
+-        String launchTitleText = resolveLaunchTitle();
+-        state.setLaunchMode(true);
+-        state.setTitle(launchTitleText);
+-        state.setMessage(activity.getString(textResId));
+-
+-        releaseArtwork();
+-        // Order: the user's own background, the banner, the user's own cover, the downloaded cover.
+-        File userBanner = getLaunchUserBannerFile();
+-        File banner = getLaunchBannerFile();
+-        boolean hasUserBanner = isUsableImageFile(userBanner);
+-        boolean hasBanner = hasUserBanner || isUsableImageFile(banner);
+-        File artwork = hasUserBanner ? userBanner
+-                : (isUsableImageFile(banner) ? banner : getLaunchCoverFile());
+-        if (isUsableImageFile(artwork)) artworkBitmap = cachedOrDecodeArtwork(artwork);
+-
+-        state.setMotion(ArtworkRepository.isMotionEnabled(activity));
+-        state.setArtwork(artworkBitmap);
+-
+-        // Honors Settings > Experimental > "Auto-download artwork" and a per-game "Remove artwork".
+-        if (!hasBanner && banner != null && ArtworkRepository.isAutoAllowed(activity, resolveLaunchShortcutFile())) {
+-            requestTheGamesDbBanner(launchTitleText, banner);
+-        }
+-    }
+-
+-    private void configureStandardPreloader(int textResId) {
+-        releaseArtwork();
+-        state.setLaunchMode(false);
+-        state.setTitle("");
+-        state.setMessage(activity.getString(textResId));
+-    }
+-
+-    private String resolveLaunchTitle() {
+-        Intent intent = activity.getIntent();
+-        String title = intent != null ? intent.getStringExtra("shortcut_name") : null;
+-        String shortcutPath = intent != null ? intent.getStringExtra("shortcut_path") : null;
+-
+-        if (TextUtils.isEmpty(title) && !TextUtils.isEmpty(shortcutPath)) {
+-            title = FileUtils.getBasename(shortcutPath);
+-        }
+-
+-        if (TextUtils.isEmpty(title) && intent != null) {
+-            int containerId = intent.getIntExtra("container_id", 0);
+-            if (containerId > 0) {
+-                try {
+-                    Container container = new ContainerManager(activity).getContainerById(containerId);
+-                    if (container != null && !TextUtils.isEmpty(container.getName())) title = container.getName();
+-                } catch (Exception ignored) {}
+-            }
+-        }
+-
+-        return TextUtils.isEmpty(title) ? activity.getString(R.string.app_name) : title;
+-    }
+-
+-    private String resolveLaunchBaseName() {
+-        Intent intent = activity.getIntent();
+-        if (intent == null) return null;
+-        String shortcutPath = intent.getStringExtra("shortcut_path");
+-        if (TextUtils.isEmpty(shortcutPath)) return null;
+-        String baseName = FileUtils.getBasename(shortcutPath);
+-        return TextUtils.isEmpty(baseName) ? null : baseName;
+-    }
+-
+-    private File resolveLaunchShortcutFile() {
+-        Intent intent = activity.getIntent();
+-        String shortcutPath = intent != null ? intent.getStringExtra("shortcut_path") : null;
+-        return TextUtils.isEmpty(shortcutPath) ? null : new File(shortcutPath);
+-    }
+-
+-    private File getLaunchBannerFile() {
+-        String baseName = resolveLaunchBaseName();
+-        if (TextUtils.isEmpty(baseName)) return null;
+-        File dir = new File(Environment.getExternalStorageDirectory(), "Winlator/banners");
+-        if (!dir.exists()) dir.mkdirs();
+-        return new File(dir, baseName + ".png");
+-    }
+-
+-    private File getLaunchUserBannerFile() {
+-        String baseName = resolveLaunchBaseName();
+-        if (TextUtils.isEmpty(baseName)) return null;
+-        return ArtworkRepository.userBannerFile(baseName);
+-    }
+-
+-    private File getLaunchCoverFile() {
+-        String baseName = resolveLaunchBaseName();
+-        if (TextUtils.isEmpty(baseName)) return null;
+-        File userCover = ArtworkRepository.userCoverFile(baseName);
+-        if (isUsableImageFile(userCover)) return userCover;
+-        return new File(new File(Environment.getExternalStorageDirectory(), "Winlator/covers"), baseName + ".png");
+-    }
+-
+-    private boolean isUsableImageFile(File file) {
+-        return file != null && file.isFile() && file.length() > 0;
+-    }
+-
+-    private void requestTheGamesDbBanner(String title, File destination) {
+-        if (TextUtils.isEmpty(title) || destination == null || isUsableImageFile(destination)) return;
+-        if (artworkTasks != null) return;
+-        ScreenTasks request = new ScreenTasks(activity);
+-        artworkTasks = request;
+-        request.launchCancellable(cancelled -> {
+-            boolean saved = false;
+-            try {
+-                int gameId = findTheGamesDbGameId(title);
+-                if (gameId > 0) saved = downloadTheGamesDbHorizontalArtwork(gameId, destination, cancelled);
+-            } catch (Exception error) {
+-                Log.d(TAG, "TheGamesDB fallback failed: " + error.getMessage());
+-            }
+-
+-            final boolean downloaded = saved;
+-            request.post(() -> {
+-                if (artworkTasks != request) return;
+-                artworkTasks = null;
+-                if (downloaded) applyDownloadedLaunchArtwork(destination);
+-                request.cancel();
+-            });
+-        });
+-    }
+-
+-    private int findTheGamesDbGameId(String title) throws Exception {
+-        String encoded = URLEncoder.encode(title, "UTF-8");
+-        String searchUrl = RemoteSources.gamesDbSearchUrl(activity, encoded);
+-        String html = downloadText(searchUrl);
+-        Matcher matcher = THEGAMESDB_GAME_ID.matcher(html);
+-        if (!matcher.find()) return -1;
+-        try {
+-            return Integer.parseInt(matcher.group(1));
+-        } catch (NumberFormatException ignored) {
+-            return -1;
+-        }
+-    }
+-
+-    private String downloadText(String urlString) throws Exception {
+-        return Downloader.fetchText(urlString, Downloader.Fetch.limit(MAX_PAGE_BYTES)
+-                .header("Accept", "text/html,application/xhtml+xml")
+-                .timeouts(6000, 8000, 0));
+-    }
+-
+-    private boolean downloadTheGamesDbHorizontalArtwork(int gameId, File destination, BooleanSupplier cancelled) {
+-        String[] categories = {"fanart", "screenshot", "screenshots"};
+-        for (String category : categories) {
+-            for (int index = 1; index <= 3; index++) {
+-                if (cancelled.getAsBoolean()) return false;
+-                String url = RemoteSources.gamesDbCdn(activity) + category + "/" + gameId + "-" + index + ".jpg";
+-                if (downloadImageAsPng(url, destination, cancelled)) {
+-                    Log.d(TAG, "TheGamesDB " + category + " saved for game " + gameId);
+-                    return true;
+-                }
+-            }
+-        }
+-        return false;
+-    }
+-
+-    private boolean downloadImageAsPng(String urlString, File destination, BooleanSupplier cancelled) {
+-        File temporary = null;
+-        Bitmap bitmap = null;
+-        try {
+-            byte[] data = Downloader.fetchBytes(urlString, Downloader.Fetch.limit(MAX_IMAGE_BYTES).timeouts(6000, 10000, 0));
+-            if (cancelled.getAsBoolean()) return false;
+-            bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+-            if (bitmap == null || bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0) return false;
+-            if (bitmap.getWidth() < bitmap.getHeight()) return false;
+-
+-            File parent = destination.getParentFile();
+-            if (parent != null && !parent.exists()) parent.mkdirs();
+-            temporary = File.createTempFile("launch-banner-", ".png", parent);
+-            try (FileOutputStream output = new FileOutputStream(temporary)) {
+-                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return false;
+-            }
+-            if (cancelled.getAsBoolean()) return false;
+-            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING,
+-                    StandardCopyOption.ATOMIC_MOVE);
+-            return true;
+-        } catch (Exception ignored) {
+-            return false;
+-        } finally {
+-            if (temporary != null) temporary.delete();
+-            if (bitmap != null) {
+-                try { if (!bitmap.isRecycled()) bitmap.recycle(); } catch (Exception ignored) {}
+-            }
+-        }
+-    }
+-
+-    private void applyDownloadedLaunchArtwork(File artworkFile) {
+-        if (!isShowing() || !isUsableImageFile(artworkFile)) return;
+-        Bitmap replacement = decodeArtwork(artworkFile);
+-        if (replacement == null) return;
+-
+-        releaseArtwork();
+-        artworkBitmap = replacement;
+-        state.setMotion(ArtworkRepository.isMotionEnabled(activity));
+-        state.setArtwork(artworkBitmap);
+-    }
+-
+-    // A game started from the Library usually has this exact picture decoded already (same
+-    // process, LibraryImageCache, keyed by path + last-modified): use it instead of decoding the
+-    // file again on the main thread in onCreate. Nothing here recycles bitmaps (see
+-    // releaseArtwork), so sharing the cached one is safe. Otherwise decode as before.
+-    private Bitmap cachedOrDecodeArtwork(File file) {
+-        Bitmap cached = LibraryImageCache.peek(LibraryImageCache.keyFor(file.getAbsolutePath()));
+-        return cached != null ? cached : decodeArtwork(file);
+-    }
+-
+-    private Bitmap decodeArtwork(File file) {
+-        try {
+-            BitmapFactory.Options bounds = new BitmapFactory.Options();
+-            bounds.inJustDecodeBounds = true;
+-            BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+-
+-            int targetWidth = Math.max(1, activity.getResources().getDisplayMetrics().widthPixels);
+-            int targetHeight = Math.max(1, activity.getResources().getDisplayMetrics().heightPixels);
+-            int sample = 1;
+-            while (bounds.outWidth / (sample * 2) >= targetWidth
+-                    && bounds.outHeight / (sample * 2) >= targetHeight) {
+-                sample *= 2;
+-            }
+-
+-            BitmapFactory.Options options = new BitmapFactory.Options();
+-            options.inSampleSize = sample;
+-            options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+-            return BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+-        } catch (Throwable ignored) {
+-            return null;
+-        }
+-    }
+-
+-    public void showOnUiThread(final int textResId) {
+-        if (activity.isFinishing() || activity.isDestroyed()) return;
+-        activity.runOnUiThread(() -> show(textResId));
+-    }
+-
+-    public synchronized void close() {
+-        final View view = overlay;
+-        overlay = null;
+-        if (artworkTasks != null) {
+-            artworkTasks.cancel();
+-            artworkTasks = null;
+-        }
+-        if (view != null) {
+-            // View removal belongs on the UI thread; close() may be called from any thread.
+-            if (Looper.myLooper() == Looper.getMainLooper()) PreloaderOverlayHost.dismiss(view);
+-            else activity.runOnUiThread(() -> PreloaderOverlayHost.dismiss(view));
+-        }
+-        // Keep the picture on screen while the overlay fades out.
+-        artworkBitmap = null;
+-        if (view != null) {
+-            view.postDelayed(() -> { if (overlay == null) state.setArtwork(null); }, 600L);
+-        } else {
+-            state.setArtwork(null);
+-        }
+-    }
+-
+-    // Compose may still be drawing the bitmap for a frame after we drop it, so it is not recycled
+-    // here - just unreferenced and left to the GC.
+-    private void releaseArtwork() {
+-        artworkBitmap = null;
+-        state.setArtwork(null);
+-    }
+-
+-    public void closeOnUiThread() {
+-        activity.runOnUiThread(() -> {
+-            long remaining = state.getLaunchMode()
+-                    ? MIN_LAUNCH_MILLIS - (android.os.SystemClock.uptimeMillis() - shownAtMillis) : 0L;
+-            if (remaining > 0 && overlay != null) {
+-                final View view = overlay;
+-                view.postDelayed(() -> { if (overlay == view) close(); }, remaining);
+-            } else {
+-                close();
+-            }
+-        });
+-    }
+-
+-    public boolean isShowing() {
+-        return overlay != null && overlay.getParent() != null;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/WineUtils.java b/app/src/main/java/com/winlator/cmod/core/WineUtils.java
+deleted file mode 100755
+index f734d09..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/WineUtils.java
++++ /dev/null
+@@ -1,301 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.net.Uri;
+-
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.xenvironment.ImageFs;
+-import com.winlator.cmod.xenvironment.XEnvironment;
+-import com.winlator.cmod.xenvironment.components.GuestProgramLauncherComponent;
+-
+-import org.json.JSONArray;
+-import org.json.JSONException;
+-import org.json.JSONObject;
+-
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.Arrays;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.concurrent.Executors;
+-import java.util.concurrent.atomic.AtomicReference;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+-
+-public abstract class WineUtils {
+-    public static void createDosdevicesSymlinks(Container container) {
+-        String dosdevicesPath = (new File(container.getRootDir(), ".wine/dosdevices")).getPath();
+-        File[] files = NativeFileIndex.entries(new File(dosdevicesPath));
+-        if (files != null) for (File file : files) if (file.getName().matches("[a-z]:")) file.delete();
+-
+-        FileUtils.symlink("../drive_c", dosdevicesPath+"/c:");
+-        FileUtils.symlink(container.getRootDir().getPath() + "/../..", dosdevicesPath+"/z:");
+-
+-        for (String[] drive : container.drivesIterator()) {
+-            File linkTarget = new File(drive[1]);
+-            String path = linkTarget.getAbsolutePath();
+-            if (!linkTarget.isDirectory() && path.endsWith("/com.winlator.cmod/storage")) {
+-                linkTarget.mkdirs();
+-                FileUtils.chmod(linkTarget, 0771);
+-            }
+-            FileUtils.symlink(path, dosdevicesPath+"/"+drive[0].toLowerCase(Locale.ENGLISH)+":");
+-        }
+-    }
+-
+-    private static void setWindowMetrics(WineRegistryEditor registryEditor) {
+-        byte[] fontNormalData = MSLogFont.windowFont(400);
+-        byte[] fontBoldData = MSLogFont.windowFont(700);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "CaptionFont", fontBoldData);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "IconFont", fontNormalData);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "MenuFont", fontNormalData);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "MessageFont", fontNormalData);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "SmCaptionFont", fontNormalData);
+-        registryEditor.setHexValue("Control Panel\\Desktop\\WindowMetrics", "StatusFont", fontNormalData);
+-    }
+-
+-    public static void applySystemTweaks(Context context, WineInfo wineInfo) {
+-        File rootDir = ImageFs.find(context).getRootDir();
+-        File systemRegFile = new File(rootDir, ImageFs.WINEPREFIX+"/system.reg");
+-        File userRegFile = new File(rootDir, ImageFs.WINEPREFIX+"/user.reg");
+-
+-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
+-            registryEditor.setStringValue("Software\\Classes\\.reg", null, "REGfile");
+-            registryEditor.setStringValue("Software\\Classes\\.reg", "Content Type", "application/reg");
+-            registryEditor.setStringValue("Software\\Classes\\REGfile\\Shell\\Open\\command", null, "C:\\windows\\regedit.exe /C \"%1\"");
+-
+-            registryEditor.setStringValue("Software\\Classes\\dllfile\\DefaultIcon", null, "shell32.dll,-154");
+-            registryEditor.setStringValue("Software\\Classes\\lnkfile\\DefaultIcon", null, "shell32.dll,-30");
+-            registryEditor.setStringValue("Software\\Classes\\inifile\\DefaultIcon", null, "shell32.dll,-151");
+-        }
+-
+-        final String[] direct3dLibs = {"d3d8", "d3d9", "d3d10", "d3d10_1", "d3d10core", "d3d11", "d3d12", "d3d12core", "ddraw", "dxgi", "wined3d"};
+-        final String[] xinputLibs = {"dinput", "dinput8", "xinput1_1", "xinput1_2", "xinput1_3", "xinput1_4", "xinput9_1_0", "xinputuap"};
+-        final String dllOverridesKey = "Software\\Wine\\DllOverrides";
+-        final String[] openglLibs = {"opengl32"};
+-
+-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
+-            for (String name : direct3dLibs) registryEditor.setStringValue(dllOverridesKey, name, "native,builtin");
+-            for (String name : xinputLibs) registryEditor.setStringValue(dllOverridesKey, name, "builtin,native");
+-            setWindowMetrics(registryEditor);
+-            if (wineInfo.isArm64EC() && !GPUInformation.getRenderer(null,null).contains("Mali")) for(String name: openglLibs) registryEditor.setStringValue(dllOverridesKey, name, "native,builtin");
+-        }
+-    }
+-
+-    public static void overrideWinComponentDlls(Context context, Container container, String identifier, boolean useNative) {
+-        final String dllOverridesKey = "Software\\Wine\\DllOverrides";
+-        File userRegFile = new File(container.getRootDir(), ".wine/user.reg");
+-
+-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
+-            JSONObject wincomponentsJSONObject = new JSONObject(FileUtils.readString(context, "wincomponents/wincomponents.json"));
+-            JSONArray dlnames = wincomponentsJSONObject.getJSONArray(identifier);
+-            for (int i = 0; i < dlnames.length(); i++) {
+-                String dlname = dlnames.getString(i);
+-                if (useNative) {
+-                    registryEditor.setStringValue(dllOverridesKey, dlname, "native,builtin");
+-                }
+-                else registryEditor.removeValue(dllOverridesKey, dlname);
+-            }
+-        }
+-        catch (JSONException e) {}
+-    }
+-
+-    public static void setWinComponentRegistryKeys(File systemRegFile, String identifier, boolean useNative, Context context) {
+-        if (identifier.equals("directsound")) {
+-            try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
+-                final String key64 = "Software\\Classes\\CLSID\\{083863F1-70DE-11D0-BD40-00A0C911CE86}\\Instance\\{E30629D1-27E5-11CE-875D-00608CB78066}";
+-                final String key32 = "Software\\Classes\\Wow6432Node\\CLSID\\{083863F1-70DE-11D0-BD40-00A0C911CE86}\\Instance\\{E30629D1-27E5-11CE-875D-00608CB78066}";
+-
+-                if (useNative) {
+-                    registryEditor.setStringValue(key32, "CLSID", "{E30629D1-27E5-11CE-875D-00608CB78066}");
+-                    registryEditor.setHexValue(key32, "FilterData", "02000000000080000100000000000000307069330200000000000000010000000000000000000000307479330000000038000000480000006175647300001000800000aa00389b710100000000001000800000aa00389b71");
+-                    registryEditor.setStringValue(key32, "FriendlyName", "Wave Audio Renderer");
+-
+-                    registryEditor.setStringValue(key64, "CLSID", "{E30629D1-27E5-11CE-875D-00608CB78066}");
+-                    registryEditor.setHexValue(key64, "FilterData", "02000000000080000100000000000000307069330200000000000000010000000000000000000000307479330000000038000000480000006175647300001000800000aa00389b710100000000001000800000aa00389b71");
+-                    registryEditor.setStringValue(key64, "FriendlyName", "Wave Audio Renderer");
+-                }
+-                else {
+-                    registryEditor.removeKey(key32);
+-                    registryEditor.removeKey(key64);
+-                }
+-            }
+-        }
+-        else if (identifier.equals("xaudio")) {
+-            try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
+-                if (useNative) {
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{074B110F-7F58-4743-AEA5-12F1B5074ED}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{0977D092-2D95-4E43-8D42-9DDCC2545ED5}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{0AA000AA-F404-11D9-BD7A-0010DC4F8F81}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_0.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{1138472B-D187-44E9-81F2-AE1B0E7785F1}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{1F1B577E-5E5A-4E8A-BA73-C657EA8E8598}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{248D8A3B-6256-44D3-A018-2AC96C459F47}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{343E68E6-8F82-4A8D-A2DA-6E9A944B378C}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_9.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3A2495CE-31D0-435B-8CCF-E9F0843FD960}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3B80EE2A-B0F5-4780-9E30-90CB39685B03}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_0.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{54B68BC7-3A45-416B-A8C9-19BF19EC1DF5}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{65D822A4-4799-42C6-9B18-D26CF66DD320}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_10.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{77C56BF4-18A1-42B0-88AF-5072CE814949}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_8.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{94C1AFFA-66E7-4961-9521-CFDEF3128D4F}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{962F5027-99BE-4692-A468-85802CF8DE61}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{BC3E0FC6-2E0D-4C45-BC61-D9C328319BD8}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{BCC782BC-6492-4C22-8C35-F5D72FE73C6E}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C60FAE90-4183-4A3F-B2F7-AC1DC49B0E5C}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CD0D66EC-8057-43F5-ACBD-66DFB36FD78C}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{D3332F02-3DD0-4DE9-9AEC-20D85C4111B6}\\InprocServer32", null, "C:\\windows\\syswow64\\xactengine3_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{03219E78-5BC3-44D1-B92E-F63D89CC6526}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{2139E6DA-C341-4774-9AC3-B4E026347F64}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3EDA9B49-2085-498B-9BB2-39A6778493DE}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{4C5E637A-16C7-4DE3-9C46-5ED22181962D}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{4C9B6DDE-6809-46E6-A278-9B6A97588670}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{5A508685-A254-4FBA-9B82-9A24B00306AF}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{629CF0DE-3ECC-41E7-9926-F7E43EEBEC51}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{6A93130E-1D53-41D1-A9CF-E758800BB179}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{8BB7778B-645B-4475-9A73-1DE3170BD3AF}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{9CAB402C-1D37-44B4-886D-FA4F36170A4C}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{B802058A-464A-42DB-BC10-B650D6F2586A}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C1E3F122-A2EA-442C-854F-20D98F8357A1}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C7338B95-52B8-4542-AA79-42EB016C8C1C}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CAC1105F-619B-4D04-831A-44E1CBF12D57}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CECEC95A-D894-491A-BEE3-5E106FB59F2D}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{D06DF0D0-8518-441E-822F-5451D5C595B8}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E180344B-AC83-4483-959E-18A5C56A5E19}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E21A7345-EB21-468E-BE50-804DB97CF708}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E48C5A3F-93EF-43BB-A092-2C7CEB946F27}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{F4769300-B949-4DF9-B333-00D33932E9A6}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{F5CA7B34-8055-42C0-B836-216129EB7E30}\\InprocServer32", null, "C:\\windows\\syswow64\\xaudio2_2.dll");
+-                } else {
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{074B110F-7F58-4743-AEA5-12F1B5074ED}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{0977D092-2D95-4E43-8D42-9DDCC2545ED5}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{0AA000AA-F404-11D9-BD7A-0010DC4F8F81}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_0.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{1138472B-D187-44E9-81F2-AE1B0E7785F1}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{1F1B577E-5E5A-4E8A-BA73-C657EA8E8598}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{248D8A3B-6256-44D3-A018-2AC96C459F47}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{343E68E6-8F82-4A8D-A2DA-6E9A944B378C}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_9.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3A2495CE-31D0-435B-8CCF-E9F0843FD960}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3B80EE2A-B0F5-4780-9E30-90CB39685B03}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_0.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{54B68BC7-3A45-416B-A8C9-19BF19EC1DF5}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{65D822A4-4799-42C6-9B18-D26CF66DD320}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_10.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{77C56BF4-18A1-42B0-88AF-5072CE814949}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_8.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{94C1AFFA-66E7-4961-9521-CFDEF3128D4F}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{962F5027-99BE-4692-A468-85802CF8DE61}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{BC3E0FC6-2E0D-4C45-BC61-D9C328319BD8}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{BCC782BC-6492-4C22-8C35-F5D72FE73C6E}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C60FAE90-4183-4A3F-B2F7-AC1DC49B0E5C}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CD0D66EC-8057-43F5-ACBD-66DFB36FD78C}\\InprocServer32", null, "C:\\windows\\system32\\xactengine2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{D3332F02-3DD0-4DE9-9AEC-20D85C4111B6}\\InprocServer32", null, "C:\\windows\\system32\\xactengine3_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{03219E78-5BC3-44D1-B92E-F63D89CC6526}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{2139E6DA-C341-4774-9AC3-B4E026347F64}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{3EDA9B49-2085-498B-9BB2-39A6778493DE}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{4C5E637A-16C7-4DE3-9C46-5ED22181962D}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{4C9B6DDE-6809-46E6-A278-9B6A97588670}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{5A508685-A254-4FBA-9B82-9A24B00306AF}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{629CF0DE-3ECC-41E7-9926-F7E43EEBEC51}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{6A93130E-1D53-41D1-A9CF-E758800BB179}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{8BB7778B-645B-4475-9A73-1DE3170BD3AF}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{9CAB402C-1D37-44B4-886D-FA4F36170A4C}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{B802058A-464A-42DB-BC10-B650D6F2586A}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_2.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C1E3F122-A2EA-442C-854F-20D98F8357A1}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{C7338B95-52B8-4542-AA79-42EB016C8C1C}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_4.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CAC1105F-619B-4D04-831A-44E1CBF12D57}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_7.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{CECEC95A-D894-491A-BEE3-5E106FB59F2D}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{D06DF0D0-8518-441E-822F-5451D5C595B8}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_5.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E180344B-AC83-4483-959E-18A5C56A5E19}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_3.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E21A7345-EB21-468E-BE50-804DB97CF708}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{E48C5A3F-93EF-43BB-A092-2C7CEB946F27}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_6.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{F4769300-B949-4DF9-B333-00D33932E9A6}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_1.dll");
+-                    registryEditor.setStringValue("Software\\Classes\\Wow6432Node\\CLSID\\{F5CA7B34-8055-42C0-B836-216129EB7E30}\\InprocServer32", null, "C:\\windows\\system32\\xaudio2_2.dll");
+-                }
+-            }
+-        }
+-    }
+-
+-public static void changeServicesStatus(Container container, String startupSelection) {
+-    final String[] services = {
+-        "BITS:3", "Eventlog:2", "HTTP:3", "LanmanServer:3", "NDIS:2",
+-        "PlugPlay:4", "RpcSs:4", "scardsvr:3", "Schedule:3",
+-        "Spooler:3", "StiSvc:3", "TermService:3",
+-        "winebus:2", "winehid:2", "Winmgmt:3", "wuauserv:3"
+-    };
+-
+-    final String[] aggressiveServices = {
+-        "BITS:3", "Eventlog:2", "FontCache:3", "FontCache3.0.0.0:3",
+-        "HTTP:3", "LanmanServer:3", "MountMgr:2", "MSIServer:3",
+-        "NDIS:2", "nsiproxy:3", "PlugPlay:2", "RpcSs:3",
+-        "scardsvr:3", "Schedule:3", "SharedGpuResources:2",
+-        "Spooler:3", "StiSvc:3", "TermService:3",
+-        "TrkWks:3", "W32Time:3", "Winmgmt:3", "wuauserv:3"
+-    };
+-
+-    File systemRegFile = new File(container.getRootDir(), ".wine/system.reg");
+-
+-    byte selection = Container.STARTUP_SELECTION_NORMAL;
+-    try {
+-        selection = Byte.parseByte(startupSelection);
+-    } catch (NumberFormatException e) {}
+-
+-    try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
+-        registryEditor.setCreateKeyIfNotExist(false);
+-
+-        // Normal     - every service back to its default start value.
+-        // Essential  - the base list disabled (4), except the device services games need
+-        //              (controllers via winebus/winehid, PlugPlay), which stay automatic (2).
+-        // Aggressive - the same over the extended list, also keeping MountMgr (drives).
+-        // Essential used to fall through to the Normal values, so the two modes were identical.
+-        boolean aggressive = selection == Container.STARTUP_SELECTION_AGGRESSIVE;
+-        boolean essential = selection == Container.STARTUP_SELECTION_ESSENTIAL;
+-
+-        // Default start value per service. Written for every service in both lists, so switching
+-        // away from Aggressive also restores the ones only it disables (FontCache, MSIServer,
+-        // W32Time, ...) - those used to stay disabled after going back to Normal/Essential.
+-        java.util.LinkedHashMap<String, Integer> defaults = new java.util.LinkedHashMap<>();
+-        java.util.HashSet<String> baseNames = new java.util.HashSet<>();
+-        java.util.HashSet<String> extendedNames = new java.util.HashSet<>();
+-        for (String service : aggressiveServices) {
+-            String name = service.substring(0, service.indexOf(":"));
+-            defaults.put(name, Character.getNumericValue(service.charAt(service.length() - 1)));
+-            extendedNames.add(name);
+-        }
+-        for (String service : services) {
+-            String name = service.substring(0, service.indexOf(":"));
+-            defaults.put(name, Character.getNumericValue(service.charAt(service.length() - 1)));
+-            baseNames.add(name);
+-        }
+-
+-        for (java.util.Map.Entry<String, Integer> entry : defaults.entrySet()) {
+-            String name = entry.getKey();
+-            int value = entry.getValue();
+-            boolean trimmedHere = (essential && baseNames.contains(name)) || (aggressive && (extendedNames.contains(name) || baseNames.contains(name)));
+-            if (trimmedHere) {
+-                boolean keep = name.equalsIgnoreCase("winebus") || name.equalsIgnoreCase("winehid") ||
+-                    name.equalsIgnoreCase("PlugPlay") || (aggressive && name.equalsIgnoreCase("MountMgr"));
+-                value = keep ? 2 : 4;
+-            }
+-            if (name.equalsIgnoreCase("NDIS")) {
+-                name = "Ndis";
+-                value = (essential || aggressive) ? 4 : 2;
+-            }
+-
+-            registryEditor.setDwordValue("System\\CurrentControlSet\\Services\\" + name, "Start", value);
+-            registryEditor.setDwordValue("System\\ControlSet001\\Services\\" + name, "Start", value);
+-            registryEditor.setDwordValue("System\\ControlSet002\\Services\\" + name, "Start", value);
+-        }
+-    }
+-}
+-
+-    // See GamepadMode for what each value does in Wine. Both names are written per slot: the
+-    // fake devices are "Generic HID Gamepad N", and some Wine builds report them truncated.
+-    public static void setJoystickRegistryKeys(Container container, int gamepadMode) {
+-        File userRegFile = new File(container.getRootDir(), ".wine/user.reg");
+-        final String joysticksKey = "Software\\Wine\\DirectInput\\Joysticks";
+-        final String value = com.winlator.cmod.winhandler.GamepadMode.registryValue(gamepadMode);
+-
+-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
+-            for (int i = 0; i < 4; i++) {
+-                for (String name : new String[]{"Generic HID Gamepad " + i, "ric HID Gamepad " + i}) {
+-                    if (value != null) registryEditor.setStringValue(joysticksKey, name, value);
+-                    else registryEditor.removeValue(joysticksKey, name);
+-                }
+-            }
+-        }
+-    }
+-}

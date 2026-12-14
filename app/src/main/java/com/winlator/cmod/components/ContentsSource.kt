@@ -59,7 +59,7 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
 
                 val builtIn = installed == null && profile.remoteUrl != null &&
                     BundledComponents.contains(context, typeName, name)
-                val entry = ContentEntry(typeName, profile, installed, builtIn)
+                val entry = ContentEntry(typeName, name, profile, installed, builtIn)
                 if (!seen.add(entry.id)) continue
                 rows.add(entry)
 
@@ -78,7 +78,8 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
             if (typeName.isEmpty()) continue
             for (profile in manager.getInstalledProfiles(type)) {
                 if (ContentsManager.getEntryName(profile) in claimed) continue
-                val entry = ContentEntry(typeName, profile, profile, builtIn = false)
+                val name = profile.verName?.takeIf(String::isNotEmpty) ?: continue
+                val entry = ContentEntry(typeName, name, profile, profile, builtIn = false)
                 if (seen.add(entry.id)) rows.add(entry)
             }
         }
@@ -117,7 +118,8 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
     /** Downloads and verifies a catalog archive, then installs it. */
     @Throws(ComponentException::class)
     fun installRemote(context: Context, profile: ContentProfile, sink: InstallSink): ContentProfile {
-        val name = profile.verName
+        val name = profile.verName?.takeIf(String::isNotEmpty)
+            ?: throw ComponentException("The selected component has no version name.")
         sink.progress("Preparing $name", 0)
         val archive = File(context.cacheDir, "winlite-component-${System.nanoTime()}")
         try {
@@ -180,10 +182,11 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
 
     private inner class ContentEntry(
         typeName: String,
+        versionName: String,
         private val profile: ContentProfile,
         private val installedProfile: ContentProfile?,
         private val builtIn: Boolean,
-    ) : ComponentEntry("$typeName:${profile.verCode}:${profile.verName}", typeName, profile.verName, profile.verCode) {
+    ) : ComponentEntry("$typeName:${profile.verCode}:$versionName", typeName, versionName, profile.verCode) {
 
         init {
             installed = installedProfile != null || builtIn
