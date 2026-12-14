@@ -90,6 +90,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `faf63c8`. The base includes the previous environment migration and has 46 owned Java files. Migrated eight files covering input bindings, control appearance and editor callbacks, button gradients, and the SteamGridDB API and response parsing. This leaves 38 owned Java files.
 - [x] Item 10 host verification for this batch. Compiled the replacements against Android API 35 and checked them with the same Java caller used for the previous implementations. Compared key mappings and labels, appearance JSON, rendered mask pixels with host graphics fixtures, SteamGridDB response parsing and Retrofit request URLs. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
 
+- [ ] Item 10 continuation on `290dea8`. Replaced six Java classes with Kotlin covering file transfers, image decoding and saving, the download progress overlay, graphics settings, the Vulkan pacing layer, and Wine themes. This leaves 32 owned Java files.
+- [x] Item 10 host verification for this batch. Compiled the replacements against Android API 35 and ran the same Java callers against both revisions. Checked native file transfers including cancellation and replacement, bitmap sampling and stream cleanup, settings serialization, Vulkan pacing and failed initialization, plus Wine registry values and wallpaper BMP output. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -97,3 +100,5 @@ Extract the item 10 continuation archive into the repository root at `dab1925`, 
 Extract this continuation archive into the repository root at `fabfdb5`, then run `git apply remove-item-10-runtime-java.patch` to remove the 14 obsolete Java sources.
 
 Extract the input and SteamGridDB continuation archive into the repository root at `faf63c8`, then run `git apply remove-item-10-input-steamgrid-java.patch` to remove the eight replaced Java sources.
+
+Extract the files and graphics continuation archive into the repository root at `290dea8`, then run `git apply remove-item-10-files-graphics-java.patch` to remove the six replaced Java sources.

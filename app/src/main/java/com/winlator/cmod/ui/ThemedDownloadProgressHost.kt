@@ -33,15 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.winlator.cmod.ui.theme.ThemedDialogSurface
 import com.winlator.cmod.ui.theme.WinZOverlayTheme
 
-// Themed replacement for DownloadProgressDialog's internals — a compact circular-progress +
-// message card, with an optional Cancel row, instead of a plain android.app.Dialog inflating
-// download_progress_dialog.xml. DownloadProgressDialog.java keeps its exact public API and just
-// forwards to this object, so its callers (ImageFS reinstall, wine/driver asset extraction via
-// ImageFsInstaller, general downloads via HttpUtils/AdrenotoolsManager) don't change at all.
-//
-// Takes a plain Activity, not AppCompatActivity: DownloadProgressDialog's own constructor and
-// HttpUtils.download() are already typed that way, and android.R.id.content/ComposeView don't
-// need anything AppCompat-specific.
+// Presents download and installation progress in a Compose overlay.
 object ThemedDownloadProgressHost {
     private data class ProgressState(val message: String, val percent: Int)
 

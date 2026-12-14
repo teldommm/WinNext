@@ -1,0 +1,714 @@
+diff --git a/app/src/main/java/com/winlator/cmod/core/DownloadProgressDialog.java b/app/src/main/java/com/winlator/cmod/core/DownloadProgressDialog.java
+deleted file mode 100755
+index 1602ba1..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/DownloadProgressDialog.java
++++ /dev/null
+@@ -1,68 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.app.Activity;
+-import android.view.View;
+-
+-import com.winlator.cmod.R;
+-import com.winlator.cmod.math.Mathf;
+-import com.winlator.cmod.ui.ThemedDownloadProgressHost;
+-
+-// Same public API as before (constructor, show()/show(int)/show(Runnable)/show(int, Runnable),
+-// setProgress, setMessage, close, closeOnUiThread, isShowing) — callers (ImageFsInstaller,
+-// HttpUtils, AdrenotoolsManager) don't need to change. Internally this now just forwards to
+-// ThemedDownloadProgressHost, which shows the themed Compose card instead of inflating
+-// download_progress_dialog.xml into a plain android.app.Dialog.
+-public class DownloadProgressDialog {
+-    private final Activity activity;
+-    private View overlay;
+-
+-    public DownloadProgressDialog(Activity activity) {
+-        this.activity = activity;
+-    }
+-
+-    public void show() {
+-        show(0, null);
+-    }
+-
+-    public void show(int textResId) {
+-        show(textResId, null);
+-    }
+-
+-    public void show(Runnable onCancelCallback) {
+-        show(0, onCancelCallback);
+-    }
+-
+-    public void show(int textResId, final Runnable onCancelCallback) {
+-        if (isShowing()) return;
+-        close();
+-        String message = activity.getString(textResId > 0 ? textResId : R.string.downloading_file);
+-        overlay = ThemedDownloadProgressHost.show(activity, message, onCancelCallback);
+-    }
+-
+-    public void setProgress(int progress) {
+-        if (overlay == null) return;
+-        ThemedDownloadProgressHost.setProgress(overlay, Mathf.clamp(progress, 0, 100));
+-    }
+-
+-    public void close() {
+-        try {
+-            ThemedDownloadProgressHost.dismiss(overlay);
+-        } catch (Exception e) {
+-        }
+-        overlay = null;
+-    }
+-
+-    public void setMessage(int textResId) {
+-        if (textResId > 0) {
+-            ThemedDownloadProgressHost.setMessage(overlay, activity.getString(textResId));
+-        }
+-    }
+-
+-    public void closeOnUiThread() {
+-        activity.runOnUiThread(this::close);
+-    }
+-
+-    public boolean isShowing() {
+-        return ThemedDownloadProgressHost.isShowing(overlay);
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/FileTransfer.java b/app/src/main/java/com/winlator/cmod/core/FileTransfer.java
+deleted file mode 100755
+index aaa9cd5..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/FileTransfer.java
++++ /dev/null
+@@ -1,61 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import java.io.File;
+-import java.io.IOException;
+-import java.nio.file.Files;
+-import java.util.function.BooleanSupplier;
+-
+-public final class FileTransfer {
+-    private FileTransfer() {}
+-    public interface Progress { void update(long bytes, long total); }
+-
+-    private static File resolve(File file) throws IOException {
+-        File parent = file.getAbsoluteFile().getParentFile();
+-        if (parent == null || Files.isSymbolicLink(file.toPath()))
+-            throw new IOException("Cannot transfer a root or symbolic link");
+-        return new File(parent.getCanonicalFile(), file.getName());
+-    }
+-
+-    public static boolean paste(File from, File to, boolean move, boolean replace,
+-                                BooleanSupplier cancelled, Progress progress) throws IOException {
+-        File source = resolve(from), dest = resolve(to);
+-        if (source.toPath().startsWith(dest.toPath()) || dest.toPath().startsWith(source.toPath()) ||
+-                (dest.exists() && Files.isSameFile(source.toPath(), dest.toPath())))
+-            throw new IOException("Source and destination overlap");
+-        if (cancelled.getAsBoolean()) return false;
+-        if (move && !dest.exists() && source.renameTo(dest)) return true;
+-
+-        File staging = Files.createTempDirectory(dest.getParentFile().toPath(), ".winlite-").toFile();
+-        File copy = new File(staging, "copy"), old = new File(staging, "previous");
+-        boolean committed = false;
+-        try {
+-            long total = NativeFileIndex.transferSize(source, cancelled);
+-            NativeFiles.copyTree(NativeFiles.path(source), NativeFiles.path(copy), null, 0, bytes -> {
+-                progress.update(bytes, total);
+-                return !cancelled.getAsBoolean();
+-            });
+-            if (NativeFileIndex.transferSize(copy, cancelled) != total ||
+-                    (move && NativeFileIndex.transferSize(source, cancelled) != total))
+-                throw new IOException("File sizes changed during transfer");
+-            if (cancelled.getAsBoolean()) return false;
+-            // Commit boundary. A late cancel must never delete the published copy.
+-            if (dest.exists() && (!replace || !dest.renameTo(old)))
+-                throw new IOException("Cannot replace destination");
+-            if (!copy.renameTo(dest)) {
+-                if (old.exists() && !old.renameTo(dest))
+-                    throw new IOException("Previous destination preserved at " + old);
+-                throw new IOException("Cannot publish copy");
+-            }
+-            committed = true;
+-            if (move) NativeFiles.remove(NativeFiles.path(source), false);
+-            return true;
+-        } catch (IOException failure) {
+-            if (committed) throw new IOException("Copy completed. Could not fully remove source.", failure);
+-            if (cancelled.getAsBoolean() && !old.exists()) return false;
+-            throw failure;
+-        } finally {
+-            // Keep the backup available if rollback failed.
+-            if (committed || !old.exists()) NativeFiles.remove(NativeFiles.path(staging), false);
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/ImageUtils.java b/app/src/main/java/com/winlator/cmod/core/ImageUtils.java
+deleted file mode 100755
+index fe02820..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/ImageUtils.java
++++ /dev/null
+@@ -1,107 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.net.Uri;
+-
+-import androidx.annotation.IntRange;
+-
+-import java.io.File;
+-import java.io.FileOutputStream;
+-import java.io.IOException;
+-import java.io.InputStream;
+-
+-public abstract class ImageUtils {
+-    private static int calculateInSampleSize(BitmapFactory.Options options, int maxSize) {
+-        final int height = options.outHeight;
+-        final int width = options.outWidth;
+-        int inSampleSize = 1;
+-
+-        int reqWidth = width >= height ? maxSize : 0;
+-        int reqHeight = height >= width ? maxSize : 0;
+-
+-        if (height > reqHeight || width > reqWidth) {
+-            int halfHeight = height / 2;
+-            int halfWidth = width / 2;
+-            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
+-                inSampleSize *= 2;
+-            }
+-        }
+-        return inSampleSize;
+-    }
+-
+-    public static Bitmap getBitmapFromUri(Context context, Uri uri, BitmapFactory.Options options) {
+-        InputStream is = null;
+-        Bitmap bitmap = null;
+-        try {
+-            is = context.getContentResolver().openInputStream(uri);
+-            if (options != null) {
+-                bitmap = BitmapFactory.decodeStream(is, null, options);
+-            }
+-            else bitmap = BitmapFactory.decodeStream(is);
+-        }
+-        catch (IOException e) {
+-            e.printStackTrace();
+-        }
+-        finally {
+-            try {
+-                if (is != null) is.close();
+-            }
+-            catch (IOException e) {}
+-        }
+-        return bitmap;
+-    }
+-
+-    public static Bitmap getBitmapFromUri(Context context, Uri uri) {
+-        return getBitmapFromUri(context, uri, null);
+-    }
+-
+-    public static Bitmap getBitmapFromUri(Context context, Uri uri, int maxSize) {
+-        InputStream is = null;
+-        BitmapFactory.Options options = new BitmapFactory.Options();
+-
+-        try {
+-            is = context.getContentResolver().openInputStream(uri);
+-            options.inJustDecodeBounds = true;
+-            BitmapFactory.decodeStream(is, null, options);
+-            int inSampleSize = calculateInSampleSize(options, maxSize);
+-            options.inJustDecodeBounds = false;
+-            options.inSampleSize = inSampleSize;
+-        }
+-        catch (IOException e) {
+-            e.printStackTrace();
+-        }
+-        finally {
+-            try {
+-                if (is != null) is.close();
+-            }
+-            catch (IOException e) {}
+-        }
+-
+-        return getBitmapFromUri(context, uri, options);
+-    }
+-
+-    public static boolean save(Bitmap bitmap, File output, Bitmap.CompressFormat compressFormat, @IntRange(from = 0, to = 100) int quality) {
+-        FileOutputStream fos = null;
+-        try {
+-            fos = new FileOutputStream(output);
+-            return bitmap.compress(compressFormat, quality, fos);
+-        }
+-        catch (Exception e) {
+-            e.printStackTrace();
+-        }
+-        finally {
+-            try {
+-                if (fos != null) {
+-                    fos.flush();
+-                    fos.close();
+-                }
+-            }
+-            catch (IOException e) {
+-                e.printStackTrace();
+-            }
+-        }
+-        return false;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/KeyValueSet.java b/app/src/main/java/com/winlator/cmod/core/KeyValueSet.java
+deleted file mode 100755
+index 7c925d9..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/KeyValueSet.java
++++ /dev/null
+@@ -1,115 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import androidx.annotation.NonNull;
+-
+-import java.util.Iterator;
+-
+-public class KeyValueSet implements Iterable<String[]> {
+-    private String data = "";
+-
+-    // Default constructor for an empty KeyValueSet
+-    public KeyValueSet() {
+-        this.data = "";
+-    }
+-
+-    // Constructor to initialize with a string representation of key-value pairs
+-    public KeyValueSet(String data) {
+-        this.data = data != null && !data.isEmpty() ? data : "";
+-    }
+-
+-    // Helper method to find the start and end indices of a key in the data string
+-    private int[] indexOfKey(String key) {
+-        int start = 0;
+-        int end = data.indexOf(",");
+-        if (end == -1) end = data.length();
+-
+-        while (start < end) {
+-            int index = data.indexOf("=", start);
+-            String currKey = data.substring(start, index);
+-            if (currKey.equals(key)) return new int[]{start, end};
+-            start = end + 1;
+-            end = data.indexOf(",", start);
+-            if (end == -1) end = data.length();
+-        }
+-
+-        return null;
+-    }
+-
+-    // Method to get the value associated with a key, or an empty string if the key is not present
+-    public String get(String key) {
+-        for (String[] keyValue : this) if (keyValue[0].equals(key)) return keyValue[1];
+-        return "";
+-    }
+-
+-    // Method to get the value associated with a key, or a fallback value if the key is not present
+-    public String get(String key, String fallback) {
+-        for (String[] keyValue : this) if (keyValue[0].equals(key)) return keyValue[1];
+-        return fallback;
+-    }
+-
+-    // Method to get a boolean value associated with a key, or a fallback value if the key is not present
+-    public boolean getBoolean(String key, boolean fallback) {
+-        String value = get(key);
+-        if (value.isEmpty()) return fallback;
+-        return value.equals("1") || value.equals("t") || value.equalsIgnoreCase("true");
+-    }
+-
+-    // Method to get a float value associated with a key, or a fallback value if the key is not present
+-    public float getFloat(String key, float fallback) {
+-        String value = get(key);
+-        try {
+-            if (!value.isEmpty()) return Float.parseFloat(value);
+-        } catch (NumberFormatException e) {
+-            // Ignore exception and return fallback
+-        }
+-        return fallback;
+-    }
+-
+-    // Method to set a value for a key in the key-value data
+-    public void put(String key, Object value) {
+-        int[] range = indexOfKey(key);
+-        if (range != null) {
+-            data = StringUtils.replace(data, range[0], range[1], key + "=" + value);
+-        } else {
+-            data = (!data.isEmpty() ? data + "," : "") + key + "=" + value;
+-        }
+-    }
+-
+-    // Method to set a float value for a key in the key-value data
+-    public void put(String key, float value) {
+-        put(key, String.valueOf(value));
+-    }
+-
+-    // Iterator implementation for key-value pairs in the format [key, value]
+-    @NonNull
+-    @Override
+-    public Iterator<String[]> iterator() {
+-        final int[] start = {0};
+-        int firstEnd = data.indexOf(',');
+-        final int[] end = {firstEnd == -1 ? data.length() : firstEnd};
+-        final String[] item = new String[2];
+-        return new Iterator<String[]>() {
+-            @Override
+-            public boolean hasNext() {
+-                return start[0] < end[0];
+-            }
+-
+-            @Override
+-            public String[] next() {
+-                int index = data.indexOf("=", start[0]);
+-                item[0] = data.substring(start[0], index);
+-                item[1] = data.substring(index + 1, end[0]);
+-                start[0] = end[0] + 1;
+-                end[0] = data.indexOf(",", start[0]);
+-                if (end[0] == -1) end[0] = data.length();
+-                return item;
+-            }
+-        };
+-    }
+-
+-    @NonNull
+-    @Override
+-    public String toString() {
+-        return data;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/VulkanPacer.java b/app/src/main/java/com/winlator/cmod/core/VulkanPacer.java
+deleted file mode 100755
+index a3e8290..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/VulkanPacer.java
++++ /dev/null
+@@ -1,135 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.util.Log;
+-
+-import com.winlator.cmod.container.Container;
+-import com.winlator.cmod.container.Shortcut;
+-import com.winlator.cmod.widget.NativeX11View;
+-import com.winlator.cmod.xenvironment.ImageFs;
+-
+-import java.io.File;
+-import java.io.IOException;
+-import java.nio.file.Files;
+-import java.nio.file.StandardCopyOption;
+-import java.util.Arrays;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+-
+-public final class VulkanPacer {
+-    public static final String EXTRA_ENABLED = "vulkanPacer";
+-    private static final String LEGACY_EXTRA_ENABLED = "winliteVulkanPacer";
+-    private static final String ENABLE = "ENABLE_VULKAN_PACER";
+-    private static final String STATE = "VULKAN_PACER_STATE";
+-    private static final String IMPLICIT_PATH = "VK_ADD_IMPLICIT_LAYER_PATH";
+-    private static final String LIBRARY = "libVkLayer_vulkan_pacer.so";
+-    private static final String MANIFEST = "VulkanPacer.json";
+-    private static final String DXVK_FRAME_RATE = "DXVK_FRAME_RATE";
+-    private static final String DXVK_CONFIG = "DXVK_CONFIG";
+-    private static final Pattern DXVK_LIMIT = Pattern.compile(
+-            "(?im)(^|;)\\h*(?:dxgi|d3d9)\\.maxFrameRate\\h*=\\h*(\\d+)\\h*(?=;|$)");
+-
+-    private VulkanPacer() {}
+-
+-    public static boolean isEnabled(Container container, Shortcut shortcut) {
+-        String fallback = container == null ? "0" : container.getExtra(
+-                EXTRA_ENABLED, container.getExtra(LEGACY_EXTRA_ENABLED, "0"));
+-        return "1".equals(shortcut == null ? fallback : shortcut.getExtra(
+-                EXTRA_ENABLED, shortcut.getExtra(LEGACY_EXTRA_ENABLED, fallback)));
+-    }
+-
+-    public static void configure(Context context, ImageFs imageFs, Container container, Shortcut shortcut,
+-                                 NativeX11View view, EnvVars env) {
+-        env.remove(ENABLE);
+-        env.remove(STATE);
+-        File layerDir = new File(imageFs.getShareDir(), "vulkan/implicit_layer.d");
+-        // Remove the previous manifest so only the renamed layer can be discovered.
+-        File oldManifest = new File(layerDir, "WinLiteVulkanPacer.json");
+-        if (!oldManifest.exists() || oldManifest.delete()) {
+-            new File(imageFs.getLibDir(), "libVkLayer_winlite_vulkan_pacer.so").delete();
+-        }
+-        if (!isEnabled(container, shortcut)) return;
+-
+-        File state = null;
+-        try {
+-            installLayer(context, imageFs, layerDir);
+-            state = File.createTempFile("vulkan-pacer-", ".state", imageFs.getTmpDir());
+-
+-            // Transfer a configured DXVK cap to the same limiter as the sidebar cap.
+-            // Keep unrelated DXVK options, including the driver's frame-latency setting.
+-            String config = env.get(DXVK_CONFIG);
+-            Matcher rates = DXVK_LIMIT.matcher(config);
+-            int dxvkLimit = positiveLimit(env.get(DXVK_FRAME_RATE));
+-            if (dxvkLimit == 0) {
+-                while (rates.find()) {
+-                    int rate = positiveLimit(rates.group(2));
+-                    if (rate > 0) dxvkLimit = dxvkLimit == 0 ? rate : Math.min(dxvkLimit, rate);
+-                }
+-            }
+-
+-            if (!view.enableVulkanPacer(state, dxvkLimit)) {
+-                throw new IOException("Could not initialize the pacing state");
+-            }
+-
+-            if (dxvkLimit > 0) {
+-                env.remove(DXVK_FRAME_RATE);
+-                String remaining = rates.replaceAll("$1");
+-                if (remaining.replace(";", "").trim().isEmpty()) env.remove(DXVK_CONFIG);
+-                else env.put(DXVK_CONFIG, remaining);
+-            }
+-            String path = layerDir.getAbsolutePath();
+-            String current = env.get(IMPLICIT_PATH);
+-            if (!Arrays.asList(current.split(":")).contains(path)) {
+-                env.put(IMPLICIT_PATH, current.isEmpty() ? path : current + ":" + path);
+-            }
+-            env.put(STATE, state.getAbsolutePath());
+-            env.put(ENABLE, "1");
+-        } catch (IOException e) {
+-            if (state != null) state.delete();
+-            Log.w("VulkanPacer", "Could not enable the Vulkan pacer", e);
+-        }
+-    }
+-
+-    private static void installLayer(Context context, ImageFs imageFs, File layerDir) throws IOException {
+-        File source = new File(context.getApplicationInfo().nativeLibraryDir, LIBRARY);
+-        File library = new File(imageFs.getLibDir(), LIBRARY);
+-        Files.createDirectories(library.getParentFile().toPath());
+-        Files.createDirectories(layerDir.toPath());
+-        File staged = File.createTempFile("vulkan-pacer-", ".so", library.getParentFile());
+-        try {
+-            Files.copy(source.toPath(), staged.toPath(), StandardCopyOption.REPLACE_EXISTING);
+-            Files.move(staged.toPath(), library.toPath(),
+-                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+-        } finally {
+-            staged.delete();
+-        }
+-
+-        // The manifest is enabled only for the guest launch that owns the state file.
+-        String manifest = """
+-                {
+-                  "file_format_version": "1.1.2",
+-                  "layer": {
+-                    "name": "VK_LAYER_VULKAN_pacer",
+-                    "type": "GLOBAL",
+-                    "library_path": "../../../lib/libVkLayer_vulkan_pacer.so",
+-                    "api_version": "1.3.0",
+-                    "implementation_version": "1",
+-                    "description": "Vulkan Pacer",
+-                    "enable_environment": { "ENABLE_VULKAN_PACER": "1" },
+-                    "disable_environment": { "DISABLE_VULKAN_PACER": "1" }
+-                  }
+-                }
+-                """;
+-        if (!FileUtils.writeString(new File(layerDir, MANIFEST), manifest)) {
+-            throw new IOException("Could not write the Vulkan layer manifest");
+-        }
+-    }
+-
+-    private static int positiveLimit(String value) {
+-        try {
+-            return Math.max(0, Math.min(1000, Integer.parseInt(value.trim())));
+-        } catch (NumberFormatException e) {
+-            return 0;
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/WineThemeManager.java b/app/src/main/java/com/winlator/cmod/core/WineThemeManager.java
+deleted file mode 100755
+index 5394655..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/WineThemeManager.java
++++ /dev/null
+@@ -1,192 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.graphics.Canvas;
+-import android.graphics.Color;
+-import android.graphics.Paint;
+-import android.graphics.Rect;
+-import android.graphics.RectF;
+-import android.util.DisplayMetrics;
+-
+-import com.winlator.cmod.R;
+-import com.winlator.cmod.xenvironment.ImageFs;
+-import com.winlator.cmod.xserver.ScreenInfo;
+-
+-import java.io.File;
+-
+-public abstract class WineThemeManager {
+-    public enum Theme {LIGHT, DARK}
+-    public enum BackgroundType {IMAGE, COLOR}
+-    public static final String DEFAULT_DESKTOP_THEME = Theme.DARK+","+BackgroundType.IMAGE+",#0277bd";
+-
+-    public static class ThemeInfo {
+-        public final Theme theme;
+-        public final BackgroundType backgroundType;
+-        public final int backgroundColor;
+-
+-        public ThemeInfo(String value) {
+-            String[] values = value.split(",");
+-            theme = Theme.valueOf(values[0]);
+-            if (values.length < 3) {
+-                backgroundColor = Color.parseColor(values[1]);
+-                backgroundType = BackgroundType.IMAGE;
+-            }
+-            else {
+-                backgroundType = BackgroundType.valueOf(values[1]);
+-                backgroundColor = Color.parseColor(values[2]);
+-            }
+-        }
+-    }
+-
+-    public static void apply(Context context, ThemeInfo themeInfo, ScreenInfo screenInfo) {
+-        File rootDir = ImageFs.find(context).getRootDir();
+-        File userRegFile = new File(rootDir, ImageFs.WINEPREFIX+"/user.reg");
+-        String background = Color.red(themeInfo.backgroundColor)+" "+Color.green(themeInfo.backgroundColor)+" "+Color.blue(themeInfo.backgroundColor);
+-
+-        if (themeInfo.backgroundType == BackgroundType.IMAGE) createWallpaperBMPFile(context, screenInfo);
+-
+-        try (WineRegistryEditor registryEditor = new WineRegistryEditor(userRegFile)) {
+-            if (themeInfo.backgroundType == BackgroundType.IMAGE) {
+-                registryEditor.setStringValue("Control Panel\\Desktop", "Wallpaper", ImageFs.CACHE_PATH+"/wallpaper.bmp");
+-            }
+-            else registryEditor.removeValue("Control Panel\\Desktop", "Wallpaper");
+-
+-            registryEditor.removeValue(
+-                "Software\\Microsoft\\Windows\\CurrentVersion\\ThemeManager",
+-                "DllName");
+-            registryEditor.setStringValue(
+-                "Software\\Microsoft\\Windows\\CurrentVersion\\ThemeManager",
+-                "ThemeActive", "0");
+-
+-            if (themeInfo.theme == Theme.LIGHT) {
+-                registryEditor.setStringValue("Control Panel\\Colors", "ActiveBorder", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ActiveTitle", "96 125 139");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Background", background);
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonAlternateFace", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonDkShadow", "158 158 158");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonFace", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonHilight", "224 224 224");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonLight", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonShadow", "158 158 158");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonText", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GradientActiveTitle", "96 125 139");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GradientInactiveTitle", "117 117 117");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GrayText", "158 158 158");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Hilight", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "HilightText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "HotTrackingColor", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveBorder", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveTitle", "117 117 117");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveTitleText", "200 200 200");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InfoText", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InfoWindow", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Menu", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuBar", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuHilight", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuText", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Scrollbar", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "TitleText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Window", "245 245 245");
+-                registryEditor.setStringValue("Control Panel\\Colors", "WindowFrame", "158 158 158");
+-                registryEditor.setStringValue("Control Panel\\Colors", "WindowText", "0 0 0");
+-            }
+-            else if (themeInfo.theme == Theme.DARK) {
+-                registryEditor.setStringValue("Control Panel\\Colors", "ActiveBorder", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ActiveTitle", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Background", background);
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonAlternateFace", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonDkShadow", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonFace", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonHilight", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonLight", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonShadow", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "ButtonText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GradientActiveTitle", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GradientInactiveTitle", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "GrayText", "117 117 117");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Hilight", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "HilightText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "HotTrackingColor", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveBorder", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveTitle", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InactiveTitleText", "117 117 117");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InfoText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "InfoWindow", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Menu", "33 33 33");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuBar", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuHilight", "2 136 209");
+-                registryEditor.setStringValue("Control Panel\\Colors", "MenuText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Scrollbar", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "TitleText", "255 255 255");
+-                registryEditor.setStringValue("Control Panel\\Colors", "Window", "48 48 48");
+-                registryEditor.setStringValue("Control Panel\\Colors", "WindowFrame", "0 0 0");
+-                registryEditor.setStringValue("Control Panel\\Colors", "WindowText", "255 255 255");
+-            }
+-        }
+-    }
+-
+-    private static void createWallpaperBMPFile(Context context, ScreenInfo screenInfo) {
+-        final int outputHeight = screenInfo.height;
+-        int outputWidth = screenInfo.width;
+-
+-        Bitmap outputBitmap = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888);
+-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+-        Canvas canvas = new Canvas(outputBitmap);
+-
+-        Bitmap wallpaperBitmap = null;
+-        File userWallpaperFile = getUserWallpaperFile(context);
+-        if (userWallpaperFile.isFile()) {
+-            wallpaperBitmap = BitmapFactory.decodeFile(userWallpaperFile.getPath());
+-            if (wallpaperBitmap == null) FileUtils.delete(userWallpaperFile);
+-        }
+-        if (wallpaperBitmap == null) {
+-            wallpaperBitmap = BitmapFactory.decodeResource(context.getResources(), R.drawable.wallpaper);
+-        }
+-
+-        if (wallpaperBitmap != null) {
+-            Rect srcRect = new Rect(0, 0, wallpaperBitmap.getWidth(), wallpaperBitmap.getHeight());
+-            Rect dstRect = new Rect(0, 0, outputWidth, outputHeight);
+-            canvas.drawBitmap(wallpaperBitmap, srcRect, dstRect, paint);
+-        }
+-
+-        ImageFs imageFs = ImageFs.find(context);
+-        MSBitmap.create(outputBitmap, new File(imageFs.getRootDir(), ImageFs.CACHE_PATH+"/wallpaper.bmp"));
+-        if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled()) wallpaperBitmap.recycle();
+-        if (!outputBitmap.isRecycled()) outputBitmap.recycle();
+-    }
+-
+-    public static synchronized File getUserWallpaperFile(Context context) {
+-        File wallpaperDir = new File(context.getFilesDir(), "wallpaper");
+-        if (!wallpaperDir.isDirectory()) wallpaperDir.mkdirs();
+-        File target = new File(wallpaperDir, "user-wallpaper.png");
+-        migrateLegacyWallpaper(context, target);
+-        return target;
+-    }
+-
+-    private static void migrateLegacyWallpaper(Context context, File target) {
+-        File rootDir = ImageFs.find(context).getRootDir();
+-        File xuserAlias = new File(rootDir, "home/" + ImageFs.USER);
+-        File legacy = new File(xuserAlias, ".config/user-wallpaper.png");
+-        boolean aliasIsSymlink = FileUtils.isSymlink(xuserAlias);
+-
+-        if (!target.isFile() && legacy.isFile()) {
+-            File parent = target.getParentFile();
+-            if (parent != null && !parent.isDirectory()) parent.mkdirs();
+-            FileUtils.copy(legacy, target);
+-            Bitmap migrated = BitmapFactory.decodeFile(target.getPath());
+-            if (migrated == null) {
+-                FileUtils.delete(target);
+-            }
+-            else migrated.recycle();
+-        }
+-
+-        if (!aliasIsSymlink && legacy.isFile()) {
+-            FileUtils.delete(legacy);
+-            File configDir = legacy.getParentFile();
+-            if (configDir != null && configDir.isDirectory() && FileUtils.isEmpty(configDir)) configDir.delete();
+-            if (xuserAlias.isDirectory() && FileUtils.isEmpty(xuserAlias)) xuserAlias.delete();
+-        }
+-    }
+-}
