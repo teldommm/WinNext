@@ -279,10 +279,6 @@ public class Container {
         return showFPS;
     }
 
-    public void setFullscreenStretched(boolean fullscreenStretched) {
-        setDisplayMode(fullscreenStretched ? DISPLAY_MODE_FULLSCREEN : DISPLAY_MODE_ASPECT_FIT);
-    }
-
     public void setShowFPS(boolean showFPS) {
         this.showFPS = showFPS;
     }

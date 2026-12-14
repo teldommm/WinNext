@@ -31,7 +31,7 @@
 
 ## Implementation status
 
-Base: WinNext `459c576`. Items 1–4 are in this revision. The current overlay implements item 5. Android device verification remains open.
+Base: WinNext `baffbfe`. Items 1–5 are in this revision. The current overlay implements item 6. Android device verification remains open.
 
 - [x] In `main`: Wine prefix access and the shared `GameSession` JNI lifecycle for starting, pausing, resuming, and stopping. The prefix stays reserved through save handling.
 - [x] In `main`: native launch-environment rules and independent shortcut environment snapshots, including explicit empty lists and preservation when moving or updating a shortcut.
@@ -46,6 +46,26 @@ Base: WinNext `459c576`. Items 1–4 are in this revision. The current overlay i
 - [x] Item 5: `WinePrefixPreparation` owns prefix patches, wrapper and component files, and startup registry settings. `GuestGraphicsPreparation` owns graphics archives and the driver environment.
 - [x] Item 5: `GameLaunchPreparation` prepares X11, audio, Wine and input components and hands them to the screen. The activity sends session commands, handles Android callbacks, and displays launch errors. Save finalization remains a session callback while Core owns the prefix.
 - [x] Item 5 host verification: compiled the extracted Kotlin code with host shims and checked prefix installation order, component assembly, slot handoff, and cleanup when translator setup fails.
-- [ ] Next: item 6, audit the remaining Java classes by responsibility and identify confirmed dead or duplicated code.
+- [x] Item 6: reviewed 171 Java source files and recorded their responsibilities below. Checked Java and Kotlin callers, including Kotlin property syntax, Android manifests and XML, and native JNI bindings before removing dead code.
+- [x] Item 6: `TranslatorPresetStore` owns the shared preferences and `.wbp` import/export used by Box64 and FEXCore. The managers provide their own built-in presets and environment values. Existing preference keys, preset IDs and export format are preserved.
+- [x] Item 6: removed 19 unused Java methods and the fields only those methods used. No Java files need to be removed.
+- [x] Item 6 host verification: parsed all 171 Java sources, compiled the Kotlin store and both Java managers against Android API stubs, and compared preset operations against the base revision. Tested 80 concurrent imports and checked that every record received a distinct ID.
+- [ ] Item 6 Android compilation and device verification. The wrapper could not download Gradle 8.10.2 in the execution environment.
+
+### Remaining Java responsibilities
+
+| Responsibility | Packages | Java files |
+|---|---|---:|
+| Android entry points and lifecycle, screen controllers, settings and dialogs | Root package, `services`, `ui`, `contentdialog` | 19 |
+| Container and shortcut data, save profiles, managed components and offline installation | `container`, `components`, `contents` | 25 |
+| Shared utilities, platform and native adapters | `core` | 62 |
+| Box64 and FEXCore preset definitions and editors | `box64`, `fexcore` | 6 |
+| Guest filesystem, runtime and IPC, including MIDI | `xenvironment`, `xconnector`, `winhandler`, `midi` | 20 |
+| Input, X11, rendering, frame generation and game views | `inputcontrols`, `xserver`, `renderer`, `lsfg`, `widget`, `math` | 34 |
+| SteamGridDB artwork client | `steamgrid` | 5 |
+
+Within `core`, Android services and settings adapters include `AppUtils`, `AudioOutputSettings` and `WinlatorFilesProvider`. File and component I/O include `FileUtils`, `Downloader` and `TarCompressorUtils`. Wine and process integration includes `WineInfo`, `WineRegistryEditor` and `ProcessSupervisor`. JNI adapters include `NativeFiles`, `NativeFileIndex`, `NativeWindows` and `NativeMetrics`. The remaining Java code supplies these entry points for the Android app and native libraries.
+
+- [ ] Next: item 7, move the remaining Core computation to C++20.
 
 Extract the archive into the WinNext repository root. This stage has no source files to remove.

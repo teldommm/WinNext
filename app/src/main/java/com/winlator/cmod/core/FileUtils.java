@@ -18,7 +18,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.RandomAccessFile;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -272,27 +271,6 @@ public abstract class FileUtils {
         }
         catch (IOException e) {
             return false;
-        }
-    }
-
-    public static int readInt(String path) {
-        int result = 0;
-        try {
-            try (RandomAccessFile reader = new RandomAccessFile(path, "r")) {
-                String line = reader.readLine();
-                result = !line.isEmpty() ? Integer.parseInt(line) : 0;
-            }
-        }
-        catch (Exception e) {}
-        return result;
-    }
-
-    public static String readSymlink(File file) {
-        try {
-            return Files.readSymbolicLink(file.toPath()).toString();
-        }
-        catch (IOException e) {
-            return "";
         }
     }
 

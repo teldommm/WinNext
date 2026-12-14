@@ -473,7 +473,6 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
         applyVisualOptions();
     }
     public boolean isIntegerScaling() { return stretchMode == 2; }
-    public int getStretchMode() { return stretchMode; }
     public synchronized void setPerfHintEnabled(boolean enabled) {
         perfHint = enabled;
         applyVisualOptions();

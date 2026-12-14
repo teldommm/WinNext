@@ -78,10 +78,6 @@ public class XServer {
         this.simulateTouchScreen = simulateTouchScreen;
     }
 
-    public boolean isSimulateTouchScreen() {
-        return simulateTouchScreen;
-    }
-
     /**
      * Touch Mode "Off": no mouse input reaches the game from any source (finger, physical mouse,
      * layout elements, captured pointer, relative mouse). The X pointer is blocked in the server,

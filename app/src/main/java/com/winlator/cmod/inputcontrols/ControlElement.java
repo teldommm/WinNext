@@ -373,16 +373,8 @@ public class ControlElement {
         }
     }
 
-    public boolean isCapturing(int pointerId) {
-        return pointerId != -1 && currentPointerId == pointerId;
-    }
-
     public int getCurrentPointerId() {
         return currentPointerId;
-    }
-
-    public boolean isCapturingAnyPointer() {
-        return currentPointerId != -1;
     }
 
     public void setMouseMoveMode(boolean mouseMoveMode) {

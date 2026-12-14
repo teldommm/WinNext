@@ -24,10 +24,6 @@ public final class PrefixPlacer {
         return new File(new String(resolvePath(path(prefix), rel.getBytes(UTF_8)), UTF_8));
     }
 
-    public static boolean placeOne(File src, File prefix, String rel) throws IOException {
-        return placeResolved(src, resolve(prefix, rel));
-    }
-
     public static boolean placeResolved(File src, File target) throws IOException {
         return install(path(src), path(target));
     }

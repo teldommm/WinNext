@@ -61,18 +61,6 @@ public abstract class AppUtils {
         }
     }
 
-    public static String getArchName() {
-        for (String arch : Build.SUPPORTED_ABIS) {
-            switch (arch) {
-                case "arm64-v8a": return "arm64";
-                case "armeabi-v7a": return "armhf";
-                case "x86_64": return "x86_64";
-                case "x86": return "x86";
-            }
-        }
-        return "armhf";
-    }
-
     public static void restartApplication(Context context) {
         restartApplication(context, 0);
     }

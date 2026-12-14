@@ -17,7 +17,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -93,7 +92,6 @@ public class ExternalController {
     }
 
     // Remove static keyword
-    public static final HashMap<Byte, Byte> buttonMappings = new HashMap<>();
 
     private boolean triggerLPressedViaButton = false;
     private boolean triggerRPressedViaButton = false;
@@ -216,11 +214,6 @@ public class ExternalController {
 
     public void removeControllerBinding(ExternalControllerBinding controllerBinding) {
         controllerBindings.remove(controllerBinding);
-    }
-
-    public byte getMappedButton(byte originalButton) {
-        byte mappedButton = buttonMappings.getOrDefault(originalButton, originalButton);
-        return mappedButton;
     }
 
     public int getControllerBindingCount() {

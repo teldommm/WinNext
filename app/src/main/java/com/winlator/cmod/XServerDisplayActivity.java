@@ -1082,11 +1082,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         return container != null ? container.getSurfaceFormat() : SurfaceFormat.DEFAULT;
     }
 
-    private boolean isSelectedSurfaceUbwc() {
-        if (shortcut != null) return shortcut.isSurfaceUbwc();
-        return container != null && container.isSurfaceUbwc();
-    }
-
     private XServerRendererView createRendererView() {
         // Opt-in Vulkan validation layer: WINLATOR_VULKAN_VALIDATION=1 in the container or
         // shortcut environment variables (needs libVkLayer_khronos_validation.so in the app).

@@ -136,10 +136,4 @@ public abstract class ProcessHelper {
         for (int i = from; i < to; i++) affinityMask |= (int)Math.pow(2, i);
         return affinityMask;
     }
-
-    public static ArrayList<String> listRunningWineProcesses() {
-        ArrayList<String> result = new ArrayList<>();
-        for (int id : GuestProcesses.pids()) result.add(Integer.toString(id));
-        return result;
-    }
 }

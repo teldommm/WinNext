@@ -36,9 +36,4 @@ public enum SurfaceFormat {
     public static SurfaceFormat fromLabel(String label) {
         return BGRA.label.equalsIgnoreCase(label) ? BGRA : RGBA.label.equalsIgnoreCase(label) ? RGBA : DEFAULT;
     }
-
-    /** The format of an existing buffer, from its HAL format (anything but BGRA is RGBA order). */
-    public static SurfaceFormat fromHalFormat(int halFormat) {
-        return halFormat == BGRA.halFormat ? BGRA : RGBA;
-    }
 }

@@ -234,10 +234,6 @@ public final class ControlsEditorController {
         WinToast.show(activity, UiStrings.get(stringRes), Toast.LENGTH_SHORT);
     }
 
-    public InputControlsView getCanvas() {
-        return inputControlsView;
-    }
-
     /** The profile the editor is on now (it can switch profiles in place). */
     public int getProfileId() {
         return profile != null ? profile.id : -1;
