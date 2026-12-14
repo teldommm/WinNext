@@ -1,0 +1,904 @@
+diff --git a/app/src/main/java/com/winlator/cmod/core/GameThreadHints.java b/app/src/main/java/com/winlator/cmod/core/GameThreadHints.java
+deleted file mode 100755
+index ba3e858..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/GameThreadHints.java
++++ /dev/null
+@@ -1,91 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.annotation.TargetApi;
+-import android.content.BroadcastReceiver;
+-import android.content.Context;
+-import android.content.Intent;
+-import android.content.IntentFilter;
+-import android.os.Build;
+-import android.os.PowerManager;
+-import android.util.Log;
+-
+-/** Event-only Android adapter. The native guest worker owns the ADPF session. */
+-public final class GameThreadHints implements AutoCloseable {
+-    public static final String EXTRA_ENABLED = "threadHints";
+-    private static final String TAG = "GameThreadHints";
+-    private final Context context;
+-    private final PowerManager power;
+-    private final ThreadPlacementController controller;
+-    private final PowerManager.OnThermalStatusChangedListener thermal;
+-    private final BroadcastReceiver saver = new BroadcastReceiver() {
+-        @Override public void onReceive(Context context, Intent intent) {
+-            updatePower();
+-        }
+-    };
+-    private boolean registered, listening, closed;
+-
+-    public static boolean isSupported() {
+-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+-    }
+-
+-    @TargetApi(33)
+-    public static GameThreadHints create(Context context, ThreadPlacementController controller, long display) {
+-        if (!isSupported() || display == 0 || !ThreadAffinity.hintsAvailable()) return null;
+-        PowerManager power = context.getSystemService(PowerManager.class);
+-        if (power == null) return null;
+-        GameThreadHints bridge = new GameThreadHints(context, power, controller);
+-        try {
+-            context.registerReceiver(bridge.saver,
+-                    new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED);
+-            bridge.registered = true;
+-            power.addThermalStatusListener(context.getMainExecutor(), bridge.thermal);
+-            bridge.listening = true;
+-            controller.setHints(display, bridge.limited());
+-            return bridge;
+-        } catch (RuntimeException error) {
+-            Log.w(TAG, "Power monitoring unavailable", error);
+-            bridge.close();
+-            return null;
+-        }
+-    }
+-
+-    @TargetApi(33)
+-    private GameThreadHints(Context context, PowerManager power, ThreadPlacementController controller) {
+-        this.context = context;
+-        this.power = power;
+-        this.controller = controller;
+-        thermal = ignored -> updatePower();
+-    }
+-
+-    @TargetApi(33)
+-    private boolean limited() {
+-        return power.isPowerSaveMode()
+-                || power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_CRITICAL;
+-    }
+-
+-    @TargetApi(33)
+-    private synchronized void updatePower() {
+-        if (closed) return;
+-        try {
+-            controller.setPowerLimited(limited());
+-        } catch (RuntimeException error) {
+-            controller.setPowerLimited(true);
+-            Log.w(TAG, "Power state unavailable", error);
+-        }
+-    }
+-
+-    @Override @TargetApi(33)
+-    public synchronized void close() {
+-        if (closed) return;
+-        closed = true;
+-        controller.setHints(0, false);
+-        if (listening) {
+-            try { power.removeThermalStatusListener(thermal); }
+-            catch (RuntimeException error) { Log.w(TAG, "Thermal listener removal failed", error); }
+-        }
+-        if (registered) {
+-            try { context.unregisterReceiver(saver); }
+-            catch (RuntimeException error) { Log.w(TAG, "Power receiver removal failed", error); }
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
+deleted file mode 100755
+index c912310..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/WineInfo.java
++++ /dev/null
+@@ -1,104 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.os.Parcel;
+-import android.os.Parcelable;
+-
+-import androidx.annotation.NonNull;
+-
+-public class WineInfo implements Parcelable {
+-    public static final WineInfo MAIN_WINE_VERSION = new WineInfo("proton", "9.0", "arm64ec");
+-    public final String version;
+-    public final String type;
+-    public String subversion;
+-    public final String path;
+-    private String arch;
+-
+-    public WineInfo(String type, String version, String arch) {
+-        this.type = type;
+-        this.version = version;
+-        this.subversion = null;
+-        this.arch = arch;
+-        this.path = null;
+-    }
+-
+-    public WineInfo(String type, String version, String subversion, String arch, String path) {
+-        this.type = type;
+-        this.version = version;
+-        this.subversion = subversion != null && !subversion.isEmpty() ? subversion : null;
+-        this.arch = arch;
+-        this.path = path;
+-    }
+-
+-    public WineInfo(String type, String version, String arch, String path) {
+-        this.type = type;
+-        this.version = version;
+-        this.arch = arch;
+-        this.path = path;
+-    }
+-
+-    private WineInfo(Parcel in) {
+-        type = in.readString();
+-        version = in.readString();
+-        subversion = in.readString();
+-        arch = in.readString();
+-        path = in.readString();
+-    }
+-
+-    public String getArch() {
+-        return arch;
+-    }
+-
+-    public boolean isWin64() {
+-        return arch.equals("x86_64") || arch.equals("arm64ec");
+-    }
+-
+-    public boolean isArm64EC() { return arch.equals("arm64ec"); }
+-
+-    public String identifier() {
+-        if (type.equals("proton"))
+-            return "proton-" + fullVersion() + "-"+ arch;
+-        else
+-            return "wine-" + fullVersion() + "-" + arch;
+-    }
+-
+-    public String fullVersion() {
+-        return version+(subversion != null ? "-"+subversion : "");
+-    }
+-
+-    @NonNull
+-    @Override
+-    public String toString() {
+-        if (type.equals("proton"))
+-            return "Proton "+fullVersion()+(this == MAIN_WINE_VERSION ? " (Custom)" : "");
+-        else
+-            return "Wine "+fullVersion()+(this == MAIN_WINE_VERSION ? " (Custom)" : "");
+-    }
+-
+-    @Override
+-    public int describeContents() {
+-        return 0;
+-    }
+-
+-    public static final Parcelable.Creator<WineInfo> CREATOR = new Parcelable.Creator<WineInfo>() {
+-        public WineInfo createFromParcel(Parcel in) {
+-            return new WineInfo(in);
+-        }
+-
+-        public WineInfo[] newArray(int size) {
+-            return new WineInfo[size];
+-        }
+-    };
+-
+-    @Override
+-    public void writeToParcel(Parcel dest, int flags) {
+-        dest.writeString(type);
+-        dest.writeString(version);
+-        dest.writeString(subversion);
+-        dest.writeString(arch);
+-        dest.writeString(path);
+-    }
+-
+-    public static boolean isMainWineVersion(String wineVersion) {
+-        return wineVersion == null ||wineVersion.equals(MAIN_WINE_VERSION.identifier());
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/core/WineStartMenuCreator.java b/app/src/main/java/com/winlator/cmod/core/WineStartMenuCreator.java
+deleted file mode 100755
+index ca30627..0000000
+--- a/app/src/main/java/com/winlator/cmod/core/WineStartMenuCreator.java
++++ /dev/null
+@@ -1,74 +0,0 @@
+-package com.winlator.cmod.core;
+-
+-import android.content.Context;
+-
+-import com.winlator.cmod.container.Container;
+-
+-import org.json.JSONArray;
+-import org.json.JSONException;
+-import org.json.JSONObject;
+-
+-import java.io.File;
+-
+-public abstract class WineStartMenuCreator {
+-    private static int parseShowCommand(String value) {
+-        if (value.equals("SW_SHOWMAXIMIZED")) {
+-            return MSLink.SW_SHOWMAXIMIZED;
+-        }
+-        else if (value.equals("SW_SHOWMINNOACTIVE")) {
+-            return MSLink.SW_SHOWMINNOACTIVE;
+-        }
+-        else return MSLink.SW_SHOWNORMAL;
+-    }
+-
+-    private static void createMenuEntry(JSONObject item, File currentDir) throws JSONException {
+-        if (item.has("children")) {
+-            currentDir = new File(currentDir, item.getString("name"));
+-            currentDir.mkdirs();
+-
+-            JSONArray children = item.getJSONArray("children");
+-            for (int i = 0; i < children.length(); i++) createMenuEntry(children.getJSONObject(i), currentDir);
+-        }
+-        else {
+-            File outputFile = new File(currentDir, item.getString("name")+".lnk");
+-            MSLink.Options options = new MSLink.Options();
+-            options.targetPath = item.getString("path");
+-            options.cmdArgs = item.optString("cmdArgs");
+-            options.iconLocation = item.optString("iconLocation", options.targetPath);
+-            options.iconIndex = item.optInt("iconIndex", 0);
+-            if (item.has("showCommand")) options.showCommand = parseShowCommand(item.getString("showCommand"));
+-            MSLink.createFile(options, outputFile);
+-        }
+-    }
+-
+-    private static void removeMenuEntry(JSONObject item, File currentDir) throws JSONException {
+-        if (item.has("children")) {
+-            currentDir = new File(currentDir, item.getString("name"));
+-
+-            JSONArray children = item.getJSONArray("children");
+-            for (int i = 0; i < children.length(); i++) removeMenuEntry(children.getJSONObject(i), currentDir);
+-
+-            if (FileUtils.isEmpty(currentDir)) currentDir.delete();
+-        }
+-        else (new File(currentDir, item.getString("name")+".lnk")).delete();
+-    }
+-
+-    private static void removeOldMenu(File containerStartMenuFile, File startMenuDir) throws JSONException {
+-        if (!containerStartMenuFile.isFile()) return;
+-        JSONArray data = new JSONArray(FileUtils.readString(containerStartMenuFile));
+-        for (int i = 0; i < data.length(); i++) removeMenuEntry(data.getJSONObject(i), startMenuDir);
+-    }
+-
+-    public static void create(Context context, Container container) {
+-        try {
+-            File startMenuDir = container.getStartMenuDir();
+-            File containerStartMenuFile = new File(container.getRootDir(), ".startmenu");
+-            removeOldMenu(containerStartMenuFile, startMenuDir);
+-
+-            JSONArray data = new JSONArray(FileUtils.readString(context, "wine_startmenu.json"));
+-            FileUtils.writeString(containerStartMenuFile, data.toString());
+-            for (int i = 0; i < data.length(); i++) createMenuEntry(data.getJSONObject(i), startMenuDir);
+-        }
+-        catch (JSONException e) {}
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/midi/MidiManager.java b/app/src/main/java/com/winlator/cmod/midi/MidiManager.java
+deleted file mode 100755
+index f66b98f..0000000
+--- a/app/src/main/java/com/winlator/cmod/midi/MidiManager.java
++++ /dev/null
+@@ -1,67 +0,0 @@
+-package com.winlator.cmod.midi;
+-
+-import android.content.Context;
+-import android.net.Uri;
+-import com.winlator.cmod.core.FileUtils;
+-import java.io.File;
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.io.FileOutputStream;
+-
+-public final class MidiManager {
+-    public static final String SF2_ASSETS_DIR = "soundfonts";
+-    public static final String DEFAULT_SF2_FILE = "wt_210k_G.sf2";
+-    public static final String SF_DIR = "soundfonts";
+-    public static final int ERROR_UNKNOWN = 0;
+-    public static final int ERROR_EXIST = 1;
+-    public static final int ERROR_BADFORMAT = 2;
+-
+-    static boolean validName(String name) {
+-        return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
+-                && name.equals(new File(name).getName());
+-    }
+-
+-    public static File getSoundFontDir(Context context) {
+-        return new File(context.getFilesDir(), SF_DIR);
+-    }
+-
+-    public static boolean removeSF2File(Context context, String name) {
+-        return validName(name) && new File(getSoundFontDir(context), name).delete();
+-    }
+-
+-    private static synchronized int install(Context context, Uri uri) throws IOException {
+-        String name = FileUtils.getUriFileName(context, uri);
+-        if (!validName(name)) return ERROR_UNKNOWN;
+-        File dir = getSoundFontDir(context);
+-        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) return ERROR_UNKNOWN;
+-        File target = new File(dir, name);
+-        if (target.exists() || DEFAULT_SF2_FILE.equals(name)) return ERROR_EXIST;
+-        File tmp = File.createTempFile("sf2-", ".tmp", context.getFilesDir());
+-        try {
+-            try (InputStream input = context.getContentResolver().openInputStream(uri);
+-                 FileOutputStream output = new FileOutputStream(tmp)) {
+-                if (input == null) return ERROR_UNKNOWN;
+-                byte[] buffer = new byte[65536];
+-                long total = 0;
+-                int n;
+-                while ((n = input.read(buffer)) != -1) {
+-                    total += n;
+-                    if (total > 128L * 1024 * 1024) return ERROR_BADFORMAT;
+-                    output.write(buffer, 0, n);
+-                }
+-            }
+-            if (!MidiHandler.accepts(tmp)) return ERROR_BADFORMAT;
+-            return tmp.renameTo(target) ? -1 : ERROR_UNKNOWN;
+-        } finally {
+-            tmp.delete();
+-        }
+-    }
+-
+-    public static int installSF2File(Context context, Uri uri) {
+-        try {
+-            return install(context.getApplicationContext(), uri);
+-        } catch (IOException | SecurityException e) {
+-            return ERROR_UNKNOWN;
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/EnvironmentComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/EnvironmentComponent.java
+deleted file mode 100755
+index 12acb18..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/EnvironmentComponent.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.winlator.cmod.xenvironment;
+-
+-public abstract class EnvironmentComponent {
+-    protected XEnvironment environment;
+-
+-    public abstract void start();
+-
+-    public abstract void stop();
+-}
+\ No newline at end of file
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java
+deleted file mode 100755
+index 2719ff0..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java
++++ /dev/null
+@@ -1,104 +0,0 @@
+-package com.winlator.cmod.xenvironment;
+-
+-import android.content.Context;
+-
+-import androidx.annotation.NonNull;
+-
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.core.WineInfo;
+-
+-import java.io.File;
+-import java.io.IOException;
+-import java.util.Locale;
+-
+-public class ImageFs {
+-    public static final String USER = "xuser";
+-    public static final String HOME_PATH = "/home/"+USER;
+-    public static final String CACHE_PATH = HOME_PATH+"/.cache";
+-    public static final String CONFIG_PATH = HOME_PATH+"/.config";
+-    public static final String WINEPREFIX = HOME_PATH+"/.wine";
+-    private final File rootDir;
+-    public String winePath;
+-    public String home_path;
+-    public String cache_path;
+-    public String config_path;
+-    public String wineprefix;
+-
+-    private ImageFs(File rootDir) {
+-        this.rootDir = rootDir;
+-        winePath = rootDir + "/opt/" + WineInfo.MAIN_WINE_VERSION.identifier();
+-        home_path = rootDir + HOME_PATH;
+-        cache_path = rootDir + CACHE_PATH;
+-        config_path = rootDir + CONFIG_PATH;
+-        wineprefix = rootDir + WINEPREFIX;
+-    }
+-
+-    public static ImageFs find(Context context) {
+-        return new ImageFs(new File(context.getFilesDir(), "imagefs"));
+-    }
+-
+-    public static ImageFs find(File rootDir) {
+-        return new ImageFs(rootDir);
+-    }
+-
+-    public File getRootDir() {
+-        return rootDir;
+-    }
+-
+-    public boolean isValid() {
+-        return rootDir.isDirectory() && getImgVersionFile().exists();
+-    }
+-
+-    public int getVersion() {
+-        File imgVersionFile = getImgVersionFile();
+-        return imgVersionFile.exists() ? Integer.parseInt(FileUtils.readLines(imgVersionFile).get(0)) : 0;
+-    }
+-
+-    public void createImgVersionFile(int version) {
+-        getConfigDir().mkdirs();
+-        File file = getImgVersionFile();
+-        try {
+-            file.createNewFile();
+-            FileUtils.writeString(file, String.valueOf(version));
+-        }
+-        catch (IOException e) {
+-            e.printStackTrace();
+-        }
+-    }
+-
+-    public String getWinePath() {
+-        return winePath;
+-    }
+-
+-    public void setWinePath(String winePath) {
+-        this.winePath = winePath;
+-    }
+-
+-    public File getConfigDir() {
+-        return new File(rootDir, ".winlator");
+-    }
+-
+-    public File getImgVersionFile() {
+-        return new File(getConfigDir(), ".img_version");
+-    }
+-
+-    public File getTmpDir() {
+-        return new File(rootDir, "usr/tmp");
+-    }
+-
+-    public File getLibDir() {
+-        return new File(rootDir, "usr/lib");
+-    }
+-
+-    public File getBinDir() { return new File(rootDir, "usr/bin"); }
+-    
+-    public File getShareDir() {
+-        return new File(rootDir, "usr/share");
+-    }
+-    
+-    @NonNull
+-    @Override
+-    public String toString() {
+-        return rootDir.getPath();
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/XEnvironment.java b/app/src/main/java/com/winlator/cmod/xenvironment/XEnvironment.java
+deleted file mode 100755
+index 91c3db6..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/XEnvironment.java
++++ /dev/null
+@@ -1,109 +0,0 @@
+-package com.winlator.cmod.xenvironment;
+-
+-import android.content.Context;
+-
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.xenvironment.components.PulseAudioComponent;
+-
+-import java.io.File;
+-import java.util.ArrayList;
+-import java.util.Iterator;
+-public class XEnvironment implements Iterable<EnvironmentComponent> {
+-    private final Object lifecycle = new Object();
+-    private volatile boolean stopped;
+-    private boolean starting;
+-    private int started;
+-    private final Context context;
+-    private final ImageFs imageFs;
+-    private final ArrayList<EnvironmentComponent> components = new ArrayList<>();
+-    // Audio suspend and resume can block in pactl and must run in order.
+-    private final SessionAudioTasks audio = new SessionAudioTasks();
+-
+-    public XEnvironment(Context context, ImageFs imageFs) {
+-        this.context = context;
+-        this.imageFs = imageFs;
+-    }
+-
+-    public Context getContext() {
+-        return context;
+-    }
+-
+-    public ImageFs getImageFs() {
+-        return imageFs;
+-    }
+-
+-    public void addComponent(EnvironmentComponent environmentComponent) {
+-        environmentComponent.environment = this;
+-        components.add(environmentComponent);
+-    }
+-
+-    public <T extends EnvironmentComponent> T getComponent(Class<T> componentClass) {
+-        for (EnvironmentComponent component : components) {
+-            if (component.getClass() == componentClass) return componentClass.cast(component);
+-        }
+-        return null;
+-    }
+-
+-    @Override
+-    public Iterator<EnvironmentComponent> iterator() {
+-        return components.iterator();
+-    }
+-
+-    public File getTmpDir() {
+-        File tmpDir = new File(context.getFilesDir(), "tmp");
+-        if (!tmpDir.isDirectory()) {
+-            tmpDir.mkdirs();
+-            FileUtils.chmod(tmpDir, 0771);
+-        }
+-        return tmpDir;
+-    }
+-
+-    public void startEnvironmentComponents() {
+-        try {
+-            synchronized (lifecycle) {
+-                if (stopped || starting) return;
+-                starting = true;
+-                FileUtils.clear(getTmpDir());
+-            }
+-            for (EnvironmentComponent component : this) {
+-                synchronized (lifecycle) {
+-                    if (stopped) return;
+-                    ++started; // Also clean up a component whose start fails partway through.
+-                    component.start();
+-                }
+-            }
+-        } catch (RuntimeException | Error failure) {
+-            stopEnvironmentComponents();
+-            throw failure;
+-        }
+-    }
+-
+-    public void stopEnvironmentComponents() {
+-        stopped = true;
+-        try {
+-            if (!audio.cancelAndWait()) {
+-                android.util.Log.w("XEnvironment", "Audio worker did not stop in time");
+-            }
+-        } catch (InterruptedException error) {
+-            Thread.currentThread().interrupt();
+-        }
+-        synchronized (lifecycle) {
+-            while (started > 0) {
+-                try {
+-                    components.get(--started).stop();
+-                } catch (RuntimeException e) {
+-                    android.util.Log.e("XEnvironment", "Component shutdown failed", e);
+-                }
+-            }
+-        }
+-    }
+-
+-    public void setAudioSuspended(boolean suspend) {
+-        PulseAudioComponent pulseAudio = getComponent(PulseAudioComponent.class);
+-        if (stopped || pulseAudio == null) return;
+-        audio.submit(() -> {
+-            if (suspend) pulseAudio.suspend();
+-            else pulseAudio.resume();
+-        });
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/ALSAComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/ALSAComponent.java
+deleted file mode 100755
+index d38e929..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/components/ALSAComponent.java
++++ /dev/null
+@@ -1,78 +0,0 @@
+-package com.winlator.cmod.xenvironment.components;
+-
+-import android.content.Context;
+-import android.util.Log;
+-
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.core.Sha256Util;
+-import com.winlator.cmod.core.TarCompressorUtils;
+-import com.winlator.cmod.xenvironment.EnvironmentComponent;
+-
+-import java.io.File;
+-import java.io.IOException;
+-
+-public final class ALSAComponent extends EnvironmentComponent {
+-    private static final String ASSET = "alsa.tzst";
+-    private static final String[] FILES = {
+-            "usr/lib/alsa-lib/libasound_module_pcm_android_alsa.so",
+-            "usr/lib/libOpenSLES.so",
+-            "usr/lib/libtermux-platform-ns.so",
+-            "usr/share/alsa/alsa.conf",
+-            "usr/etc/alsa/conf.d/android_alsa.conf"
+-    };
+-    private static final String[] OLD_SERVER_FILES = {
+-            "usr/lib/alsa-lib/libasound_module_pcm_android_aserver.so",
+-            "usr/lib/libasound_module_pcm_android_aserver.so",
+-            "usr/etc/alsa/conf.d/android_aserver.conf",
+-            "usr/share/alsa/android_aserver.conf",
+-            "usr/lib/libpulseaudio.so",
+-            "usr/lib/libpulsecore-13.0.so",
+-            "usr/etc/pulse/daemon.conf",
+-            "usr/etc/pulse/default.pa",
+-            "usr/etc/pulse/system.pa"
+-    };
+-
+-    private static boolean installed(File root) {
+-        for (String path : FILES) {
+-            File file = new File(root, path);
+-            if (!file.isFile() || file.length() == 0) return false;
+-        }
+-        return true;
+-    }
+-
+-    public static synchronized boolean install(Context context, File root) {
+-        try {
+-            byte[] digest = Sha256Util.calculate(context, ASSET);
+-            File marker = new File(root, "usr/lib/alsa-lib/.alsa-oboe.sha256sum");
+-            if (!installed(root) || !Sha256Util.matches(marker, digest)) {
+-                if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, ASSET, root)
+-                        || !installed(root)) {
+-                    throw new IOException("Incomplete ALSA–Oboe installation");
+-                }
+-                Sha256Util.write(marker, digest);
+-            }
+-            for (String path : OLD_SERVER_FILES) {
+-                File file = new File(root, path);
+-                if ((file.exists() || FileUtils.isSymlink(file)) && !FileUtils.delete(file)) {
+-                    throw new IOException("Could not remove " + path);
+-                }
+-            }
+-            return true;
+-        } catch (IOException error) {
+-            Log.e("ALSAComponent", "Could not update ImageFS audio files", error);
+-            return false;
+-        }
+-    }
+-
+-    @Override
+-    public void start() {
+-        if (!install(environment.getContext(), environment.getImageFs().getRootDir())) {
+-            throw new IllegalStateException("Unable to install ALSA–Oboe");
+-        }
+-    }
+-
+-    @Override
+-    public void stop() {
+-        // The guest owns the Oboe streams.
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/NativeX11Component.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/NativeX11Component.java
+deleted file mode 100755
+index ac83f0e..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/components/NativeX11Component.java
++++ /dev/null
+@@ -1,18 +0,0 @@
+-package com.winlator.cmod.xenvironment.components;
+-
+-import com.winlator.cmod.widget.NativeX11View;
+-import com.winlator.cmod.xconnector.UnixSocketConfig;
+-import com.winlator.cmod.xenvironment.EnvironmentComponent;
+-import java.io.File;
+-
+-/** Exactly one display :0 owner; no Java XServerComponent is started for this backend. */
+-public final class NativeX11Component extends EnvironmentComponent {
+-    private final NativeX11View view;
+-    public NativeX11Component(NativeX11View view) { this.view = view; }
+-    @Override public void start() {
+-        File root = environment.getImageFs().getRootDir();
+-        view.start(new File(root, UnixSocketConfig.XSERVER_PATH.substring(1)).getAbsolutePath(),
+-                new File(root, UnixSocketConfig.SYSVSHM_SERVER_PATH.substring(1)).getAbsolutePath());
+-    }
+-    @Override public void stop() { view.close(); }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/PulseAudioComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/PulseAudioComponent.java
+deleted file mode 100755
+index 92a600c..0000000
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/components/PulseAudioComponent.java
++++ /dev/null
+@@ -1,189 +0,0 @@
+-package com.winlator.cmod.xenvironment.components;
+-
+-import android.content.Context;
+-import android.util.Log;
+-
+-import com.winlator.cmod.core.EnvVars;
+-import com.winlator.cmod.core.Sha256Util;
+-import com.winlator.cmod.core.FileUtils;
+-import com.winlator.cmod.core.ProcessHelper;
+-import com.winlator.cmod.core.TarCompressorUtils;
+-import com.winlator.cmod.xconnector.UnixSocketConfig;
+-import com.winlator.cmod.xenvironment.EnvironmentComponent;
+-
+-import java.io.File;
+-import java.io.IOException;
+-
+-public class PulseAudioComponent extends EnvironmentComponent {
+-    private static final String TAG = "PulseAudioComponent";
+-    private static final String RUNTIME_NAME = "pulseaudio-oboe";
+-    private static final String ASSET_NAME = "pulseaudio.tzst";
+-    private static final String[] REQUIRED_FILES = {
+-            "pulseaudio", "pactl", "libltdl.so", "libsndfile.so", "libpulse.so",
+-            "libpulsecommon-17.0.so", "libpulsecore-17.0.so", "libpulse-simple.so",
+-            "libOpenSLES.so", "libtermux-platform-ns.so", "libc++_shared.so",
+-            "modules/libprotocol-native.so", "modules/module-native-protocol-unix.so",
+-            "modules/module-oboe-sink.so"
+-    };
+-    private static final int PACTL_TIMEOUT_MS = 2000;
+-
+-    private final UnixSocketConfig socketConfig;
+-    private final EnvVars guestEnv;
+-    private static int pid = -1;
+-    private static final Object lock = new Object();
+-    private boolean suspended = false;
+-
+-    public PulseAudioComponent(UnixSocketConfig socketConfig, EnvVars guestEnv) {
+-        this.socketConfig = socketConfig;
+-        this.guestEnv = guestEnv;
+-    }
+-
+-    @Override
+-    public void start() {
+-        synchronized (lock) {
+-            stop();
+-            // The static pid is lost when the app process dies, so a daemon from an earlier
+-            // session can outlive it and keep its AAudio stream open. Clear those out first.
+-            File filesDir = environment.getContext().getFilesDir();
+-            killStaleDaemons(filesDir);
+-            FileUtils.delete(new File(filesDir, "pulseaudio-gn"));
+-            FileUtils.delete(new File(filesDir, "pulseaudio"));
+-            pid = execPulseAudio();
+-            suspended = false;
+-        }
+-    }
+-
+-    @Override
+-    public void stop() {
+-        synchronized (lock) {
+-            if (pid != -1) {
+-                ProcessHelper.daemon(pid, new File(getWorkingDir(), "pulseaudio"), true);
+-                pid = -1;
+-            }
+-            suspended = false;
+-        }
+-    }
+-
+-    // Activity went to the background: the Wine processes are SIGSTOPped, but the daemon is not
+-    // one of them and would keep its AAudio stream running. Suspending the sink makes
+-    // module-oboe-sink stop the device stream; resume restarts it. Runs pactl, so callers keep
+-    // this off the UI thread.
+-    public void suspend() {
+-        synchronized (lock) {
+-            if (suspended || !isDaemonAlive()) return;
+-            suspended = execPactl("suspend-sink", "@DEFAULT_SINK@", "1");
+-        }
+-    }
+-
+-    public void resume() {
+-        synchronized (lock) {
+-            if (!suspended) return;
+-            suspended = false;
+-            if (isDaemonAlive()) {
+-                execPactl("suspend-sink", "@DEFAULT_SINK@", "0");
+-            }
+-            else {
+-                // Killed while in the background; default.pa recreates the sink.
+-                Log.w(TAG, "PulseAudio daemon died in background, restarting");
+-                start();
+-            }
+-        }
+-    }
+-
+-    private boolean isDaemonAlive() {
+-        return pid != -1 && ProcessHelper.daemon(pid, new File(getWorkingDir(), "pulseaudio"), false);
+-    }
+-
+-    private File getWorkingDir() {
+-        return new File(environment.getContext().getFilesDir(), RUNTIME_NAME);
+-    }
+-
+-    private void killStaleDaemons(File filesDir) {
+-        boolean killed = ProcessHelper.daemon(0, new File(getWorkingDir(), "pulseaudio"), true);
+-        killed |= ProcessHelper.daemon(0, new File(filesDir, "pulseaudio-gn/libpulseaudio.so"), true);
+-        if (killed) {
+-            try {
+-                Thread.sleep(200);
+-            }
+-            catch (InterruptedException e) {
+-                Thread.currentThread().interrupt();
+-            }
+-        }
+-    }
+-
+-    private EnvVars runtimeEnv(File workingDir) {
+-        EnvVars env = new EnvVars();
+-        env.put("LD_LIBRARY_PATH", new File(workingDir, "modules") + ":" + workingDir.getAbsolutePath());
+-        env.put("HOME", workingDir);
+-        env.put("TMPDIR", environment.getTmpDir());
+-        env.put("PULSE_SERVER", "unix:" + socketConfig.path);
+-        if (guestEnv.has("PULSE_LATENCY_MSEC")) {
+-            env.put("PULSE_LATENCY_MSEC", guestEnv.get("PULSE_LATENCY_MSEC"));
+-        }
+-        return env;
+-    }
+-
+-    private boolean execPactl(String... args) {
+-        File workingDir = getWorkingDir();
+-        String[] command = new String[args.length + 1];
+-        command[0] = new File(workingDir, "pactl").getAbsolutePath();
+-        System.arraycopy(args, 0, command, 1, args.length);
+-
+-        try {
+-            int status = ProcessHelper.runTimed(command, runtimeEnv(workingDir).toStringArray(),
+-                    workingDir, PACTL_TIMEOUT_MS);
+-            if (status == 0) return true;
+-            Log.w(TAG, status < 0 ? "pactl timed out" : "pactl exited with " + status);
+-        } catch (IOException error) {
+-            Log.w(TAG, "pactl failed", error);
+-        }
+-        return false;
+-    }
+-
+-    private static boolean runtimeReady(File directory) {
+-        for (String name : REQUIRED_FILES) {
+-            File file = new File(directory, name);
+-            if (!file.isFile() || file.length() == 0) return false;
+-        }
+-        return new File(directory, "pulseaudio").canExecute() && new File(directory, "pactl").canExecute();
+-    }
+-
+-    private static void install(Context context, File directory) {
+-        try {
+-            byte[] digest = Sha256Util.calculate(context, ASSET_NAME);
+-            File marker = new File(directory, ".runtime.sha256sum");
+-            if (runtimeReady(directory) && Sha256Util.matches(marker, digest)) return;
+-            FileUtils.delete(directory);
+-            if (!directory.mkdirs() && !directory.isDirectory()) {
+-                throw new IOException("Cannot create PulseAudio runtime");
+-            }
+-            if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, ASSET_NAME, directory)
+-                    || !runtimeReady(directory)) {
+-                throw new IOException("Incomplete PulseAudio runtime");
+-            }
+-            Sha256Util.write(marker, digest);
+-        } catch (IOException error) {
+-            throw new IllegalStateException("Unable to install PulseAudio 17", error);
+-        }
+-    }
+-
+-    private int execPulseAudio() {
+-        File workingDir = getWorkingDir();
+-        install(environment.getContext(), workingDir);
+-
+-        String api = "1".equals(guestEnv.get("PULSEAUDIO_API")) ? "1" : "0";
+-        File configFile = new File(workingDir, "default.pa");
+-        if (!FileUtils.writeString(configFile, String.join("\n",
+-                "load-module module-native-protocol-unix auth-anonymous=1 auth-cookie-enabled=0 socket=\"" + socketConfig.path + "\"",
+-                "load-module module-oboe-sink api=" + api,
+-                "set-default-sink OboeSink"))) {
+-            throw new IllegalStateException("Unable to write PulseAudio configuration");
+-        }
+-
+-        String command = new File(workingDir, "pulseaudio").getAbsolutePath();
+-        command += " --system=false --disable-shm=true --fail=true";
+-        command += " -n --file=default.pa --dl-search-path=" + new File(workingDir, "modules");
+-        command += " --daemonize=false --use-pid-file=false --exit-idle-time=-1";
+-        return ProcessHelper.exec(command, runtimeEnv(workingDir).toStringArray(), workingDir);
+-    }
+-}

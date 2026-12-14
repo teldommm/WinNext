@@ -84,7 +84,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private static final String FEXCORE_UNIX_LIB_PROBE = "libwow64fex.so";
 
     private File fexcoreUnixLibDir() {
-        return new File(environment.getImageFs().getRootDir(), FEXCORE_UNIX_LIB_DIR);
+        return new File(getEnvironment().getImageFs().getRootDir(), FEXCORE_UNIX_LIB_DIR);
     }
 
     /**
@@ -109,8 +109,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     }
 
     private void extractBox64Files() {
-        ImageFs imageFs = environment.getImageFs();
-        Context context = environment.getContext();
+        ImageFs imageFs = getEnvironment().getImageFs();
+        Context context = getEnvironment().getContext();
 
         String box64Version = translators.getBoxVersion();
 
@@ -140,8 +140,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     }
 
     private void extractEmulatorsDlls() {
-        Context context = environment.getContext();
-        File rootDir = environment.getImageFs().getRootDir();
+        Context context = getEnvironment().getContext();
+        File rootDir = getEnvironment().getImageFs().getRootDir();
         File system32dir = new File(rootDir + "/home/xuser/.wine/drive_c/windows/system32");
         boolean containerDataChanged = false;
 
@@ -209,7 +209,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         if (!wineInfo.isArm64EC()) return;
 
         String prefixPath = envVars.get("WINEPREFIX");
-        File prefix = new File(prefixPath.isEmpty() ? environment.getImageFs().wineprefix : prefixPath);
+        File prefix = new File(prefixPath.isEmpty() ? getEnvironment().getImageFs().wineprefix : prefixPath);
         try {
             configureX64Translator(prefix, translators.getEmulator64(), translators.getExplicitEmulator64());
         } catch (IOException e) {
@@ -226,7 +226,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         }
 
         if (useBox64EC) {
-            installBox64EC(environment.getContext(), new File(prefix, "drive_c/windows/system32/" + BOX64EC_DLL));
+            installBox64EC(getEnvironment().getContext(), new File(prefix, "drive_c/windows/system32/" + BOX64EC_DLL));
         }
 
         String wanted = useBox64EC ? BOX64EC_DLL : FEXCORE_X64_DLL;
@@ -350,8 +350,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     }
 
     private int execGuestProgram(long id) {
-        Context context = environment.getContext();
-        ImageFs imageFs = environment.getImageFs();
+        Context context = getEnvironment().getContext();
+        ImageFs imageFs = getEnvironment().getImageFs();
         File rootDir = imageFs.getRootDir();
 
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
