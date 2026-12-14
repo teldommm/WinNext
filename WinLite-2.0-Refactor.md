@@ -96,6 +96,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `7ecdc20`. Migrated TAR archive operations, Proton package management, D7VK wrapper installation, and ImageFS installation to Kotlin. Kept the archive link policies, Wine archive fallback, and installation callbacks. This leaves 28 owned Java files.
 - [x] Item 10 host verification for this batch. Compiled the replacements against Android API 35 and ran the same Java callers against both revisions. JNI checks covered XZ and Zstandard round trips, archive entry mapping and progress, Proton installation and failed archive cleanup, bundled and installed D7VK wrappers, and successful and failed ImageFS installations with the home directory preserved. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
 
+- [ ] Item 10 continuation on `7f9cff7`. Migrated remote source preferences, the driver release catalog, and the Adrenotools driver manager to Kotlin. Kept the preference keys and driver metadata format. Catalog cache writes pair each response with its own ETag. This leaves 25 owned Java files.
+- [x] Item 10 host verification for this batch. Compiled the replacements against Android API 35 and ran the same Java callers against both revisions. Checked preference round trips, repository address normalization, catalog pagination and deduplication, ETag revalidation and fallback under rate limiting, ZIP installation and rejection, bundled driver restoration, driver ordering and removal, and SHA-256 verification during download. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -107,3 +110,5 @@ Extract the input and SteamGridDB continuation archive into the repository root 
 Extract the files and graphics continuation archive into the repository root at `290dea8`, then run `git apply remove-item-10-files-graphics-java.patch` to remove the six replaced Java sources.
 
 Extract the runtime installation continuation archive into the repository root at `7ecdc20`, then run `git apply remove-item-10-runtime-install-java.patch` to remove the four replaced Java sources.
+
+Extract the driver catalog continuation archive into the repository root at `7f9cff7`, then run `git apply remove-item-10-driver-catalog-java.patch` to remove the three replaced Java sources.
