@@ -145,7 +145,7 @@ object PresetEditorComposeDialog {
                 val help = StringUtils.getString(context, "${translator.prefix}_env_var_help__$suffix")
                 variables.add(
                     PresetEditorVariable(
-                        name, value, ArrayUtils.toStringArray(item.getJSONArray("values")).asList(),
+                        name, value, ArrayUtils.toStringArray(item.getJSONArray("values")).filterNotNull(),
                         item.optBoolean("toggleSwitch", false), isFex && item.optBoolean("editText", false), help,
                     )
                 )

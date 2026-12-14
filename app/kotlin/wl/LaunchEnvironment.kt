@@ -109,7 +109,7 @@ internal object LaunchEnvironment {
         EnvVars().apply { replaceEntries(nativeTranslatorPreset(null, id)) }
 
     @JvmStatic external fun splitCommand(command: String): Array<String>
-    @JvmStatic external fun isVideoOverrideDisabled(value: String): Boolean
+    @JvmStatic external fun isVideoOverrideDisabled(value: String?): Boolean
     @JvmStatic external fun ssbs(supported: Boolean, containerEnabled: Boolean, shortcut: String): String?
 
     @JvmStatic

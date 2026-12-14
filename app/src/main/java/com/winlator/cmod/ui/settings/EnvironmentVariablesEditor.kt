@@ -117,7 +117,9 @@ val knownEnvironmentVariables = listOf(
 )
 
 fun parseEnvironmentVariables(raw: String): List<EditableEnvVariable> =
-    EnvVars(raw).let { environment -> environment.map { EditableEnvVariable(it, environment.get(it)) } }
+    EnvVars(raw).let { environment ->
+        environment.mapNotNull { name -> name?.let { EditableEnvVariable(it, environment[it]) } }
+    }
 
 fun serializeEnvironmentVariables(rows: List<EditableEnvVariable>): String = EnvVars().apply {
     rows.distinctBy { it.name }.forEach { put(it.name, it.value) }

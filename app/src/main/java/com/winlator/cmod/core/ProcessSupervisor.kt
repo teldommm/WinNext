@@ -48,9 +48,13 @@ object ProcessSupervisor {
         callback: Callback<Int>?, guest: Boolean, debug: Boolean,
     ): Int {
         try {
-            EnvironmentManager.setEnvVars(envp)
             val env = HashMap(System.getenv())
-            env.putAll(EnvironmentManager.getEnvVars())
+            if (envp != null) {
+                for (entry in envp) {
+                    val separator = entry.indexOf('=')
+                    if (separator >= 0) env[entry.substring(0, separator)] = entry.substring(separator + 1)
+                }
+            }
             val token = if (guest) UUID.randomUUID().toString() else null
             if (token != null) env["WINLITE_GUEST_SESSION"] = token else env.remove("WINLITE_GUEST_SESSION")
             val vars = env.map { (key, value) -> "$key=$value" }.toTypedArray()
