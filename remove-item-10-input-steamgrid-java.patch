@@ -1,0 +1,688 @@
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
+deleted file mode 100755
+index dc17ab0..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
++++ /dev/null
+@@ -1,160 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import androidx.annotation.NonNull;
+-
+-import com.winlator.cmod.xserver.Pointer;
+-import com.winlator.cmod.xserver.XKeycode;
+-
+-import java.util.ArrayList;
+-
+-public enum Binding {
+-    NONE, MOUSE_LEFT_BUTTON, MOUSE_MIDDLE_BUTTON, MOUSE_RIGHT_BUTTON, MOUSE_MOVE_LEFT, MOUSE_MOVE_RIGHT, MOUSE_MOVE_UP, MOUSE_MOVE_DOWN, MOUSE_SCROLL_UP, MOUSE_SCROLL_DOWN, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_ENTER, KEY_ESC, KEY_BKSP, KEY_DEL, KEY_TAB, KEY_SPACE, KEY_CTRL_L, KEY_CTRL_R, KEY_INSERT, KEY_SHIFT_L, KEY_SHIFT_R, KEY_ALT_L, KEY_ALT_R, KEY_HOME, KEY_END, KEY_PRTSCN, KEY_PG_UP, KEY_PG_DOWN, KEY_CAPS_LOCK, KEY_NUM_LOCK, KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_M, KEY_N, KEY_O, KEY_P, KEY_Q, KEY_R, KEY_S, KEY_T, KEY_U, KEY_V, KEY_W, KEY_X, KEY_Y, KEY_Z, KEY_BRACKET_LEFT, KEY_BRACKET_RIGHT, KEY_BACKSLASH, KEY_SLASH, KEY_SEMICOLON, KEY_COMMA, KEY_PERIOD, KEY_APOSTROPHE, KEY_KP_ADD, KEY_MINUS, KEY_GRAVE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F11, KEY_F12, KEY_KP_0, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, GAMEPAD_BUTTON_A, GAMEPAD_BUTTON_B, GAMEPAD_BUTTON_X, GAMEPAD_BUTTON_Y, GAMEPAD_BUTTON_L1, GAMEPAD_BUTTON_R1, GAMEPAD_BUTTON_SELECT, GAMEPAD_BUTTON_START, GAMEPAD_BUTTON_L3, GAMEPAD_BUTTON_R3, GAMEPAD_BUTTON_L2, GAMEPAD_BUTTON_R2, GAMEPAD_LEFT_THUMB_UP, GAMEPAD_LEFT_THUMB_RIGHT, GAMEPAD_LEFT_THUMB_DOWN, GAMEPAD_LEFT_THUMB_LEFT, GAMEPAD_RIGHT_THUMB_UP, GAMEPAD_RIGHT_THUMB_RIGHT, GAMEPAD_RIGHT_THUMB_DOWN, GAMEPAD_RIGHT_THUMB_LEFT, GAMEPAD_DPAD_UP, GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_DOWN, GAMEPAD_DPAD_LEFT;
+-    public final XKeycode keycode;
+-
+-    Binding() {
+-        XKeycode keycode;
+-        try {
+-            keycode = XKeycode.valueOf(name());
+-        }
+-        catch (IllegalArgumentException e) {
+-            keycode = XKeycode.KEY_NONE;
+-            String name = name();
+-            if (name.equals("KEY_PG_UP")) {
+-                keycode = XKeycode.KEY_PRIOR;
+-            }
+-            else if (name.equals("KEY_PG_DOWN")) {
+-                keycode = XKeycode.KEY_NEXT;
+-            }
+-        }
+-        this.keycode = keycode;
+-    }
+-
+-    @NonNull
+-    @Override
+-    public String toString() {
+-        switch (this) {
+-            case KEY_INSERT:
+-                return "INSERT";
+-            case KEY_SHIFT_L:
+-                return "L SHIFT";
+-            case KEY_SHIFT_R:
+-                return "R SHIFT";
+-            case KEY_CTRL_L:
+-                return "L CTRL";
+-            case KEY_CTRL_R:
+-                return "R CTRL";
+-            case KEY_ALT_L:
+-                return "L ALT";
+-            case KEY_ALT_R:
+-                return "R ALT";
+-            case KEY_BRACKET_LEFT:
+-                return "[";
+-            case KEY_BRACKET_RIGHT:
+-                return "]";
+-            case KEY_BACKSLASH:
+-                return "\\";
+-            case KEY_SLASH:
+-                return "/";
+-            case KEY_SEMICOLON:
+-                return ";";
+-            case KEY_COMMA:
+-                return ",";
+-            case KEY_PERIOD:
+-                return ".";
+-            case KEY_APOSTROPHE:
+-                return "'";
+-            case KEY_MINUS:
+-                return "-";
+-            case KEY_KP_ADD:
+-                return "+";
+-            case KEY_GRAVE:
+-                return "`";
+-            default:
+-                return super.toString().replaceAll("^(MOUSE_)|(KEY_)|(GAMEPAD_)", "").replace("KP_", "NUMPAD_").replace("_", " ");
+-        }
+-    }
+-
+-    public static Binding fromString(String name) {
+-        switch (name) {
+-            case "KEY_INSERT":
+-                return Binding.KEY_INSERT;
+-            case "KEY_CTRL":
+-                return Binding.KEY_CTRL_L;
+-            case "KEY_SHIFT":
+-                return Binding.KEY_SHIFT_L;
+-            case "KEY_ALT":
+-                return Binding.KEY_ALT_L;
+-            default:
+-                return valueOf(name);
+-        }
+-    }
+-
+-    public Pointer.Button getPointerButton() {
+-        switch (this) {
+-            case MOUSE_LEFT_BUTTON:
+-                return Pointer.Button.BUTTON_LEFT;
+-            case MOUSE_MIDDLE_BUTTON:
+-                return Pointer.Button.BUTTON_MIDDLE;
+-            case MOUSE_RIGHT_BUTTON:
+-                return Pointer.Button.BUTTON_RIGHT;
+-            case MOUSE_SCROLL_UP:
+-                return Pointer.Button.BUTTON_SCROLL_UP;
+-            case MOUSE_SCROLL_DOWN:
+-                return Pointer.Button.BUTTON_SCROLL_DOWN;
+-            default:
+-                return null;
+-        }
+-    }
+-
+-    public boolean isMouse() {
+-        return name().startsWith("MOUSE_");
+-    }
+-
+-    public boolean isKeyboard() {
+-        return name().startsWith("KEY_") || this == NONE;
+-    }
+-
+-    public boolean isGamepad() {
+-        return name().startsWith("GAMEPAD_");
+-    }
+-
+-    public boolean isMouseMove() {
+-        return this == MOUSE_MOVE_UP || this == MOUSE_MOVE_RIGHT || this == MOUSE_MOVE_DOWN || this == MOUSE_MOVE_LEFT;
+-    }
+-
+-    public static String[] mouseBindingLabels() {
+-        ArrayList<String> names = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isMouse()) names.add(binding.toString());
+-        return names.toArray(new String[0]);
+-    }
+-
+-    public static String[] keyboardBindingLabels() {
+-        ArrayList<String> labels = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isKeyboard()) labels.add(binding.toString());
+-        return labels.toArray(new String[0]);
+-    }
+-
+-    public static String[] gamepadBindingLabels() {
+-        ArrayList<String> names = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isGamepad()) names.add(binding.toString());
+-        return names.toArray(new String[0]);
+-    }
+-
+-    public static Binding[] mouseBindingValues() {
+-        ArrayList<Binding> labels = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isMouse()) labels.add(binding);
+-        return labels.toArray(new Binding[0]);
+-    }
+-
+-    public static Binding[] keyboardBindingValues() {
+-        ArrayList<Binding> values = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isKeyboard()) values.add(binding);
+-        return values.toArray(new Binding[0]);
+-    }
+-
+-    public static Binding[] gamepadBindingValues() {
+-        ArrayList<Binding> labels = new ArrayList<>();
+-        for (Binding binding : values()) if (binding.isGamepad()) labels.add(binding);
+-        return labels.toArray(new Binding[0]);
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ButtonEdgeGradient.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ButtonEdgeGradient.java
+deleted file mode 100755
+index 7672cb1..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ButtonEdgeGradient.java
++++ /dev/null
+@@ -1,133 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import android.graphics.Bitmap;
+-import android.graphics.Canvas;
+-import android.graphics.Paint;
+-import android.graphics.PorterDuff;
+-import android.graphics.PorterDuffColorFilter;
+-import android.graphics.RectF;
+-import android.util.LruCache;
+-
+-final class ButtonEdgeGradient {
+-    private static final int MAX_MASK_DIMENSION = 256;
+-    private static final int GEOMETRY_PRECISION = 16;
+-    private static final LruCache<Geometry, Bitmap> MASKS = new LruCache<>(2 * 1024 * 1024) {
+-        @Override
+-        protected int sizeOf(Geometry geometry, Bitmap mask) {
+-            return mask.getByteCount();
+-        }
+-    };
+-    private static final LruCache<Integer, PorterDuffColorFilter> TINTS = new LruCache<>(32);
+-
+-    private record Geometry(int width, int height, int radius, int haloSigma) {
+-        float sigma() {
+-            return haloSigma / (float) GEOMETRY_PRECISION;
+-        }
+-
+-        int padding() {
+-            return haloSigma == 0 ? 0 : (int) Math.ceil(sigma() * 3f) + 1;
+-        }
+-    }
+-
+-    private ButtonEdgeGradient() {}
+-
+-    static void drawInnerHighlight(Canvas canvas, Paint paint, RectF bounds, float radius, int color) {
+-        int alpha = color >>> 24;
+-        if (alpha == 0 || bounds.isEmpty()) return;
+-
+-        drawMask(canvas, paint, bounds, geometryFor(bounds, radius, 0), color, alpha);
+-    }
+-
+-    static void drawPressedHalo(Canvas canvas, Paint paint, RectF bounds, float radius,
+-                                float sigma, int color) {
+-        int alpha = color >>> 24;
+-        int quantizedSigma = Math.round(sigma * GEOMETRY_PRECISION);
+-        if (alpha == 0 || quantizedSigma <= 0 || bounds.isEmpty()) return;
+-
+-        Geometry geometry = geometryFor(bounds, radius, quantizedSigma);
+-        int padding = geometry.padding();
+-        bounds.inset(-padding, -padding);
+-        drawMask(canvas, paint, bounds, geometry, color, alpha);
+-        bounds.inset(padding, padding);
+-    }
+-
+-    private static Geometry geometryFor(RectF bounds, float radius, int haloSigma) {
+-        return new Geometry(
+-                Math.round(bounds.width() * GEOMETRY_PRECISION),
+-                Math.round(bounds.height() * GEOMETRY_PRECISION),
+-                Math.round(radius * GEOMETRY_PRECISION),
+-                haloSigma);
+-    }
+-
+-    private static void drawMask(Canvas canvas, Paint paint, RectF bounds, Geometry geometry,
+-                                 int tintColor, int alpha) {
+-        Bitmap mask = MASKS.get(geometry);
+-        if (mask == null) {
+-            mask = createMask(geometry);
+-            MASKS.put(geometry, mask);
+-        }
+-
+-        int color = tintColor | 0xff000000;
+-        PorterDuffColorFilter tint = TINTS.get(color);
+-        if (tint == null) {
+-            tint = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+-            TINTS.put(color, tint);
+-        }
+-
+-        int originalColor = paint.getColor();
+-        boolean filterBitmap = paint.isFilterBitmap();
+-        paint.setFilterBitmap(true);
+-        paint.setColorFilter(tint);
+-        paint.setAlpha(alpha);
+-        canvas.drawBitmap(mask, null, bounds, paint);
+-        paint.setFilterBitmap(filterBitmap);
+-        paint.setColorFilter(null);
+-        paint.setColor(originalColor);
+-    }
+-
+-    private static Bitmap createMask(Geometry geometry) {
+-        float width = geometry.width() / (float) GEOMETRY_PRECISION;
+-        float height = geometry.height() / (float) GEOMETRY_PRECISION;
+-        int padding = geometry.padding();
+-        float maskWidth = width + 2 * padding;
+-        float maskHeight = height + 2 * padding;
+-        int columns = Math.max(1, Math.min(MAX_MASK_DIMENSION, (int) Math.ceil(maskWidth)));
+-        int rows = Math.max(1, Math.min(MAX_MASK_DIMENSION, (int) Math.ceil(maskHeight)));
+-        float halfWidth = width * 0.5f;
+-        float halfHeight = height * 0.5f;
+-        float halfShortSide = Math.min(halfWidth, halfHeight);
+-        float radius = Math.min(geometry.radius() / (float) GEOMETRY_PRECISION, halfShortSide);
+-        float falloff = Math.max(3f, halfShortSide * 0.42f);
+-        float sigma = geometry.sigma();
+-
+-        int[] pixels = new int[columns * rows];
+-        for (int y = 0; y < rows; y++) {
+-            float dy = Math.abs((y + 0.5f) * maskHeight / rows - maskHeight * 0.5f) - halfHeight + radius;
+-            for (int x = 0; x < columns; x++) {
+-                float dx = Math.abs((x + 0.5f) * maskWidth / columns - maskWidth * 0.5f) - halfWidth + radius;
+-                float outsideX = Math.max(dx, 0);
+-                float outsideY = Math.max(dy, 0);
+-                float distance = radius - (float) Math.sqrt(outsideX * outsideX + outsideY * outsideY)
+-                        - Math.min(Math.max(dx, dy), 0);
+-                int alpha;
+-                if (sigma > 0f) {
+-                    // Signed distance is positive inside the control. Glow fades outwards.
+-                    if (distance >= 0.5f || distance < -3f * sigma) continue;
+-                    float normalizedDistance = distance / sigma;
+-                    float fade = (float) Math.exp(-0.5f * normalizedDistance * normalizedDistance);
+-                    alpha = Math.round(255 * clampUnit(0.5f - distance) * fade);
+-                } else {
+-                    float coverage = clampUnit(distance - 0.30f);
+-                    float fade = clampUnit(1f - (distance - 0.80f) / falloff);
+-                    alpha = Math.round(255 * coverage * fade * fade * (3f - 2f * fade));
+-                }
+-                pixels[y * columns + x] = (alpha << 24) | 0x00ffffff;
+-            }
+-        }
+-        return Bitmap.createBitmap(pixels, columns, rows, Bitmap.Config.ARGB_8888);
+-    }
+-
+-    private static float clampUnit(float value) {
+-        return Math.max(0, Math.min(1f, value));
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlAppearance.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlAppearance.java
+deleted file mode 100755
+index f218d0b..0000000
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlAppearance.java
++++ /dev/null
+@@ -1,117 +0,0 @@
+-package com.winlator.cmod.inputcontrols;
+-
+-import android.util.JsonReader;
+-import android.util.JsonToken;
+-
+-import org.json.JSONException;
+-import org.json.JSONObject;
+-
+-import java.io.IOException;
+-import java.util.EnumMap;
+-
+-public final class ControlAppearance {
+-    public enum Layer {
+-        FILL("fill"),
+-        SYMBOL("symbol"),
+-        OUTLINE("outline"),
+-        PRESSED_FILL("pressedFill"),
+-        PRESSED_SYMBOL("pressedSymbol"),
+-        PRESSED_OUTLINE("pressedOutline"),
+-        STICK_CAP("stickCap"),
+-        STICK_CAP_OUTLINE("stickCapOutline"),
+-        HELD_STICK_CAP("heldStickCap"),
+-        HELD_STICK_CAP_OUTLINE("heldStickCapOutline");
+-
+-        private final String key;
+-
+-        Layer(String key) {
+-            this.key = key;
+-        }
+-
+-        public Layer idleLayer() {
+-            return switch (this) {
+-                case PRESSED_FILL -> FILL;
+-                case PRESSED_SYMBOL -> SYMBOL;
+-                case PRESSED_OUTLINE -> OUTLINE;
+-                case HELD_STICK_CAP -> STICK_CAP;
+-                case HELD_STICK_CAP_OUTLINE -> STICK_CAP_OUTLINE;
+-                default -> this;
+-            };
+-        }
+-
+-        public boolean usesPressedPreview() {
+-            return idleLayer() != this;
+-        }
+-    }
+-
+-    private static final Layer[] LAYERS = Layer.values();
+-    public static final ControlAppearance DEFAULT = new ControlAppearance(new EnumMap<>(Layer.class));
+-
+-    private final EnumMap<Layer, Integer> colors;
+-
+-    private ControlAppearance(EnumMap<Layer, Integer> colors) {
+-        this.colors = colors;
+-    }
+-
+-    // Null means inherited. Zero is a valid transparent color.
+-    public Integer getColor(Layer layer) {
+-        return colors.get(layer);
+-    }
+-
+-    public ControlAppearance withColor(Layer layer, Integer color) {
+-        EnumMap<Layer, Integer> updated = new EnumMap<>(colors);
+-        if (color == null) updated.remove(layer);
+-        else updated.put(layer, color);
+-        return new ControlAppearance(updated);
+-    }
+-
+-    void writeTo(JSONObject parent) throws JSONException {
+-        if (colors.isEmpty()) return;
+-        JSONObject data = new JSONObject();
+-        for (Layer layer : LAYERS) {
+-            Integer color = colors.get(layer);
+-            if (color != null) data.put(layer.key, color);
+-        }
+-        parent.put("appearance", data);
+-    }
+-
+-    static ControlAppearance fromJson(JSONObject data) {
+-        if (data == null) return DEFAULT;
+-        EnumMap<Layer, Integer> colors = new EnumMap<>(Layer.class);
+-        for (Layer layer : LAYERS) {
+-            Object value = data.opt(layer.key);
+-            if (value instanceof Integer) colors.put(layer, (Integer) value);
+-        }
+-        return new ControlAppearance(colors);
+-    }
+-
+-    static ControlAppearance read(JsonReader reader) throws IOException {
+-        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+-            reader.skipValue();
+-            return DEFAULT;
+-        }
+-        EnumMap<Layer, Integer> colors = new EnumMap<>(Layer.class);
+-        reader.beginObject();
+-        while (reader.hasNext()) {
+-            String key = reader.nextName();
+-            Layer match = null;
+-            for (Layer layer : LAYERS) {
+-                if (layer.key.equals(key)) {
+-                    match = layer;
+-                    break;
+-                }
+-            }
+-            if (match == null || reader.peek() != JsonToken.NUMBER) {
+-                reader.skipValue();
+-            } else {
+-                // Consume before parsing so a malformed optional value cannot abort the profile.
+-                try {
+-                    colors.put(match, Integer.parseInt(reader.nextString()));
+-                } catch (NumberFormatException ignored) {
+-                }
+-            }
+-        }
+-        reader.endObject();
+-        return new ControlAppearance(colors);
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridDBApi.java b/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridDBApi.java
+deleted file mode 100755
+index 4978a2a..0000000
+--- a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridDBApi.java
++++ /dev/null
+@@ -1,37 +0,0 @@
+-package com.winlator.cmod.steamgrid;
+-
+-import retrofit2.Call;
+-import retrofit2.http.GET;
+-import retrofit2.http.Header;
+-import retrofit2.http.Path;
+-import retrofit2.http.Query;
+-
+-public interface SteamGridDBApi {
+-
+-    @GET("search/autocomplete/{term}")
+-    Call<SteamGridSearchResponse> searchGame(
+-            @Header("Authorization") String authHeader,
+-            @Path("term") String searchTerm
+-    );
+-
+-    // styles / dimensions / types are optional: Retrofit leaves out a null query parameter.
+-    // dimensions and styles accept comma separated lists ("660x930,600x900,342x482").
+-    @GET("grids/game/{gameId}")
+-    Call<SteamGridGridsResponse> getGridsByGameId(
+-            @Header("Authorization") String authToken,
+-            @Path("gameId") int gameId,
+-            @Query("styles") String styles,           // Example: "alternate"
+-            @Query("dimensions") String dimensions,   // Example: "600x900"
+-            @Query("types") String types              // Example: "static"
+-    );
+-
+-    // Same as above, addressed by Steam App ID instead of the SteamGridDB game id.
+-    @GET("grids/steam/{appId}")
+-    Call<SteamGridGridsResponse> getGridsBySteamAppId(
+-            @Header("Authorization") String authToken,
+-            @Path("appId") long appId,
+-            @Query("styles") String styles,
+-            @Query("dimensions") String dimensions,
+-            @Query("types") String types
+-    );
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponse.java b/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponse.java
+deleted file mode 100755
+index 9f4114d..0000000
+--- a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponse.java
++++ /dev/null
+@@ -1,63 +0,0 @@
+-package com.winlator.cmod.steamgrid;
+-
+-import com.google.gson.annotations.SerializedName;
+-
+-import java.util.List;
+-
+-public class SteamGridGridsResponse {
+-
+-    @SerializedName("success")
+-    public boolean success;
+-
+-    @SerializedName("page")
+-    public int page;
+-
+-    @SerializedName("total")
+-    public int total;
+-
+-    @SerializedName("limit")
+-    public int limit;
+-
+-    @SerializedName("data")
+-    public List<Grid> data;  // The data field is a list of Grid objects
+-
+-    public static class Grid {
+-        @SerializedName("id")
+-        public int id;
+-
+-        @SerializedName("score")
+-        public int score;
+-
+-        @SerializedName("style")
+-        public String style;
+-
+-        @SerializedName("url")
+-        public String url;
+-
+-        @SerializedName("width")
+-        public int width;
+-
+-        @SerializedName("height")
+-        public int height;
+-
+-        @SerializedName("thumb")
+-        public String thumb;
+-
+-        @SerializedName("tags")
+-        public List<String> tags;
+-
+-        @SerializedName("author")
+-        public Author author;
+-    }
+-
+-    public static class Author {
+-        @SerializedName("name")
+-        public String name;
+-
+-        @SerializedName("steam64")
+-        public String steam64;
+-
+-        @SerializedName("avatar")
+-        public String avatar;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponseDeserializer.java b/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponseDeserializer.java
+deleted file mode 100755
+index 1ebc4b6..0000000
+--- a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridGridsResponseDeserializer.java
++++ /dev/null
+@@ -1,61 +0,0 @@
+-package com.winlator.cmod.steamgrid;
+-
+-import com.google.gson.JsonArray;
+-import com.google.gson.JsonDeserializationContext;
+-import com.google.gson.JsonDeserializer;
+-import com.google.gson.JsonElement;
+-import com.google.gson.JsonObject;
+-import com.google.gson.JsonParseException;
+-
+-import java.lang.reflect.Type;
+-import java.util.ArrayList;
+-
+-public class SteamGridGridsResponseDeserializer implements JsonDeserializer<SteamGridGridsResponse> {
+-
+-    @Override
+-    public SteamGridGridsResponse deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
+-        SteamGridGridsResponse response = new SteamGridGridsResponse();
+-        JsonObject jsonObject = json.getAsJsonObject();
+-
+-        if (jsonObject.has("success") && !jsonObject.get("success").isJsonNull()) {
+-            response.success = jsonObject.get("success").getAsBoolean();
+-        } else {
+-            response.success = false;  // Default value if not present
+-        }
+-
+-        if (jsonObject.has("page") && !jsonObject.get("page").isJsonNull()) {
+-            response.page = jsonObject.get("page").getAsInt();
+-        } else {
+-            response.page = 0;  // Default value if not present
+-        }
+-
+-        if (jsonObject.has("total") && !jsonObject.get("total").isJsonNull()) {
+-            response.total = jsonObject.get("total").getAsInt();
+-        } else {
+-            response.total = 0;  // Default value if not present
+-        }
+-
+-        if (jsonObject.has("limit") && !jsonObject.get("limit").isJsonNull()) {
+-            response.limit = jsonObject.get("limit").getAsInt();
+-        } else {
+-            response.limit = 0;  // Default value if not present
+-        }
+-
+-        JsonElement dataElement = jsonObject.get("data");
+-        if (dataElement != null && dataElement.isJsonArray()) {
+-            response.data = new ArrayList<>();
+-            JsonArray gridsArray = dataElement.getAsJsonArray();
+-            for (JsonElement element : gridsArray) {
+-                SteamGridGridsResponse.Grid grid = context.deserialize(element, SteamGridGridsResponse.Grid.class);
+-                response.data.add(grid);
+-            }
+-        } else if (dataElement != null && dataElement.isJsonObject()) {
+-            response.data = new ArrayList<>();
+-            SteamGridGridsResponse.Grid grid = context.deserialize(dataElement, SteamGridGridsResponse.Grid.class);
+-            response.data.add(grid);
+-        }
+-
+-        return response;
+-    }
+-}
+-
+diff --git a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridSearchResponse.java b/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridSearchResponse.java
+deleted file mode 100755
+index ec24017..0000000
+--- a/app/src/main/java/com/winlator/cmod/steamgrid/SteamGridSearchResponse.java
++++ /dev/null
+@@ -1,24 +0,0 @@
+-package com.winlator.cmod.steamgrid;
+-
+-import com.google.gson.annotations.SerializedName;
+-
+-import java.util.List;
+-
+-public class SteamGridSearchResponse {
+-    @SerializedName("success")
+-    public boolean success;
+-
+-    @SerializedName("data")
+-    public List<GameData> data;
+-
+-    public static class GameData {
+-        @SerializedName("id")
+-        public int id;
+-
+-        @SerializedName("name")
+-        public String name;
+-
+-        @SerializedName("url")
+-        public String url;
+-    }
+-}
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlElementSettingsCallbacks.java b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlElementSettingsCallbacks.java
+deleted file mode 100755
+index 843578c..0000000
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlElementSettingsCallbacks.java
++++ /dev/null
+@@ -1,45 +0,0 @@
+-package com.winlator.cmod.ui.inputcontrols;
+-
+-// Every setter here applies immediately (mirrors how every control in this panel already
+-// behaved before the port: each change calls profile.save() + inputControlsView.invalidate()
+-// right away). The two exceptions in the old PopupWindow version -- custom text and icon
+-// selection, which only committed on popup dismiss -- are made live too, for consistency with
+-// everything else here; ControlsEditorActivity applies them the same way as any other field.
+-public interface ControlElementSettingsCallbacks {
+-    void onTypeChanged(int index);
+-    void onShapeChanged(int index);
+-    void onRangeChanged(int index);
+-    void onOrientationChanged(boolean vertical);
+-    void onColumnsChanged(int columns);
+-    void onScaleChanged(int percent);
+-    void onOpacityChanged(int percent);
+-
+-    // Live, unsaved updates while a slider is being dragged (the panel no longer covers the
+-    // canvas, so the element can follow the thumb). The matching on...Changed call on release
+-    // commits and saves.
+-    void onScalePreview(int percent);
+-    void onOpacityPreview(int percent);
+-    void onToggleSwitchChanged(boolean enabled);
+-    void onMouseMoveModeChanged(boolean enabled);
+-    void onSwipeableChanged(boolean enabled);
+-    void onTouchThroughChanged(boolean enabled);
+-    void onDynamicStickChanged(boolean enabled);
+-    // Zone side in percent of the stick's diameter (150..500); preview = live, unsaved.
+-    void onZoneScalePreview(int percent);
+-    void onZoneScaleChanged(int percent);
+-    // 0..100; committed on slider release only (nothing to preview in the editor).
+-    void onFollowSpeedChanged(int percent);
+-    void onTextChanged(String text);
+-
+-    // iconKey is either "builtin:<id>" or "path:<absolutePath>", as produced by
+-    // ControlElementSettingsModel's icon list -- see ControlElementSettingsComposeHost.kt.
+-    void onIconSelected(String iconKey);
+-    void onIconLongPress(String iconKey);
+-    void onRemoveIcon();
+-    void onBrowseIcon();
+-
+-    void onBindingSourceTypeChanged(int bindingIndex, int sourceTypeIndex);
+-    void onBindingValueChanged(int bindingIndex, int optionIndex);
+-
+-    void onDone();
+-}
