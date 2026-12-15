@@ -27,7 +27,7 @@ object ShortcutRelocation {
      */
     fun sanitizeForContainer(shortcut: Shortcut, target: Container, wine: WineInfo) {
         val selected = shortcut.getExtra("dxwrapperConfig")
-        val wrapper = RuntimeSelection.wrapperConfig(wine.isArm64EC, selected, target.getDXWrapperConfig())
+        val wrapper = RuntimeSelection.wrapperConfig(wine.isArm64EC, selected, target.dxWrapperConfig)
         var changed = wrapper != selected
         if (changed) shortcut.putExtra("dxwrapperConfig", wrapper)
         if (DirectAudioDriver.isSelected(shortcut.getExtra("audioDriver")) &&
@@ -59,10 +59,10 @@ object ShortcutRelocation {
         var skipped = 0
         val contents = ContentsManager(context).apply { syncContents() }
         val wine = RuntimeSelection.wine(context, contents, target.wineVersion)
-        val files = NativeFileIndex.entries(from.getDesktopDir()) ?: return 0 to 0
+        val files = NativeFileIndex.entries(from.desktopDir) ?: return 0 to 0
         for (file in files) {
             if (!file.name.endsWith(".desktop")) continue
-            val dst = File(target.getDesktopDir(), file.name)
+            val dst = File(target.desktopDir, file.name)
             if (dst.exists()) { skipped++; continue }
             val shortcut = Shortcut(from, file)
             if (!shortcut.cloneToContainer(target) || !dst.isFile()) { skipped++; continue }

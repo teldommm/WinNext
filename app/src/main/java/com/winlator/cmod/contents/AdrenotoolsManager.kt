@@ -85,7 +85,7 @@ class AdrenotoolsManager(private val context: Context) {
                 config["version"] = DefaultVersion.WRAPPER
                 container.graphicsDriverConfig = GraphicsDriverConfig.toGraphicsDriverConfig(config)
             }
-            if (rendererMatch) container.rendererDriverId = "system"
+            if (rendererMatch) container.setRendererDriverId("system")
             if (guestMatch || rendererMatch) container.saveData()
         }
 

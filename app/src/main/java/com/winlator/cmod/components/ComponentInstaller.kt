@@ -25,7 +25,7 @@ object ComponentInstaller {
 
     /** Installed component ids: the journals are the source of truth; prefs cache them per container. */
     fun installedIds(context: Context, container: Container): Set<String> {
-        val journals = ComponentUndo.installedNames(container.rootDir).toSet()
+        val journals = container.rootDir?.let { ComponentUndo.installedNames(it).toSet() }.orEmpty()
         if (journals.isNotEmpty()) return journals
         return prefs(context).getStringSet(prefKey(container), emptySet()).orEmpty()
     }
@@ -38,7 +38,8 @@ object ComponentInstaller {
         context: Context, container: Container, component: LocalComponent,
         onProgress: (Float) -> Unit = {}, onStage: (String) -> Unit = {},
     ): String? {
-        val wine = File(container.rootDir, ".wine")
+        val root = container.rootDir ?: return "noprefix"
+        val wine = File(root, ".wine")
         if (!wine.isDirectory) return "noprefix"
         if (!GuestProcesses.acquireContainerEdit(container.id)) return "session"
         var staging: File? = null
@@ -52,8 +53,8 @@ object ComponentInstaller {
 
             onStage("files")
             val files = LocalComponents.files(context, entry, staging)
-            val reinstalling = ComponentUndo.journalsFor(container.rootDir, component.id).isNotEmpty()
-            val journal = ComponentUndo.open(container.rootDir, component.id)
+            val reinstalling = ComponentUndo.journalsFor(root, component.id).isNotEmpty()
+            val journal = ComponentUndo.open(root, component.id)
             try {
                 val windows = File(wine, "drive_c/windows")
                 var done = 0
@@ -71,7 +72,7 @@ object ComponentInstaller {
             } catch (e: Exception) {
                 runCatching { journal.close() }.onFailure { e.addSuppressed(it) }
                 if (!reinstalling) {
-                    runCatching { ComponentUndo.revert(container.rootDir, component.id) }
+                    runCatching { ComponentUndo.revert(root, component.id) }
                         .onFailure { e.addSuppressed(it) }
                 }
                 throw e
@@ -100,12 +101,13 @@ object ComponentInstaller {
         context: Context, container: Container, componentId: String,
         onProgress: (Float) -> Unit = {},
     ): String? {
-        val wine = File(container.rootDir, ".wine")
+        val root = container.rootDir ?: return "noprefix"
+        val wine = File(root, ".wine")
         if (!wine.isDirectory) return "noprefix"
         if (!GuestProcesses.acquireContainerEdit(container.id)) return "session"
         try {
-            if (ComponentUndo.journalsFor(container.rootDir, componentId).isEmpty()) return "nojournal"
-            ComponentUndo.revert(container.rootDir, componentId, onProgress)
+            if (ComponentUndo.journalsFor(root, componentId).isEmpty()) return "nojournal"
+            ComponentUndo.revert(root, componentId, onProgress)
             prefs(context).edit().putStringSet(prefKey(container), installedIds(context, container) - componentId).apply()
             Log.i(TAG, "$componentId: removed")
             return null

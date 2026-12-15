@@ -124,8 +124,8 @@ internal class GuestGraphicsPreparation(
     private fun configureVkBasalt(shortcut: Shortcut?) {
         val effect = shortcut?.getExtra("sharpnessEffect", "None") ?: return
         if (effect == "None") return
-        val cas = (shortcut.getExtra("sharpnessLevel", "100").toDoubleOrNull() ?: 100.0) / 100
-        val denoise = (shortcut.getExtra("sharpnessDenoise", "100").toDoubleOrNull() ?: 100.0) / 100
+        val cas = (shortcut.getExtra("sharpnessLevel").toDoubleOrNull() ?: 100.0) / 100
+        val denoise = (shortcut.getExtra("sharpnessDenoise").toDoubleOrNull() ?: 100.0) / 100
         env.put("ENABLE_VKBASALT", "1")
         env.put("VKBASALT_CONFIG", "effects=${effect.lowercase()};casSharpness=$cas;dlsDenoise=$denoise;enableOnLaunch=True")
     }

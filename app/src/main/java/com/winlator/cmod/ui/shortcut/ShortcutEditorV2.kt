@@ -211,9 +211,9 @@ private fun shortcutCategoryLabel(category: String): String = when (category) {
     else -> category
 }
 
-private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsManager) {
+private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, contents: ContentsManager) {
     val container: Container = shortcut.container
-    private val wine = RuntimeSelection.wine(container.manager.context, contents, container.wineVersion)
+    private val wine = RuntimeSelection.wine(context, contents, container.wineVersion)
     val arm64 = wine.isArm64EC
     private val graphics = RuntimeSelection.graphics(arm64, container, shortcut)
     private val translators = RuntimeSelection.translators(arm64, container, shortcut)
@@ -230,7 +230,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         extra(ShortcutCompanionProgram.EXTRA_PATH, path.ifEmpty { null })
     }
     var saveProfileMode by mutableStateOf(SaveProfiles.getMode(shortcut))
-    var screen by mutableStateOf(normalizeResolution(shortcut.getExtra("screenSize", null) ?: container.getScreenSize()))
+    var screen by mutableStateOf(normalizeResolution(shortcut.getExtra("screenSize", null) ?: container.screenSize))
     var perfHint by mutableStateOf(shortcut.isPerfHintEnabled())
         private set
     var vulkanPacer by mutableStateOf(VulkanPacer.isEnabled(container, shortcut))
@@ -242,7 +242,6 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
     var surfaceUbwc by mutableStateOf(shortcut.isSurfaceUbwc())
     var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(graphics.driver))
     private val defaultDriverVersion = runCatching {
-        val context = container.manager.context
         if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, context)) DefaultVersion.WRAPPER_ADRENO else DefaultVersion.WRAPPER
     }.getOrDefault(DefaultVersion.WRAPPER)
     var graphicsConfig by mutableStateOf(
@@ -262,7 +261,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
     var bcnCache by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationCache", ';') == "1")
     var blacklistedExtensions by mutableStateOf(readConfig(graphicsConfig, "blacklistedExtensions", ';'))
 
-    var audio by mutableStateOf(shortcut.getExtra("audioDriver", null) ?: container.getAudioDriver())
+    var audio by mutableStateOf(shortcut.getExtra("audioDriver", null) ?: container.audioDriver)
     var audioOptions by mutableStateOf(mapOf(
         AudioOutputSettings.API to shortcut.getExtra(AudioOutputSettings.API),
         AudioOutputSettings.BUFFER to shortcut.getExtra(AudioOutputSettings.BUFFER),
@@ -295,7 +294,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         when (shortcut.getExtra("forceSsbs")) {
             "1" -> true
             "0" -> false
-            else -> container.isForceSsbs()
+            else -> container.isForceSsbs
         }
     )
     var boxPreset by mutableStateOf(translators.boxPreset)
@@ -309,7 +308,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         save()
     }
 
-    private var inputType by mutableIntStateOf(shortcut.getExtra("inputType").toIntOrNull() ?: container.getInputType())
+    private var inputType by mutableIntStateOf(shortcut.getExtra("inputType").toIntOrNull() ?: container.inputType)
     var exclusive by mutableStateOf(shortcut.getExtra("exclusiveXInput").let { if (it.isBlank()) container.isExclusiveXInput() else it == "1" })
     var xinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()) != 0)
     var directXInput by mutableStateOf(DirectXInput.isEnabled(container, shortcut))
@@ -337,16 +336,16 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         container.getExtra(GpuTurbo.EXTRA_ENABLED, "0")) == "1")
     val cpu = mutableStateListOf<Boolean>().apply {
         val count = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        val selected = (shortcut.getExtra("cpuList", null) ?: container.getCPUList(true)).split(',').map(String::trim).toSet()
+        val selected = (shortcut.getExtra("cpuList", null) ?: container.getCPUList(true).orEmpty()).split(',').map(String::trim).toSet()
         addAll(List(count) { it.toString() in selected })
     }
 
-    var startup by mutableIntStateOf((shortcut.getExtra("startupSelection", null) ?: container.getStartupSelection().toString()).toIntOrNull()?.coerceIn(0, 2) ?: 0)
+    var startup by mutableIntStateOf((shortcut.getExtra("startupSelection", null) ?: container.startupSelection.toString()).toIntOrNull()?.coerceIn(0, 2) ?: 0)
     var sharpnessEffect by mutableStateOf(shortcut.getExtra("sharpnessEffect", null) ?: "None")
     var sharpnessLevel by mutableStateOf(shortcut.getExtra("sharpnessLevel", null) ?: "100")
     var sharpnessDenoise by mutableStateOf(shortcut.getExtra("sharpnessDenoise", null) ?: "100")
-    var lcAll by mutableStateOf(shortcut.getExtra("lc_all", null) ?: container.getLC_ALL())
-    var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", null) ?: container.getMIDISoundFont())
+    var lcAll by mutableStateOf(shortcut.getExtra("lc_all", null) ?: container.lcAll)
+    var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", null) ?: container.midiSoundFont)
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
     var winlatorHudMode by mutableIntStateOf(
@@ -355,7 +354,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseShortcutComponentsV2(shortcut.getExtra("wincomponents", null) ?: container.getWinComponents()))
+        putAll(parseShortcutComponentsV2(shortcut.getExtra("wincomponents", null) ?: container.winComponents))
     }
 
     var revision by mutableIntStateOf(0)
@@ -517,7 +516,7 @@ internal fun ShortcutEditorV2(
     val contents = remember(context) { ContentsManager(context).apply { syncContents() } }
     val state = remember(shortcut.file.path, contents) {
         OpenGLDriverDefaults.initialize(context, shortcut.container)
-        ShortcutEditorStateV2(shortcut, contents)
+        ShortcutEditorStateV2(context, shortcut, contents)
     }
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
@@ -949,7 +948,7 @@ private fun ShortcutCategoryV2(
                     driver = Container.resolveAudioDriver(s.audio),
                     driverEntries = visibleAudioEntries,
                     value = { s.audioOptions[it].orEmpty() },
-                    inherited = { s.container.getExtra(it, "") },
+                    inherited = { s.container.getExtra(it) },
                     onDriverChanged = { s.audio = it; s.extra("audioDriver", it) },
                     onOptionsConfirmed = { options ->
                         s.audioOptions = s.audioOptions + options

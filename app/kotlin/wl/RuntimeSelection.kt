@@ -82,9 +82,9 @@ internal object RuntimeSelection {
             "emulator" to container.emulator,
             Container.EXTRA_EMULATOR64 to container.getExtra(Container.EXTRA_EMULATOR64),
             "box64Version" to container.box64Version,
-            "fexcoreVersion" to container.getFEXCoreVersion(),
+            "fexcoreVersion" to container.fexCoreVersion,
             "box64Preset" to container.box64Preset,
-            "fexcorePreset" to container.getFEXCorePreset()
+            "fexcorePreset" to container.fexCorePreset
         )
         val resolved = nativeTranslators(
             arm64,
@@ -103,11 +103,11 @@ internal object RuntimeSelection {
     @JvmStatic
     fun graphics(arm64: Boolean, container: Container, shortcut: Shortcut?): Graphics {
         fun configured(key: String, base: String): String = shortcut?.getExtra(key, base) ?: base
-        val baseWrapper = container.getDXWrapperConfig()
+        val baseWrapper = container.dxWrapperConfig
         return Graphics(
             configured("graphicsDriver", container.graphicsDriver),
             configured("graphicsDriverConfig", container.graphicsDriverConfig),
-            configured("dxwrapper", container.getDXWrapper()),
+            configured("dxwrapper", container.dxWrapper),
             wrapperConfig(arm64, configured("dxwrapperConfig", baseWrapper), baseWrapper)
         )
     }

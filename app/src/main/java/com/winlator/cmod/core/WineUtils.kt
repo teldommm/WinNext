@@ -22,13 +22,14 @@ object WineUtils {
 
     @JvmStatic
     fun createDosdevicesSymlinks(container: Container) {
-        val dosdevices = File(container.rootDir, ".wine/dosdevices")
+        val root = requireNotNull(container.rootDir)
+        val dosdevices = File(root, ".wine/dosdevices")
         for (file in NativeFileIndex.entries(dosdevices).orEmpty()) {
             if (driveName.matches(file.name)) file.delete()
         }
 
         FileUtils.symlink("../drive_c", File(dosdevices, "c:").path)
-        FileUtils.symlink("${container.rootDir.path}/../..", File(dosdevices, "z:").path)
+        FileUtils.symlink("${root.path}/../..", File(dosdevices, "z:").path)
         for (drive in container.drivesIterator()) {
             val target = File(drive[1])
             val path = target.absolutePath

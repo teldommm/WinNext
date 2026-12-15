@@ -413,16 +413,16 @@ private fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Uni
     var totalSize by remember(container.id) { mutableStateOf(0L) }
 
     val rootDir = container.rootDir
-    val driveCDir = remember(container.id) { File(rootDir, ".wine/drive_c") }
+    val driveCDir = remember(rootDir) { rootDir?.let { File(it, ".wine/drive_c") } }
 
     LaunchedEffect(container.id, refreshKey) {
         loading = true
         val sizes = withContext(Dispatchers.IO) {
             Triple(
-                directorySize(driveCDir),
+                driveCDir?.let(::directorySize) ?: 0L,
                 (container.cacheDir?.let(::directorySize) ?: 0L) +
                     (container.wrapperPipelineCacheRoot?.let(::directorySize) ?: 0L),
-                directorySize(rootDir)
+                rootDir?.let(::directorySize) ?: 0L
             )
         }
         driveSize = sizes.first

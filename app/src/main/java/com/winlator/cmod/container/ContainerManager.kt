@@ -156,32 +156,33 @@ class ContainerManager(val context: Context) {
     }
 
     private fun duplicateContainer(source: Container) {
+        val sourceRoot = source.rootDir ?: return
         val id = nextContainerId
         val directory = containerDirectory(id)
         if (!directory.mkdirs()) return
 
         var created = false
         try {
-            if (!FileUtils.copyWithMode(source.rootDir, directory, DUPLICATE_MODE)) return
+            if (!FileUtils.copyWithMode(sourceRoot, directory, DUPLICATE_MODE)) return
             val destination = Container(id, this).apply {
                 rootDir = directory
                 name = "${source.name} (${context.getString(R.string._copy)})"
                 screenSize = source.screenSize
-                envVars = source.envVars
+                setEnvVars(source.envVars)
                 cpuList = source.cpuList
                 cpuListWoW64 = source.cpuListWoW64
                 graphicsDriver = source.graphicsDriver
                 graphicsDriverConfig = source.graphicsDriverConfig
-                rendererDriverId = source.rendererDriverId
+                setRendererDriverId(source.rendererDriverId)
                 displayMode = source.displayMode
-                rendererPresentMode = source.rendererPresentMode
+                setRendererPresentMode(source.rendererPresentMode)
                 rendererSwapRB = source.rendererSwapRB
                 rendererFilterMode = source.rendererFilterMode
                 isForceSsbs = source.isForceSsbs
                 putExtra("openGlDefaultInitialized", source.getExtra("openGlDefaultInitialized", "0"))
                 putExtra("autoMesaGlVersionOverride", source.getExtra("autoMesaGlVersionOverride", "0"))
                 dxWrapper = source.dxWrapper
-                dxWrapperConfig = source.dxWrapperConfig
+                setDXWrapperConfig(source.dxWrapperConfig)
                 audioDriver = source.audioDriver
                 winComponents = source.winComponents
                 drives = source.drives

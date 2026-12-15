@@ -186,14 +186,14 @@ private class ContainerEditorStateV2(
         editing?.getExtra("hudMode", if (editing.isShowFPS) "1" else "0")?.toIntOrNull() ?: 0
     )
     var locale by mutableStateOf(
-        editing?.getLC_ALL().orEmpty().ifBlank {
+        editing?.lcAll.orEmpty().ifBlank {
             if (editing == null) {
                 val system = Locale.getDefault()
                 normalizeLocaleValue("${system.language}_${system.country}")
             } else ""
         }
     )
-    var soundFont by mutableStateOf(editing?.getMIDISoundFont().orEmpty())
+    var soundFont by mutableStateOf(editing?.midiSoundFont.orEmpty())
     var displayMode by mutableStateOf(editing?.displayMode ?: Container.DISPLAY_MODE_ASPECT_FIT)
     var desktopTheme by mutableStateOf(if (editing?.desktopTheme.orEmpty().startsWith("LIGHT", true)) "Light" else "Dark")
     var desktopBackground by mutableStateOf(if (editing?.desktopTheme.orEmpty().contains(",COLOR,", true)) "Solid Color" else "Image")
@@ -204,7 +204,7 @@ private class ContainerEditorStateV2(
     var drives by mutableStateOf(editing?.drives ?: Container.DEFAULT_DRIVES)
 
     var rendererPresentMode by mutableStateOf(editing?.rendererPresentMode ?: "fifo")
-    var rendererSwapRB by mutableStateOf(editing?.getRendererSwapRB() ?: false)
+    var rendererSwapRB by mutableStateOf(editing?.rendererSwapRB ?: false)
     var rendererDriver by mutableStateOf(editing?.rendererDriverId ?: "system")
     var filterMode by mutableIntStateOf(editing?.rendererFilterMode ?: 0)
     var surfaceFormat by mutableStateOf(editing?.getSurfaceFormat() ?: SurfaceFormat.DEFAULT)
@@ -474,50 +474,50 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 return
             }
         }
-        container.setName(state.name.trim().ifBlank { container.name })
-        container.setScreenSize(normalizeResolution(state.screen))
+        container.name = state.name.trim().ifBlank { container.name }
+        container.screenSize = normalizeResolution(state.screen)
         container.setEnvVars(state.envVars)
-        container.setDrives(state.drives)
-        container.setCPUList(state.cpu64.indices.filter { state.cpu64[it] }.joinToString(","))
-        container.setCPUListWoW64(state.cpu32.indices.filter { state.cpu32[it] }.joinToString(","))
-        container.setSyncCpuTopology(state.syncCpu)
+        container.drives = state.drives
+        container.cpuList = state.cpu64.indices.filter { state.cpu64[it] }.joinToString(",")
+        container.cpuListWoW64 = state.cpu32.indices.filter { state.cpu32[it] }.joinToString(",")
+        container.isSyncCpuTopology = state.syncCpu
         container.putExtra("threadPlacement", if (state.threadPlacement) "1" else "0")
         container.putExtra(GameThreadHints.EXTRA_ENABLED, if (state.threadHints) "1" else "0")
         container.putExtra(GpuTurbo.EXTRA_ENABLED, if (state.gpuTurbo) "1" else "0")
-        container.setGraphicsDriver(state.graphicsDriver)
-        container.setGraphicsDriverConfig(state.graphicsConfig)
+        container.graphicsDriver = state.graphicsDriver
+        container.graphicsDriverConfig = state.graphicsConfig
         container.setRendererPresentMode(state.rendererPresentMode)
-        container.setRendererSwapRB(state.rendererSwapRB)
+        container.rendererSwapRB = state.rendererSwapRB
         container.setRendererDriverId(state.rendererDriver)
-        container.setRendererFilterMode(state.filterMode)
+        container.rendererFilterMode = state.filterMode
         container.setSurfaceFormat(state.surfaceFormat)
         container.setSurfaceUbwc(state.surfaceUbwc)
         container.putExtra("perfHint", if (state.perfHint) "1" else "0")
         container.putExtra(VulkanPacer.EXTRA_ENABLED, if (state.vulkanPacer) "1" else "0")
-        container.setDXWrapper(state.wrapper)
+        container.dxWrapper = state.wrapper
         container.setDXWrapperConfig(state.wrapperConfig)
-        container.setAudioDriver(state.audio)
+        container.audioDriver = state.audio
         state.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) container.putExtra(key, value) }
         container.putExtra(DirectAudioDriver.EXTRA_MIC, if (state.directAudioMic) "1" else "0")
-        container.setEmulator(RuntimeSelection.storedEmulator(arm64, state.emulator))
-        container.setWinComponents(serializeContainerComponentsV2(state.components))
-        container.setShowFPS(state.hudMode != 0)
-        container.setDisplayMode(state.displayMode)
-        container.setExclusiveXInput(state.exclusive)
+        container.emulator = RuntimeSelection.storedEmulator(arm64, state.emulator)
+        container.winComponents = serializeContainerComponentsV2(state.components)
+        container.isShowFPS = state.hudMode != 0
+        container.displayMode = state.displayMode
+        container.isExclusiveXInput = state.exclusive
         container.putExtra(DirectXInput.EXTRA_ENABLED, if (state.directXInput) "1" else "0")
         var inputType = 0
         if (state.xinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
         if (state.dinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
-        container.setInputType(inputType)
-        container.setStartupSelection(state.startup.toByte())
-        container.setBox64Version(state.boxVersion)
-        container.setBox64Preset(state.boxPreset)
-        container.setFEXCoreVersion(state.fexVersion)
-        container.setFEXCorePreset(state.fexPreset)
-        container.setForceSsbs(state.forceSsbs)
-        container.setDesktopTheme(containerDesktopThemeValueV2(state.desktopTheme, state.desktopBackground, state.wallpaperStamp))
-        container.setMidiSoundFont(state.soundFont)
-        container.setLC_ALL(state.locale)
+        container.inputType = inputType
+        container.startupSelection = state.startup.toByte()
+        container.box64Version = state.boxVersion
+        container.box64Preset = state.boxPreset
+        container.fexCoreVersion = state.fexVersion
+        container.fexCorePreset = state.fexPreset
+        container.isForceSsbs = state.forceSsbs
+        container.desktopTheme = containerDesktopThemeValueV2(state.desktopTheme, state.desktopBackground, state.wallpaperStamp)
+        container.midiSoundFont = state.soundFont
+        container.lcAll = state.locale
         if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
         container.putExtra("hudMode", state.hudMode.toString())
         container.putExtra("mouseWarpOverride", state.mouseWarp)

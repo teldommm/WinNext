@@ -140,7 +140,7 @@ internal class GameLaunchPreparation(
     }
 
     private fun option(key: String, fallback: String): String {
-        val base = container.getExtra(key, fallback)
+        val base = container.getExtra(key, null) ?: fallback
         return shortcut?.getExtra(key, base) ?: base
     }
 

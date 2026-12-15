@@ -226,7 +226,7 @@ class Shortcut internal constructor(
     /** Copies the desktop file and its settings before removing the original launchers. */
     fun moveToContainer(target: Container?): File? {
         if (target == null || target.id == container.id) return null
-        val desktop = target.getDesktopDir()
+        val desktop = target.desktopDir
         val destination = File(desktop, file.name)
         if (destination.exists()) return null
         if (!desktop.isDirectory) desktop.mkdirs()
@@ -262,7 +262,7 @@ class Shortcut internal constructor(
         return try {
             // Keep the save profile ID in the copy so the game retains access to its saves.
             SaveProfiles.ensureId(this)
-            val destination = File(newContainer.getDesktopDir(), file.name)
+            val destination = File(newContainer.desktopDir, file.name)
             if (!exportTo(destination, newContainer.id)) return false
             iconFile?.takeIf { it.isFile }?.let {
                 FileUtils.copy(it, File(newContainer.getIconsDir(64), it.name))
@@ -305,7 +305,7 @@ class Shortcut internal constructor(
         return when (getExtra("fullscreenStretched")) {
             "1" -> Container.DISPLAY_MODE_FULLSCREEN
             "0" -> Container.DISPLAY_MODE_ASPECT_FIT
-            else -> container.getDisplayMode()
+            else -> container.displayMode
         }
     }
 
@@ -315,21 +315,21 @@ class Shortcut internal constructor(
     }
 
     fun getRendererPresentMode(): String =
-        getExtra("rendererPresentMode").ifEmpty { container.getRendererPresentMode() }
+        getExtra("rendererPresentMode").ifEmpty { container.rendererPresentMode }
 
     fun setRendererPresentMode(value: String?) = putExtra("rendererPresentMode", value ?: "fifo")
 
     fun getRendererSwapRB(): Boolean =
-        getExtra("rendererSwapRB", null)?.let { it == "1" } ?: container.getRendererSwapRB()
+        getExtra("rendererSwapRB", null)?.let { it == "1" } ?: container.rendererSwapRB
 
     fun setRendererSwapRB(enabled: Boolean) = putExtra("rendererSwapRB", if (enabled) "1" else "0")
 
-    fun getRendererDriverId(): String = getExtra("rendererDriverId", null) ?: container.getRendererDriverId()
+    fun getRendererDriverId(): String = getExtra("rendererDriverId", null) ?: container.rendererDriverId
     fun setRendererDriverId(value: String?) = putExtra("rendererDriverId", value.orEmpty())
 
     fun getRendererFilterMode(): Int {
         val value = getExtra("rendererFilterMode")
-        return if (value.isEmpty()) container.getRendererFilterMode() else value.toIntOrNull() ?: 0
+        return if (value.isEmpty()) container.rendererFilterMode else value.toIntOrNull() ?: 0
     }
 
     fun setRendererFilterMode(value: Int) = putExtra("rendererFilterMode", value.toString())
@@ -345,7 +345,7 @@ class Shortcut internal constructor(
         private fun pipelineCacheDir(owner: Container, shortcutFile: File): File? {
             if (!shortcutFile.name.endsWith(".desktop")) return null
             return try {
-                val desktop = owner.getDesktopDir().canonicalFile
+                val desktop = owner.desktopDir.canonicalFile
                 if (desktop != shortcutFile.absoluteFile.parentFile.canonicalFile) return null
                 val key = UUID.nameUUIDFromBytes(shortcutFile.name.toByteArray(Charsets.UTF_8)).toString()
                 owner.getWrapperPipelineCacheDir(key)
@@ -360,7 +360,7 @@ class Shortcut internal constructor(
         @Throws(IOException::class)
         fun snapshotExistingEnvironments(container: Container, environment: String) {
             synchronized(Shortcut::class.java) {
-                val desktop = container.getDesktopDir()
+                val desktop = container.desktopDir
                 if (!desktop.exists()) return
                 val files = desktop.listFiles { _, name -> name.endsWith(".desktop") }
                     ?: throw IOException("Could not read the container's shortcuts")

@@ -70,7 +70,7 @@ internal class WinePrefixPreparation(
 
     private fun applyGeneralPatches() {
         // Extract into the selected container without following the active prefix symlink.
-        val root = container.rootDir
+        val root = container.rootDir ?: throw IOException("Container root is unavailable")
         val prefix = root.toPath().toAbsolutePath().normalize().resolve("home/xuser")
         val installed = TarCompressorUtils.extract(
             TarCompressorUtils.Type.ZSTD, context, "container_pattern_common.tzst", root

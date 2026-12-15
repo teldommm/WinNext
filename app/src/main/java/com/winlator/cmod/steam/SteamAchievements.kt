@@ -46,7 +46,8 @@ object SteamAchievements {
         val id = shortcut.getExtra("steamAppId").toInt()
         val json = SteamUserData.achievementData(context, id) ?: return
         val list = SteamUserData.parseAchievements(json, id)
-        val file = AchievementWatcher.gseAchievementsFile(shortcut.container.rootDir, id)
+        val root = shortcut.container.rootDir ?: return
+        val file = AchievementWatcher.gseAchievementsFile(root, id)
         val merged = runCatching { JSONObject(file.readText()) }.getOrDefault(JSONObject())
         mergeEarned(merged, list)
         file.parentFile?.mkdirs(); atomic(file, merged.toString())

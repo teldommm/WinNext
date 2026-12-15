@@ -14,7 +14,7 @@ private fun environmentText(
     shortcuts: Map<String, Shortcut>
 ): String = runCatching {
     val shortcut = shortcuts[shortcutPath] ?: return@runCatching fallback
-    val info = RuntimeSelection.wine(context, contents, shortcut.container.getWineVersion())
+    val info = RuntimeSelection.wine(context, contents, shortcut.container.wineVersion)
     var version = info.fullVersion()
     if (version.endsWith(".0")) version = version.dropLast(2)
     (if (info.type.equals("proton", true)) "Proton " else "Wine ") + version + " " + info.getArch()
