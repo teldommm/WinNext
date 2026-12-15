@@ -308,8 +308,8 @@ class WinHandler(private val activity: XServerDisplayActivity) {
     fun sendGamepadState() {
         if (paused || !gamepadsReady) return
         val controls = activity.inputControlsView
-        val profile = controls.profile
-        if (profile == null) {
+        val profile = controls?.profile
+        if (controls == null || profile == null) {
             releaseSlot(OSC_DEVICE_ID)
             return
         }

@@ -26,7 +26,7 @@ class TaskManagerSidebar(
         if (active != null) return
         val run = Run()
         active = run
-        activity.winHandler.setOnGetProcessInfoListener(run)
+        activity.winHandler?.setOnGetProcessInfoListener(run)
         timer = NativeMetrics.every(1000, run::tick)
     }
 
@@ -35,11 +35,11 @@ class TaskManagerSidebar(
         active = null
         timer?.cancel()
         timer = null
-        activity.winHandler.setOnGetProcessInfoListener(null)
+        activity.winHandler?.setOnGetProcessInfoListener(null)
     }
 
     fun updateNow() {
-        active?.let { activity.winHandler.listProcesses(it) }
+        active?.let { activity.winHandler?.listProcesses(it) }
     }
 
     // Only the serial metrics worker touches these caches. Each opening owns a separate listener.
@@ -54,7 +54,7 @@ class TaskManagerSidebar(
 
         fun tick() {
             if (active !== this) return
-            activity.winHandler.listProcesses(this)
+            activity.winHandler?.listProcesses(this)
             NativeMetrics.read(NativeMetrics.CPU or NativeMetrics.MEMORY or NativeMetrics.FREQUENCY, metrics)
             val cpu = CPUStatus.panelLabel(metrics)
             val total = metrics[NativeMetrics.TOTAL_KIB]

@@ -3,7 +3,6 @@ package com.winlator.cmod.ui.library
 import android.content.Context
 import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.WineInfo
 import com.winlator.cmod.core.RuntimeSelection
 
 private fun environmentText(
@@ -17,7 +16,7 @@ private fun environmentText(
     val info = RuntimeSelection.wine(context, contents, shortcut.container.wineVersion)
     var version = info.fullVersion()
     if (version.endsWith(".0")) version = version.dropLast(2)
-    (if (info.type.equals("proton", true)) "Proton " else "Wine ") + version + " " + info.getArch()
+    (if (info.type.equals("proton", true)) "Proton " else "Wine ") + version + " " + info.arch
 }.getOrDefault(fallback)
 
 // Runtime labels ("Proton 9.0 arm64ec") for Library tiles. Disk work (ContentsManager

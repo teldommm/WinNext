@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 object ProcessHelper {
     const val PRINT_DEBUG = true
-    private val debugCallbacks = CopyOnWriteArrayList<Callback<String>>()
+    private val debugCallbacks = CopyOnWriteArrayList<Callback<in String>>()
 
     @JvmStatic
     fun killLauncher(pid: Int) {
@@ -68,12 +68,12 @@ object ProcessHelper {
     fun removeAllDebugCallbacks() = debugCallbacks.clear()
 
     @JvmStatic
-    fun addDebugCallback(callback: Callback<String>) {
+    fun addDebugCallback(callback: Callback<in String>) {
         debugCallbacks.addIfAbsent(callback)
     }
 
     @JvmStatic
-    fun removeDebugCallback(callback: Callback<String>) {
+    fun removeDebugCallback(callback: Callback<in String>) {
         debugCallbacks.remove(callback)
     }
 }

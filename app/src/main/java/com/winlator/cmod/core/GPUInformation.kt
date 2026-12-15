@@ -28,18 +28,22 @@ object GPUInformation {
     // Serialize probes with driver publication and removal. Never retain a Context.
     private fun device(name: String?, context: Context?): Device {
         val id = name ?: "System"
-        val custom = id != "System"
-        if (custom && (context == null || id.isEmpty())) return unknown
+        val driverContext = if (id == "System") {
+            null
+        } else {
+            if (id.isEmpty()) return unknown
+            context ?: return unknown
+        }
         synchronized(AdrenotoolsManager::class.java) {
             devices[id]?.let { return it }
-            val paths = if (custom) {
-                val manager = AdrenotoolsManager(context)
+            val paths = if (driverContext != null) {
+                val manager = AdrenotoolsManager(driverContext)
                 val library = manager.getLibraryName(id)
                 if (library.isEmpty()) return unknown
                 val directory = manager.getDriverPath(id)
                 val temp = File(directory, "temp")
                 if (!temp.isDirectory && !temp.mkdir() && !temp.isDirectory) return unknown
-                val hooks = AppUtils.getNativeLibDir(context)
+                val hooks = AppUtils.getNativeLibDir(driverContext)
                 if (hooks.isNullOrEmpty()) return unknown
                 "$hooks\u0000$directory\u0000$library".toByteArray()
             } else {

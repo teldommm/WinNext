@@ -52,7 +52,7 @@ class ControlsEditorActivity : AppCompatActivity() {
     }
 
     override fun finish() {
-        val result = Intent().putExtra("profile_id", controller?.profileId ?: -1)
+        val result = Intent().putExtra("profile_id", controller?.getProfileId() ?: -1)
         setResult(Activity.RESULT_OK, result)
         super.finish()
         overridePendingTransition(R.anim.shared_axis_pop_enter, R.anim.shared_axis_pop_exit)

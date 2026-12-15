@@ -69,7 +69,7 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 7: move the remaining Core computation to C++20.
 - [ ] Item 8, in progress: migrated the main, onboarding, control editor and external controller binding activities, the foreground notification service, both X server renderer views, and the touchpad.
 - [x] Item 8 JNI source migration: moved the remaining Java JNI owners to Kotlin, including registry and save profiles, downloads, process supervision, Direct XInput, the task manager, and the guest input handler.
-- [ ] Item 8 remaining: migrate `XServerDisplayActivity`.
+- [x] Item 8 activity migration. The final item 10 update moved `XServerDisplayActivity` to Kotlin.
 - [x] Item 8 host verification: compiled the Android Java and Kotlin sources against API 35 in a temporary build with native targets and asset downloads disabled. Compared the descriptors and flags of 161 JNI methods, checked native-to-Kotlin callbacks, and preserved all 29 JVM entry points and constants of `TouchpadView`. Exercised downloader verification, cancellation, and rollback and Wine registry commit and rollback through host JNI. Tested the archive on a clean checkout and on one with the first update applied.
 - [ ] Item 8 device verification: exercise notification actions, game launch, X11 surface transitions, input and native callbacks on Android.
 
@@ -141,6 +141,15 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 
 - [x] Item 10 host verification for this batch. Compiled the replacement, its control models, and the editor controller against Android API 35 with platform fixtures. The existing Java callers retain their callable signatures. Compared the old and new implementations with the same Java input harness. Checked keyboard and pointer events, wheel direction, virtual and physical gamepad state, touch routing through Linux JNI, and rendering the grid at 64 pixels wide. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
 
+- [ ] Item 10 continuation on `405c0e1`. Moved renderer settings, the graphics sidebar callbacks, the FPS limiter, and LSFG settings from `XServerDisplayActivity` into `SessionGraphicsSettings` in Kotlin. The graphics panel keeps its existing renderer calls and storage keys. `XServerDisplayActivity.java` remains the only owned Java source.
+- [x] Session graphics host verification. Compiled the Kotlin class against Android API 35 and ran 2,004 comparisons with the original Java methods and host fixtures. The comparisons covered shortcut and container precedence, stored FPS presets, graphics previews and commits, LSFG cache handling and rejection, renderer calls, and saved settings.
+- [ ] Item 10 continuation on `405c0e1`. Moved captured mouse dispatch and playtime tracking into Kotlin. Kept the shared wheel path, fractional motion, button mappings, and playtime preference keys. Time accrues while the activity is resumed and play is active. The timer uses Android's monotonic clock and stops on pause or exit.
+- [x] Captured mouse and playtime host verification. Compiled the Kotlin classes against Android API 35. Compared 2,500 captured mouse events with the original Java method using the Linux build of the input JNI. Checked launch counts, periodic saves, repeated start and stop calls, and excluded paused time with a controllable clock. Verified the Java activity retains its public and protected methods and all fields still in use.
+- [x] Updated Kotlin callers to use the current container, shortcut, controls editor, component catalog, and GPU probe APIs. These call sites still used the signatures or nullability of the prior Java implementations.
+- [x] Android module compilation. Both debug Java and Kotlin compilation passed against Android API 35 in a temporary build with native targets and asset downloads disabled. Device verification remains open.
+- [x] Item 10 source migration complete on `405c0e1`. Replaced `XServerDisplayActivity.java` with Kotlin, retaining the manifest entry, Activity methods, notification exit, and renderer callbacks. The repository has zero owned Java sources.
+- [x] Final item 10 verification. Compiled the debug Android sources against API 35 with native targets and asset downloads disabled. Compared the Activity's callable JVM signatures and checked the graphics, captured mouse, and playtime changes on the host. Android device verification remains open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -180,3 +189,15 @@ Extract the controls editor continuation archive into the repository root at `14
 Extract the control element continuation archive into the repository root at `7c5457e`, then run `git apply remove-item-10-control-element-java.patch` to remove the replaced Java element.
 
 Extract the input controls view continuation archive into the repository root at `367a65c`, then run `git apply remove-item-10-input-controls-view-java.patch` to remove the replaced Java view.
+
+Extract the session input and playtime archive into the repository root at `405c0e1`. This archive includes the session graphics migration and restores the activity fields omitted from the earlier graphics archive.
+
+### Cumulative item 10 archive
+
+Extract `WinNext-item-10-405c0e1-final.zip` into the repository root at `405c0e1`. Run the matching command once from that root to remove the replaced Java activity.
+
+| Starting files | Command |
+|---|---|
+| Clean checkout | `git apply remove-xserver-display-java.patch` |
+| Graphics archive applied | `git apply migration/remove-xserver-display-java-after-graphics.patch` |
+| Session input and playtime archive applied | `git apply migration/remove-xserver-display-java-after-session.patch` |

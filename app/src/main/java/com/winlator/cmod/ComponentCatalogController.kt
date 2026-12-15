@@ -429,7 +429,7 @@ class ComponentCatalogController(private val host: Host) {
         var category: String? = null
         val error = try {
             val installed = componentCatalog.contents().installArchive(uri, displayName, 5, ::postInstallProgress)
-            category = ContentsSource.displayType(installed.type)
+            category = installed.type?.let(ContentsSource::displayType)
             null
         } catch (failure: ComponentException) {
             failure.message

@@ -309,7 +309,7 @@ private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, co
     }
 
     private var inputType by mutableIntStateOf(shortcut.getExtra("inputType").toIntOrNull() ?: container.inputType)
-    var exclusive by mutableStateOf(shortcut.getExtra("exclusiveXInput").let { if (it.isBlank()) container.isExclusiveXInput() else it == "1" })
+    var exclusive by mutableStateOf(shortcut.getExtra("exclusiveXInput").let { if (it.isBlank()) container.isExclusiveXInput else it == "1" })
     var xinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()) != 0)
     var directXInput by mutableStateOf(DirectXInput.isEnabled(container, shortcut))
     var dinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()) != 0)
@@ -327,7 +327,7 @@ private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, co
     // On by default; stored only when turned off, like the other mouse toggles.
     var tapToClick by mutableStateOf(shortcut.getExtra("tapToClick", "1") != "0")
     var hideCursor by mutableStateOf(shortcut.getExtra("hideCursor", "0") == "1")
-    var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
+    var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology) "1" else "0") == "1")
     // Follows the container until the shortcut saves its own choice.
     var threadPlacement by mutableStateOf(shortcut.getExtra("threadPlacement", container.getExtra("threadPlacement", "0")) == "1")
     var threadHints by mutableStateOf(shortcut.getExtra(GameThreadHints.EXTRA_ENABLED,
@@ -349,7 +349,7 @@ private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, co
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
     var winlatorHudMode by mutableIntStateOf(
-        (shortcut.getExtra("hudMode", null) ?: container.getExtra("hudMode", if (container.isShowFPS) "1" else "0")).toIntOrNull() ?: 0
+        (shortcut.getExtra("hudMode", null) ?: container.getExtra("hudMode", if (container.isShowFPS) "1" else "0"))?.toIntOrNull() ?: 0
     )
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))

@@ -96,7 +96,7 @@ internal class GameLaunchPreparation(
         val debugChannels = if (preferences.getBoolean("enable_wine_debug", false)) {
             preferences.getString("wine_debug_channels", AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS)
         } else null
-        LaunchEnvironment.prepare(env, container, shortcut, option("lc_all", container.getLC_ALL()), imageFs.wineprefix,
+        LaunchEnvironment.prepare(env, container, shortcut, option("lc_all", container.lcAll), imageFs.wineprefix,
             debugChannels, driver.absolutePath, "${imageFs.libDir}:/system/lib64", freedreno, cpuTopology)
 
         val environment = XEnvironment(context, imageFs)
@@ -111,7 +111,7 @@ internal class GameLaunchPreparation(
 
             val surface = server.surfaceFormat
             env.put("WRAPPER_SURFACE_FORMAT", surface.id)
-            if (surface == SurfaceFormat.RGBA && (shortcut?.isSurfaceUbwc ?: container.isSurfaceUbwc)) {
+            if (surface == SurfaceFormat.RGBA && (shortcut?.isSurfaceUbwc() ?: container.isSurfaceUbwc())) {
                 env.put("WRAPPER_AHB_UBWC", "1")
             }
 
