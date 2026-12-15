@@ -6,8 +6,6 @@ import com.winlator.cmod.R
 import com.winlator.cmod.contents.ContentProfile
 import com.winlator.cmod.contents.ContentProfile.ContentType
 import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.contents.ContentsManager.InstallFailedReason
-import com.winlator.cmod.contents.ContentsManager.OnInstallFinishedCallback
 import com.winlator.cmod.core.BundledComponents
 import com.winlator.cmod.core.Downloader
 import com.winlator.cmod.core.RemoteSources
@@ -143,40 +141,18 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
     @Throws(ComponentException::class)
     fun installArchive(uri: Uri, displayName: String, startProgress: Int, sink: InstallSink): ContentProfile {
         sink.progress("Installing $displayName", startProgress)
-        var extracted: ContentProfile? = null
-        var failure: ComponentException? = null
-        manager.extraContentFile(uri, { percent ->
-            val progress = if (percent < 0) -1 else startProgress + (92 - startProgress) * percent / 100
-            sink.progress("Installing $displayName", progress)
-        }, object : OnInstallFinishedCallback {
-            override fun onFailed(reason: InstallFailedReason, error: Exception?) {
-                failure = ComponentException("Package validation failed: $reason")
+        val installed = try {
+            manager.installArchive(uri, { percent ->
+                val progress = if (percent < 0) -1 else startProgress + (92 - startProgress) * percent / 100
+                sink.progress("Installing $displayName", progress)
+            }) { profile ->
+                sink.progress("Validating ${profile.verName ?: displayName}", 92)
             }
-
-            override fun onSucceed(profile: ContentProfile?) {
-                extracted = profile
-            }
-        })
-
-        failure?.let { throw it }
-        val unpacked = extracted ?: throw ComponentException("Package validation failed")
-        val installedName = unpacked.verName?.takeIf { it.isNotEmpty() } ?: displayName
-        sink.progress("Validating $installedName", 92)
-
-        var result: ContentProfile? = null
-        manager.finishInstallContent(unpacked, object : OnInstallFinishedCallback {
-            override fun onFailed(reason: InstallFailedReason, error: Exception?) {
-                if (reason == InstallFailedReason.ERROR_EXIST) result = unpacked
-                else failure = ComponentException("Installation failed: $reason")
-            }
-
-            override fun onSucceed(profile: ContentProfile?) {
-                result = profile ?: unpacked
-            }
-        })
-        failure?.let { throw it }
-        val installed = result ?: throw ComponentException("Installation failed")
-        sink.progress("Installed $installedName", 100)
+        } catch (failure: ContentsManager.InstallFailure) {
+            val stage = if (failure.duringValidation) "Package validation failed" else "Installation failed"
+            throw ComponentException("$stage: ${failure.reason}", failure)
+        }
+        sink.progress("Installed ${installed.verName ?: displayName}", 100)
         return installed
     }
 

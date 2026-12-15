@@ -74,7 +74,6 @@ class ComponentCatalog(
         } catch (_: RuntimeException) {
             InstallOutcome.failed("Unable to install $version")
         } finally {
-            ContentsManager.cleanTmpDir(context)
             contentsManager.syncContents()
         }
     }
