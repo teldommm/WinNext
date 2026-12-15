@@ -230,7 +230,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         extra(ShortcutCompanionProgram.EXTRA_PATH, path.ifEmpty { null })
     }
     var saveProfileMode by mutableStateOf(SaveProfiles.getMode(shortcut))
-    var screen by mutableStateOf(normalizeResolution(shortcut.getExtra("screenSize", container.getScreenSize())))
+    var screen by mutableStateOf(normalizeResolution(shortcut.getExtra("screenSize", null) ?: container.getScreenSize()))
     var perfHint by mutableStateOf(shortcut.isPerfHintEnabled())
         private set
     var vulkanPacer by mutableStateOf(VulkanPacer.isEnabled(container, shortcut))
@@ -262,11 +262,11 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
     var bcnCache by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationCache", ';') == "1")
     var blacklistedExtensions by mutableStateOf(readConfig(graphicsConfig, "blacklistedExtensions", ';'))
 
-    var audio by mutableStateOf(shortcut.getExtra("audioDriver", container.getAudioDriver()))
+    var audio by mutableStateOf(shortcut.getExtra("audioDriver", null) ?: container.getAudioDriver())
     var audioOptions by mutableStateOf(mapOf(
-        AudioOutputSettings.API to shortcut.getExtra(AudioOutputSettings.API, ""),
-        AudioOutputSettings.BUFFER to shortcut.getExtra(AudioOutputSettings.BUFFER, ""),
-        AudioOutputSettings.LATENCY to shortcut.getExtra(AudioOutputSettings.LATENCY, "")
+        AudioOutputSettings.API to shortcut.getExtra(AudioOutputSettings.API),
+        AudioOutputSettings.BUFFER to shortcut.getExtra(AudioOutputSettings.BUFFER),
+        AudioOutputSettings.LATENCY to shortcut.getExtra(AudioOutputSettings.LATENCY)
     ))
     var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(
         shortcut.getExtra(DirectAudioDriver.EXTRA_MIC, container.getExtra(DirectAudioDriver.EXTRA_MIC, "0"))))
@@ -300,7 +300,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
     )
     var boxPreset by mutableStateOf(translators.boxPreset)
 
-    var controlsProfile by mutableStateOf(shortcut.getExtra("controlsProfile", "0"))
+    var controlsProfile by mutableStateOf(shortcut.getExtra("controlsProfile", null) ?: "0")
     var displayMode by mutableIntStateOf(shortcut.getDisplayMode())
 
     fun selectDisplayMode(mode: Int) {
@@ -309,7 +309,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         save()
     }
 
-    private var inputType by mutableIntStateOf(shortcut.getExtra("inputType", container.getInputType().toString()).toIntOrNull() ?: container.getInputType())
+    private var inputType by mutableIntStateOf(shortcut.getExtra("inputType").toIntOrNull() ?: container.getInputType())
     var exclusive by mutableStateOf(shortcut.getExtra("exclusiveXInput").let { if (it.isBlank()) container.isExclusiveXInput() else it == "1" })
     var xinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()) != 0)
     var directXInput by mutableStateOf(DirectXInput.isEnabled(container, shortcut))
@@ -337,25 +337,25 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut, contents: ContentsMa
         container.getExtra(GpuTurbo.EXTRA_ENABLED, "0")) == "1")
     val cpu = mutableStateListOf<Boolean>().apply {
         val count = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        val selected = shortcut.getExtra("cpuList", container.getCPUList(true)).split(',').map(String::trim).toSet()
+        val selected = (shortcut.getExtra("cpuList", null) ?: container.getCPUList(true)).split(',').map(String::trim).toSet()
         addAll(List(count) { it.toString() in selected })
     }
 
-    var startup by mutableIntStateOf(shortcut.getExtra("startupSelection", container.getStartupSelection().toString()).toIntOrNull()?.coerceIn(0, 2) ?: 0)
-    var sharpnessEffect by mutableStateOf(shortcut.getExtra("sharpnessEffect", "None"))
-    var sharpnessLevel by mutableStateOf(shortcut.getExtra("sharpnessLevel", "100"))
-    var sharpnessDenoise by mutableStateOf(shortcut.getExtra("sharpnessDenoise", "100"))
-    var lcAll by mutableStateOf(shortcut.getExtra("lc_all", container.getLC_ALL()))
-    var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", container.getMIDISoundFont()))
+    var startup by mutableIntStateOf((shortcut.getExtra("startupSelection", null) ?: container.getStartupSelection().toString()).toIntOrNull()?.coerceIn(0, 2) ?: 0)
+    var sharpnessEffect by mutableStateOf(shortcut.getExtra("sharpnessEffect", null) ?: "None")
+    var sharpnessLevel by mutableStateOf(shortcut.getExtra("sharpnessLevel", null) ?: "100")
+    var sharpnessDenoise by mutableStateOf(shortcut.getExtra("sharpnessDenoise", null) ?: "100")
+    var lcAll by mutableStateOf(shortcut.getExtra("lc_all", null) ?: container.getLC_ALL())
+    var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", null) ?: container.getMIDISoundFont())
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
     var winlatorHudMode by mutableIntStateOf(
-        shortcut.getExtra("hudMode", container.getExtra("hudMode", if (container.isShowFPS) "1" else "0")).toIntOrNull() ?: 0
+        (shortcut.getExtra("hudMode", null) ?: container.getExtra("hudMode", if (container.isShowFPS) "1" else "0")).toIntOrNull() ?: 0
     )
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseShortcutComponentsV2(shortcut.getExtra("wincomponents", container.getWinComponents())))
+        putAll(parseShortcutComponentsV2(shortcut.getExtra("wincomponents", null) ?: container.getWinComponents()))
     }
 
     var revision by mutableIntStateOf(0)

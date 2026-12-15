@@ -77,7 +77,7 @@ object SaveProfiles {
     /** Give the shortcut a profile ID before it is cloned. */
     @JvmStatic
     fun ensureId(shortcut: Shortcut): String {
-        val existing = shortcut.getExtra(EXTRA_ID, "")
+        val existing = shortcut.getExtra(EXTRA_ID)
         if (existing.isNotEmpty()) return existing
         val id = UUID.randomUUID().toString()
         shortcut.putExtra(EXTRA_ID, id)
@@ -90,7 +90,7 @@ object SaveProfiles {
     fun findProfileDir(shortcut: Shortcut?): File? {
         if (shortcut == null || !isEnabled(shortcut)) return null
         if (isShared(shortcut)) return File(getRoot(), COMMON_DIR).takeIf { it.isDirectory }
-        val id = shortcut.getExtra(EXTRA_ID, "")
+        val id = shortcut.getExtra(EXTRA_ID)
         return if (id.isEmpty()) null else findById(id)
     }
 
@@ -126,12 +126,12 @@ object SaveProfiles {
     @JvmStatic
     fun isUsedByOtherShortcut(context: Context, shortcut: Shortcut?): Boolean {
         if (shortcut == null || !isOwn(shortcut)) return true
-        val id = shortcut.getExtra(EXTRA_ID, "")
+        val id = shortcut.getExtra(EXTRA_ID)
         if (id.isEmpty()) return false
         try {
             for (other in ContainerManager(context).loadShortcuts()) {
                 if (other == null || other.file.path == shortcut.file.path) continue
-                if (isOwn(other) && id == other.getExtra(EXTRA_ID, "")) return true
+                if (isOwn(other) && id == other.getExtra(EXTRA_ID)) return true
             }
         } catch (e: Exception) {
             Log.w(TAG, "Could not check other shortcuts", e)
@@ -188,7 +188,7 @@ object SaveProfiles {
     @Synchronized
     fun onShortcutRenamed(shortcut: Shortcut?, newName: String?) {
         if (shortcut == null || !isOwn(shortcut)) return
-        val id = shortcut.getExtra(EXTRA_ID, "")
+        val id = shortcut.getExtra(EXTRA_ID)
         if (id.isEmpty()) return
         var dir = findById(id) ?: return
         val wanted = uniqueName(newName, dir)
@@ -243,7 +243,7 @@ object SaveProfiles {
             for (other in manager.loadShortcuts()) {
                 if (other == null || !isOwn(other)) continue
                 if (shortcut.file != null && other.file.path == shortcut.file.path) continue
-                val id = other.getExtra(EXTRA_ID, "")
+                val id = other.getExtra(EXTRA_ID)
                 if (id.isNotEmpty()) liveIds.add(id)
             }
         } catch (e: Exception) {

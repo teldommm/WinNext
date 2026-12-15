@@ -47,7 +47,7 @@ object GameStatsLoader {
         val plays = prefs.getInt(shortcut.name + "_play_count", 0)
         // Read the file again: the Shortcut the screen holds was loaded before the last launch.
         val lastRun = runCatching {
-            Shortcut(shortcut.container, shortcut.file).getExtra("lastRunAt", "0").toLongOrNull() ?: 0L
+            Shortcut(shortcut.container, shortcut.file).getExtra("lastRunAt").toLongOrNull() ?: 0L
         }.getOrDefault(0L)
         return GameStats(playtime, plays, lastRun, null, loaded = true)
     }
