@@ -128,6 +128,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `72b7ed1`. Migrated the game artwork repository to Kotlin, leaving five owned Java files. Preserved artwork filenames, preferences, shortcut sources, and the SteamGridDB search and ranking behavior. Each image save uses a private temporary file and an atomic replacement.
 - [x] Item 10 host verification for this batch. Compiled the replacement against Android API 35. Compared the Java and Kotlin implementations using the same Java harness, local HTTP fixtures, Linux path JNI, and JVM image fixtures. Checked query matching, Steam and SteamGridDB routes, ranking and fallback, endpoint changes, cache and cooldowns, clone cleanup, image resizing, and preservation of existing files on a failed download. Also verified concurrent saves to the same destination and temporary file cleanup. Android build and device checks remain open.
 
+- [ ] Item 10 continuation on `fd2542c`. Migrated the game library controller to Kotlin, leaving four owned Java files. Preserved view preferences, artwork actions, and shortcut actions. Artwork refreshes use the active shortcut list and runtime labels. A queued refresh cannot overwrite the result of a newer full reload.
+- [x] Item 10 host verification for this batch. Compiled the replacement against Android API 35 and ran both revisions with the same Java harness, Android fixtures, and Linux path JNI. Checked drive resolution, preference migration, filtering callbacks, game launch, favorites, artwork request deduplication, user art, cloning, pin requests, export, and removal. Reproduced the stale list in the Java controller and confirmed the Kotlin controller keeps the newer list. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -159,3 +162,5 @@ Extract the container model continuation archive into the repository root at `1f
 Extract the file manager continuation archive into the repository root at `777f5b8`, then run `git apply remove-item-10-file-manager-java.patch` to remove the replaced Java controller.
 
 Extract the artwork continuation archive into the repository root at `72b7ed1`, then run `git apply remove-item-10-artwork-java.patch` to remove the replaced Java repository.
+
+Extract the game library continuation archive into the repository root at `fd2542c`, then run `git apply remove-item-10-library-controller-java.patch` to remove the replaced Java controller.
