@@ -112,6 +112,10 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `215515d`. Migrated the input-controls profile manager and profile model to Kotlin, leaving 12 owned Java files. Kept the `.icp` format, controller mappings, and lazy loading of elements and controllers. Unreadable profile metadata no longer blocks profile enumeration.
 - [x] Item 10 host verification for this batch. Compiled the Kotlin replacements with the Java control element and controller against Android API 35. Compared the old and new implementations using the same Java harness and native file library. Checked bundled and legacy profiles, template filtering, lazy saves, controller bindings, early virtual gamepad detection, and profile creation, duplication, import, and removal. Also checked that malformed profiles are skipped and their file IDs are preserved. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
 
+
+- [ ] Item 10 continuation on `94c0ff7`. Migrated physical controller handling and container management to Kotlin, leaving 10 owned Java files. Kept controller preferences, binding serialization, trigger and D-pad behavior, container data, and the Wine template fallback. Container readers now get an independent list, failed creation cleans its directory, and activation replaces a dangling xuser link.
+- [x] Item 10 host verification for this batch. Compiled the Kotlin replacements with the Java control element and container against Android API 35. Compared the old and new implementations with the same Java harness and host fixtures. Checked device filtering and blocking, trigger and D-pad events, bindings and reconnects, container creation and duplication, shortcut conversion, Wine DLL routing and fallback, and failure cleanup. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -133,3 +137,5 @@ Extract the files, saves, and launch continuation archive into the repository ro
 Extract the component and guest launcher continuation archive into the repository root at `261dd32`, then run `git apply remove-item-10-component-launcher-java.patch` to remove the two replaced Java sources.
 
 Extract the input-controls profile continuation archive into the repository root at `215515d`, then run `git apply remove-item-10-input-profiles-java.patch` to remove the two replaced Java sources.
+
+Extract the physical controller and container continuation archive into the repository root at `94c0ff7`, then run `git apply remove-item-10-controller-container-java.patch` to remove the two replaced Java sources.
