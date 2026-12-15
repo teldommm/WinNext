@@ -134,6 +134,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `14da5fd`. Migrated the controls editor controller to Kotlin, leaving three owned Java files. Preserved the full-screen and in-game editor, profile switching, undo grouping, and binding and appearance changes. Icon imports replace files only after successful encoding, and stale picker results are ignored after a profile switch or release.
 - [x] Item 10 host verification for this batch. Compiled the replacement against Android API 35 and ran the same Java harness against both revisions with host fixtures. Checked text debounce, slider previews and commits, settings and bindings, appearance edits, profile switching, icon selection and overrides, and editor exit. The Kotlin version also passed checks for invalid override images, narrow image scaling, and stale picker results. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
 
+- [ ] Item 10 continuation on `7c5457e`. Migrated the on-screen control element to Kotlin, leaving two owned Java files. Preserved the .icp fields, appearance layers, rendering geometry, and input dispatch for buttons, D-pads, range controls, sticks, and trackpads. Converting a three-column range to a directional control now allocates all four binding slots.
+- [x] Item 10 host verification for this batch. Compiled against Android API 35 and compared the Java-callable signatures, serialized settings, drawing operations and gradient masks, and input event traces using Android fixtures and the Linux build of the production input JNI. Checked legacy profile settings and reproduced the three-column conversion failure before verifying the fix. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -169,3 +172,5 @@ Extract the artwork continuation archive into the repository root at `72b7ed1`, 
 Extract the game library continuation archive into the repository root at `fd2542c`, then run `git apply remove-item-10-library-controller-java.patch` to remove the replaced Java controller.
 
 Extract the controls editor continuation archive into the repository root at `14da5fd`, then run `git apply remove-item-10-controls-editor-java.patch` to remove the replaced Java controller.
+
+Extract the control element continuation archive into the repository root at `7c5457e`, then run `git apply remove-item-10-control-element-java.patch` to remove the replaced Java element.
