@@ -69,7 +69,7 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 7: move the remaining Core computation to C++20.
 - [ ] Item 8, in progress: migrated the main, onboarding, control editor and external controller binding activities, the foreground notification service, both X server renderer views, and the touchpad.
 - [x] Item 8 JNI source migration: moved the remaining Java JNI owners to Kotlin, including registry and save profiles, downloads, process supervision, Direct XInput, the task manager, and the guest input handler.
-- [ ] Item 8 remaining: migrate `XServerDisplayActivity`, `InputControlsView`, and `WinlatorHUD`.
+- [ ] Item 8 remaining: migrate `XServerDisplayActivity`.
 - [x] Item 8 host verification: compiled the Android Java and Kotlin sources against API 35 in a temporary build with native targets and asset downloads disabled. Compared the descriptors and flags of 161 JNI methods, checked native-to-Kotlin callbacks, and preserved all 29 JVM entry points and constants of `TouchpadView`. Exercised downloader verification, cancellation, and rollback and Wine registry commit and rollback through host JNI. Tested the archive on a clean checkout and on one with the first update applied.
 - [ ] Item 8 device verification: exercise notification actions, game launch, X11 surface transitions, input and native callbacks on Android.
 
@@ -137,6 +137,10 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `7c5457e`. Migrated the on-screen control element to Kotlin, leaving two owned Java files. Preserved the .icp fields, appearance layers, rendering geometry, and input dispatch for buttons, D-pads, range controls, sticks, and trackpads. Converting a three-column range to a directional control now allocates all four binding slots.
 - [x] Item 10 host verification for this batch. Compiled against Android API 35 and compared the Java-callable signatures, serialized settings, drawing operations and gradient masks, and input event traces using Android fixtures and the Linux build of the production input JNI. Checked legacy profile settings and reproduced the three-column conversion failure before verifying the fix. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
 
+- [ ] Item 10 continuation on `367a65c`. Migrated `InputControlsView` to Kotlin. Kept the shared editor canvas, touchscreen and controller dispatch, and JNI touch layout caching. Removed the unused stick-only view mode. The editor grid uses a minimum spacing of one pixel at narrow widths. `XServerDisplayActivity.java` is the last owned Java source.
+
+- [x] Item 10 host verification for this batch. Compiled the replacement, its control models, and the editor controller against Android API 35 with platform fixtures. The existing Java callers retain their callable signatures. Compared the old and new implementations with the same Java input harness. Checked keyboard and pointer events, wheel direction, virtual and physical gamepad state, touch routing through Linux JNI, and rendering the grid at 64 pixels wide. Full Android compilation remains blocked by resolution of AGP 8.8.0. Device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -174,3 +178,5 @@ Extract the game library continuation archive into the repository root at `fd254
 Extract the controls editor continuation archive into the repository root at `14da5fd`, then run `git apply remove-item-10-controls-editor-java.patch` to remove the replaced Java controller.
 
 Extract the control element continuation archive into the repository root at `7c5457e`, then run `git apply remove-item-10-control-element-java.patch` to remove the replaced Java element.
+
+Extract the input controls view continuation archive into the repository root at `367a65c`, then run `git apply remove-item-10-input-controls-view-java.patch` to remove the replaced Java view.

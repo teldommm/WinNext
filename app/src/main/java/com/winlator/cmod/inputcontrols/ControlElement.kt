@@ -820,7 +820,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         when (type) {
             Type.BUTTON -> {
                 if (isMouseMoveMode) {
-                    inputControlsView.touchpadView.mouseMove(x, y, MotionEvent.ACTION_DOWN)
+                    inputControlsView.touchpadView?.mouseMove(x, y, MotionEvent.ACTION_DOWN)
                 } else {
                     if (keepButtonPressedAfterMinTime()) touchTime = System.currentTimeMillis()
                     if (!isToggleSwitch || !isSelected) setButtonBindingsActive(true)
@@ -917,7 +917,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         when (type) {
             Type.BUTTON -> {
                 if (!isMouseMoveMode) return false
-                inputControlsView.touchpadView.mouseMove(x, y, MotionEvent.ACTION_MOVE)
+                inputControlsView.touchpadView?.mouseMove(x, y, MotionEvent.ACTION_MOVE)
             }
             Type.RANGE_BUTTON -> {
                 checkNotNull(scroller).handleTouchMove(x, y)
@@ -972,7 +972,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
     }
 
     private fun moveTrackpad(x: Float, y: Float) {
-        val touchpad = inputControlsView.touchpadView
+        val touchpad = inputControlsView.touchpadView ?: return
         val previous = currentPosition ?: PointF().also { currentPosition = it }
         touchpad.computeDeltaPoint(previous.x, previous.y, x, y, deltaPoint)
         val deltaX = deltaPoint[0]
@@ -1011,7 +1011,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         val cursorDx = trackpadMotion.x()
         val cursorDy = trackpadMotion.y()
         if (cursorDx == 0 && cursorDy == 0) return
-        val server = inputControlsView.xServer
+        val server = inputControlsView.xServer ?: return
         if (server.isRelativeMouseMovement) {
             server.winHandler?.mouseEvent(MouseEventFlags.MOVE, cursorDx.toFloat(), cursorDy.toFloat(), 0)
         } else {
@@ -1091,7 +1091,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         when {
             isMouseMoveMode -> {
                 val action = if (cancelled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
-                inputControlsView.touchpadView.mouseMove(0f, 0f, action)
+                inputControlsView.touchpadView?.mouseMove(0f, 0f, action)
                 invalidateSelf()
             }
             cancelled -> {

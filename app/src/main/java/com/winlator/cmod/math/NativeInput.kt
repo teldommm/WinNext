@@ -12,11 +12,12 @@ object NativeInput {
     external fun openTouch(): Long
     @JvmStatic
     external fun closeTouch(id: Long)
+    // A null layout reuses the geometry already cached by the router.
     @JvmStatic
     external fun routeTouch(
         id: Long,
         action: Int,
-        layout: FloatArray,
+        layout: FloatArray?,
         elements: Int,
         points: FloatArray,
         count: Int,

@@ -54,10 +54,10 @@ class ControlsEditorController(
     }
 
     private val inputControlsView = InputControlsView(activity).apply {
-        setEditMode(true)
+        isEditMode = true
         setEditorOverlayMode(overlayMode)
-        setOverlayOpacity(1f)
-        setProfile(initialProfile)
+        overlayOpacity = 1f
+        profile = initialProfile
     }
     private val overlay: ControlsEditorOverlay
 
@@ -222,7 +222,7 @@ class ControlsEditorController(
         }
         pendingIconRequest = null
         profile = next
-        inputControlsView.setProfile(next)
+        inputControlsView.profile = next
         overlay.setProfile(next.id)
         inputControlsView.invalidate()
     }
