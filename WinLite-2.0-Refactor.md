@@ -108,6 +108,10 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `261dd32`. Migrated the component installer and guest launcher to Kotlin, leaving 14 owned Java files. Each component installation uses a private staging directory and publishes the completed package in one move. Bundled FEXCore routes DLLs and Unix libraries to their respective destinations. A stopped launcher cannot terminate a newer launch.
 - [x] Item 10 host verification for this batch. Compiled the replacements and component source against Android API 35 with platform fixtures. Linux JNI checks covered concurrent XZ and Zstandard installs, duplicate releases, progress, DLL replacement, and failed-install cleanup. Launcher checks covered FEXCore layout and missing-library recovery, Box64EC installation, the ARM64EC registry, and launch termination. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
 
+
+- [ ] Item 10 continuation on `215515d`. Migrated the input-controls profile manager and profile model to Kotlin, leaving 12 owned Java files. Kept the `.icp` format, controller mappings, and lazy loading of elements and controllers. Unreadable profile metadata no longer blocks profile enumeration.
+- [x] Item 10 host verification for this batch. Compiled the Kotlin replacements with the Java control element and controller against Android API 35. Compared the old and new implementations using the same Java harness and native file library. Checked bundled and legacy profiles, template filtering, lazy saves, controller bindings, early virtual gamepad detection, and profile creation, duplication, import, and removal. Also checked that malformed profiles are skipped and their file IDs are preserved. The Gradle wrapper could not download Gradle 8.10.2. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -127,3 +131,5 @@ Extract the Android utilities continuation archive into the repository root at `
 Extract the files, saves, and launch continuation archive into the repository root at `c4fa5a6`. On a clean checkout, run `git apply remove-item-10-android-utilities-java.patch remove-item-10-files-saves-java.patch`. If the Android utilities deletion patch is already applied, apply only `remove-item-10-files-saves-java.patch`.
 
 Extract the component and guest launcher continuation archive into the repository root at `261dd32`, then run `git apply remove-item-10-component-launcher-java.patch` to remove the two replaced Java sources.
+
+Extract the input-controls profile continuation archive into the repository root at `215515d`, then run `git apply remove-item-10-input-profiles-java.patch` to remove the two replaced Java sources.

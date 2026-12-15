@@ -197,7 +197,7 @@ internal class InputControlsScreenState(
             uiStr(R.string.duplicate),
             {
                 val manager = manager ?: return@confirm
-                currentProfile = manager.duplicateProfile(profile)
+                currentProfile = manager.duplicateProfile(profile) ?: return@confirm
                 rebuild()
                 WinToast.show(activity, uiStr(R.string.ui_profile_duplicated), Toast.LENGTH_SHORT)
             }

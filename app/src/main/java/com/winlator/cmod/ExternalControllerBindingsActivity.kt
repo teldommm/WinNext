@@ -28,18 +28,24 @@ class ExternalControllerBindingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         val profileId = intent.getIntExtra("profile_id", 0)
-        profile = InputControlsManager.loadProfile(this, ControlsProfile.getProfileFile(this, profileId))
+        val loadedProfile = InputControlsManager.loadProfile(this, ControlsProfile.getProfileFile(this, profileId))
         val controllerId = intent.getStringExtra("controller_id")
+        if (loadedProfile == null || controllerId == null) {
+            finish()
+            return
+        }
+        profile = loadedProfile
 
         val configured = profile.getController(controllerId)
         if (configured != null) {
             controller = configured
         } else {
-            if (ExternalController.getController(controllerId) == null) {
+            val connected = profile.addController(controllerId)
+            if (connected == null) {
                 finish()
                 return
             }
-            controller = profile.addController(controllerId)
+            controller = connected
             profile.save()
         }
 
