@@ -125,6 +125,9 @@ Within `core`, Android services and settings adapters include `AppUtils`, `Audio
 - [ ] Item 10 continuation on `777f5b8`. Migrated the file manager controller to Kotlin, leaving six owned Java files. Preserved directory and drive navigation, Wine drive mappings, file operations, and game shortcuts. The paste conflict dialog now keeps the destination and clipboard action selected when the dialog opened. A completed move preserves newer clipboard entries.
 - [x] Item 10 host verification for this batch. Compiled the replacement against Android API 35 and ran the same Java harness against both revisions with the Linux file and shortcut JNI library. Checked entry ordering, drive selection, requested directories, copy and move conflicts, cancellation, rename, delete, game launch shortcuts, and artwork cleanup. Also checked clipboard and destination changes while a conflict dialog is open, clipboard changes during a move, and paste after screen reactivation. Android build and device checks remain open.
 
+- [ ] Item 10 continuation on `72b7ed1`. Migrated the game artwork repository to Kotlin, leaving five owned Java files. Preserved artwork filenames, preferences, shortcut sources, and the SteamGridDB search and ranking behavior. Each image save uses a private temporary file and an atomic replacement.
+- [x] Item 10 host verification for this batch. Compiled the replacement against Android API 35. Compared the Java and Kotlin implementations using the same Java harness, local HTTP fixtures, Linux path JNI, and JVM image fixtures. Checked query matching, Steam and SteamGridDB routes, ranking and fallback, endpoint changes, cache and cooldowns, clone cleanup, image resizing, and preservation of existing files on a failed download. Also verified concurrent saves to the same destination and temporary file cleanup. Android build and device checks remain open.
+
 Extract the item 8 archive into the repository root. From a clean checkout at `c066b2a`, run `git apply remove-replaced-java.patch`. If the first item 8 archive was already applied, use `git apply remove-continuation-java.patch` to remove only the newly replaced Java sources.
 
 Extract the item 10 continuation archive into the repository root at `dab1925`, then run `git apply remove-item-10-core-java.patch` to remove the nine replaced Java sources.
@@ -154,3 +157,5 @@ Extract the shortcut and documents provider continuation archive into the reposi
 Extract the container model continuation archive into the repository root at `1fbdd27`, then run `git apply remove-item-10-container-model-sources.patch` to remove the replaced Java model and the obsolete Compose property extensions.
 
 Extract the file manager continuation archive into the repository root at `777f5b8`, then run `git apply remove-item-10-file-manager-java.patch` to remove the replaced Java controller.
+
+Extract the artwork continuation archive into the repository root at `72b7ed1`, then run `git apply remove-item-10-artwork-java.patch` to remove the replaced Java repository.
