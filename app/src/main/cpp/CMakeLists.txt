@@ -43,7 +43,7 @@ target_include_directories(winlator PRIVATE winlator/include)
 # JNI entry points have a fixed (env, obj) signature, so unused parameters are expected.
 target_compile_options(winlator PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
-target_link_libraries(winlator PRIVATE winlite_descriptor adrenotools dl m log)
+target_link_libraries(winlator PRIVATE winlite_descriptor adrenotools liblzma android dl m log)
 
 target_link_options(winlator PRIVATE -Wl,--gc-sections)
 

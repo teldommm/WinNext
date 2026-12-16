@@ -2,34 +2,33 @@
 #include "../files/io.h"
 #include <atomic>
 #include <chrono>
-#include <memory>
+#include <filesystem>
 #include <sys/mman.h>
 
 namespace winlite::pad {
 using namespace winlite::files;
+using namespace winlite::xinput::layout;
 namespace {
 using Word=std::atomic_ref<uint32_t>;
 static_assert(Word::is_always_lock_free && Word::required_alignment<=4);
-constexpr uint32_t FileBytes=4096,HeaderBytes=256,CopyBytes=128,Copies=4;
-constexpr size_t Retired=48/4,Published=68/4,Flags=1,Unplugs=2,Buttons=4,Axis=15;
 constexpr const char* names[]{"pad0","pad1","pad2","pad3"};
 uint32_t get(uint32_t& word) { return Word(word).load(std::memory_order_relaxed); }
 void put(uint32_t& word,uint32_t value) { Word(word).store(value,std::memory_order_relaxed); }
 uint32_t* copyAt(uint32_t* map,uint32_t index) {
-    return map+(HeaderBytes+(index%Copies)*CopyBytes)/4;
+    return map+copyOffset(index);
 }
 }
 
-// Format 1, shared with winlite-xinput/src/reader.rs. One writer per slot.
+// Format 1, shared with the Windows DLL. One writer per slot.
 // Readers may still be consuming an older copy when the ring wraps.
 void publish(uint32_t* map,bool connected,uint32_t buttons,const Axes& axes) noexcept {
     if (!map) return;
-    uint32_t index=get(map[Published]);
+    uint32_t index=get(map[PublishedWord]);
     auto* prev=copyAt(map,index)+1;
     auto flags=get(prev[Flags]);
     uint32_t unplug=get(prev[Unplugs])+(flags && !connected);
     uint32_t pressed=(buttons&0xff)|((buttons&0x300)<<1);
-    std::array<uint32_t,11> counts;
+    std::array<uint32_t,ButtonCount> counts;
     bool changed=flags!=connected;
     for (size_t i=0;i<counts.size();++i) {
         auto old=get(prev[Buttons+i]);
@@ -43,13 +42,13 @@ void publish(uint32_t* map,bool connected,uint32_t buttons,const Axes& axes) noe
     put(*copy,seq+1);
     std::atomic_thread_fence(std::memory_order_seq_cst);
     auto* state=copy+1;
-    put(state[0],index);
+    put(state[Publication],index);
     put(state[Flags],connected);
     put(state[Unplugs],unplug);
     for (size_t i=0;i<counts.size();++i) put(state[Buttons+i],counts[i]);
     for (size_t i=0;i<axes.size();++i) put(state[Axis+i],uint32_t(axes[i]));
     Word(*copy).store(seq+2,std::memory_order_release);
-    Word(map[Published]).store(index,std::memory_order_release);
+    Word(map[PublishedWord]).store(index,std::memory_order_release);
 }
 
 void Session::Slot::create(int dir,unsigned index) {
@@ -65,43 +64,51 @@ void Session::Slot::create(int dir,unsigned index) {
     uint64_t id=duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
     id^=uint64_t(getpid())<<32;
     if (!id) id=1;
-    put(map[2],1);
-    put(map[4],FileBytes);
-    put(map[5],HeaderBytes);
-    put(map[6],CopyBytes);
-    put(map[7],Copies);
-    put(map[8],256);
-    put(map[9],index);
-    put(map[10],uint32_t(id));
-    put(map[11],uint32_t(id>>32));
-    put(map[13],getpid());
-    put(map[1],0x31455449);
-    Word(map[0]).store(0x4c4e4957,std::memory_order_release);
+    put(map[FormatWord],Major);
+    put(map[FileSizeWord],FileBytes);
+    put(map[HeaderSizeWord],HeaderBytes);
+    put(map[CopySizeWord],CopyBytes);
+    put(map[CopyCountWord],Copies);
+    put(map[JournalWord],JournalLength);
+    put(map[SlotWord],index);
+    put(map[InstanceWord],uint32_t(id));
+    put(map[InstanceWord+1],uint32_t(id>>32));
+    put(map[WriterPidWord],getpid());
+    put(map[1],MagicHigh);
+    Word(map[0]).store(MagicLow,std::memory_order_release);
 }
 Session::Slot::~Slot() {
     if (map) {
         publish(map,false,0,{});
-        Word(map[Retired]).store(1,std::memory_order_release);
+        Word(map[RetiredWord]).store(1,std::memory_order_release);
         munmap(map,FileBytes);
     }
     if (name) unlinkat(directory,name,0);
 }
-Session::Session(const std::string& path)
-    :directory(open(path.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW)) {
+Session::TemporaryDirectory::TemporaryDirectory(const std::string& parent)
+    :path(parent+"/winlite-xinput-XXXXXX") {
+    check(parent.find(';')==std::string::npos,"Invalid XInput slot directory");
+    std::filesystem::create_directories(parent);
+    check(mkdtemp(path.data()),"Cannot create XInput slot directory");
+}
+Session::TemporaryDirectory::~TemporaryDirectory() { rmdir(path.c_str()); }
+
+Session::Session(const std::string& parent) :temporary(parent),
+    directory(open(temporary.path.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW)) {
     check(bool(directory),"Cannot open XInput directory");
     for (unsigned i=0;i<slots.size();++i) slots[i].create(directory.Get(),i);
+}
+std::string Session::environmentValue() const {
+    std::string result;
+    for (unsigned i=0;i<slots.size();++i) {
+        if (i) result+=';';
+        result+=std::to_string(i)+'='+temporary.path+'/'+names[i];
+    }
+    return result;
 }
 }
 
 #define SLOT_JNI(name) Java_com_winlator_cmod_inputcontrols_DirectXInputSlots_##name
-extern "C" JNIEXPORT jlong JNICALL SLOT_JNI(nativeOpen)(JNIEnv* env,jclass,jbyteArray path) {
-    try {
-        return winlite::pad::sessions.create(winlite::files::path(env,path));
-    } catch (const std::exception& e) {
-        winlite::files::fail(env,e.what());
-        return 0;
-    }
-}
 extern "C" JNIEXPORT void JNICALL SLOT_JNI(nativeClose)(JNIEnv*,jclass,jlong handle) {
     winlite::pad::sessions.take(handle);
 }

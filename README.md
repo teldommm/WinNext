@@ -34,7 +34,7 @@ Requires an ARM64 device running Android 9 or later.
 ## Building
 JDK 17, Android SDK (compileSdk 35), NDK, Rust with the `aarch64-linux-android` target, `glslang-tools`, `ninja`, `zstd`. Exact steps are in `.github/workflows/build.yml`.
 
-The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X. Their build script uses Rustup and downloads a pinned, checksum-verified llvm-mingw toolchain. Enable **Direct XInput** under **Input** in a container or shortcut.
+The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X. Their build script compiles the C++ DLLs with a pinned, checksum-verified llvm-mingw toolchain. Enable **Direct XInput** under **Input** in a container or shortcut.
 
 ```bash
 chmod +x gradlew

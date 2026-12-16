@@ -4,7 +4,6 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HERE/target}"
 LLVM_MINGW_VER=20250920
 case "$(uname -m)" in
   aarch64|arm64)
@@ -20,7 +19,6 @@ LLVM_MINGW="${LLVM_MINGW:-$HOME/.cache/llvm-mingw-bylaws-${LLVM_MINGW_VER}${HOST
 
 DLLS="xinput1_1 xinput1_2 xinput1_3 xinput1_4 xinput9_1_0 xinputuap"
 ARCHES="x86_64 i386 arm64x"
-RUST_TARGETS="x86_64-pc-windows-gnullvm i686-pc-windows-gnullvm aarch64-pc-windows-gnullvm arm64ec-pc-windows-msvc"
 
 say() { printf '== winlite-xinput: %s\n' "$*"; }
 die() { printf '::error::winlite-xinput: %s\n' "$*" >&2; exit 1; }
@@ -36,8 +34,11 @@ toolchain() {
     rm -rf "$tmp"
   fi
   export PATH="$LLVM_MINGW/bin:$PATH"
+  local t driver
   for t in x86_64 i686 arm64ec aarch64; do
-    command -v "$t-w64-mingw32-clang" >/dev/null || die "llvm-mingw has no $t-w64-mingw32-clang"
+    for driver in clang clang++; do
+      command -v "$t-w64-mingw32-$driver" >/dev/null || die "llvm-mingw has no $t-w64-mingw32-$driver"
+    done
   done
   for t in x86_64 i686 aarch64; do
     command -v "$t-w64-mingw32-windres" >/dev/null || die "llvm-mingw has no $t-w64-mingw32-windres"
@@ -155,7 +156,7 @@ check_dll() { # check_dll <arch> <dll name> <file> <def>
       lc="$(llvm-readobj --coff-load-config "$f")"
       grep -q 'CHPEMetadata' <<<"$lc" || die "$f has no CHPE metadata"
       grep -q 'Arm64X' <<<"$lc" || die "$f has no ARM64X dynamic relocations"
-      # One TLS directory serves both views and would list native ARM64 callbacks (see src/win/rt.rs).
+      # One TLS directory serves both views and would list native ARM64 callbacks (see src/xinput.cpp).
       llvm-readobj --file-headers "$f" | grep -q 'TLSTableRVA: 0x[1-9a-fA-F]' && die "$f has a TLS directory"
       fmt="$fmt/$hyb/$machine"
       ;;
@@ -198,42 +199,31 @@ print("\n".join(p for p in out if not (p in seen or seen.add(p))))
 '
 }
 
-# The Rust Windows targets (rustup, when there is one) and cargo.
-rust_toolchain() {
-  command -v cargo >/dev/null || die "no cargo"
-  if command -v rustup >/dev/null; then
-    # shellcheck disable=SC2086
-    rustup target add $RUST_TARGETS >/dev/null 2>&1 || rustup target add $RUST_TARGETS
-  fi
-  say "$(rustc -V)"
+compile() {
+  "$1-w64-mingw32-clang++" -std=c++20 -O2 -Wall -Wextra -Werror \
+    -fno-exceptions -fno-rtti -c "$HERE/src/xinput.cpp" -o "$2"
 }
 
-rust_lib() { # rust_lib <target> -> path of the static library
-  (cd "$HERE" && cargo rustc --release --lib --target "$1" --crate-type staticlib -q) >&2
-  case "$1" in
-    *-msvc) echo "$CARGO_TARGET_DIR/$1/release/winlite_xinput.lib" ;;
-    *) echo "$CARGO_TARGET_DIR/$1/release/libwinlite_xinput.a" ;;
-  esac
-}
-
-dlls() {
-  local out="${1:?usage: build.sh dlls <outdir>}" tmp arch name def lib lec la64 nat=()
+dlls() (
+  local out="${1:?usage: build.sh dlls <outdir>}" arch name def lib lec la64 nat=()
   toolchain
-  rust_toolchain
   mkdir -p "$out"; out="$(cd "$out" && pwd)"
   tmp="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp"' EXIT
   for arch in $ARCHES; do
     mkdir -p "$out/$arch"
     case "$arch" in
       x86_64)
-        lib="$(rust_lib x86_64-pc-windows-gnullvm)"
+        lib="$tmp/x86_64.o"
+        compile x86_64 "$lib"
         for name in $DLLS; do
           x86_64-w64-mingw32-clang -shared -s -Wl,--no-insert-timestamp -o "$out/$arch/$name.dll" "$lib" \
             "$(version_res "$arch" "$name" "$tmp")" "$HERE/def/$name.def" -lws2_32 -lkernel32
           check_dll "$arch" "$name" "$out/$arch/$name.dll" "$HERE/def/$name.def"
         done ;;
       i386)
-        lib="$(rust_lib i686-pc-windows-gnullvm)"
+        lib="$tmp/i686.o"
+        compile i686 "$lib"
         for name in $DLLS; do
           def="$(def_for i386 "$name" "$tmp")"
           i686-w64-mingw32-clang -shared -s -Wl,--no-insert-timestamp -Wl,--kill-at -o "$out/$arch/$name.dll" "$lib" \
@@ -241,8 +231,10 @@ dlls() {
           check_dll "$arch" "$name" "$out/$arch/$name.dll" "$def"
         done ;;
       arm64x)
-        lec="$(rust_lib arm64ec-pc-windows-msvc)"
-        la64="$(rust_lib aarch64-pc-windows-gnullvm)"
+        lec="$tmp/arm64ec.o"
+        compile arm64ec "$lec"
+        la64="$tmp/aarch64.o"
+        compile aarch64 "$la64"
         native_link_inputs "$tmp" >"$tmp/native-inputs"
         say "native view links with: $(xargs -n1 basename <"$tmp/native-inputs" | tr '\n' ' ')"
         mapfile -t nat <"$tmp/native-inputs"
@@ -254,22 +246,22 @@ dlls() {
         done ;;
     esac
   done
-  rm -rf "$tmp"
   python3 - "$out" "$DLLS" "$ARCHES" <<'PY'
-import hashlib, json, os, sys
-out, dlls, arches = sys.argv[1], sys.argv[2].split(), sys.argv[3].split()
-files = []
+import hashlib, sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+dlls, arches = sys.argv[2].split(), sys.argv[3].split()
+manifest = []
 for arch in arches:
     for name in dlls:
-        p = os.path.join(out, arch, name + ".dll")
-        files.append({"arch": arch, "name": name + ".dll", "asset": f"{arch}/{name}.dll",
-                      "sha256": hashlib.sha256(open(p, "rb").read()).hexdigest()})
-tag = hashlib.sha256("".join(f["sha256"] for f in files).encode()).hexdigest()[:12]
-json.dump({"name": "WINLITE-XInput", "version": "1.3+" + tag, "dlls": dlls, "arches": arches, "files": files},
-          open(os.path.join(out, "manifest.json"), "w"), indent=1)
-print(f"== winlite-xinput: manifest.json: {len(files)} dlls, version 1.3+{tag}")
+        asset = f"{arch}/{name}.dll"
+        manifest.append(f"{hashlib.sha256((out / asset).read_bytes()).hexdigest()}  {asset}")
+(out / "SHA256SUMS").write_text("\n".join(manifest) + "\n", encoding="ascii")
+(out / "manifest.json").unlink(missing_ok=True)
+print(f"== winlite-xinput: SHA256SUMS: {len(manifest)} DLLs")
 PY
-}
+)
 
 case "${1:-}" in
   toolchain) toolchain ;;

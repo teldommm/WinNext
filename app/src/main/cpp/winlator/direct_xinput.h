@@ -1,12 +1,13 @@
 #pragma once
 #include "../native_handles.h"
 #include "base/owned_descriptor.h"
+#include "../winlite-xinput/src/slot_layout.h"
 #include <array>
 #include <cstdint>
 #include <string>
 
 namespace winlite::pad {
-using Axes=std::array<int32_t,8>;
+using Axes=std::array<int32_t, xinput::layout::AxisCount>;
 void publish(uint32_t* map,bool connected,uint32_t buttons,const Axes& axes) noexcept;
 
 class Session {
@@ -17,10 +18,16 @@ class Session {
         void create(int dir,unsigned index);
         ~Slot();
     };
+    struct TemporaryDirectory {
+        std::string path;
+        explicit TemporaryDirectory(const std::string& parent);
+        ~TemporaryDirectory();
+    } temporary;
     ludashi::x11::OwnedDescriptor directory;
-    std::array<Slot,4> slots{};
+    std::array<Slot,xinput::layout::Slots> slots{};
 public:
-    explicit Session(const std::string& path);
+    explicit Session(const std::string& parent);
+    std::string environmentValue() const;
     uint32_t* at(unsigned slot) const noexcept {
         return slot<slots.size() ? slots[slot].map : nullptr;
     }

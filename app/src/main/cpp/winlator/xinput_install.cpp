@@ -1,4 +1,8 @@
+#include "direct_xinput.h"
+#include "../files/integrity.h"
 #include "../files/io.h"
+#include <android/asset_manager_jni.h>
+#include <android/log.h>
 #include "../files/replacements.h"
 #include <array>
 #include <dirent.h>
@@ -115,7 +119,10 @@ struct Plan {
             list+=dlls[i];
             if (!(local&flag)) direct|=flag;
         }
-        if (!direct) return;
+        if (!direct) {
+            suffix.clear();
+            return;
+        }
         suffix+="=n,b";
         if (!builtin.empty()) suffix+=";"+builtin+"=b";
     }
@@ -136,8 +143,40 @@ mode_t kind(int dir,const string& name) {
     return 0;
 }
 
-template<class Assets>
-void install(const string& prefix,const Plan& plan,bool arm,Assets asset,Replacements& changes,
+class VerifiedAssets {
+    AAssetManager* manager;
+    string checksums;
+
+    string read(const string& name) const {
+        const auto path="winlite-xinput/"+name;
+        std::unique_ptr<AAsset,decltype(&AAsset_close)> asset(
+                AAssetManager_open(manager,path.c_str(),AASSET_MODE_BUFFER),AAsset_close);
+        check(bool(asset),"Missing XInput asset");
+        const auto size=AAsset_getLength64(asset.get());
+        const auto* data=static_cast<const char*>(AAsset_getBuffer(asset.get()));
+        check(data && size>0 && size<=INT32_MAX,"Cannot read XInput asset");
+        return {data,size_t(size)};
+    }
+public:
+    explicit VerifiedAssets(AAssetManager* assets)
+        :manager(assets),checksums(assets ? read("SHA256SUMS") : string{}) {}
+
+    string dll(const string& name) const {
+        auto lines=string_view(checksums);
+        while (!lines.empty()) {
+            const auto line=take(lines,'\n');
+            if (line.size()<66 || line.substr(64,2)!="  " || line.substr(66)!=name) continue;
+            auto data=read(name);
+            Sha256 hash;
+            hash.update(data);
+            check(hash.hex()==line.substr(0,64),"Invalid XInput asset checksum");
+            return data;
+        }
+        throw std::runtime_error("Missing XInput asset checksum");
+    }
+};
+
+void install(const string& prefix,const Plan& plan,bool arm,const VerifiedAssets& assets,Replacements& changes,
              std::array<Fd,4>& dirs) {
     Fd root(open(prefix.c_str(),directory));
     check(bool(root),"Cannot open prefix");
@@ -164,7 +203,7 @@ void install(const string& prefix,const Plan& plan,bool arm,Assets asset,Replace
             auto mode=kind(target,file);
             string content;
             if (needed) {
-                content=asset(string(arch)+"/"+file);
+                content=assets.dll(string(arch)+"/"+file);
                 check(content.find(marker)!=string::npos,"Invalid XInput library");
             }
             bool owned=false,same=false;
@@ -196,40 +235,51 @@ void install(const string& prefix,const Plan& plan,bool arm,Assets asset,Replace
 }
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL Java_com_winlator_cmod_core_DirectXInput_prepare(
-        JNIEnv* env,jclass,jbyteArray prefix,jbyteArray overrides,jbyteArray command,
-        jboolean arm,jobject assets) {
+extern "C" JNIEXPORT jlong JNICALL Java_com_winlator_cmod_core_DirectXInput_prepare(
+        JNIEnv* env,jclass,jbyteArray prefix,jbyteArray tmpDir,jbyteArray overrides,jbyteArray command,
+        jboolean arm,jobject assets,jobjectArray values) {
     using namespace winlite::files;
     using namespace winlite::xinput;
     try {
-        auto root=path(env,prefix);
-        auto existing=bytes(env,overrides);
-        auto cmd=bytes(env,command);
-        Plan plan(root,existing,cmd,assets!=nullptr);
-        jmethodID read=nullptr;
-        if (plan.direct) {
-            auto type=env->GetObjectClass(assets);
-            if (!type) return nullptr;
-            read=env->GetMethodID(type,"verified","(Ljava/lang/String;)[B");
-            if (!read) return nullptr;
+        const auto root=path(env,prefix);
+        try {
+            const auto existing=bytes(env,overrides);
+            const Plan plan(root,existing,bytes(env,command),assets!=nullptr);
+            AAssetManager* manager=plan.direct ? AAssetManager_fromJava(env,assets) : nullptr;
+            check(!plan.direct || manager,"Cannot access XInput assets");
+            const VerifiedAssets libraries(manager);
+            auto session=plan.direct ? std::make_shared<winlite::pad::Session>(path(env,tmpDir)) : nullptr;
+            std::array<Fd,4> dirs;
+            Replacements changes;
+            install(root,plan,arm,libraries,changes,dirs);
+            if (session) {
+                const auto effective=existing.empty() ? plan.suffix : existing+";"+plan.suffix;
+                env->SetObjectArrayElement(values,0,array(env,effective));
+                check(!env->ExceptionCheck(),"Cannot return XInput overrides");
+                env->SetObjectArrayElement(values,1,array(env,session->environmentValue()));
+                check(!env->ExceptionCheck(),"Cannot return XInput slots");
+            }
+            const auto handle=winlite::pad::sessions.add(std::move(session));
+            changes.commit();
+            return handle;
+        } catch (const std::exception&) {
+            // The install batch has rolled back. Restore previous Wine DLLs because
+            // this launch will proceed without a live shared-slot session.
+            if (assets) {
+                try {
+                    std::array<Fd,4> dirs;
+                    Replacements changes;
+                    install(root,Plan(root,{},{},false),false,VerifiedAssets(nullptr),changes,dirs);
+                    changes.commit();
+                } catch (const std::exception& restoreError) {
+                    __android_log_print(ANDROID_LOG_WARN,"DirectXInput","Cannot restore Wine DLLs: %s",
+                                        restoreError.what());
+                }
+            }
+            throw;
         }
-        std::array<Fd,4> dirs;
-        Replacements changes;
-        install(root,plan,arm,[&](const string& name) {
-            auto key=env->NewStringUTF(name.c_str());
-            check(key,"Cannot allocate asset key");
-            auto data=static_cast<jbyteArray>(env->CallObjectMethod(assets,read,key));
-            check(!env->ExceptionCheck() && data,"Cannot load XInput library");
-            auto value=bytes(env,data);
-            env->DeleteLocalRef(key);
-            env->DeleteLocalRef(data);
-            return value;
-        },changes,dirs);
-        auto result=array(env,plan.suffix);
-        changes.commit();
-        return result;
     } catch (const std::exception& e) {
         fail(env,e.what());
-        return nullptr;
+        return 0;
     }
 }
