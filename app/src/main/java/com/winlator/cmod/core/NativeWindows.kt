@@ -37,7 +37,4 @@ object NativeWindows {
     external fun dos(path: String?): String
     @JvmStatic
     external fun splitDrive(path: String?): Array<String>
-    @Throws(IOException::class)
-    @JvmStatic
-    external fun `companion`(drive: String?, relative: String?): Array<String>
 }

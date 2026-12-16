@@ -265,7 +265,11 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         gameSession = session
         current = this
-        containerManager.activateContainer(selectedContainer)
+        if (!containerManager.activateContainer(selectedContainer)) {
+            Toast.makeText(this, "Could not activate the selected Wine container.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
 
         val selectedShortcut = if (!shortcutPath.isNullOrEmpty()) {
             val file = File(shortcutPath)

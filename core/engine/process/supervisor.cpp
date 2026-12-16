@@ -1,8 +1,12 @@
 #include "process_runtime.h"
 #include "pipeline_cache.h"
 #include "proc_reader.h"
-#include "files/io.h"
+#include "supervisor.h"
+#include "files/native_io.h"
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <thread>
 #include <sys/eventfd.h>
 #include <csignal>
@@ -28,13 +32,13 @@ struct Pipe {
 };
 
 struct Child {
-    jint ticket;
+    std::int32_t ticket;
     pid_t pid = -1;
     Fd pidfd, output[2];
     int status = -1;
     int remaining[2]{};
     unsigned stream = 0;
-    explicit Child(jint id) : ticket(id) {}
+    explicit Child(std::int32_t id) : ticket(id) {}
 
     void reap() {
         if (status >= 0) return;
@@ -142,8 +146,9 @@ pid_t launch(Child& child, string args, string vars, const string& cwd, bool deb
 
 // High word is a unique launch ticket, low word is a signed chunk length
 // (stdout positive, stderr negative) or 65536 + exit status.
-jlong next(JNIEnv* e, jbyteArray buffer) {
-    jbyte block[16384];
+std::int64_t readNextEvent(char* buffer, std::size_t capacity) {
+    char block[16384];
+    const auto limit = std::min<size_t>(sizeof(block), capacity);
     for (;;) {
         {
             std::lock_guard lock(guard);
@@ -166,18 +171,18 @@ jlong next(JNIEnv* e, jbyteArray buffer) {
             child.reap();
             if (child.pidfd && child.status < 0) watches.push_back({child.pidfd.Get(), POLLIN, 0});
             else timeout = 50;
-            const jlong tag = jlong(child.ticket) << 32;
+            const std::int64_t tag = std::int64_t(child.ticket) << 32;
             for (int attempt = 0; attempt < 2; ++attempt) {
                 unsigned i = child.stream;
                 child.stream ^= 1;
                 auto& pipe = child.output[i];
                 if (!pipe) continue;
-                size_t count = child.status < 0 ? sizeof(block) :
-                    std::min(sizeof(block), size_t(child.remaining[i]));
+                size_t count = child.status < 0 ? limit :
+                    std::min(limit, size_t(child.remaining[i]));
                 ssize_t n = read(pipe.Get(), block, count);
                 if (n > 0) {
                     if (child.status >= 0 && !(child.remaining[i] -= n)) pipe.Reset();
-                    e->SetByteArrayRegion(buffer, 0, n, block);
+                    std::memcpy(buffer, block, static_cast<std::size_t>(n));
                     active.splice(active.end(), active, active.begin());
                     return tag | uint32_t(i ? -n : n);
                 }
@@ -196,66 +201,59 @@ jlong next(JNIEnv* e, jbyteArray buffer) {
 }
 }
 
-#define SUPERVISOR(name) Java_com_winlator_cmod_core_ProcessSupervisor_##name
-extern "C" JNIEXPORT jint JNICALL SUPERVISOR(start)(
-        JNIEnv* e, jclass, jint ticket, jbyteArray args, jbyteArray vars, jbyteArray cwd,
-        jbyteArray session, jboolean debug) {
-    try {
-        std::list<Child> staged;
-        auto& child = staged.emplace_back(ticket);
-        string token = session ? path(e, session) : "";
-        auto directory = cwd ? path(e, cwd) : string{};
-        auto environment = bytes(e, vars);
-        string cache;
-        if (session) {
-            // Cache housekeeping must not prevent a guest from launching.
-            try { cache = pipeline::prepare(directory, environment); }
-            catch (const std::exception&) { cache.clear(); }
+std::int32_t startSupervisor(std::int32_t ticket, std::string args, std::string vars,
+                             std::string cwd, std::optional<std::string> session, bool debug) {
+    std::list<Child> staged;
+    auto& child = staged.emplace_back(ticket);
+    const bool hasSession = session.has_value();
+    string token = hasSession ? *session : std::string{};
+    auto directory = std::move(cwd);
+    auto environment = std::move(vars);
+    string cache;
+    if (hasSession) {
+        // Cache housekeeping must not prevent a guest from launching.
+        try { cache = pipeline::prepare(directory, environment); }
+        catch (const std::exception&) { cache.clear(); }
+    }
+    pid_t pid = launch(child, std::move(args), std::move(environment), directory, debug);
+    {
+        std::lock_guard lock(guard);
+        incoming.splice(incoming.end(), staged);
+        if (wake) {
+            const uint64_t one = 1;
+            while (write(wake.Get(), &one, sizeof(one)) < 0 && errno == EINTR) {}
         }
-        pid_t pid = launch(child, bytes(e, args), std::move(environment), directory, debug);
-        {
-            std::lock_guard lock(guard);
-            incoming.splice(incoming.end(), staged);
-            if (wake) {
-                const uint64_t one = 1;
-                while (write(wake.Get(), &one, sizeof(one)) < 0 && errno == EINTR) {}
-            }
-            if (session) {
-                processRuntime().begin(std::move(token), std::move(cache));
-                proc::File root(AT_FDCWD, "/proc", O_DIRECTORY);
-                if (root.fd >= 0) processRuntime().attach(root.fd, pid);
-            }
+        if (hasSession) {
+            processRuntime().begin(std::move(token), std::move(cache));
+            proc::File root(AT_FDCWD, "/proc", O_DIRECTORY);
+            if (root.fd >= 0) processRuntime().attach(root.fd, pid);
         }
-        return pid;
-    } catch (const std::exception& ex) { fail(e, ex.what()); return -1; }
+    }
+    return pid;
 }
 
-extern "C" JNIEXPORT jlong JNICALL SUPERVISOR(nextEvent)(JNIEnv* e, jclass, jbyteArray buffer) {
-    try { return next(e, buffer); }
-    catch (const std::exception& ex) { fail(e, ex.what()); return 0; }
+std::int64_t nextSupervisorEvent(char* buffer, std::size_t capacity) {
+    return readNextEvent(buffer, capacity);
 }
 
-extern "C" JNIEXPORT jint JNICALL SUPERVISOR(runTimed)(
-        JNIEnv* e, jclass, jbyteArray args, jbyteArray env, jbyteArray cwd, jint timeout) {
+std::int32_t runSupervisorTimed(std::string args, std::string env, std::string cwd, int timeout) {
     using namespace std::chrono;
-    try {
-        Child child(0);
-        launch(child, files::bytes(e, args), files::bytes(e, env), files::path(e, cwd), false);
-        auto deadline = steady_clock::now() + milliseconds(timeout);
-        for (;;) {
-            child.reap();
-            if (child.status >= 0) return child.status;
-            if (steady_clock::now() >= deadline) {
-                kill(child.pid, SIGKILL);
-                while (waitpid(child.pid, nullptr, 0) < 0 && errno == EINTR) {}
-                return -1;
-            }
-            if (child.pidfd) {
-                pollfd wait{child.pidfd.Get(), POLLIN, 0};
-                auto left = ceil<milliseconds>(deadline - steady_clock::now()).count();
-                if (left > 0) poll(&wait, 1, int(left));
-            } else std::this_thread::sleep_for(milliseconds(10));
+    Child child(0);
+    launch(child, std::move(args), std::move(env), cwd, false);
+    auto deadline = steady_clock::now() + milliseconds(timeout);
+    for (;;) {
+        child.reap();
+        if (child.status >= 0) return child.status;
+        if (steady_clock::now() >= deadline) {
+            kill(child.pid, SIGKILL);
+            while (waitpid(child.pid, nullptr, 0) < 0 && errno == EINTR) {}
+            return -1;
         }
-    } catch (const std::exception& ex) { files::fail(e, ex.what()); return -1; }
+        if (child.pidfd) {
+            pollfd wait{child.pidfd.Get(), POLLIN, 0};
+            auto left = ceil<milliseconds>(deadline - steady_clock::now()).count();
+            if (left > 0) poll(&wait, 1, int(left));
+        } else std::this_thread::sleep_for(milliseconds(10));
+    }
 }
 }

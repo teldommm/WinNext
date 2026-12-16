@@ -3,8 +3,6 @@ package com.winlator.cmod.core
 import android.content.Context
 import android.util.Log
 import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contentdialog.DXVKConfig
-import com.winlator.cmod.contentdialog.WineD3DConfig
 import com.winlator.cmod.contents.AdrenotoolsManager
 import com.winlator.cmod.xenvironment.ImageFs
 import java.io.File
@@ -18,33 +16,23 @@ internal class GuestGraphicsPreparation(
     private val env: EnvVars
 ) {
     fun prepare(firstBoot: Boolean, useDri3: Boolean, lodBias: Float, shortcut: Shortcut?): Boolean {
-        if (wrapper.contains("dxvk")) {
-            DXVKConfig.setEnvVars(context, wrapperConfig, env, lodBias)
-            if (wrapperConfig.get("version") == "1.11.1-sarek") env.put("WRAPPER_NO_PATCH_OPCONSTCOMP", "1")
-        } else {
-            WineD3DConfig.setEnvVars(wrapperConfig, graphicsConfig, env)
-        }
-        if (!useDri3) {
-            val flags = env.get("MESA_VK_WSI_DEBUG")
-            if (flags.split(',').none { it.trim() == "sw" }) {
-                env.put("MESA_VK_WSI_DEBUG", if (flags.isEmpty()) "sw" else "$flags,sw")
-            }
-        }
-        env.put("VK_ICD_FILENAMES", "${imageFs.shareDir}/vulkan/icd.d/wrapper_icd.aarch64.json")
+        applyEnvironment(useDri3, lodBias, shortcut)
         installRuntime(firstBoot)
+        return configureVulkan()
+    }
 
-        val systemVulkan = configureVulkan()
-        if (wrapperConfig.get("version") != "1.11.1-sarek") GpuSpoof.applyEnv(graphicsConfig, env)
-        val maxMemory = graphicsConfig["maxDeviceMemory"]
-        if ((maxMemory?.toIntOrNull() ?: 0) > 0) env.put("WRAPPER_VMEM_MAX_SIZE", maxMemory)
-
-        env.put("WRAPPER_MEMORY_BUDGET_MODE", graphicsConfig["memoryBudgetMode"] ?: "off")
-        env.put("MESA_VK_WSI_PRESENT_MODE", graphicsConfig["presentMode"])
-        env.put("WRAPPER_RESOURCE_TYPE", graphicsConfig["resourceType"])
-        env.put("WRAPPER_DISABLE_PRESENT_WAIT", graphicsConfig["disablePresentWait"])
-        configureBcn()
-        configureVkBasalt(shortcut)
-        return systemVulkan
+    private fun applyEnvironment(useDri3: Boolean, lodBias: Float, shortcut: Shortcut?) {
+        val configuration = graphicsConfig.entries.map { "${it.key}=${it.value}" }.toTypedArray()
+        val preset = wrapperConfig.map { "${it[0]}=${it[1]}" }.toTypedArray()
+        val result = nativeApplyEnvironment(
+            env.toStringArray(), wrapper, preset, configuration, lodBias, useDri3,
+            imageFs.shareDir.path, "${context.filesDir}/imagefs/${ImageFs.CACHE_PATH}",
+            shortcut?.getExtra("sharpnessEffect", "None"),
+            shortcut?.getExtra("sharpnessLevel"),
+            shortcut?.getExtra("sharpnessDenoise"),
+            GPUInformation.getVendorID(null, null)
+        )
+        env.replaceEntries(result)
     }
 
     private fun installRuntime(firstBoot: Boolean) {
@@ -105,38 +93,22 @@ internal class GuestGraphicsPreparation(
         return fallback
     }
 
-    private fun configureBcn() {
-        val mode = graphicsConfig["bcnEmulation"]
-        if ((mode == "auto" || mode == "full") && graphicsConfig["bcnEmulationType"] == "compute"
-            && GPUInformation.getVendorID(null, null) != 0x5143) {
-            env.put("ENABLE_BCN_COMPUTE", "1")
-            env.put("BCN_COMPUTE_AUTO", if (mode == "auto") "1" else "0")
-        }
-        env.put("WRAPPER_EMULATE_BCN", when (mode) {
-            "auto" -> "3"
-            "full" -> "2"
-            "none" -> "0"
-            else -> "1"
-        })
-        env.put("WRAPPER_USE_BCN_CACHE", graphicsConfig["bcnEmulationCache"])
-    }
-
-    private fun configureVkBasalt(shortcut: Shortcut?) {
-        val effect = shortcut?.getExtra("sharpnessEffect", "None") ?: return
-        if (effect == "None") return
-        val cas = (shortcut.getExtra("sharpnessLevel").toDoubleOrNull() ?: 100.0) / 100
-        val denoise = (shortcut.getExtra("sharpnessDenoise").toDoubleOrNull() ?: 100.0) / 100
-        env.put("ENABLE_VKBASALT", "1")
-        env.put("VKBASALT_CONFIG", "effects=${effect.lowercase()};casSharpness=$cas;dlsDenoise=$denoise;enableOnLaunch=True")
-    }
-
     companion object {
+        init { System.loadLibrary("winlite_core") }
         private const val TAG = "GraphicsDriverExtraction"
         private const val WRAPPER_BUILD_ID = "7ff8dffc"
-        private val PATCH = Regex("""\d+""")
 
         @JvmStatic
-        fun vulkanPatch(version: String?): String? =
-            version?.split('.')?.getOrNull(2)?.takeIf(PATCH::matches)
+        fun vulkanPatch(version: String?): String? = nativeVulkanPatch(version)
+
+        @JvmStatic
+        private external fun nativeVulkanPatch(version: String?): String?
+
+        @JvmStatic
+        private external fun nativeApplyEnvironment(
+            environment: Array<String>, wrapper: String, wrapperConfig: Array<String>, graphicsConfig: Array<String>,
+            lodBias: Float, useDri3: Boolean, shareDir: String, stateCachePath: String,
+            sharpnessEffect: String?, sharpnessLevel: String?, sharpnessDenoise: String?, gpuVendorId: Int
+        ): Array<String>
     }
 }

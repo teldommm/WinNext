@@ -28,16 +28,16 @@ class GameSession private constructor(private val token: Long) {
     }
 
     fun startGuest(launch: Runnable): Boolean {
-        if (!nativeCommand(token, START)) return false
+        if (!SessionBridge.start(token)) return false
         launch.run()
-        return nativeCommand(token, STARTED)
+        return SessionBridge.started(token)
     }
 
     fun setPaused(paused: Boolean) {
-        nativeCommand(token, if (paused) PAUSE else RESUME)
+        SessionBridge.pause(token, paused)
     }
 
-    fun requestStop(): Boolean = nativeCommand(token, REQUEST_STOP)
+    fun requestStop(): Boolean = SessionBridge.requestStop(token)
 
     fun finish(stopComponents: Runnable, save: Runnable, complete: Runnable) {
         finish(stopComponents, save, complete) {}
@@ -51,53 +51,49 @@ class GameSession private constructor(private val token: Long) {
         beforeDrain: suspend () -> Unit,
     ) {
         work.trySend {
-            try {
+            var failure: Throwable? = null
+            var drained = false
+            var stopped = false
+            for (step in SessionBridge.shutdown()) {
                 try {
-                    beforeDrain()
-                } finally {
-                    val stopped = try {
-                        nativeCommand(token, DRAIN, Thread.currentThread())
-                    } finally {
-                        stopComponents.run()
+                    when (step) {
+                        SHUTDOWN_BEFORE_DRAIN -> beforeDrain()
+                        SHUTDOWN_DRAIN -> drained = SessionBridge.drain(token)
+                        SHUTDOWN_STOP_COMPONENTS -> {
+                            stopComponents.run()
+                            stopped = true
+                        }
+                        SHUTDOWN_SAVE_IF_STOPPED -> if (drained && stopped) save.run()
+                        SHUTDOWN_RELEASE -> check(SessionBridge.release(token)) { "Session release failed" }
+                        SHUTDOWN_COMPLETE -> complete.run()
                     }
-                    if (stopped) save.run()
+                } catch (error: Throwable) {
+                    val previous = failure
+                    if (previous == null) failure = error
+                    else if (previous !== error) previous.addSuppressed(error)
                 }
-            } finally {
-                nativeCommand(token, RELEASE)
-                complete.run()
             }
+            failure?.let { throw it }
         }
         work.close()
     }
 
     companion object {
-        private const val START = 0
-        private const val STARTED = 1
-        private const val PAUSE = 2
-        private const val RESUME = 3
-        private const val REQUEST_STOP = 4
-        private const val DRAIN = 5
-        private const val RELEASE = 6
-        private const val STOP_ORPHAN = 7
-
-        init {
-            System.loadLibrary("ludashix11")
-        }
+        private const val SHUTDOWN_BEFORE_DRAIN = 0
+        private const val SHUTDOWN_DRAIN = 1
+        private const val SHUTDOWN_STOP_COMPONENTS = 2
+        private const val SHUTDOWN_SAVE_IF_STOPPED = 3
+        private const val SHUTDOWN_RELEASE = 4
+        private const val SHUTDOWN_COMPLETE = 5
 
         @JvmStatic
         fun open(containerId: Int): GameSession? {
-            val token = nativeOpen(containerId)
+            val token = SessionBridge.open(containerId)
             if (token == 0L) return null
             return GameSession(token)
         }
 
         @JvmStatic
-        fun stopOrphanedGuest(): Boolean = nativeCommand(0, STOP_ORPHAN, Thread.currentThread())
-
-        @JvmStatic
-        private external fun nativeOpen(containerId: Int): Long
-
-        @JvmStatic
-        private external fun nativeCommand(token: Long, command: Int, caller: Thread? = null): Boolean
+        fun stopOrphanedGuest(): Boolean = SessionBridge.stopOrphan()
     }
 }

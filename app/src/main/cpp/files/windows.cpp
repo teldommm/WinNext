@@ -75,17 +75,3 @@ extern "C" JNIEXPORT jobjectArray JNICALL WINDOWS(splitDrive)(JNIEnv* e,jclass,j
         return strings(e,{u"",path});
     } ON_ERROR
 }
-extern "C" JNIEXPORT jobjectArray JNICALL WINDOWS(companion)(JNIEnv* e,jclass,jstring drive,jstring relative) {
-    try {
-        auto letter = text(e,drive), path = text(e,relative);
-        check(letter.size()==1 && letter[0]>=u'C' && letter[0]<=u'Y',"Unsupported drive");
-        check(path.size()>=4 && path.front()!=u'/' && path.find_first_of(u"\\:\"<>|?*")==Text::npos,
-              "Invalid executable path");
-        for (auto c : path) check(c>=32 && !(c>=127 && c<=159),"Invalid path character");
-        auto ext = path.substr(path.size()-4);
-        for (auto& c : ext) if (c>=u'A' && c<=u'Z') c+=32;
-        check(ext==u".exe","Expected Windows executable");
-        auto full = letter+u":\\"+separators(std::move(path),u'\\');
-        return strings(e,{full,parentPath(View(full))});
-    } ON_ERROR
-}

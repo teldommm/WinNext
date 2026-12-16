@@ -1,7 +1,5 @@
 package com.winlator.cmod.core
 
-import com.winlator.cmod.container.Container
-
 /** Optional overrides for the audio backend used by the guest. */
 object AudioOutputSettings {
     const val API = "alsaAudioApi"
@@ -14,37 +12,24 @@ object AudioOutputSettings {
     const val MAX_BUFFER_BYTES = 65536
     const val MAX_LATENCY_MS = 120
 
+    init {
+        System.loadLibrary("winlite_core")
+    }
+
     @JvmStatic
     fun apply(env: EnvVars, driver: String?, api: String?, buffer: String?, latency: String?) {
-        when (driver) {
-            Container.AUDIO_ALSA_OBOE -> {
-                when (api) {
-                    OPENSL_ES -> env.put("ALSA_USE_SLES", "1")
-                    AAUDIO -> env.remove("ALSA_USE_SLES")
-                }
-                val size = bufferSize(buffer)
-                if (size > 0) env.put("ALSA_BUFFER_SIZE", size)
-            }
-            Container.AUDIO_PULSE_OBOE -> {
-                when (api) {
-                    OPENSL_ES -> env.put("PULSEAUDIO_API", "1")
-                    AAUDIO -> env.put("PULSEAUDIO_API", "0")
-                }
-                val millis = latencyMs(latency)
-                if (millis > 0) env.put("PULSE_LATENCY_MSEC", millis)
-            }
-        }
+        env.replaceEntries(nativeApplyAudio(env.toStringArray(), driver, api, buffer, latency))
     }
 
     @JvmStatic
-    fun bufferSize(value: String?): Int {
-        val size = positiveValue(value, MAX_BUFFER_BYTES)
-        return if (size % BUFFER_STEP_BYTES == 0) size else 0
-    }
+    fun bufferSize(value: String?): Int = nativeBufferSize(value)
 
     @JvmStatic
-    fun latencyMs(value: String?): Int = positiveValue(value, MAX_LATENCY_MS)
+    fun latencyMs(value: String?): Int = nativeLatencyMs(value)
 
-    private fun positiveValue(value: String?, max: Int): Int =
-        value?.toIntOrNull()?.takeIf { it in 1..max } ?: 0
+    @JvmStatic private external fun nativeApplyAudio(
+        environment: Array<String>, driver: String?, api: String?, buffer: String?, latency: String?
+    ): Array<String>
+    @JvmStatic private external fun nativeBufferSize(value: String?): Int
+    @JvmStatic private external fun nativeLatencyMs(value: String?): Int
 }

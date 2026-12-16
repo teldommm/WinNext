@@ -1,6 +1,7 @@
 #include "archive_path.h"
 #include "file_access.h"
 #include "save_roots.h"
+#include "save_archive.h"
 #include <archive.h>
 #include <archive_entry.h>
 #include <zlib.h>
@@ -352,35 +353,6 @@ int extract(int input,int root,bool saves,const Strings& required) {
 using namespace winlite::files;
 namespace z=winlite::files::zip;
 #define ZIP_FN(name) Java_com_winlator_cmod_core_NativeZip_##name
-extern "C" JNIEXPORT jint JNICALL ZIP_FN(backupNative)(JNIEnv* e,jclass,jbyteArray profile,
-        jobjectArray roots,jbyteArray output,jboolean automatic) {
-    try {
-        z::Locale locale;
-        z::Saves saves(path(e,profile));
-        saves.collect(z::list(e,roots));
-        return z::backup(saves,path(e,output),automatic);
-    } catch (const std::exception& ex) { fail(e,ex.what()); return 0; }
-}
-extern "C" JNIEXPORT jint JNICALL ZIP_FN(restoreNative)(JNIEnv* e,jclass,jbyteArray profile,
-        jobjectArray roots,jbyteArray input,jbyteArray game) {
-    try {
-        z::Locale locale;
-        z::Saves saves(path(e,profile));
-        Fd file(open(path(e,input).c_str(),z::Regular));
-        struct stat st{};
-        check(file && !fstat(file.Get(),&st) && S_ISREG(st.st_mode),"Cannot open save ZIP");
-        auto scope=z::list(e,roots);
-        Fd dir(open(path(e,game).c_str(),directory));
-        int count=z::extract(file.Get(),saves.root.Get(),true,{});
-        if (dir) {
-            try {
-                saves.collect(scope);
-                z::remember(dir.Get(),saves.scan(nullptr));
-            } catch (const std::exception&) { unlinkat(dir.Get(),z::Fingerprint,0); }
-        }
-        return count;
-    } catch (const std::exception& ex) { fail(e,ex.what()); return 0; }
-}
 extern "C" JNIEXPORT void JNICALL ZIP_FN(unpackNative)(JNIEnv* e,jclass,jobject stream,
         jbyteArray destination,jobjectArray wanted) {
     try {
@@ -423,17 +395,59 @@ extern "C" JNIEXPORT jbyteArray JNICALL ZIP_FN(single)(JNIEnv* e,jclass,jbyteArr
         return result;
     } catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
 }
-extern "C" JNIEXPORT jbyteArray JNICALL ZIP_FN(discoverNative)(JNIEnv* e,jclass,jbyteArray profile,
-        jbyteArray name,jbyteArray executable,jbyteArray wmClass) {
-    try {
-        z::Locale locale;
-        z::RootFinder finder;
-        finder.identify(bytes(e,name));
-        auto exe=bytes(e,executable);
-        auto file=string_view(exe).substr(exe.find_last_of("/\\")+1);
-        auto dot=file.rfind('.');
-        finder.identify(dot ? file.substr(0,dot) : file);
-        finder.identify(bytes(e,wmClass));
-        return array(e,finder.search(path(e,profile)));
-    } catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
+
+namespace winlite::files::zip {
+
+WINLITE_SAVE_ARCHIVE_API int backupSave(std::string_view profile,
+                                       const std::vector<std::string>& roots,
+                                       std::string_view output, bool skipUnchanged) {
+    Locale locale;
+    Saves saves{fs::canonical(fs::path(profile)).string()};
+    saves.collect(roots);
+    return backup(saves, fs::path(std::string(output)), skipUnchanged);
 }
+
+WINLITE_SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
+                                        const std::vector<std::string>& roots,
+                                        std::string_view input, std::string_view game) {
+    Locale locale;
+    Saves saves{fs::canonical(fs::path(profile)).string()};
+    Fd file(open(std::string(input).c_str(), Regular));
+    struct stat st{};
+    check(file && !fstat(file.Get(), &st) && S_ISREG(st.st_mode), "Cannot open save ZIP");
+    Fd dir(open(std::string(game).c_str(), directory));
+    int count = extract(file.Get(), saves.root.Get(), true, {});
+    if (dir) {
+        try {
+            saves.collect(roots);
+            remember(dir.Get(), saves.scan(nullptr));
+        } catch (const std::exception&) {
+            unlinkat(dir.Get(), Fingerprint, 0);
+        }
+    }
+    return count;
+}
+
+WINLITE_SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
+        std::string_view profile, std::string_view name, std::string_view executable,
+        std::string_view wmClass) {
+    Locale locale;
+    RootFinder finder;
+    finder.identify(name);
+    auto file = executable.substr(executable.find_last_of("/\\") + 1);
+    auto dot = file.rfind('.');
+    finder.identify(dot == std::string_view::npos ? file : file.substr(0, dot));
+    finder.identify(wmClass);
+    const auto packed = finder.search(fs::canonical(fs::path(profile)).string());
+    std::vector<std::string> roots;
+    std::size_t start = 0;
+    while (start < packed.size()) {
+        const auto end = packed.find('\0', start);
+        roots.emplace_back(packed.substr(start, end == std::string::npos ? end : end - start));
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return roots;
+}
+
+} // namespace winlite::files::zip

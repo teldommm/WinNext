@@ -1,12 +1,14 @@
-#include "winlator/process/process_runtime.h"
-#include "winlator/process/pipeline_cache.h"
-#include "winlator/process/proc_reader.h"
+#include "process/process_runtime.h"
+#include "process/pipeline_cache.h"
+#include "process/proc_reader.h"
+#include "game_session.h"
 
-#include <android/log.h>
-#include <jni.h>
 #include <chrono>
+#include <cstdio>
 #include <csignal>
 #include <cstdint>
+#include <exception>
+#include <functional>
 #include <mutex>
 #include <new>
 #include <optional>
@@ -18,12 +20,13 @@ using winlite::guest::processRuntime;
 namespace proc = winlite::guest::proc;
 namespace pipeline = winlite::guest::pipeline;
 
-enum class Command : jint { Start, Started, Pause, Resume, RequestStop, Drain, Release, StopOrphan };
+using winlite::session::GameSessionCommand;
+using Command = GameSessionCommand;
 enum class State { Preparing, Starting, Running, Stopping, Draining, Stopped };
 
 struct Session {
-    jint container;
-    jlong token;
+    std::int32_t container;
+    std::int64_t token;
     uint64_t previousGuest;
     State state = State::Preparing;
     bool paused = false;
@@ -35,28 +38,24 @@ struct Session {
 
 std::mutex guard;
 std::optional<Session> active;
-std::unordered_set<jint> edits;
-jlong nextToken = 0;
+std::unordered_set<std::int32_t> edits;
+std::int64_t nextToken = 0;
 bool stoppingOrphan = false;
 
 void reportFailure(const char* detail) {
-    __android_log_print(ANDROID_LOG_WARN, "WinLiteSession", "%s", detail);
+    std::fputs(detail, stderr);
+    std::fputc('\n', stderr);
 }
 
-void savePipelineCache(JNIEnv* env, jobject caller, uint64_t guest) {
+void savePipelineCache(const std::function<bool()>& interrupted, uint64_t guest) {
+    if (!interrupted) return;
     auto& runtime = processRuntime();
     auto directory = runtime.pipelineDirectory(guest);
     if (directory.empty()) return;
-    auto type = env->GetObjectClass(caller);
-    if (!type) return;
-    auto interrupted = env->GetMethodID(type, "isInterrupted", "()Z");
-    env->DeleteLocalRef(type);
-    if (!interrupted) return;
 
     auto result = pipeline::save(directory, [&] {
         if (runtime.session() != guest) return true;
-        bool stop = env->CallBooleanMethod(caller, interrupted);
-        return env->ExceptionCheck() || stop;
+        return interrupted();
     });
     if (result == pipeline::Timeout) reportFailure("Pipeline cache save timed out");
     if (result == pipeline::Failed) reportFailure("Pipeline cache save failed");
@@ -73,14 +72,14 @@ bool waitForGuest(int procFd, uint64_t guest, std::chrono::milliseconds timeout)
     return true;
 }
 
-bool stopGuest(JNIEnv* env, jobject caller, uint64_t guest) {
+bool stopGuest(const std::function<bool()>& interrupted, uint64_t guest) {
     using namespace std::chrono_literals;
     if (!guest) return true;
 
     auto& runtime = processRuntime();
     runtime.control(SIGCONT, 0, guest);
     try {
-        savePipelineCache(env, caller, guest);
+        savePipelineCache(interrupted, guest);
     } catch (const std::exception& error) {
         reportFailure(error.what());
     }
@@ -93,7 +92,7 @@ bool stopGuest(JNIEnv* env, jobject caller, uint64_t guest) {
     return waitForGuest(root.fd, guest, 1000ms);
 }
 
-bool drain(JNIEnv* env, jobject caller, jlong token, std::unique_lock<std::mutex>& lock) {
+bool drain(const std::function<bool()>& interrupted, int64_t token, std::unique_lock<std::mutex>& lock) {
     const bool orphan = token == 0;
     auto guest = processRuntime().session();
     if (orphan) {
@@ -108,7 +107,7 @@ bool drain(JNIEnv* env, jobject caller, jlong token, std::unique_lock<std::mutex
     lock.unlock();
     bool stopped = false;
     try {
-        stopped = stopGuest(env, caller, guest);
+        stopped = stopGuest(interrupted, guest);
     } catch (const std::exception& error) {
         reportFailure(error.what());
     }
@@ -120,8 +119,9 @@ bool drain(JNIEnv* env, jobject caller, jlong token, std::unique_lock<std::mutex
 }
 }
 
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_core_GameSession_nativeOpen(JNIEnv*, jclass, jint container) {
+namespace winlite::session {
+
+std::int64_t openGameSession(std::int32_t container) {
     std::lock_guard lock(guard);
     if (active || stoppingOrphan || edits.contains(container)) return 0;
     if (nextToken == INT64_MAX) nextToken = 0;
@@ -129,13 +129,12 @@ Java_com_winlator_cmod_core_GameSession_nativeOpen(JNIEnv*, jclass, jint contain
     return active->token;
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GameSession_nativeCommand(
-        JNIEnv* env, jclass, jlong token, jint command, jobject caller) {
+bool gameSessionCommand(std::int64_t token, GameSessionCommand command,
+                        const std::function<bool()>& interrupted) {
     try {
         std::unique_lock lock(guard);
-        const auto action = static_cast<Command>(command);
-        if (!token && action == Command::StopOrphan) return drain(env, caller, token, lock);
+        const auto action = command;
+        if (!token && action == Command::StopOrphan) return drain(interrupted, token, lock);
         if (!active || active->token != token) return false;
 
         auto& session = *active;
@@ -165,7 +164,7 @@ Java_com_winlator_cmod_core_GameSession_nativeCommand(
             session.state = State::Stopping;
             return true;
         case Command::Drain:
-            return drain(env, caller, token, lock);
+            return drain(interrupted, token, lock);
         case Command::Release:
             if (session.state != State::Stopped) return false;
             active.reset();
@@ -179,22 +178,15 @@ Java_com_winlator_cmod_core_GameSession_nativeCommand(
     return false;
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_acquireContainerEdit(JNIEnv* env, jclass, jint container) {
-    try {
-        std::lock_guard lock(guard);
-        if (active && active->container == container) return false;
-        return edits.insert(container).second;
-    } catch (const std::bad_alloc&) {
-        if (auto error = env->FindClass("java/lang/OutOfMemoryError")) {
-            env->ThrowNew(error, "Could not reserve container access");
-        }
-        return false;
-    }
+bool acquireContainerEdit(std::int32_t container) {
+    std::lock_guard lock(guard);
+    if (active && active->container == container) return false;
+    return edits.insert(container).second;
 }
 
-extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_releaseContainerEdit(JNIEnv*, jclass, jint container) {
+void releaseContainerEdit(std::int32_t container) {
     std::lock_guard lock(guard);
     edits.erase(container);
 }
+
+} // namespace winlite::session

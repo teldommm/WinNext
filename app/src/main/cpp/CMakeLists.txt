@@ -20,6 +20,15 @@ add_subdirectory(adrenotools)
 set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "")
 
 include(owned_descriptor.cmake)
+
+# The file engine is built first: WinLite Core reuses its save ZIP implementation
+# through the C++ save_archive API.
+add_subdirectory(files)
+
+# WinLite Core is an independent C++20 library: session, launch environment and
+# guest process control have no dependency on the X11 library.
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../core winlite_core)
+
 add_library(winlator SHARED
         winlator/vulkan_info.cpp
         winlator/direct_xinput.cpp
@@ -34,7 +43,7 @@ target_include_directories(winlator PRIVATE winlator/include)
 # JNI entry points have a fixed (env, obj) signature, so unused parameters are expected.
 target_compile_options(winlator PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
-target_link_libraries(winlator PRIVATE winlite_descriptor adrenotools dl m)
+target_link_libraries(winlator PRIVATE winlite_descriptor adrenotools dl m log)
 
 target_link_options(winlator PRIVATE -Wl,--gc-sections)
 
@@ -140,12 +149,6 @@ add_subdirectory(ludashix11)
 target_sources(ludashix11 PRIVATE
         winlator/thread_affinity.cpp
         winlator/thread_scanner.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/session/game_session.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/launch/launch_environment.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../../native/launch/translator_presets.cpp
-        winlator/process/process_runtime.cpp
-        winlator/process/supervisor.cpp
-        winlator/process/process_jni.cpp
         winlator/thread_placement.cpp
         winlator/thread_hints.cpp
         winlator/thread_controller_jni.cpp
@@ -167,5 +170,4 @@ target_link_options(steam_optional PRIVATE "-Wl,--no-as-needed")
 target_link_libraries(steam_optional winlitesteam)
 add_dependencies(steam_optional winlitesteam_rust_build)
 
-add_subdirectory(files)
 add_subdirectory(midi)

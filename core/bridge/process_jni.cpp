@@ -1,5 +1,5 @@
-#include "process_runtime.h"
-#include "proc_reader.h"
+#include "process/process_runtime.h"
+#include "process/proc_reader.h"
 #include "files/io.h"
 #include <csignal>
 

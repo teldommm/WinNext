@@ -4,14 +4,13 @@ import android.content.Context
 import com.winlator.cmod.R
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contentdialog.DXVKConfig
 import com.winlator.cmod.contents.ContentProfile
 import com.winlator.cmod.contents.ContentsManager
 import java.io.File
 
 internal object RuntimeSelection {
     init {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_core")
     }
 
     data class Translators(
@@ -39,41 +38,37 @@ internal object RuntimeSelection {
             return Target(containerId, shortcutName)
         }
         val metadata = Shortcut.Metadata(File(shortcutPath))
-        return Target(
-            if (containerId == 0) metadata.containerId else containerId,
-            if (shortcutName.isNullOrEmpty()) metadata.name else shortcutName
-        )
+        val resolved = nativeResolveTarget(containerId, shortcutName.orEmpty(), metadata.containerId, metadata.name)
+        return Target(resolved[0].toInt(), resolved[1])
     }
 
     @JvmStatic
     fun wine(context: Context, contents: ContentsManager, runtimeId: String): WineInfo {
         val main = WineInfo.MAIN_WINE_VERSION
         val mainId = main.identifier()
-        fun bundled() = WineInfo(main.type, main.version, main.arch,
-            ProtonPackageManager.getInstallDir(context, mainId).path)
-
-        if (runtimeId.isEmpty() || runtimeId == mainId) return bundled()
-
+        val bundledPath = ProtonPackageManager.getInstallDir(context, mainId).path
         val profile = contents.getProfileByEntryName(runtimeId)?.takeIf {
             it.type == ContentProfile.ContentType.CONTENT_TYPE_WINE ||
                 it.type == ContentProfile.ContentType.CONTENT_TYPE_PROTON
         }
-        val identifier = if (profile == null) runtimeId else runtimeId.substringBeforeLast('-').lowercase()
-        val parsed = NativeFileIndex.runtime(identifier) ?: return bundled()
-        val installed = profile?.takeIf { it.remoteUrl == null }
-            ?: profile?.let {
-                contents.getInstalledProfiles(it.type).firstOrNull { candidate ->
-                    ContentsManager.getEntryName(candidate) == runtimeId
-                }
-            }
-        val path = when {
-            installed != null -> ContentsManager.getInstallDir(context, installed).path
-            context.resources.getStringArray(R.array.wine_entries).any { it.contains(identifier) } ||
-                ProtonPackageManager.isInstalled(context, identifier) ->
-                ProtonPackageManager.getInstallDir(context, identifier).path
-            else -> ""
-        }
-        return WineInfo(parsed[0], parsed[1], parsed[2], parsed[3], path)
+        val identifier = nativeWineIdentifier(runtimeId, mainId, profile != null)
+        val parsed = if (identifier.isEmpty()) null else NativeFileIndex.runtime(identifier)
+        val profileRemote = profile?.remoteUrl != null
+        val installedCandidates = if (profile == null) emptyArray<String>() else contents.getInstalledProfiles(profile.type)
+            .map { ContentsManager.getEntryName(it) + "\t" + ContentsManager.getInstallDir(context, it).path }
+            .toTypedArray()
+        val wineEntries = context.resources.getStringArray(R.array.wine_entries)
+        val protonInstalled = identifier.isNotEmpty() && ProtonPackageManager.isInstalled(context, identifier)
+        val result = nativeSelectWine(
+            runtimeId, mainId, main.type, main.version, main.arch, bundledPath,
+            profile != null, profileRemote,
+            if (profile != null) ContentsManager.getEntryName(profile) else "",
+            if (profile != null && !profileRemote) ContentsManager.getInstallDir(context, profile).path else "",
+            installedCandidates, wineEntries, protonInstalled,
+            if (identifier.isEmpty()) "" else ProtonPackageManager.getInstallDir(context, identifier).path,
+            parsed
+        )
+        return WineInfo(result[0], result[1], result[2].ifEmpty { null }, result[3], result[4])
     }
 
     @JvmStatic
@@ -97,36 +92,42 @@ internal object RuntimeSelection {
             resolved[3], resolved[4], resolved[5], resolved[6])
     }
 
-    fun storedEmulator(arm64: Boolean, choice: String): String =
-        if (nativeEmulator32(arm64, choice) == Container.DEFAULT_EMULATOR) Container.DEFAULT_EMULATOR else "Box64"
+    fun storedEmulator(arm64: Boolean, choice: String): String = nativeStoredEmulator(arm64, choice)
 
     @JvmStatic
     fun graphics(arm64: Boolean, container: Container, shortcut: Shortcut?): Graphics {
-        fun configured(key: String, base: String): String = shortcut?.getExtra(key, base) ?: base
-        val baseWrapper = container.dxWrapperConfig
-        return Graphics(
-            configured("graphicsDriver", container.graphicsDriver),
-            configured("graphicsDriverConfig", container.graphicsDriverConfig),
-            configured("dxwrapper", container.dxWrapper),
-            wrapperConfig(arm64, configured("dxwrapperConfig", baseWrapper), baseWrapper)
+        val resolved = nativeSelectGraphics(
+            arm64,
+            container.graphicsDriver, container.graphicsDriverConfig, container.dxWrapper, container.dxWrapperConfig,
+            shortcut?.getExtra("graphicsDriver", null),
+            shortcut?.getExtra("graphicsDriverConfig", null),
+            shortcut?.getExtra("dxwrapper", null),
+            shortcut?.getExtra("dxwrapperConfig", null),
+            Container.DEFAULT_DXWRAPPERCONFIG, DefaultVersion.DXVK, DefaultVersion.VKD3D
         )
+        return Graphics(resolved[0], resolved[1], resolved[2], resolved[3])
     }
 
     fun wrapperConfig(arm64: Boolean, selected: String, container: String): String {
         if (arm64) return selected
-        val config = DXVKConfig.parseConfig(selected)
-        val base = DXVKConfig.parseConfig(container)
-        var changed = false
-        for ((key, fallback) in listOf("version" to DefaultVersion.DXVK, "vkd3dVersion" to DefaultVersion.VKD3D)) {
-            val saved = config.get(key)
-            val version = compatibleWrapper(arm64, saved, base.get(key), fallback)
-            if (version != saved) {
-                config.put(key, version)
-                changed = true
-            }
-        }
-        return if (changed) config.toString() else selected
+        return nativeWrapperConfig(
+            selected, container, Container.DEFAULT_DXWRAPPERCONFIG, DefaultVersion.DXVK, DefaultVersion.VKD3D
+        )
     }
+
+    /** ARM64EC x86-64 translator choice: the wanted DLL and whether the current value must change. */
+    @JvmStatic
+    fun selectX64Translator(box64EC: Boolean, explicitEmulator64: Boolean, current: String): Pair<String, Boolean> {
+        val resolved = nativeSelectX64Translator(box64EC, explicitEmulator64, current)
+        return resolved[0] to (resolved[1] == "1")
+    }
+
+    @JvmStatic
+    fun normalizeAudioDriver(audioDriver: String?): String = nativeNormalizeAudioDriver(audioDriver)
+
+    @JvmStatic
+    fun resolveAudioDriver(containerDriver: String, selectedDriver: String, wineIdentifier: String): String =
+        nativeResolveAudioDriver(containerDriver, selectedDriver, wineIdentifier)
 
     @JvmStatic
     fun installedTranslator(contents: ContentsManager, type: ContentProfile.ContentType,
@@ -149,7 +150,14 @@ internal object RuntimeSelection {
     ): Int
 
     @JvmStatic
-    private external fun compatibleWrapper(arm64: Boolean, selected: String, container: String, fallback: String): String
+    private external fun nativeWrapperConfig(
+        selected: String, container: String, defaultConfig: String, dxvkDefault: String, vkd3dDefault: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeSelectX64Translator(
+        box64EC: Boolean, explicitEmulator64: Boolean, current: String
+    ): Array<String>
 
     @JvmStatic
     private external fun nativeTranslators(
@@ -158,6 +166,39 @@ internal object RuntimeSelection {
         shortcut: Array<String?>?
     ): Array<String>
 
+
     @JvmStatic
-    private external fun nativeEmulator32(arm64: Boolean, choice: String): String
+    private external fun nativeResolveAudioDriver(
+        containerDriver: String, selectedDriver: String, wineIdentifier: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeNormalizeAudioDriver(audioDriver: String?): String
+    @JvmStatic
+    private external fun nativeWineIdentifier(runtimeId: String, mainId: String, hasProfile: Boolean): String
+
+    @JvmStatic
+    private external fun nativeSelectWine(
+        runtimeId: String, mainId: String, mainType: String, mainVersion: String, mainArch: String,
+        mainPath: String, hasProfile: Boolean, profileRemote: Boolean, profileEntryName: String,
+        profilePath: String, installedCandidates: Array<String>, wineEntries: Array<String>,
+        protonInstalled: Boolean, protonPath: String, parsed: Array<String>?
+    ): Array<String>
+
+    @JvmStatic
+    private external fun nativeSelectGraphics(
+        arm64: Boolean, driver: String, driverConfig: String, wrapper: String, wrapperConfig: String,
+        shortcutDriver: String?, shortcutDriverConfig: String?, shortcutWrapper: String?, shortcutWrapperConfig: String?,
+        defaultConfig: String, dxvkDefault: String, vkd3dDefault: String
+    ): Array<String>
+
+    @JvmStatic
+    private external fun nativeStoredEmulator(arm64: Boolean, choice: String): String
+
+    @JvmStatic
+    private external fun nativeResolveTarget(
+        containerId: Int, shortcutName: String, metadataContainerId: Int, metadataName: String
+    ): Array<String>
+
+
 }

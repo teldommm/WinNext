@@ -10,18 +10,12 @@ object GamepadMode {
     const val DINPUT = 2
     const val NONE = 3
 
-    @JvmStatic
-    fun fromSettings(exclusive: Boolean, inputType: Int): Int {
-        if (!exclusive) return BOTH
-        val xinput = inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt() != 0
-        val dinput = inputType and WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt() != 0
-        return when {
-            xinput && dinput -> BOTH
-            xinput -> XINPUT
-            dinput -> DINPUT
-            else -> NONE
-        }
+    init {
+        System.loadLibrary("winlite_core")
     }
+
+    @JvmStatic
+    fun fromSettings(exclusive: Boolean, inputType: Int): Int = nativeFromSettings(exclusive, inputType)
 
     /** Shortcut settings override the container when the corresponding extra is present. */
     @JvmStatic
@@ -39,9 +33,8 @@ object GamepadMode {
      * d8b9b7c also hide disabled devices from XInput. NONE additionally skips fake evdev nodes.
      */
     @JvmStatic
-    fun registryValue(mode: Int): String? = when (mode) {
-        XINPUT, NONE -> "disabled"
-        DINPUT -> "override"
-        else -> null
-    }
+    fun registryValue(mode: Int): String? = nativeRegistryValue(mode)
+
+    @JvmStatic private external fun nativeFromSettings(exclusive: Boolean, inputType: Int): Int
+    @JvmStatic private external fun nativeRegistryValue(mode: Int): String?
 }

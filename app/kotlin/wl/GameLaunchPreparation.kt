@@ -17,6 +17,7 @@ import com.winlator.cmod.widget.NativeX11View
 import com.winlator.cmod.xconnector.UnixSocketConfig
 import com.winlator.cmod.xenvironment.ImageFs
 import com.winlator.cmod.xenvironment.XEnvironment
+import com.winlator.cmod.xenvironment.ComponentType
 import com.winlator.cmod.xenvironment.components.ALSAComponent
 import com.winlator.cmod.xenvironment.components.GuestProgramLauncherComponent
 import com.winlator.cmod.xenvironment.components.NativeX11Component
@@ -54,7 +55,7 @@ internal class GameLaunchPreparation(
 
     private val env = EnvVars()
     private val audioDriver = audioDriver()
-    private val openGlDriver = if (graphics.driver.equals("freedreno", ignoreCase = true)) "freedreno" else "zink"
+    private val openGlDriver = nativeOpenGlDriver(graphics.driver)
 
     @Throws(Failure::class)
     fun prepare(
@@ -66,75 +67,136 @@ internal class GameLaunchPreparation(
     ): Prepared {
         val wrapperConfig = DXVKConfig.parseConfig(graphics.wrapperConfig)
         val firstBoot = container.getExtra("imgVersion").isEmpty()
-        try {
-            SaveProfiles.apply(context, container, shortcut)
-            WinePrefixPreparation(context, imageFs, contents, container, shortcut, wine, env)
-                .prepare(graphics.wrapper, wrapperConfig, server.screenInfo, gamepadMode)
-        } catch (error: IOException) {
-            throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
-        } catch (error: UncheckedIOException) {
-            throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
-        } catch (error: JSONException) {
-            throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
-        }
-
-        val systemVulkan = GuestGraphicsPreparation(context, imageFs, graphicsConfig, graphics.wrapper, wrapperConfig, env)
-            .prepare(firstBoot, preferences.getBoolean("use_dri3", true), lodBias, shortcut)
-        if (DirectAudioDriver.isSelected(audioDriver) && !DirectAudioDriver.install(context, imageFs, wine)) {
-            notify.accept(R.string.ui_directaudio_install_failed)
-        }
-        applyAudioRegistry()
-        applyDisplayRegistry()
-
-        FileUtils.clear(imageFs.tmpDir)
-        val freedreno = openGlDriver == "freedreno"
-        val driver = try {
-            OpenGLDriverLoader.resolve(context, freedreno)
-        } catch (error: IOException) {
-            throw Failure(context.getString(R.string.opengl_driver_launch_failed, openGlDriver), error)
-        }
-        val debugChannels = if (preferences.getBoolean("enable_wine_debug", false)) {
-            preferences.getString("wine_debug_channels", AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS)
-        } else null
-        LaunchEnvironment.prepare(env, container, shortcut, option("lc_all", container.lcAll), imageFs.wineprefix,
-            debugChannels, driver.absolutePath, "${imageFs.libDir}:/system/lib64", freedreno, cpuTopology)
-
-        val environment = XEnvironment(context, imageFs)
+        val plan = SessionBridge.prepare(DirectAudioDriver.isSelected(audioDriver))
+        val rollback = SessionBridge.rollback()
+        var environment: XEnvironment? = null
         var xinput: DirectXInputSlots? = null
+        var diagnostics = false
+        var companion: String? = null
+        var systemVulkan = false
+        var launcher: GuestProgramLauncherComponent? = null
+        var freedreno = false
+        var driver: File? = null
+        var prefix: File? = null
         try {
-            environment.addComponent(SysVSharedMemoryComponent(socket(UnixSocketConfig.SYSVSHM_SERVER_PATH)))
-            val diagnostics = env.get("WINLATOR_X11") == "1"
-            view.setDiagnosticsEnabled(diagnostics, env.get("WINLATOR_X11_CMD_CACHE") != "0")
-            environment.addComponent(NativeX11Component(view))
-            env.put("WINLATOR_NATIVE_X11", "1")
-            prepareAudio(environment, notify)
-
-            val surface = server.surfaceFormat
-            env.put("WRAPPER_SURFACE_FORMAT", surface.id)
-            if (surface == SurfaceFormat.RGBA && (shortcut?.isSurfaceUbwc() ?: container.isSurfaceUbwc())) {
-                env.put("WRAPPER_AHB_UBWC", "1")
+            for (step in plan) {
+                when (step) {
+                    PREPARATION_SAVE_PROFILES -> try {
+                        SaveProfiles.apply(context, container, shortcut)
+                    } catch (error: IOException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    } catch (error: UncheckedIOException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    } catch (error: JSONException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    }
+                    PREPARATION_WINE_PREFIX -> try {
+                        WinePrefixPreparation(context, imageFs, contents, container, shortcut, wine, env)
+                            .prepare(graphics.wrapper, wrapperConfig, server.screenInfo, gamepadMode)
+                    } catch (error: IOException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    } catch (error: UncheckedIOException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    } catch (error: JSONException) {
+                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                    }
+                    PREPARATION_GRAPHICS -> {
+                        systemVulkan = GuestGraphicsPreparation(
+                            context, imageFs, graphicsConfig, graphics.wrapper, wrapperConfig, env,
+                        ).prepare(firstBoot, preferences.getBoolean("use_dri3", true), lodBias, shortcut)
+                    }
+                    PREPARATION_DIRECT_AUDIO -> {
+                        if (!DirectAudioDriver.install(context, imageFs, wine)) {
+                            notify.accept(R.string.ui_directaudio_install_failed)
+                        }
+                    }
+                    PREPARATION_AUDIO_REGISTRY -> applyAudioRegistry()
+                    PREPARATION_DISPLAY_REGISTRY -> applyDisplayRegistry()
+                    PREPARATION_CLEAR_TEMPORARY -> FileUtils.clear(imageFs.tmpDir)
+                    PREPARATION_OPENGL_DRIVER -> {
+                        freedreno = openGlDriver == "freedreno"
+                        driver = try {
+                            OpenGLDriverLoader.resolve(context, freedreno)
+                        } catch (error: IOException) {
+                            throw Failure(context.getString(R.string.opengl_driver_launch_failed, openGlDriver), error)
+                        }
+                    }
+                    PREPARATION_LAUNCH_ENVIRONMENT -> {
+                        val debugChannels = if (preferences.getBoolean("enable_wine_debug", false)) {
+                            preferences.getString("wine_debug_channels", AppDefaults.DEFAULT_WINE_DEBUG_CHANNELS)
+                        } else null
+                        LaunchEnvironment.prepare(
+                            env, container, shortcut, option("lc_all", container.lcAll), imageFs.wineprefix,
+                            debugChannels, driver!!.absolutePath, "${imageFs.libDir}:/system/lib64",
+                            freedreno, cpuTopology,
+                        )
+                    }
+                    PREPARATION_CREATE_ENVIRONMENT -> {
+                        environment = XEnvironment(context, imageFs)
+                    }
+                    PREPARATION_SHARED_MEMORY -> {
+                        environment!!.addComponent(
+                            SysVSharedMemoryComponent(socket(UnixSocketConfig.SYSVSHM_SERVER_PATH)),
+                            ComponentType.SHARED_MEMORY,
+                        )
+                    }
+                    PREPARATION_NATIVE_X11 -> {
+                        val current = environment!!
+                        diagnostics = env.get("WINLATOR_X11") == "1"
+                        view.setDiagnosticsEnabled(diagnostics, env.get("WINLATOR_X11_CMD_CACHE") != "0")
+                        current.addComponent(NativeX11Component(view), ComponentType.NATIVE_X11)
+                        env.put("WINLATOR_NATIVE_X11", "1")
+                    }
+                    PREPARATION_AUDIO -> prepareAudio(environment!!, notify)
+                    PREPARATION_SURFACE_FORMAT -> {
+                        val surface = server.surfaceFormat
+                        env.put("WRAPPER_SURFACE_FORMAT", surface.id)
+                        if (surface == SurfaceFormat.RGBA &&
+                            (shortcut?.isSurfaceUbwc() ?: container.isSurfaceUbwc())
+                        ) {
+                            env.put("WRAPPER_AHB_UBWC", "1")
+                        }
+                    }
+                    PREPARATION_GUEST_LAUNCHER -> {
+                        val created = GuestProgramLauncherComponent(
+                            contents, wine, container, shortcut, env,
+                            server.screenInfo.toString(), systemVulkan,
+                        )
+                        environment!!.addComponent(created, ComponentType.GUEST_LAUNCHER)
+                        launcher = created
+                    }
+                    PREPARATION_TRANSLATOR -> try {
+                        launcher!!.prepareX64Translator()
+                    } catch (error: GuestProgramLauncherComponent.TranslatorSetupException) {
+                        throw Failure(context.getString(R.string.ui_translator_launch_failed), error)
+                    }
+                    PREPARATION_STEAM_LAUNCH -> SteamLaunch.apply(context, shortcut, env)
+                    PREPARATION_VULKAN_PACER -> {
+                        VulkanPacer.configure(context, imageFs, container, shortcut, view, env)
+                        launcher!!.setTerminationCallback { onGuestExit.run() }
+                    }
+                    PREPARATION_XINPUT -> {
+                        prefix = File(env.get("WINEPREFIX").ifEmpty { imageFs.wineprefix })
+                        xinput = DirectXInput.configure(
+                            context, prefix!!, imageFs.tmpDir, wine.isArm64EC,
+                            DirectXInput.isEnabled(container, shortcut), gamepadMode, shortcut, env,
+                        )
+                    }
+                    PREPARATION_COMPANION -> companion = prepareCompanion(prefix!!, notify)
+                }
             }
-
-            val launcher = GuestProgramLauncherComponent(contents, wine, container, shortcut, env,
-                server.screenInfo.toString(), systemVulkan)
-            environment.addComponent(launcher)
-            try {
-                launcher.prepareX64Translator()
-            } catch (error: GuestProgramLauncherComponent.TranslatorSetupException) {
-                throw Failure(context.getString(R.string.ui_translator_launch_failed), error)
+            return Prepared(checkNotNull(environment), xinput, diagnostics, companion)
+        } catch (error: Throwable) {
+            for (action in rollback) {
+                try {
+                    when (action) {
+                        ROLLBACK_CLOSE_XINPUT -> xinput?.close()
+                        ROLLBACK_STOP_ENVIRONMENT -> environment?.stopEnvironmentComponents()
+                    }
+                } catch (cleanup: Throwable) {
+                    if (error !== cleanup) error.addSuppressed(cleanup)
+                }
             }
-            SteamLaunch.apply(context, shortcut, env)
-            VulkanPacer.configure(context, imageFs, container, shortcut, view, env)
-            launcher.setTerminationCallback { onGuestExit.run() }
-
-            val prefix = File(env.get("WINEPREFIX").ifEmpty { imageFs.wineprefix })
-            xinput = DirectXInput.configure(context, prefix, imageFs.tmpDir, wine.isArm64EC,
-                DirectXInput.isEnabled(container, shortcut), gamepadMode, shortcut, env)
-            val companion = prepareCompanion(prefix, notify)
-            return Prepared(environment, xinput, diagnostics, companion)
-        } catch (error: Exception) {
-            runCatching { xinput?.close() }.exceptionOrNull()?.let(error::addSuppressed)
-            runCatching { environment.stopEnvironmentComponents() }.exceptionOrNull()?.let(error::addSuppressed)
             throw error
         }
     }
@@ -144,27 +206,33 @@ internal class GameLaunchPreparation(
         return shortcut?.getExtra(key, base) ?: base
     }
 
-    private fun audioDriver(): String {
-        val selected = Container.resolveAudioDriver(shortcut?.getExtra("audioDriver", container.audioDriver) ?: container.audioDriver)
-        if (!DirectAudioDriver.isSelected(selected) || DirectAudioDriver.flavorOf(wine.identifier()) != null) {
-            return selected
-        }
-        return if (DirectAudioDriver.isSelected(container.audioDriver)) Container.DEFAULT_AUDIO_DRIVER else container.audioDriver
-    }
+    private fun audioDriver(): String = RuntimeSelection.resolveAudioDriver(
+        container.audioDriver,
+        shortcut?.getExtra("audioDriver", container.audioDriver) ?: container.audioDriver,
+        wine.identifier()
+    )
 
     private fun socket(path: String) = UnixSocketConfig.createSocket(imageFs.rootDir.path, path)
 
     private fun prepareAudio(environment: XEnvironment, notify: IntConsumer) {
-        environment.addComponent(ALSAComponent())
+        val kinds = nativeAudioComponentKinds(audioDriver)
+        if (kinds.contains(ComponentType.ALSA.id)) {
+            environment.addComponent(ALSAComponent(), ComponentType.ALSA)
+        }
         AudioOutputSettings.apply(env, audioDriver, option(AudioOutputSettings.API, AudioOutputSettings.AUTO),
             option(AudioOutputSettings.BUFFER, ""), option(AudioOutputSettings.LATENCY, ""))
-        if (audioDriver == Container.AUDIO_PULSE_OBOE) {
+        if (kinds.contains(ComponentType.PULSE_AUDIO.id)) {
             env.put("PULSE_SERVER", imageFs.rootDir.path + UnixSocketConfig.PULSE_SERVER_PATH)
-            environment.addComponent(PulseAudioComponent(socket(UnixSocketConfig.PULSE_SERVER_PATH), env))
+            environment.addComponent(
+                PulseAudioComponent(socket(UnixSocketConfig.PULSE_SERVER_PATH), env),
+                ComponentType.PULSE_AUDIO,
+            )
         } else if (DirectAudioDriver.isSelected(audioDriver)) {
             val requested = DirectAudioDriver.isMicEnabled(option(DirectAudioDriver.EXTRA_MIC, "0"))
-            if (DirectAudioDriver.shouldExposeMic(context, requested)) env.put(DirectAudioDriver.ENV_MIC, "1")
-            else if (requested) notify.accept(R.string.ui_directaudio_mic_permission_denied)
+            when (nativeDirectAudioMic(requested, DirectAudioDriver.shouldExposeMic(context, requested))) {
+                MIC_EXPOSE -> env.put(DirectAudioDriver.ENV_MIC, "1")
+                MIC_PERMISSION_DENIED -> notify.accept(R.string.ui_directaudio_mic_permission_denied)
+            }
         }
     }
 
@@ -181,14 +249,9 @@ internal class GameLaunchPreparation(
     }
 
     private fun applyAudioRegistry() {
-        if (audioDriver == container.getExtra("audioDriver")) return
-        val registryDriver = when {
-            audioDriver == Container.AUDIO_ALSA_OBOE -> "alsa"
-            audioDriver == Container.AUDIO_PULSE_OBOE -> "pulse"
-            DirectAudioDriver.isSelected(audioDriver) -> DirectAudioDriver.IDENTIFIER
-            else -> null
-        }
-        if (registryDriver != null) {
+        if (!nativeAudioRegistryChanged(audioDriver, container.getExtra("audioDriver"))) return
+        val registryDriver = nativeAudioRegistryDriver(audioDriver)
+        if (registryDriver.isNotEmpty()) {
             WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use {
                 it.setStringValue("Software\\Wine\\Drivers", "Audio", registryDriver)
             }
@@ -201,24 +264,55 @@ internal class GameLaunchPreparation(
         val cacheKey = "${wine.identifier()}@${wine.path}"
         val randr = synchronized(randrSupport) {
             randrSupport.getOrPut(cacheKey) {
-                val arm = File(wine.path, "lib/wine/aarch64-unix/winex11.so")
-                val driver = if (arm.isFile) arm else File(wine.path, "lib/wine/x86_64-unix/winex11.so")
-                driver.isFile && FileUtils.fileContainsAny(driver, "libXrandr.so", "RRQueryVersion") &&
-                    !FileUtils.fileContainsAny(driver, "XRandR support not compiled in.")
+                nativeX11DriverSupportsRandr(wine.path.orEmpty())
             }
         }
         WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use { registry ->
             val key = "Software\\Wine\\X11 Driver"
-            for (value in listOf("EmulateModelist", "EmulateModeset")) {
-                if (randr) registry.setStringValue(key, value, "Y") else registry.removeValue(key, value)
+            for (mutation in nativeX11DisplayRegistry(randr)) {
+                val separator = mutation.indexOf('=')
+                if (separator < 0) registry.removeValue(key, mutation)
+                else registry.setStringValue(key, mutation.substring(0, separator), mutation.substring(separator + 1))
             }
-            registry.setStringValue(key, "ClientSideWithRender", "N")
         }
     }
 
     companion object {
+        init { System.loadLibrary("winlite_core") }
         private const val TAG = "GameLaunch"
+        private const val MIC_EXPOSE = 1
+        private const val MIC_PERMISSION_DENIED = 2
+        private const val PREPARATION_SAVE_PROFILES = 0
+        private const val PREPARATION_WINE_PREFIX = 1
+        private const val PREPARATION_GRAPHICS = 2
+        private const val PREPARATION_DIRECT_AUDIO = 3
+        private const val PREPARATION_AUDIO_REGISTRY = 4
+        private const val PREPARATION_DISPLAY_REGISTRY = 5
+        private const val PREPARATION_CLEAR_TEMPORARY = 6
+        private const val PREPARATION_OPENGL_DRIVER = 7
+        private const val PREPARATION_LAUNCH_ENVIRONMENT = 8
+        private const val PREPARATION_CREATE_ENVIRONMENT = 9
+        private const val PREPARATION_SHARED_MEMORY = 10
+        private const val PREPARATION_NATIVE_X11 = 11
+        private const val PREPARATION_AUDIO = 12
+        private const val PREPARATION_SURFACE_FORMAT = 13
+        private const val PREPARATION_GUEST_LAUNCHER = 14
+        private const val PREPARATION_TRANSLATOR = 15
+        private const val PREPARATION_STEAM_LAUNCH = 16
+        private const val PREPARATION_VULKAN_PACER = 17
+        private const val PREPARATION_XINPUT = 18
+        private const val PREPARATION_COMPANION = 19
+        private const val ROLLBACK_CLOSE_XINPUT = 1
+        private const val ROLLBACK_STOP_ENVIRONMENT = 2
         private val randrSupport = HashMap<String, Boolean>()
+
+        @JvmStatic private external fun nativeOpenGlDriver(graphicsDriver: String): String
+        @JvmStatic private external fun nativeAudioRegistryDriver(audioDriver: String): String
+        @JvmStatic private external fun nativeAudioComponentKinds(audioDriver: String): IntArray
+        @JvmStatic private external fun nativeDirectAudioMic(requested: Boolean, permitted: Boolean): Int
+        @JvmStatic private external fun nativeAudioRegistryChanged(resolvedDriver: String, storedDriver: String): Boolean
+        @JvmStatic private external fun nativeX11DriverSupportsRandr(wineRoot: String): Boolean
+        @JvmStatic private external fun nativeX11DisplayRegistry(randrSupported: Boolean): Array<String>
 
         @JvmStatic
         fun saveProgress(context: Context, shortcut: Shortcut?, backup: Boolean) {

@@ -2,7 +2,7 @@ package com.winlator.cmod.core
 
 internal object GuestProcesses {
     init {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_core")
     }
 
     @JvmStatic external fun daemon(pid: Int, executable: ByteArray, stop: Boolean): Boolean

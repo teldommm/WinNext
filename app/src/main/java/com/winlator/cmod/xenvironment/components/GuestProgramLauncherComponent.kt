@@ -97,12 +97,7 @@ class GuestProgramLauncherComponent(
             val path = file.toPath().toAbsolutePath().normalize()
             if (!path.startsWith(base)) return@OnExtractFileListener null
             val name = base.relativize(path).toString()
-            val target = when {
-                name == "system32" || name == "aarch64-unix" -> null
-                name.startsWith("system32/") -> File(system32, name.removePrefix("system32/"))
-                name.startsWith("aarch64-unix/") -> File(unixLibs, name.removePrefix("aarch64-unix/"))
-                else -> File(system32, name)
-            }
+            val target = nativeFexcoreTargetPath(system32.path, unixLibs.path, name)?.let(::File)
             target?.parentFile?.mkdirs()
             target
         }
@@ -111,7 +106,7 @@ class GuestProgramLauncherComponent(
     private fun extractBox64Files() {
         val root = environment.imageFs.rootDir
         val version = translators.boxVersion
-        if (container.getExtra("box64Version") != version) {
+        if (nativeBoxTranslatorUpdate(false, container.getExtra("box64Version"), version) == BOX64_UPDATE) {
             val applied = applyRuntimeContent(ContentType.CONTENT_TYPE_BOX64, version, "box64/box64-$version.tzst", root)
             if (applied) {
                 container.putExtra("box64Version", version)
@@ -130,7 +125,7 @@ class GuestProgramLauncherComponent(
         val fexVersion = translators.fexVersion
         var changed = false
 
-        if (container.getExtra("box64Version") != boxVersion) {
+        if (nativeBoxTranslatorUpdate(true, container.getExtra("box64Version"), boxVersion) == WOWBOX64_UPDATE) {
             val applied = applyRuntimeContent(
                 ContentType.CONTENT_TYPE_WOWBOX64, boxVersion, "wowbox64/wowbox64-$boxVersion.tzst", system32,
             )
@@ -143,11 +138,13 @@ class GuestProgramLauncherComponent(
         }
 
         val fexProfile = RuntimeSelection.installedTranslator(contentsManager, ContentType.CONTENT_TYPE_FEXCORE, fexVersion)
-        val missingPackageFiles = fexProfile != null && !contentsManager.isContentApplied(fexProfile)
         // Reinstalling ImageFs can remove these libraries without changing the container's saved version.
         val unixProbe = File(fexcoreUnixLibDir(), FEXCORE_UNIX_LIB_PROBE)
-        val missingUnixLibraries = container.getExtra("fexcoreUnixLibs") == "1" && !unixProbe.isFile
-        if (container.getExtra("fexcoreVersion") != fexVersion || missingPackageFiles || missingUnixLibraries) {
+        if (nativeFexcoreUpdateRequired(
+                container.getExtra("fexcoreVersion"), fexVersion,
+                fexProfile != null, fexProfile != null && contentsManager.isContentApplied(fexProfile),
+                container.getExtra("fexcoreUnixLibs") == "1", unixProbe.isFile,
+            )) {
             val applied = applyRuntimeContent(
                 ContentType.CONTENT_TYPE_FEXCORE, fexVersion, "fexcore/fexcore-$fexVersion.tzst", system32,
             )
@@ -187,17 +184,17 @@ class GuestProgramLauncherComponent(
 
         if (box64EC) installBox64EC(File(prefix, "drive_c/windows/system32/$BOX64EC_DLL"))
 
-        val wanted = if (box64EC) BOX64EC_DLL else FEXCORE_X64_DLL
         var changed = false
         val selected = WineRegistryEditor(systemReg).use { registry ->
             val current = registry.getStringValue(ARM64EC_TRANSLATOR_KEY, null).orEmpty()
-            val replace = box64EC || translators.explicitEmulator64 || current.isEmpty() ||
-                current.equals(BOX64EC_DLL, ignoreCase = true)
-            if (!replace || current.equals(wanted, ignoreCase = true)) current
+            val choice = RuntimeSelection.selectX64Translator(
+                box64EC, translators.explicitEmulator64, current
+            )
+            if (!choice.second) current
             else {
-                registry.setStringValue(ARM64EC_TRANSLATOR_KEY, null, wanted)
+                registry.setStringValue(ARM64EC_TRANSLATOR_KEY, null, choice.first)
                 changed = true
-                wanted
+                choice.first
             }
         }
 
@@ -234,14 +231,8 @@ class GuestProgramLauncherComponent(
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         val nativeLibs = File(context.applicationInfo.nativeLibraryDir)
         val guestLibs = imageFs.libDir
-        val preloads = buildList {
-            File(guestLibs, "libandroid-sysvshm.so").takeIf(File::exists)?.let { add(it.path) }
-            installFakeInput(nativeLibs, guestLibs).takeIf(File::exists)?.let { add(it.absolutePath) }
-            firstExistingLibrary(File("/system/lib64/libjpeg.so"), File("/system_ext/lib64/libjpeg.so"))?.let(::add)
-            firstExistingLibrary(
-                File("/system/lib64/libcrypto.so"), File("/system_ext/lib64/libcrypto.so"), File(guestLibs, "libcrypto.so.3"),
-            )?.let(::add)
-        }
+        val fakeInput = installFakeInput(nativeLibs, guestLibs)
+        val preloads = nativePreloadList(guestLibs.path, fakeInput.absolutePath)
 
         val input = File(root, "dev/input").apply { mkdirs() }
         val arm64 = wineInfo.isArm64EC
@@ -253,7 +244,7 @@ class GuestProgramLauncherComponent(
         val ssbsPreload = if (ssbs == "1") installSsbsPreload(imageFs, nativeLibs) else null
         val paths = LaunchEnvironment.GuestPaths(
             root.path, imageFs.home_path, ImageFs.USER, "${imageFs.winePath}/bin", "${imageFs.binDir}/box64",
-            root.path + UnixSocketConfig.SYSVSHM_SERVER_PATH, input.absolutePath, preloads.toTypedArray(),
+            root.path + UnixSocketConfig.SYSVSHM_SERVER_PATH, input.absolutePath, preloads,
         )
         val guest = LaunchEnvironment.guest(
             envVars,
@@ -289,9 +280,6 @@ class GuestProgramLauncherComponent(
         }
     }
 
-    private fun firstExistingLibrary(vararg files: File): String? =
-        files.firstOrNull(File::exists)?.absolutePath
-
     private fun primaryDns(context: Context): String? {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return null
         val network = connectivity.activeNetwork ?: return null
@@ -323,14 +311,30 @@ class GuestProgramLauncherComponent(
     }
 
     private companion object {
+        init { System.loadLibrary("winlite_core") }
         const val TAG = "GuestProgramLauncherComponent"
         const val FEXCORE_UNIX_LIB_DIR = "usr/lib/wine/aarch64-unix"
         const val FEXCORE_UNIX_LIB_PROBE = "libwow64fex.so"
         const val ARM64EC_TRANSLATOR_KEY = "Software\\Microsoft\\Wow64\\amd64"
         const val BOX64EC_DLL = "box64ec.dll"
-        const val FEXCORE_X64_DLL = "libarm64ecfex.dll"
+        const val BOX64_UPDATE = 1
+        const val WOWBOX64_UPDATE = 2
         val launchLock = Any()
         var pid = -1
         var launchId = 0L
+
+        @JvmStatic private external fun nativeFexcoreTargetPath(
+            system32: String, unixLibraryDirectory: String, relativeName: String
+        ): String?
+        @JvmStatic private external fun nativePreloadList(
+            guestLibraryDirectory: String, fakeInputLibrary: String
+        ): Array<String>
+        @JvmStatic private external fun nativeBoxTranslatorUpdate(
+            arm64EC: Boolean, storedVersion: String, targetVersion: String
+        ): Int
+        @JvmStatic private external fun nativeFexcoreUpdateRequired(
+            storedVersion: String, targetVersion: String, profilePresent: Boolean,
+            profileApplied: Boolean, storedUnixLibrariesFlag: Boolean, unixProbeExists: Boolean
+        ): Boolean
     }
 }

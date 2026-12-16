@@ -8,7 +8,7 @@ internal object LaunchEnvironment {
     const val AUTOMATIC_MESA_OVERRIDE = "autoMesaGlVersionOverride"
 
     init {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_core")
     }
 
     private class Configuration(container: Container, shortcut: Shortcut?) {

@@ -1,5 +1,7 @@
 package com.winlator.cmod.container
 
+import com.winlator.cmod.core.RuntimeSelection
+
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Environment
@@ -315,6 +317,10 @@ class Container @JvmOverloads constructor(
     companion object {
         private const val TAG = "Container"
 
+        init {
+            System.loadLibrary("winlite_core")
+        }
+
         const val DEFAULT_ENV_VARS =
             "ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false " +
             "MESA_SHADER_CACHE_MAX_SIZE=512MB WRAPPER_PIPELINE_CACHE=0 WRAPPER_PIPELINE_CACHE_MAX_SIZE=512MB " +
@@ -382,21 +388,17 @@ class Container @JvmOverloads constructor(
         }
 
         @JvmStatic
-        fun resolveAudioDriver(audioDriver: String?): String = when (audioDriver) {
-            AUDIO_PULSE_OBOE, DirectAudioDriver.IDENTIFIER -> audioDriver
-            else -> DEFAULT_AUDIO_DRIVER
-        }
+        fun resolveAudioDriver(audioDriver: String?): String = RuntimeSelection.normalizeAudioDriver(audioDriver)
 
         @JvmStatic
-        fun drivesIterator(drives: String): Iterable<Array<String>> = sequence {
-            var separator = drives.indexOf(':')
-            while (separator > 0) {
-                val next = drives.indexOf(':', separator + 1)
-                val end = if (next == -1) drives.length else next - 1
-                yield(arrayOf(drives[separator - 1].toString(), drives.substring(separator + 1, end)))
-                separator = next
+        fun drivesIterator(drives: String): Iterable<Array<String>> {
+            val values = nativeParseDrives(drives)
+            return List(values.size / 2) { index ->
+                arrayOf(values[index * 2], values[index * 2 + 1])
             }
-        }.asIterable()
+        }
+
+        @JvmStatic private external fun nativeParseDrives(drives: String): Array<String>
 
         @JvmStatic
         fun checkObsoleteOrMissingProperties(data: JSONObject) {

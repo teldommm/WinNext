@@ -22,8 +22,7 @@ internal class WinePrefixPreparation(
     private val windows = File(imageFs.rootDir, "${ImageFs.WINEPREFIX}/drive_c/windows")
     private val firstBoot = container.getExtra("imgVersion").isEmpty()
     private val extractFile: OnExtractFileListener? = if (wine.isWin64) null else OnExtractFileListener { file, _ ->
-        val path = file.path
-        if (path.contains("system32/")) null else File(path.replace("syswow64/", "system32/"))
+        WineUtils.winePrefixExtractPath(false, file.path)?.let(::File)
     }
 
     @Throws(IOException::class)
@@ -37,17 +36,17 @@ internal class WinePrefixPreparation(
         }
 
         update("imgVersion", imageFs.version.toString(), ::applyGeneralPatches)
-        val usesDxvk = wrapper.contains("dxvk")
-        val dxvk = "dxvk-${wrapperConfig.get("version")}"
-        val vkd3d = "vkd3d-${wrapperConfig.get("vkd3dVersion")}"
+        val usesDxvk = WineUtils.usesDxvk(wrapper)
+        val dxvk = WineUtils.dxvkEntry(wrapperConfig.get("version"))
+        val vkd3d = WineUtils.vkd3dEntry(wrapperConfig.get("vkd3dVersion"))
         val ddraw = wrapperConfig.get("ddrawrapper")
-        val wrapperKey = if (usesDxvk) "$dxvk;$vkd3d;$ddraw" else wrapper
+        val wrapperKey = WineUtils.wrapperKey(wrapper, wrapperConfig.get("version"),
+            wrapperConfig.get("vkd3dVersion"), ddraw)
         update("dxwrapper", wrapperKey) {
             if (usesDxvk) {
                 installDxvk(dxvk, vkd3d, ddraw)
-            } else if (wrapper.contains("wined3d")) {
-                restoreDlls(listOf("d3d10.dll", "d3d10_1.dll", "d3d10core.dll", "d3d11.dll", "d3d12.dll",
-                    "d3d12core.dll", "d3d8.dll", "d3d9.dll", "dxgi.dll", "ddraw.dll", "d3dimm.dll"))
+            } else if (WineUtils.usesWined3d(wrapper)) {
+                restoreDlls(WineUtils.wined3dRestoreDlls().asList())
             }
         }
 
@@ -92,19 +91,16 @@ internal class WinePrefixPreparation(
         val installedDxvk = applyContent(dxvk)
         if (!installedDxvk) {
             extract("dxwrapper/$dxvk.tzst")
-            val version = VERSION.findAll(dxvk).lastOrNull()
-            val major = version?.groupValues?.get(1)?.toIntOrNull() ?: 0
-            val minor = version?.groupValues?.get(2)?.toIntOrNull() ?: 0
-            if (major < 2 || (major == 2 && minor < 4)) extract("dxwrapper/d8vk-${DefaultVersion.D8VK}.tzst")
+            if (WineUtils.needsD8VK(dxvk)) extract("dxwrapper/d8vk-${DefaultVersion.D8VK}.tzst")
         }
-        if (vkd3d.contains("None")) restoreDlls(listOf("d3d12.dll", "d3d12core.dll"))
+        if (WineUtils.isVkd3dNone(vkd3d)) restoreDlls(WineUtils.vkd3dNoneRestoreDlls().asList())
         else if (!applyContent(vkd3d)) extract("dxwrapper/$vkd3d.tzst")
 
         extract("ddrawrapper/nglide.tzst")
-        if (ddraw.equals("none", ignoreCase = true)) {
-            restoreDlls(listOf("ddraw.dll", "d3dimm.dll"))
+        if (WineUtils.isDdrawNone(ddraw)) {
+            restoreDlls(WineUtils.ddrawNoneRestoreDlls().asList())
         } else {
-            if (ddraw == "cnc-ddraw") env.put("CNC_DDRAW_CONFIG_FILE", "C:\\windows\\syswow64\\ddraw.ini")
+            if (WineUtils.isCncDdraw(ddraw)) env.put("CNC_DDRAW_CONFIG_FILE", "C:\\windows\\syswow64\\ddraw.ini")
             extract("ddrawrapper/$ddraw.tzst")
         }
     }
@@ -117,19 +113,19 @@ internal class WinePrefixPreparation(
 
     private fun applyComponents(config: String) {
         val catalog = JSONObject(FileUtils.readString(context, "wincomponents/wincomponents.json"))
-        val previous = KeyValueSet(container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS))
+        val previous = container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS).orEmpty()
         val registry = File(imageFs.rootDir, "${ImageFs.WINEPREFIX}/system.reg")
         val restore = ArrayList<String>()
-        for ((identifier, flag) in KeyValueSet(config)) {
-            if (!firstBoot && flag == previous.get(identifier)) continue
-            val useNative = flag == "1"
+        for (row in WineUtils.winComponentChanges(config, previous, firstBoot)) {
+            val (identifier, useNativeFlag) = row.split('|')
+            val useNative = useNativeFlag == "1"
             if (useNative) {
                 extract("wincomponents/$identifier.tzst")
             } else {
                 val files = catalog.getJSONArray(identifier)
                 for (i in 0 until files.length()) {
                     val name = files.getString(i)
-                    restore.add(if (name.endsWith(".exe")) name else "$name.dll")
+                    restore.add(WineUtils.winComponentDllName(name))
                 }
             }
             WineUtils.overrideWinComponentDlls(context, container, identifier, useNative)
@@ -140,7 +136,7 @@ internal class WinePrefixPreparation(
 
     private fun restoreDlls(dlls: List<String>) {
         val root = File(imageFs.winePath, "lib/wine")
-        val system32 = File(root, if (wine.isArm64EC) "aarch64-windows" else "x86_64-windows")
+        val system32 = File(root, WineUtils.wineBuiltinDllDirectory(wine.isArm64EC))
         val syswow64 = File(root, "i386-windows")
         for (dll in dlls) {
             FileUtils.copy(File(system32, dll), File(windows, "system32/$dll"))
@@ -148,7 +144,4 @@ internal class WinePrefixPreparation(
         }
     }
 
-    private companion object {
-        val VERSION = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""")
-    }
 }

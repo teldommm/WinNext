@@ -47,21 +47,24 @@ object DirectAudioDriver {
     )
 
     /** One driver build per Wine major: the asset holding it and the identifiers it serves. */
-    enum class Flavor(val bundle: String, private val pattern: Regex) {
+    enum class Flavor(val bundle: String) {
         // Wine identifiers are "proton-<version>-<arch>"; installed contents may append "-<code>".
-        PROTON_9("directaudio/directaudio-wine9-arm64ec.zip",
-            Regex("^proton-9([.-].*)?-arm64ec(-.*)?$", RegexOption.IGNORE_CASE)),
-        PROTON_11("directaudio/directaudio-wine11-arm64ec.zip",
-            Regex("^proton-11([.-].*)?-arm64ec(-.*)?$", RegexOption.IGNORE_CASE));
+        PROTON_9("directaudio/directaudio-wine9-arm64ec.zip"),
+        PROTON_11("directaudio/directaudio-wine11-arm64ec.zip")
+    }
 
-        fun matches(wineVersion: String): Boolean = pattern.matches(wineVersion)
+    init {
+        System.loadLibrary("winlite_core")
     }
 
     /** The driver build for [wineVersion], or null when DirectAudio does not support it. */
-    fun flavorOf(wineVersion: String?): Flavor? {
-        val id = wineVersion?.trim() ?: return null
-        return Flavor.values().firstOrNull { it.matches(id) }
+    fun flavorOf(wineVersion: String?): Flavor? = when (nativeFlavorOf(wineVersion)) {
+        9 -> Flavor.PROTON_9
+        11 -> Flavor.PROTON_11
+        else -> null
     }
+
+    @JvmStatic private external fun nativeFlavorOf(wineVersion: String?): Int
 
     fun isSelected(audioDriver: String?): Boolean = IDENTIFIER == audioDriver
 

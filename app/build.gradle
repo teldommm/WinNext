@@ -161,6 +161,7 @@ android {
     compileSdk 35
     buildToolsVersion "35.0.0"
     sourceSets.main.java.srcDir("kotlin/wl")
+    sourceSets.main.java.srcDir(rootProject.file("core/bridge/kotlin"))
     sourceSets.main.assets.srcDir(winLiteXInputAssets)
 
     lint {

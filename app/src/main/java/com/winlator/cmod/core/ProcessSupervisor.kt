@@ -13,7 +13,7 @@ import kotlin.math.abs
 
 object ProcessSupervisor {
     init {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_core")
     }
 
     private const val TAG = "ProcessSupervisor"
