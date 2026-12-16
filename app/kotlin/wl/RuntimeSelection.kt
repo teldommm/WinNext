@@ -38,8 +38,10 @@ internal object RuntimeSelection {
             return Target(containerId, shortcutName)
         }
         val metadata = Shortcut.Metadata(File(shortcutPath))
-        val resolved = nativeResolveTarget(containerId, shortcutName.orEmpty(), metadata.containerId, metadata.name)
-        return Target(resolved[0].toInt(), resolved[1])
+        return Target(
+            if (containerId == 0) metadata.containerId else containerId,
+            shortcutName?.takeIf(String::isNotEmpty) ?: metadata.name,
+        )
     }
 
     @JvmStatic
@@ -194,11 +196,4 @@ internal object RuntimeSelection {
 
     @JvmStatic
     private external fun nativeStoredEmulator(arm64: Boolean, choice: String): String
-
-    @JvmStatic
-    private external fun nativeResolveTarget(
-        containerId: Int, shortcutName: String, metadataContainerId: Int, metadataName: String
-    ): Array<String>
-
-
 }

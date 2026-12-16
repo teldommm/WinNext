@@ -292,20 +292,6 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeTranslatorPreset(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeClearDriverEnvironment(
-        JNIEnv* env, jclass, jobjectArray values) {
-    try {
-        auto entries = readEntries(env, values);
-        clearDriverEnvironment(entries);
-        return toJava(env, entries);
-    } catch (const std::bad_alloc&) {
-        outOfMemory(env);
-    } catch (const JniReadError&) {
-    }
-    return nullptr;
-}
-
-extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_winlator_cmod_core_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jstring command) {
     try {
         return stringsToJava(env, splitCommand(UtfChars(env, command).view()));

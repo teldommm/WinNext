@@ -6,6 +6,7 @@ import com.winlator.cmod.R
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.ApplicationTasks
 import com.winlator.cmod.core.Callback
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.MSLink
 import com.winlator.cmod.core.NativeLibraryIndex
@@ -18,6 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 class ContainerManager(val context: Context) {
     private val entries = ArrayList<Container>()
@@ -50,7 +53,7 @@ class ContainerManager(val context: Context) {
         isInitialized = true
     }
 
-    private fun containerDirectory(id: Int): File = File(homeDir, nativeContainerDirectoryName(ImageFs.USER, id))
+    private fun containerDirectory(id: Int): File = File(homeDir, "${ImageFs.USER}-$id")
 
     private fun register(container: Container) {
         synchronized(entries) {
@@ -80,20 +83,57 @@ class ContainerManager(val context: Context) {
         }
     }
 
-    fun duplicateContainerAsync(screen: CoroutineScope, container: Container, callback: Runnable) {
+    enum class ChangeResult { SUCCESS, BUSY, FAILED }
+
+    fun duplicateContainerAsync(screen: CoroutineScope, container: Container, callback: Callback<ChangeResult>) {
         changes.launch {
-            duplicateContainer(container)
-            ApplicationTasks.post(screen, callback)
+            val result = changeContainer(container) { duplicateContainer(container) }
+            ApplicationTasks.post(screen) { callback.call(result) }
         }
     }
 
-    fun removeContainerAsync(screen: CoroutineScope, container: Container, callback: Runnable) {
+    fun removeContainerAsync(
+        screen: CoroutineScope,
+        container: Container,
+        target: Container?,
+        callback: (ChangeResult, Pair<Int, Int>?) -> Unit,
+    ) {
         changes.launch {
-            val root = container.rootDir
-            if (root != null && nativeRemoveContainerDirectory(root.path)) {
-                synchronized(entries) { entries.remove(container) }
+            var moved: Pair<Int, Int>? = null
+            var targetBusy = false
+            val result = changeContainer(container) {
+                val root = container.rootDir ?: return@changeContainer false
+                if (!root.isDirectory) return@changeContainer false
+                if (target != null) {
+                    val relocation = changeContainer(target) relocate@{
+                        if (target.rootDir?.isDirectory != true) return@relocate false
+                        moved = ShortcutRelocation.moveAll(container, target, context)
+                        removeContainer(container, root)
+                    }
+                    targetBusy = relocation == ChangeResult.BUSY
+                    return@changeContainer relocation == ChangeResult.SUCCESS
+                }
+                removeContainer(container, root)
             }
-            ApplicationTasks.post(screen, callback)
+            ApplicationTasks.post(screen) { callback(if (targetBusy) ChangeResult.BUSY else result, moved) }
+        }
+    }
+
+    private fun removeContainer(container: Container, root: File): Boolean {
+        if (!nativeRemoveContainerDirectory(root.path)) return false
+        synchronized(entries) { entries.remove(container) }
+        return true
+    }
+
+    private fun changeContainer(container: Container, action: () -> Boolean): ChangeResult {
+        if (!GuestProcesses.acquireContainerEdit(container.id)) return ChangeResult.BUSY
+        return try {
+            if (action()) ChangeResult.SUCCESS else ChangeResult.FAILED
+        } catch (error: Exception) {
+            Log.w(TAG, "Cannot change container ${container.id}", error)
+            ChangeResult.FAILED
+        } finally {
+            GuestProcesses.releaseContainerEdit(container.id)
         }
     }
 
@@ -122,8 +162,7 @@ class ContainerManager(val context: Context) {
             container.wineVersion = wineVersion
             if (!extractContainerPatternFile(wineVersion, contentsManager, directory)) return null
 
-            container.saveData()
-            if (!container.configFile.isFile) return null
+            if (!container.saveData()) return null
             register(container)
             created = true
             return container
@@ -138,57 +177,50 @@ class ContainerManager(val context: Context) {
         }
     }
 
-    private fun duplicateContainer(source: Container) {
-        val sourceRoot = source.rootDir ?: return
+    private fun duplicateContainer(source: Container): Boolean {
+        val sourceRoot = source.rootDir ?: return false
+        if (!sourceRoot.isDirectory) return false
         val id = reserveDirectory()
-        if (id == 0) return
+        if (id == 0) return false
         val directory = containerDirectory(id)
 
         var created = false
+        var staging: File? = null
         try {
-            if (!FileUtils.copyWithMode(sourceRoot, directory, DUPLICATE_MODE)) return
+            val sourceData = JSONObject(FileUtils.readString(source.configFile))
+            val current = Container(source.id, this).apply { loadData(sourceData) }
+            val stagedRoot = Files.createTempDirectory(homeDir.toPath(), ".container-copy-").toFile()
+            staging = stagedRoot
+            if (!FileUtils.copyWithMode(sourceRoot, stagedRoot, DUPLICATE_MODE)) return false
             val destination = Container(id, this).apply {
-                rootDir = directory
-                name = "${source.name} (${context.getString(R.string._copy)})"
-                for (field in nativeDuplicateContainerFields()) {
-                    when (field) {
-                        "screenSize" -> screenSize = source.screenSize
-                        "envVars" -> setEnvVars(source.envVars)
-                        "cpuList" -> cpuList = source.cpuList
-                        "cpuListWoW64" -> cpuListWoW64 = source.cpuListWoW64
-                        "graphicsDriver" -> graphicsDriver = source.graphicsDriver
-                        "graphicsDriverConfig" -> graphicsDriverConfig = source.graphicsDriverConfig
-                        "rendererDriverId" -> setRendererDriverId(source.rendererDriverId)
-                        "displayMode" -> displayMode = source.displayMode
-                        "rendererPresentMode" -> setRendererPresentMode(source.rendererPresentMode)
-                        "rendererSwapRB" -> rendererSwapRB = source.rendererSwapRB
-                        "rendererFilterMode" -> rendererFilterMode = source.rendererFilterMode
-                        "isForceSsbs" -> isForceSsbs = source.isForceSsbs
-                        "extra.openGlDefaultInitialized" ->
-                            putExtra("openGlDefaultInitialized", source.getExtra("openGlDefaultInitialized", "0"))
-                        "extra.autoMesaGlVersionOverride" ->
-                            putExtra("autoMesaGlVersionOverride", source.getExtra("autoMesaGlVersionOverride", "0"))
-                        "dxWrapper" -> dxWrapper = source.dxWrapper
-                        "dxWrapperConfig" -> setDXWrapperConfig(source.dxWrapperConfig)
-                        "audioDriver" -> audioDriver = source.audioDriver
-                        "winComponents" -> winComponents = source.winComponents
-                        "drives" -> drives = source.drives
-                        "isShowFPS" -> isShowFPS = source.isShowFPS
-                        "startupSelection" -> startupSelection = source.startupSelection
-                        "box64Preset" -> box64Preset = source.box64Preset
-                        "desktopTheme" -> desktopTheme = source.desktopTheme
-                        "wineVersion" -> wineVersion = source.wineVersion
-                    }
-                }
+                rootDir = stagedRoot
+                current.copyConfigurationTo(this)
+                name = "${current.name} (${context.getString(R.string._copy)})"
             }
-            destination.saveData()
+            if (!relocateCopiedShortcuts(destination) || !destination.saveData()) return false
+            Files.move(stagedRoot.toPath(), directory.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING)
+            staging = null
+            destination.rootDir = directory
             register(destination)
             created = true
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "Cannot duplicate container ${source.id}", error)
+            return true
         } finally {
+            staging?.let { nativeRemoveContainerDirectory(it.path) }
             if (!created) nativeRemoveContainerDirectory(directory.path)
         }
+    }
+
+    private fun relocateCopiedShortcuts(container: Container): Boolean {
+        val desktop = container.desktopDir
+        if (!desktop.exists()) return true
+        val files = desktop.listFiles() ?: return false
+        for (file in files) {
+            if (!file.name.endsWith(".desktop") || !file.isFile || FileUtils.isSymlink(file)) continue
+            val text = FileUtils.read(file)?.toString(Charsets.UTF_8) ?: return false
+            if (!FileUtils.writeString(file, NativeShortcut.relocate(text, container.id))) return false
+        }
+        return true
     }
 
     fun loadShortcuts(): ArrayList<Shortcut> {
@@ -224,13 +256,13 @@ class ContainerManager(val context: Context) {
         if (winePath.isNullOrEmpty()) return false
 
         val extracted = TarCompressorUtils.extract(
-            TarCompressorUtils.Type.ZSTD, context, nativeContainerPatternAsset(wineVersion), directory, null
+            TarCompressorUtils.Type.ZSTD, context, "${wineVersion}_container_pattern.tzst", directory, null
         )
         if (!extracted &&
             !TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, File(winePath, "prefixPack.txz"), directory)
         ) return false
 
-        val system32Source = nativeContainerSystem32Source(wine.isArm64EC)
+        val system32Source = if (wine.isArm64EC) "aarch64-windows" else "x86_64-windows"
         return extractCommonDlls(wine, system32Source, "system32", directory) &&
             extractCommonDlls(wine, "i386-windows", "syswow64", directory)
     }
@@ -258,14 +290,10 @@ class ContainerManager(val context: Context) {
         const val ALIAS_ACTIVATED = 2
         val changes = ApplicationTasks(1)
 
-        @JvmStatic private external fun nativeContainerDirectoryName(user: String, id: Int): String
         @JvmStatic private external fun nativeContainerIdFromDirectoryName(user: String, directoryName: String): Int
-        @JvmStatic private external fun nativeContainerSystem32Source(arm64EC: Boolean): String
-        @JvmStatic private external fun nativeContainerPatternAsset(wineVersion: String): String
         @JvmStatic private external fun nativeCommonDllCopyPlan(
             libraryDirectory: String, targetDirectory: String, source: String, arm64EC: Boolean
         ): Array<String>?
-        @JvmStatic private external fun nativeDuplicateContainerFields(): Array<String>
         @JvmStatic private external fun nativeNextAvailableContainerId(home: String, user: String, maximumId: Int): Int
         @JvmStatic private external fun nativeReserveContainerDirectory(home: String, user: String, maximumId: Int): Int
         @JvmStatic private external fun nativeRemoveContainerDirectory(path: String): Boolean

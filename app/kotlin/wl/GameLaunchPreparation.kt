@@ -55,7 +55,7 @@ internal class GameLaunchPreparation(
 
     private val env = EnvVars()
     private val audioDriver = audioDriver()
-    private val openGlDriver = nativeOpenGlDriver(graphics.driver)
+    private val openGlDriver = if (graphics.driver.equals("freedreno", ignoreCase = true)) "freedreno" else "zink"
 
     @Throws(Failure::class)
     fun prepare(
@@ -107,7 +107,8 @@ internal class GameLaunchPreparation(
                     }
                     PREPARATION_DIRECT_AUDIO -> {
                         if (!DirectAudioDriver.install(context, imageFs, wine)) {
-                            notify.accept(R.string.ui_directaudio_install_failed)
+                            throw Failure(context.getString(R.string.ui_directaudio_install_failed),
+                                IOException("Cannot install DirectAudio for ${wine.identifier()}"))
                         }
                     }
                     PREPARATION_AUDIO_REGISTRY -> applyAudioRegistry()
@@ -166,7 +167,7 @@ internal class GameLaunchPreparation(
                         launcher = created
                     }
                     PREPARATION_TRANSLATOR -> try {
-                        launcher!!.prepareX64Translator()
+                        launcher!!.prepareTranslators()
                     } catch (error: GuestProgramLauncherComponent.TranslatorSetupException) {
                         throw Failure(context.getString(R.string.ui_translator_launch_failed), error)
                     }
@@ -249,7 +250,8 @@ internal class GameLaunchPreparation(
     }
 
     private fun applyAudioRegistry() {
-        if (!nativeAudioRegistryChanged(audioDriver, container.getExtra("audioDriver"))) return
+        val previousDriver = container.getExtra("audioDriver", null)
+        if (audioDriver == previousDriver) return
         val registryDriver = nativeAudioRegistryDriver(audioDriver)
         if (registryDriver.isNotEmpty()) {
             WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use {
@@ -257,23 +259,29 @@ internal class GameLaunchPreparation(
             }
         }
         container.putExtra("audioDriver", audioDriver)
-        container.saveData()
+        if (!container.saveData()) {
+            container.putExtra("audioDriver", previousDriver)
+            throw IOException("Cannot save Wine audio configuration status")
+        }
     }
 
     private fun applyDisplayRegistry() {
         val cacheKey = "${wine.identifier()}@${wine.path}"
         val randr = synchronized(randrSupport) {
             randrSupport.getOrPut(cacheKey) {
-                nativeX11DriverSupportsRandr(wine.path.orEmpty())
+                val library = File(wine.path, "lib/wine")
+                val arm = File(library, "aarch64-unix/winex11.so")
+                val driver = if (arm.isFile) arm else File(library, "x86_64-unix/winex11.so")
+                driver.isFile && !FileUtils.fileContainsAny(driver, "XRandR support not compiled in.") &&
+                    FileUtils.fileContainsAny(driver, "libXrandr.so", "RRQueryVersion")
             }
         }
         WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use { registry ->
             val key = "Software\\Wine\\X11 Driver"
-            for (mutation in nativeX11DisplayRegistry(randr)) {
-                val separator = mutation.indexOf('=')
-                if (separator < 0) registry.removeValue(key, mutation)
-                else registry.setStringValue(key, mutation.substring(0, separator), mutation.substring(separator + 1))
+            for (name in listOf("EmulateModelist", "EmulateModeset")) {
+                if (randr) registry.setStringValue(key, name, "Y") else registry.removeValue(key, name)
             }
+            registry.setStringValue(key, "ClientSideWithRender", "N")
         }
     }
 
@@ -306,13 +314,9 @@ internal class GameLaunchPreparation(
         private const val ROLLBACK_STOP_ENVIRONMENT = 2
         private val randrSupport = HashMap<String, Boolean>()
 
-        @JvmStatic private external fun nativeOpenGlDriver(graphicsDriver: String): String
         @JvmStatic private external fun nativeAudioRegistryDriver(audioDriver: String): String
         @JvmStatic private external fun nativeAudioComponentKinds(audioDriver: String): IntArray
         @JvmStatic private external fun nativeDirectAudioMic(requested: Boolean, permitted: Boolean): Int
-        @JvmStatic private external fun nativeAudioRegistryChanged(resolvedDriver: String, storedDriver: String): Boolean
-        @JvmStatic private external fun nativeX11DriverSupportsRandr(wineRoot: String): Boolean
-        @JvmStatic private external fun nativeX11DisplayRegistry(randrSupported: Boolean): Array<String>
 
         @JvmStatic
         fun saveProgress(context: Context, shortcut: Shortcut?, backup: Boolean) {

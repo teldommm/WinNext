@@ -38,6 +38,7 @@ struct Session {
 
 std::mutex guard;
 std::optional<Session> active;
+std::optional<std::int32_t> unconfirmedContainer;
 std::unordered_set<std::int32_t> edits;
 std::int64_t nextToken = 0;
 bool stoppingOrphan = false;
@@ -92,6 +93,14 @@ bool stopGuest(const std::function<bool()>& interrupted, uint64_t guest) {
     return waitForGuest(root.fd, guest, 1000ms);
 }
 
+bool guestStillRunning() {
+    if (!unconfirmedContainer) return false;
+    proc::File root(AT_FDCWD, "/proc", O_DIRECTORY);
+    if (root.fd < 0 || processRuntime().running(root.fd)) return true;
+    unconfirmedContainer.reset();
+    return false;
+}
+
 bool drain(const std::function<bool()>& interrupted, int64_t token, std::unique_lock<std::mutex>& lock) {
     const bool orphan = token == 0;
     auto guest = processRuntime().session();
@@ -113,8 +122,13 @@ bool drain(const std::function<bool()>& interrupted, int64_t token, std::unique_
     }
     if (!stopped) reportFailure("Could not confirm Wine stopped");
     lock.lock();
-    if (orphan) stoppingOrphan = false;
-    else active->state = State::Stopped;
+    if (orphan) {
+        stoppingOrphan = false;
+        if (stopped) unconfirmedContainer.reset();
+    } else {
+        if (!stopped) unconfirmedContainer = active->container;
+        active->state = State::Stopped;
+    }
     return stopped;
 }
 }
@@ -123,7 +137,7 @@ namespace winlite::session {
 
 std::int64_t openGameSession(std::int32_t container) {
     std::lock_guard lock(guard);
-    if (active || stoppingOrphan || edits.contains(container)) return 0;
+    if (active || stoppingOrphan || edits.contains(container) || guestStillRunning()) return 0;
     if (nextToken == INT64_MAX) nextToken = 0;
     active.emplace(Session{container, ++nextToken, processRuntime().session()});
     return active->token;
@@ -181,6 +195,7 @@ bool gameSessionCommand(std::int64_t token, GameSessionCommand command,
 bool acquireContainerEdit(std::int32_t container) {
     std::lock_guard lock(guard);
     if (active && active->container == container) return false;
+    if (unconfirmedContainer == container && (stoppingOrphan || guestStillRunning())) return false;
     return edits.insert(container).second;
 }
 

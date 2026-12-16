@@ -30,22 +30,6 @@ jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
 
 } // namespace
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativeFexcoreTargetPath(
-        JNIEnv* env, jclass, jstring system32, jstring unixLibraryDirectory, jstring relativeName) {
-    try {
-        const UtfChars system32Chars(env, system32);
-        const UtfChars unixChars(env, unixLibraryDirectory);
-        const UtfChars relativeChars(env, relativeName);
-        const auto target = winlite::launch::fexcoreTargetPath(
-                system32Chars.view(), unixChars.view(), relativeChars.view());
-        if (!target) return nullptr;
-        return env->NewStringUTF(target->c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativePreloadList(
         JNIEnv* env, jclass, jstring guestLibraryDirectory, jstring fakeInputLibrary) {
@@ -63,30 +47,16 @@ Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nat
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativeBoxTranslatorUpdate(
-        JNIEnv* env, jclass, jboolean arm64EC, jstring storedVersion, jstring targetVersion) {
+Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativeTranslatorInstallPlan(
+        JNIEnv* env, jclass, jboolean arm64EC, jstring storedBox, jstring requestedBox,
+        jboolean boxPresent, jstring storedFex, jstring requestedFex,
+        jboolean fexPrefixReady, jboolean fexUnixReady) {
     try {
-        const UtfChars storedChars(env, storedVersion);
-        const UtfChars targetChars(env, targetVersion);
-        return static_cast<jint>(winlite::launch::boxTranslatorUpdate(
-                arm64EC, storedChars.view(), targetChars.view()));
+        const UtfChars oldBox(env, storedBox), newBox(env, requestedBox);
+        const UtfChars oldFex(env, storedFex), newFex(env, requestedFex);
+        return winlite::launch::translatorInstallPlan(arm64EC, oldBox.view(), newBox.view(), boxPresent,
+                oldFex.view(), newFex.view(), fexPrefixReady, fexUnixReady);
     } catch (const JniFailure&) {
         return 0;
-    }
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativeFexcoreUpdateRequired(
-        JNIEnv* env, jclass, jstring storedVersion, jstring targetVersion,
-        jboolean profilePresent, jboolean profileApplied,
-        jboolean storedUnixLibrariesFlag, jboolean unixProbeExists) {
-    try {
-        const UtfChars storedChars(env, storedVersion);
-        const UtfChars targetChars(env, targetVersion);
-        return winlite::launch::fexcoreUpdateRequired(
-                storedChars.view(), targetChars.view(), profilePresent, profileApplied,
-                storedUnixLibrariesFlag, unixProbeExists);
-    } catch (const JniFailure&) {
-        return false;
     }
 }

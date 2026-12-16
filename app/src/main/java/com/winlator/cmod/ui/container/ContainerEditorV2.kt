@@ -2,6 +2,7 @@
 
 package com.winlator.cmod.ui.container
 
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.NativeFileIndex
 import com.winlator.cmod.ui.uiStr
 import com.winlator.cmod.ui.displayModeLabels
@@ -456,14 +457,16 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     }
 
     fun applyMouseWarp(container: Container) {
-        runCatching {
-            WineRegistryEditor(File(container.rootDir, ".wine/user.reg")).use { registry ->
-                registry.setStringValue("Software\\Wine\\DirectInput", "MouseWarpOverride", state.mouseWarp)
-            }
+        WineRegistryEditor(File(container.rootDir, ".wine/user.reg")).use { registry ->
+            registry.setStringValue("Software\\Wine\\DirectInput", "MouseWarpOverride", state.mouseWarp)
         }
     }
 
-    fun saveExisting(container: Container) {
+    fun saveExisting(current: Container) {
+        val container = Container(current.id, current.manager).apply {
+            rootDir = current.rootDir
+            loadData(JSONObject(FileUtils.readString(current.configFile)))
+        }
         val previousEnvironment = LaunchEnvironment.configured(container, null).toString()
         if (previousEnvironment != state.envVars) {
             try {
@@ -523,13 +526,25 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         container.putExtra("mouseWarpOverride", state.mouseWarp)
         container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
         container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
-        container.saveData()
+        if (!container.saveData()) throw java.io.IOException("Cannot save container configuration")
         applyMouseWarp(container)
     }
 
     val fingerprint = state.fingerprint()
     LaunchedEffect(editing?.id, fingerprint, arm64) {
-        if (editing != null) runCatching { saveExisting(editing) }
+        if (editing == null) return@LaunchedEffect
+        if (!GuestProcesses.acquireContainerEdit(editing.id)) {
+            WinToast.show(context, uiStr(R.string.ui_container_operation_busy), Toast.LENGTH_SHORT)
+            return@LaunchedEffect
+        }
+        try {
+            saveExisting(editing)
+        } catch (error: Exception) {
+            android.util.Log.w("ContainerEditor", "Could not save container ${editing.id}", error)
+            WinToast.show(context, uiStr(R.string.ui_container_save_failed), Toast.LENGTH_LONG)
+        } finally {
+            GuestProcesses.releaseContainerEdit(editing.id)
+        }
     }
 
     fun createContainer() {

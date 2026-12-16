@@ -277,12 +277,4 @@ std::string storedEmulator(bool arm64, std::string_view choice) {
     return std::string_view(winlite::launch::emulator32(arm64, choice)) == "FEXCore" ? "FEXCore" : "Box64";
 }
 
-TargetSelection resolveTarget(int containerId, std::string_view shortcutName,
-                               int metadataContainerId, std::string_view metadataName) {
-    return {
-        containerId == 0 ? metadataContainerId : containerId,
-        shortcutName.empty() ? std::string(metadataName) : std::string(shortcutName)
-    };
-}
-
 } // namespace winlite::runtime

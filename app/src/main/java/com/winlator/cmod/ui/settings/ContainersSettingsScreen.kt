@@ -142,9 +142,14 @@ private fun duplicateContainer(activity: AppCompatActivity, scope: CoroutineScop
         uiStr(R.string.ui_a_copy_of_and_its_container_files_will_be, container.name),
         uiStr(R.string.duplicate),
         onConfirm = {
-            manager.duplicateContainerAsync(scope, container) {
-                refresh()
-                WinToast.show(activity, uiStr(R.string.ui_container_duplicated), Toast.LENGTH_SHORT)
+            manager.duplicateContainerAsync(scope, container) { result ->
+                if (result == ContainerManager.ChangeResult.SUCCESS) refresh()
+                val message = when (result) {
+                    ContainerManager.ChangeResult.SUCCESS -> R.string.ui_container_duplicated
+                    ContainerManager.ChangeResult.BUSY -> R.string.ui_container_operation_busy
+                    ContainerManager.ChangeResult.FAILED -> R.string.ui_container_duplicate_failed
+                }
+                WinToast.show(activity, uiStr(message), Toast.LENGTH_SHORT)
             }
         }
     )
@@ -156,10 +161,21 @@ private fun removeContainer(activity: AppCompatActivity, scope: CoroutineScope, 
     val shortcuts = manager.loadShortcuts().filter { it.container.id == id }
     val others = manager.containers.filter { it.id != id }
 
-    fun doRemove() {
-        manager.removeContainerAsync(scope, container) {
+    fun doRemove(target: Container? = null) {
+        manager.removeContainerAsync(scope, container, target) { result, relocation ->
             refresh()
-            WinToast.show(activity, uiStr(R.string.ui_container_removed), Toast.LENGTH_SHORT)
+            if (relocation != null && target != null) {
+                val (moved, skipped) = relocation
+                val message = if (skipped == 0) uiStr(R.string.ui_games_moved_to, moved, target.name)
+                else uiStr(R.string.ui_games_moved_some_skipped, moved, skipped, target.name)
+                WinToast.show(activity, message, Toast.LENGTH_SHORT)
+            }
+            val message = when (result) {
+                ContainerManager.ChangeResult.SUCCESS -> R.string.ui_container_removed
+                ContainerManager.ChangeResult.BUSY -> R.string.ui_container_operation_busy
+                ContainerManager.ChangeResult.FAILED -> R.string.ui_container_remove_failed
+            }
+            WinToast.show(activity, uiStr(message), Toast.LENGTH_SHORT)
         }
     }
 
@@ -182,21 +198,7 @@ private fun removeContainer(activity: AppCompatActivity, scope: CoroutineScope, 
                 uiStr(R.string.ui_move_games_before_removal, shortcuts.size),
                 others.map { target ->
                     ThemedAlertHost.Option(target.name, Runnable {
-                        val (moved, skipped) = com.winlator.cmod.container.ShortcutRelocation
-                            .moveAll(container, target, activity)
-                        when {
-                            skipped == 0 -> WinToast.show(
-                                activity,
-                                uiStr(R.string.ui_games_moved_to, moved, target.name),
-                                Toast.LENGTH_SHORT
-                            )
-                            else -> WinToast.show(
-                                activity,
-                                uiStr(R.string.ui_games_moved_some_skipped, moved, skipped, target.name),
-                                Toast.LENGTH_LONG
-                            )
-                        }
-                        doRemove()
+                        doRemove(target)
                     })
                 } + ThemedAlertHost.Option(uiStr(R.string.ui_delete_games_with_container), Runnable {
                     doRemove()

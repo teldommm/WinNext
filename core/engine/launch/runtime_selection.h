@@ -88,12 +88,4 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
 
 std::string storedEmulator(bool arm64, std::string_view choice);
 
-struct TargetSelection {
-    int containerId;
-    std::string shortcutName;
-};
-
-TargetSelection resolveTarget(int containerId, std::string_view shortcutName,
-                               int metadataContainerId, std::string_view metadataName);
-
 } // namespace winlite::runtime

@@ -6,6 +6,7 @@ import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.contents.AdrenotoolsManager
 import com.winlator.cmod.xenvironment.ImageFs
 import java.io.File
+import java.io.IOException
 
 internal class GuestGraphicsPreparation(
     private val context: Context,
@@ -16,12 +17,13 @@ internal class GuestGraphicsPreparation(
     private val env: EnvVars
 ) {
     fun prepare(firstBoot: Boolean, useDri3: Boolean, lodBias: Float, shortcut: Shortcut?): Boolean {
-        applyEnvironment(useDri3, lodBias, shortcut)
         installRuntime(firstBoot)
-        return configureVulkan()
-    }
-
-    private fun applyEnvironment(useDri3: Boolean, lodBias: Float, shortcut: Shortcut?) {
+        val driver = graphicsConfig["version"]
+        val custom = AdrenotoolsManager.isCustomDriver(driver)
+        val customVersion = if (custom && AdrenotoolsManager(context).setDriverById(env, imageFs, driver)) {
+            GPUInformation.getVulkanVersion(driver, context)
+        } else null
+        val systemVersion = GPUInformation.getVulkanVersion("System", context)
         val configuration = graphicsConfig.entries.map { "${it.key}=${it.value}" }.toTypedArray()
         val preset = wrapperConfig.map { "${it[0]}=${it[1]}" }.toTypedArray()
         val result = nativeApplyEnvironment(
@@ -30,9 +32,12 @@ internal class GuestGraphicsPreparation(
             shortcut?.getExtra("sharpnessEffect", "None"),
             shortcut?.getExtra("sharpnessLevel"),
             shortcut?.getExtra("sharpnessDenoise"),
-            GPUInformation.getVendorID(null, null)
+            GPUInformation.getVendorID(null, null), custom, customVersion, systemVersion
         )
-        env.replaceEntries(result)
+        env.replaceEntries(result.copyOfRange(1, result.size))
+        val fallback = result[0] == "1"
+        if (fallback) Log.w(TAG, "Using system Vulkan because guest driver is unavailable: $driver")
+        return fallback
     }
 
     private fun installRuntime(firstBoot: Boolean) {
@@ -50,13 +55,13 @@ internal class GuestGraphicsPreparation(
             "usr/share/vulkan/implicit_layer.d/vkBasalt.json", "usr/share/vulkan/implicit_layer.d/libbcn_layer.json",
             "usr/lib/libvkbasalt.so", "usr/lib/libvulkan_freedreno.so", "usr/lib/libbcn_layer.so")
 
-        if (wrapperInstalled && layersInstalled && extrasInstalled) {
-            if (reinstall) {
-                FileUtils.writeString(marker,
-                    "wrapper=$WRAPPER_BUILD_ID;extra_libs=25b50a11;layers=9d57736d;opengl=split-v1")
-            }
-        } else {
+        if (!wrapperInstalled || !layersInstalled || !extrasInstalled) {
             marker.delete()
+            throw IOException("Cannot install the guest graphics runtime")
+        }
+        if (reinstall && !FileUtils.writeString(marker,
+                "wrapper=$WRAPPER_BUILD_ID;extra_libs=25b50a11;layers=9d57736d;opengl=split-v1")) {
+            throw IOException("Cannot save graphics runtime installation status")
         }
     }
 
@@ -71,44 +76,17 @@ internal class GuestGraphicsPreparation(
         return TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, root) && installed()
     }
 
-    private fun configureVulkan(): Boolean {
-        val driver = graphicsConfig["version"]
-        var patch: String? = null
-        var fallback = false
-        if (AdrenotoolsManager.isCustomDriver(driver)) {
-            val drivers = AdrenotoolsManager(context)
-            if (drivers.ensureDriverLibrary(driver).isNotEmpty()) {
-                patch = vulkanPatch(GPUInformation.getVulkanVersion(driver, context))
-            }
-            if (patch == null || !drivers.setDriverById(env, imageFs, driver)) {
-                Log.w(TAG, "Using system Vulkan because guest driver is unavailable: $driver")
-                LaunchEnvironment.clearDriverEnvironment(env)
-                fallback = true
-                patch = null
-            }
-        }
-        patch = patch ?: vulkanPatch(GPUInformation.getVulkanVersion("System", context))
-        env.put("WRAPPER_VK_VERSION", "${graphicsConfig["vulkanVersion"]}.${patch ?: "0"}")
-        env.put("WRAPPER_EXTENSION_BLACKLIST", graphicsConfig["blacklistedExtensions"])
-        return fallback
-    }
-
     companion object {
         init { System.loadLibrary("winlite_core") }
         private const val TAG = "GraphicsDriverExtraction"
         private const val WRAPPER_BUILD_ID = "7ff8dffc"
 
         @JvmStatic
-        fun vulkanPatch(version: String?): String? = nativeVulkanPatch(version)
-
-        @JvmStatic
-        private external fun nativeVulkanPatch(version: String?): String?
-
-        @JvmStatic
         private external fun nativeApplyEnvironment(
             environment: Array<String>, wrapper: String, wrapperConfig: Array<String>, graphicsConfig: Array<String>,
             lodBias: Float, useDri3: Boolean, shareDir: String, stateCachePath: String,
-            sharpnessEffect: String?, sharpnessLevel: String?, sharpnessDenoise: String?, gpuVendorId: Int
+            sharpnessEffect: String?, sharpnessLevel: String?, sharpnessDenoise: String?, gpuVendorId: Int,
+            customRequested: Boolean, customVersion: String?, systemVersion: String?,
         ): Array<String>
     }
 }

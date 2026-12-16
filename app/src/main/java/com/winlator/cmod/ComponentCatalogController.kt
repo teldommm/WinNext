@@ -167,7 +167,6 @@ class ComponentCatalogController(private val host: Host) {
         io.launch {
             val installed = try {
                 ImageFsInstaller.installWineFromAssets(null, host.hostActivity())
-                WineRuntimeGuard.isBundledMainInstalled(host.context())
             } catch (_: Exception) {
                 false
             }

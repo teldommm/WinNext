@@ -14,6 +14,7 @@ import com.winlator.cmod.R
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.container.NativeShortcut
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.ExeIconExtractor
 import com.winlator.cmod.core.FileTransfer
 import com.winlator.cmod.core.FileUtils
@@ -303,9 +304,20 @@ class FileManagerController(
         }
     }
 
+    private fun prepareContainerDrive(container: Container, file: File): Boolean {
+        if (!GuestProcesses.acquireContainerEdit(container.id)) {
+            throw IOException(UiStrings.get(R.string.ui_container_operation_busy))
+        }
+        return try {
+            ensureExternalStorageMapped(container, file)
+        } finally {
+            GuestProcesses.releaseContainerEdit(container.id)
+        }
+    }
+
     private fun runFileDirectly(file: File, container: Container) {
         try {
-            if (!ensureExternalStorageMapped(container, file)) {
+            if (!prepareContainerDrive(container, file)) {
                 WinToast.show(activity, UiStrings.get(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
                 return
             }
@@ -329,7 +341,7 @@ class FileManagerController(
 
     private fun createShortcutDirectly(file: File, container: Container) {
         try {
-            if (!ensureExternalStorageMapped(container, file)) {
+            if (!prepareContainerDrive(container, file)) {
                 WinToast.show(activity, UiStrings.get(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
                 return
             }
@@ -538,25 +550,22 @@ class FileManagerController(
                 used.add(letter)
                 val mappedPath = if (path.isEmpty()) "" else canonicalPath(File(path))
                 if (mappedPath.isNotEmpty() && isWithin(filePath, mappedPath)) {
-                    WineUtils.createDosdevicesSymlinks(container)
+                    if (!WineUtils.createDosdevicesSymlinks(container)) throw IOException("Could not configure Wine drives")
                     return true
                 }
                 if (isWithin(mappedPath, legacyRoot)) {
-                    setDriveMapping(container, letter, volumePath)
-                    WineUtils.createDosdevicesSymlinks(container)
-                    return true
+                    return setDriveMapping(container, letter, volumePath)
                 }
             }
 
             val letter = ('E'..'Y').firstOrNull { it.toString() !in used } ?: return false
-            setDriveMapping(container, letter.toString(), volumePath)
-            WineUtils.createDosdevicesSymlinks(container)
-            return true
+            return setDriveMapping(container, letter.toString(), volumePath)
         }
 
         private fun driveLetter(raw: String): String = raw.replace(":", "").trim().uppercase(Locale.ENGLISH)
 
-        private fun setDriveMapping(container: Container, letter: String, path: String) {
+        private fun setDriveMapping(container: Container, letter: String, path: String): Boolean {
+            val previous = container.drives
             container.drives = buildString {
                 for ((rawLetter, existingPath) in container.drivesIterator()) {
                     val existingLetter = driveLetter(rawLetter)
@@ -564,7 +573,12 @@ class FileManagerController(
                 }
                 append(letter).append(':').append(path)
             }
-            container.saveData()
+            if (!container.saveData()) {
+                container.drives = previous
+                throw IOException("Could not save the container drive mapping")
+            }
+            if (!WineUtils.createDosdevicesSymlinks(container)) throw IOException("Could not configure Wine drives")
+            return true
         }
 
         private fun canonicalPath(file: File): String = try {

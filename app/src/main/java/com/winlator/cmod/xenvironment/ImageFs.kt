@@ -4,7 +4,6 @@ import android.content.Context
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.WineInfo
 import java.io.File
-import java.io.IOException
 
 class ImageFs private constructor(val rootDir: File) {
     var winePath: String? = "$rootDir/opt/${WineInfo.MAIN_WINE_VERSION.identifier()}"
@@ -14,24 +13,13 @@ class ImageFs private constructor(val rootDir: File) {
     @JvmField val wineprefix = "$rootDir$WINEPREFIX"
 
     val isValid: Boolean
-        get() = rootDir.isDirectory && imgVersionFile.exists()
+        get() = rootDir.isDirectory && version > 0
 
     val version: Int
-        get() {
-            val file = imgVersionFile
-            return if (file.exists()) FileUtils.readLines(file)[0].toInt() else 0
-        }
+        get() = FileUtils.readString(imgVersionFile).trim().toIntOrNull() ?: 0
 
-    fun createImgVersionFile(version: Int) {
-        configDir.mkdirs()
-        val file = imgVersionFile
-        try {
-            file.createNewFile()
-            FileUtils.writeString(file, version.toString())
-        } catch (error: IOException) {
-            error.printStackTrace()
-        }
-    }
+    fun createImgVersionFile(version: Int): Boolean =
+        (configDir.isDirectory || configDir.mkdirs()) && FileUtils.writeString(imgVersionFile, version.toString())
 
     val configDir: File get() = File(rootDir, ".winlator")
     val imgVersionFile: File get() = File(configDir, ".img_version")

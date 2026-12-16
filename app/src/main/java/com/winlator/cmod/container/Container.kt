@@ -179,8 +179,12 @@ class Container @JvmOverloads constructor(
         val cacheCleared = cache != null && (!cache.exists() || FileUtils.clear(cache))
         val pipelineCleared = pipeline != null && (!pipeline.exists() || FileUtils.clear(pipeline))
         if (cacheCleared) {
+            val previousTheme = getExtra("desktopTheme", null)
             putExtra("desktopTheme", null)
-            saveData()
+            if (!saveData()) {
+                putExtra("desktopTheme", previousTheme)
+                return false
+            }
         }
         return cacheCleared && pipelineCleared
     }
@@ -219,48 +223,57 @@ class Container @JvmOverloads constructor(
 
     fun drivesIterator(): Iterable<Array<String>> = drivesIterator(drives)
 
-    fun saveData() {
-        try {
-            val data = JSONObject().apply {
-                put("id", id)
-                put("name", name)
-                put("screenSize", screenSize)
-                put("envVars", envVars)
-                put("cpuList", cpuList)
-                put("cpuListWoW64", cpuListWoW64)
-                if (isSyncCpuTopology) put("syncCpuTopology", true)
-                put("graphicsDriver", graphicsDriver)
-                put("graphicsDriverConfig", graphicsDriverConfig)
-                put("rendererPresentMode", rendererPresentMode)
-                if (rendererSwapRB) put("rendererSwapRB", true)
-                if (rendererDriverId.isNotEmpty()) put("rendererDriverId", rendererDriverId)
-                if (rendererFilterMode != 0) put("rendererFilterMode", rendererFilterMode)
-                put("emulator", emulator)
-                put("dxwrapper", dxWrapper)
-                put("dxwrapperConfig", dxWrapperConfig)
-                put("audioDriver", audioDriver)
-                put("wincomponents", winComponents)
-                put("drives", drives)
-                put("showFPS", isShowFPS)
-                put("fullscreenStretched", isFullscreenStretched())
-                put("displayMode", displayMode)
-                put("inputType", inputType)
-                put("startupSelection", startupSelection.toInt())
-                put("box64Version", box64Version)
-                put("fexcorePreset", fexCorePreset)
-                put("forceSsbs", isForceSsbs)
-                put("fexcoreVersion", fexCoreVersion)
-                put("box64Preset", box64Preset)
-                put("desktopTheme", desktopTheme)
-                put("extraData", extraData)
-                put("midiSoundFont", midiSoundFont)
-                put("lc_all", lcAll)
-                put("exclusiveXInput", isExclusiveXInput)
-                if (!WineInfo.isMainWineVersion(wineVersion)) put("wineVersion", wineVersion)
-            }
-            FileUtils.writeString(configFile, data.toString())
-        } catch (_: JSONException) {
-            // Leave the previous config in place if serialization fails.
+    internal fun configuration(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("screenSize", screenSize)
+        put("envVars", envVars)
+        put("cpuList", cpuList)
+        put("cpuListWoW64", cpuListWoW64)
+        if (isSyncCpuTopology) put("syncCpuTopology", true)
+        put("graphicsDriver", graphicsDriver)
+        put("graphicsDriverConfig", graphicsDriverConfig)
+        put("rendererPresentMode", rendererPresentMode)
+        if (rendererSwapRB) put("rendererSwapRB", true)
+        if (rendererDriverId.isNotEmpty()) put("rendererDriverId", rendererDriverId)
+        if (rendererFilterMode != 0) put("rendererFilterMode", rendererFilterMode)
+        put("emulator", emulator)
+        put("dxwrapper", dxWrapper)
+        put("dxwrapperConfig", dxWrapperConfig)
+        put("audioDriver", audioDriver)
+        put("wincomponents", winComponents)
+        put("drives", drives)
+        put("showFPS", isShowFPS)
+        put("fullscreenStretched", isFullscreenStretched())
+        put("displayMode", displayMode)
+        put("inputType", inputType)
+        put("startupSelection", startupSelection.toInt())
+        put("box64Version", box64Version)
+        put("fexcorePreset", fexCorePreset)
+        put("forceSsbs", isForceSsbs)
+        put("fexcoreVersion", fexCoreVersion)
+        put("box64Preset", box64Preset)
+        put("desktopTheme", desktopTheme)
+        put("extraData", extraData)
+        put("midiSoundFont", midiSoundFont)
+        put("lc_all", lcAll)
+        put("exclusiveXInput", isExclusiveXInput)
+        if (!WineInfo.isMainWineVersion(wineVersion)) put("wineVersion", wineVersion)
+    }
+
+    internal fun copyConfigurationTo(destination: Container) {
+        destination.loadData(JSONObject(configuration().toString()))
+    }
+
+    fun saveData(): Boolean {
+        val root = rootDir ?: return false
+        return try {
+            val saved = FileUtils.writeString(File(root, ".container"), configuration().toString())
+            if (!saved) Log.w(TAG, "Cannot write configuration for container $id")
+            saved
+        } catch (error: JSONException) {
+            Log.w(TAG, "Cannot serialize configuration for container $id", error)
+            false
         }
     }
 

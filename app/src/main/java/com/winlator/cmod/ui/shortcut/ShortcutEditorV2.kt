@@ -661,6 +661,9 @@ internal fun ShortcutEditorV2(
                 } else {
                     WinToast.show(context, uiStr(R.string.ui_could_not_change_executable), Toast.LENGTH_LONG, dialogView)
                 }
+            } catch (error: java.io.IOException) {
+                android.util.Log.w("ShortcutEditor", "Could not configure the executable drive", error)
+                WinToast.show(context, uiStr(R.string.ui_could_not_change_executable), Toast.LENGTH_LONG, dialogView)
             } finally {
                 GuestProcesses.releaseContainerEdit(container.id)
             }

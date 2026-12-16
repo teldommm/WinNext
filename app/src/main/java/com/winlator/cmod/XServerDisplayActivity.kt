@@ -45,7 +45,6 @@ import com.winlator.cmod.core.GameLaunchPreparation
 import com.winlator.cmod.core.GameSession
 import com.winlator.cmod.core.GameThreadHints
 import com.winlator.cmod.core.GpuTurbo
-import com.winlator.cmod.core.GuestGraphicsPreparation
 import com.winlator.cmod.core.LaunchEnvironment
 import com.winlator.cmod.core.PreloaderDialog
 import com.winlator.cmod.core.ProcessHelper
@@ -777,7 +776,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         if (AdrenotoolsManager.isCustomDriver(driverId)) {
             val drivers = AdrenotoolsManager(this)
             val library = drivers.ensureDriverLibrary(driverId)
-            if (library.isNotEmpty() && GuestGraphicsPreparation.vulkanPatch(GPUInformation.getVulkanVersion(driverId, this)) != null) {
+            if (library.isNotEmpty() && GPUInformation.getVulkanVersion(driverId, this) != "Unknown") {
                 driverPath = drivers.getDriverPath(driverId)
                 libraryName = library
             } else {

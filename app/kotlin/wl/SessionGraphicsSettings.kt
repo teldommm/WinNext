@@ -216,7 +216,8 @@ internal class SessionGraphicsSettings(
     }
 
     private fun saveData() {
-        if (shortcut != null) shortcut.saveData() else container.saveData()
+        if (shortcut != null) shortcut.saveData()
+        else if (!container.saveData()) WinToast.show(context, R.string.ui_container_save_failed)
     }
 
     private companion object {

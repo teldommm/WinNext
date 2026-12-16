@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <limits>
 #include <string>
 
 namespace winlite::wine {
@@ -30,7 +31,12 @@ int parseNumber(std::string_view text, bool& ok) {
             ok = false;
             return 0;
         }
-        value = value * 10 + (ch - '0');
+        const int digit = ch - '0';
+        if (value > (std::numeric_limits<int>::max() - digit) / 10) {
+            ok = false;
+            return 0;
+        }
+        value = value * 10 + digit;
     }
     ok = true;
     return value;
@@ -118,8 +124,6 @@ bool contains(const auto& values, std::string_view value) {
     return false;
 }
 
-} // namespace
-
 bool usesDxvk(std::string_view wrapper) {
     return wrapper.find("dxvk") != std::string_view::npos;
 }
@@ -164,6 +168,11 @@ bool isCncDdraw(std::string_view ddrawWrapper) {
     return ddrawWrapper == "cnc-ddraw";
 }
 
+struct WinComponentChange {
+    std::string identifier;
+    bool useNative;
+};
+
 std::vector<WinComponentChange> winComponentChanges(std::string_view config, std::string_view previous,
                                                     bool firstBoot) {
     const auto parse = [](std::string_view data) {
@@ -196,6 +205,39 @@ std::vector<WinComponentChange> winComponentChanges(std::string_view config, std
     return result;
 }
 
+} // namespace
+
+Rows preparationPlan(std::string_view wrapper, std::string_view dxvkVersion,
+                     std::string_view vkd3dVersion, std::string_view ddraw,
+                     std::string_view components, std::string_view previousComponents,
+                     bool firstBoot, bool arm64EC) {
+    const bool dxvkEnabled = usesDxvk(wrapper);
+    Rows plan{{wrapperKey(wrapper, dxvkVersion, vkd3dVersion, ddraw),
+               dxvkEnabled && isCncDdraw(ddraw) ? "C:\\windows\\syswow64\\ddraw.ini" : "",
+               arm64EC ? "aarch64-windows" : "x86_64-windows"}};
+    const auto restore = [&](const std::vector<std::string>& dlls) {
+        for (const auto& dll : dlls) plan.push_back({"restore", dll});
+    };
+    if (dxvkEnabled) {
+        const auto dxvk = "dxvk-" + std::string(dxvkVersion);
+        const auto vkd3d = "vkd3d-" + std::string(vkd3dVersion);
+        plan.push_back({"content", dxvk, needsD8VK(dxvk) ? "d8vk" : ""});
+        if (vkd3d.find("None") != std::string::npos) restore(vkd3dNoneRestoreDlls());
+        else plan.push_back({"content", vkd3d, ""});
+        plan.push_back({"asset", "ddrawrapper/nglide.tzst"});
+        if (ddraw.empty() || isDdrawNone(ddraw) || usesWined3d(ddraw)) restore(ddrawNoneRestoreDlls());
+        else plan.push_back({"asset", "ddrawrapper/" + std::string(ddraw) + ".tzst"});
+    } else if (usesWined3d(wrapper)) {
+        restore(wined3dRestoreDlls());
+    }
+    for (const auto& change : winComponentChanges(components, previousComponents, firstBoot)) {
+        plan.push_back({"component", change.identifier, change.useNative ? "1" : "0"});
+    }
+    return plan;
+}
+
+namespace {
+
 std::vector<std::string> direct3dOverrideDlls() {
     return {
         "d3d8", "d3d9", "d3d10", "d3d10_1", "d3d10core", "d3d11", "d3d12", "d3d12core",
@@ -214,10 +256,10 @@ bool shouldOverrideOpenGl32(bool arm64EC, std::string_view renderer) {
     return arm64EC && renderer.find("Mali") == std::string_view::npos;
 }
 
-std::vector<std::string> serviceStartValues(int startupSelection) {
+Rows serviceStartValues(int startupSelection) {
     const bool aggressive = startupSelection == 2;
     const bool essential = startupSelection == 1;
-    std::vector<std::string> rows;
+    Rows rows;
     for (const auto& [service, defaultValue] : serviceDefaults) {
         const std::string_view name = service == "NDIS" ? std::string_view("Ndis") : service;
         int value;
@@ -231,66 +273,30 @@ std::vector<std::string> serviceStartValues(int startupSelection) {
             value = defaultValue;
         }
         for (auto controlSet : controlSets) {
-            rows.push_back(std::string(controlSet) + '|' + std::string(name) + '|' + std::to_string(value));
+            const auto key = "System\\" + std::string(controlSet) + "\\Services\\" + std::string(name);
+            rows.push_back({"system", "existingDword", key, "Start", std::to_string(value)});
         }
     }
     return rows;
 }
 
-bool isDosDriveName(std::string_view name) {
-    return name.size() == 2 && name[0] >= 'a' && name[0] <= 'z' && name[1] == ':';
-}
-
-bool isLegacyStoragePath(std::string_view path) {
-    constexpr std::string_view suffix = "/com.winlator.cmod/storage";
-    return path.size() >= suffix.size() && path.substr(path.size() - suffix.size()) == suffix;
-}
-
-std::string lowerDriveLetter(std::string_view letter) {
-    std::string result(letter);
-    for (char& ch : result) {
-        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
-    }
-    return result;
-}
-
-int startupSelectionValue(std::string_view selection) {
-    if (selection.empty()) return 0;
-    std::size_t index = 0;
-    bool negative = false;
-    if (selection[0] == '+' || selection[0] == '-') {
-        negative = selection[0] == '-';
-        index = 1;
-    }
-    if (index == selection.size()) return 0;
-    int value = 0;
-    for (; index < selection.size(); ++index) {
-        const char ch = selection[index];
-        if (ch < '0' || ch > '9') return 0;
-        value = value * 10 + (ch - '0');
-        if (value > 128) return 0;
-    }
-    if (negative) value = -value;
-    if (value < -128 || value > 127) return 0;
-    return value;
-}
-
-std::vector<std::string> systemRegistryTweaks() {
+Rows systemRegistryTweaks() {
     return {
-        "Software\\Classes\\.reg\t\tREGfile",
-        "Software\\Classes\\.reg\tContent Type\tapplication/reg",
-        "Software\\Classes\\REGfile\\Shell\\Open\\command\t\tC:\\windows\\regedit.exe /C \"%1\"",
-        "Software\\Classes\\dllfile\\DefaultIcon\t\tshell32.dll,-154",
-        "Software\\Classes\\lnkfile\\DefaultIcon\t\tshell32.dll,-30",
-        "Software\\Classes\\inifile\\DefaultIcon\t\tshell32.dll,-151"
+        {"system", "string", "Software\\Classes\\.reg", "", "REGfile"},
+        {"system", "string", "Software\\Classes\\.reg", "Content Type", "application/reg"},
+        {"system", "string", "Software\\Classes\\REGfile\\Shell\\Open\\command", "", "C:\\windows\\regedit.exe /C \"%1\""},
+        {"system", "string", "Software\\Classes\\dllfile\\DefaultIcon", "", "shell32.dll,-154"},
+        {"system", "string", "Software\\Classes\\lnkfile\\DefaultIcon", "", "shell32.dll,-30"},
+        {"system", "string", "Software\\Classes\\inifile\\DefaultIcon", "", "shell32.dll,-151"}
     };
 }
 
-std::vector<std::string> windowMetricFonts() {
-    return {
-        "CaptionFont\t700", "IconFont\t400", "MenuFont\t400", "MessageFont\t400",
-        "SmCaptionFont\t400", "StatusFont\t400"
-    };
+void appendWindowMetricFonts(Rows& rows) {
+    constexpr auto key = "Control Panel\\Desktop\\WindowMetrics";
+    for (const auto* metric : {"CaptionFont", "IconFont", "MenuFont", "MessageFont",
+                               "SmCaptionFont", "StatusFont"}) {
+        rows.push_back({"user", "font", key, metric, std::string_view(metric) == "CaptionFont" ? "700" : "400"});
+    }
 }
 
 std::vector<std::string> joystickRegistryNames() {
@@ -316,41 +322,6 @@ std::string winComponentAudioDirectory(bool useNative) {
     return useNative ? "syswow64" : "system32";
 }
 
-std::string winComponentDllName(std::string_view catalogName) {
-    if (catalogName.size() >= 4 && catalogName.substr(catalogName.size() - 4) == ".exe") {
-        return std::string(catalogName);
-    }
-    return std::string(catalogName) + ".dll";
-}
-
-std::string wineBuiltinDllDirectory(bool arm64EC) {
-    return arm64EC ? "aarch64-windows" : "x86_64-windows";
-}
-
-std::string dxvkEntry(std::string_view version) {
-    return "dxvk-" + std::string(version);
-}
-
-std::string vkd3dEntry(std::string_view version) {
-    return "vkd3d-" + std::string(version);
-}
-
-bool isVkd3dNone(std::string_view entry) {
-    return entry.find("None") != std::string_view::npos;
-}
-
-std::optional<std::string> winePrefixExtractPath(bool win64, std::string_view path) {
-    if (win64) return std::string(path);
-    if (path.find("system32/") != std::string_view::npos) return std::nullopt;
-    std::string result(path);
-    const std::string_view from = "syswow64/";
-    const std::string_view to = "system32/";
-    for (std::size_t index = 0; (index = result.find(from, index)) != std::string::npos; index += to.size()) {
-        result.replace(index, from.size(), to);
-    }
-    return result;
-}
-
 const std::string& audioFilterClsid() {
     static const std::string value = "{E30629D1-27E5-11CE-875D-00608CB78066}";
     return value;
@@ -367,6 +338,11 @@ std::vector<std::string> audioFilterRegistryKeys() {
     static const std::string instance = "CLSID\\{083863F1-70DE-11D0-BD40-00A0C911CE86}\\Instance\\" + audioFilterClsid();
     return {"Software\\Classes\\Wow6432Node\\" + instance, "Software\\Classes\\" + instance};
 }
+
+struct XAudioLibrary {
+    std::string classId;
+    std::string library;
+};
 
 std::vector<XAudioLibrary> xaudioLibraries() {
     return {
@@ -411,6 +387,64 @@ std::vector<XAudioLibrary> xaudioLibraries() {
     {"F4769300-B949-4DF9-B333-00D33932E9A6", "xaudio2_1.dll"},
     {"F5CA7B34-8055-42C0-B836-216129EB7E30", "xaudio2_2.dll"},
     };
+}
+
+} // namespace
+
+Rows registryPlan(RegistryUpdate update, int option, std::string_view selection,
+                  const std::vector<std::string>& libraries) {
+    constexpr auto overrides = "Software\\Wine\\DllOverrides";
+    Rows rows;
+    switch (update) {
+    case RegistryUpdate::System:
+        rows = systemRegistryTweaks();
+        for (const auto& dll : direct3dOverrideDlls()) {
+            rows.push_back({"user", "string", overrides, dll, "native,builtin"});
+        }
+        for (const auto& dll : xinputOverrideDlls()) {
+            rows.push_back({"user", "string", overrides, dll, "builtin,native"});
+        }
+        appendWindowMetricFonts(rows);
+        if (shouldOverrideOpenGl32(option != 0, selection)) {
+            rows.push_back({"user", "string", overrides, "opengl32", "native,builtin"});
+        }
+        break;
+    case RegistryUpdate::Component: {
+        const bool useNative = option != 0;
+        for (const auto& dll : libraries) {
+            rows.push_back({"user", useNative ? "string" : "remove", overrides, dll,
+                            winComponentOverrideValue(useNative)});
+        }
+        const int kind = winComponentRegistryKind(selection);
+        if (kind == 1) {
+            for (const auto& key : audioFilterRegistryKeys()) {
+                if (useNative) {
+                    rows.push_back({"system", "string", key, "CLSID", audioFilterClsid()});
+                    rows.push_back({"system", "hex", key, "FilterData", audioFilterData()});
+                    rows.push_back({"system", "string", key, "FriendlyName", "Wave Audio Renderer"});
+                } else {
+                    rows.push_back({"system", "removeKey", key, "", ""});
+                }
+            }
+        } else if (kind == 2) {
+            for (const auto& [classId, library] : xaudioLibraries()) {
+                const auto key = "Software\\Classes\\Wow6432Node\\CLSID\\{" + classId + "}\\InprocServer32";
+                const auto path = "C:\\windows\\" + winComponentAudioDirectory(useNative) + "\\" + library;
+                rows.push_back({"system", "string", key, "", path});
+            }
+        }
+        break;
+    }
+    case RegistryUpdate::Services:
+        return serviceStartValues(option);
+    case RegistryUpdate::Joysticks:
+        for (const auto& name : joystickRegistryNames()) {
+            rows.push_back({"user", selection.empty() ? "remove" : "string",
+                            "Software\\Wine\\DirectInput\\Joysticks", name, std::string(selection)});
+        }
+        break;
+    }
+    return rows;
 }
 
 } // namespace winlite::wine

@@ -239,18 +239,3 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeStoredEmulator(
         return nullptr;
     }
 }
-
-extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeResolveTarget(
-        JNIEnv* env, jclass, jint containerId, jstring shortcutNameArg, jint metadataContainerId,
-        jstring metadataNameArg) {
-    try {
-        const UtfChars shortcutName(env, shortcutNameArg);
-        const UtfChars metadataName(env, metadataNameArg);
-        const auto selection = winlite::runtime::resolveTarget(
-                containerId, shortcutName.view(), metadataContainerId, metadataName.view());
-        return toJavaStrings(env, {std::to_string(selection.containerId), selection.shortcutName});
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}

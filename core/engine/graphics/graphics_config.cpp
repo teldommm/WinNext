@@ -1,4 +1,5 @@
 #include "graphics_config.h"
+#include "launch/launch_engine.h"
 
 #include <algorithm>
 #include <charconv>
@@ -332,29 +333,6 @@ std::string GpuSpoof::sanitizeText(std::string_view value) {
     return result;
 }
 
-std::string GpuSpoof::sanitizeId(std::string_view value) {
-    std::string result;
-    for (char ch : value) {
-        if (result.size() >= 10) break;
-        if (isDecimalDigit(ch) || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') || ch == 'x' || ch == 'X') {
-            result += ch;
-        }
-    }
-    return result;
-}
-
-std::string GpuSpoof::sanitizeVersion(std::string_view value) {
-    std::string result;
-    for (char ch : value) {
-        if (result.size() >= 24) break;
-        if (isDecimalDigit(ch) || ch == '.' || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') ||
-                ch == 'x' || ch == 'X') {
-            result += ch;
-        }
-    }
-    return result;
-}
-
 GpuSpoof GpuSpoof::fromConfig(std::string_view config) {
     Entries values;
     for (auto token : split(config, ';')) {
@@ -440,7 +418,7 @@ void GpuSpoof::applyEnv(Entries& env) const {
     }
 }
 
-std::string vulkanPatch(std::string_view version) {
+static std::string vulkanPatch(std::string_view version) {
     auto parts = split(version, '.');
     if (parts.size() < 3) return {};
     auto candidate = parts[2];
@@ -451,8 +429,17 @@ std::string vulkanPatch(std::string_view version) {
     return std::string(candidate);
 }
 
-std::string dxvkConfigOrDefault(std::string_view config, std::string_view fallback) {
-    return config.empty() ? std::string(fallback) : std::string(config);
+bool applyVulkanDriver(Entries& env, const Entries& graphicsConfig, bool customRequested,
+                       std::string_view customVersion, std::string_view systemVersion) {
+    auto patch = vulkanPatch(customVersion);
+    const bool fallback = customRequested && patch.empty();
+    if (fallback) launch::clearDriverEnvironment(env);
+    if (patch.empty()) patch = vulkanPatch(systemVersion);
+    const auto version = graphicsConfig.has("vulkanVersion") ? graphicsConfig.get("vulkanVersion") : "null";
+    env.put("WRAPPER_VK_VERSION", std::string(version) + '.' + (patch.empty() ? "0" : patch));
+    env.put("WRAPPER_EXTENSION_BLACKLIST", graphicsConfig.has("blacklistedExtensions")
+            ? graphicsConfig.get("blacklistedExtensions") : "null");
+    return fallback;
 }
 
 std::string normalizeVkd3dFeatureLevel(std::string_view level) {

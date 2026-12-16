@@ -29,15 +29,10 @@ struct GpuSpoof {
     static long long parseId(std::string_view value);
     static bool isValidDriverVersion(std::string_view value);
     static std::string sanitizeText(std::string_view value);
-    static std::string sanitizeId(std::string_view value);
-    static std::string sanitizeVersion(std::string_view value);
 };
 
-// The patch component of a Vulkan version, e.g. "1.3.280" -> "280".
-std::string vulkanPatch(std::string_view version);
-
-// DXVK configuration text, falling back to the container default when absent.
-std::string dxvkConfigOrDefault(std::string_view config, std::string_view fallback);
+bool applyVulkanDriver(Entries& env, const Entries& graphicsConfig, bool customRequested,
+                       std::string_view customVersion, std::string_view systemVersion);
 
 // Trimmed VKD3D feature level, or "Auto" when unsupported.
 std::string normalizeVkd3dFeatureLevel(std::string_view level);

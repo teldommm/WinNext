@@ -34,16 +34,6 @@ jobjectArray stringArray(JNIEnv* env, const std::vector<std::string>& values) {
 
 } // namespace
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeContainerDirectoryName(
-        JNIEnv* env, jclass, jstring user, jint id) {
-    try {
-        return newString(env, winlite::container::containerDirectoryName(UtfChars(env, user).view(), id));
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
 extern "C" JNIEXPORT jint JNICALL
 Java_com_winlator_cmod_container_ContainerManager_nativeContainerIdFromDirectoryName(
         JNIEnv* env, jclass, jstring user, jstring directoryName) {
@@ -103,22 +93,6 @@ Java_com_winlator_cmod_container_ContainerManager_nativeActivateContainerAlias(
     }
 }
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeContainerSystem32Source(
-        JNIEnv* env, jclass, jboolean arm64EC) {
-    return newString(env, winlite::container::containerSystem32Source(arm64EC));
-}
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeContainerPatternAsset(
-        JNIEnv* env, jclass, jstring wineVersion) {
-    try {
-        return newString(env, winlite::container::containerPatternAsset(UtfChars(env, wineVersion).view()));
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_winlator_cmod_container_ContainerManager_nativeCommonDllCopyPlan(
         JNIEnv* env, jclass, jstring libraryDirectory, jstring targetDirectory,
@@ -140,11 +114,6 @@ Java_com_winlator_cmod_container_ContainerManager_nativeCommonDllCopyPlan(
     } catch (const JniFailure&) {
         return nullptr;
     }
-}
-
-extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeDuplicateContainerFields(JNIEnv* env, jclass) {
-    return stringArray(env, winlite::container::duplicateContainerFields());
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL

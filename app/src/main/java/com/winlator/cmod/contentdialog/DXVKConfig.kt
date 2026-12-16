@@ -19,7 +19,7 @@ object DXVKConfig {
     fun vkd3dFeatureLevel(level: String): String = nativeVkd3dFeatureLevel(level)
 
     fun parseConfig(config: Any?): KeyValueSet =
-        KeyValueSet(nativeDxvkConfigOrDefault(config?.toString().orEmpty(), Container.DEFAULT_DXWRAPPERCONFIG))
+        KeyValueSet(config?.toString().orEmpty().ifEmpty { Container.DEFAULT_DXWRAPPERCONFIG })
 
     /** Mip LOD bias for an aspect-fitted spatial upscale, clamped to the DXVK sampler range. */
     @JvmStatic
@@ -27,7 +27,6 @@ object DXVKConfig {
         nativeAutoLodBias(gameW, gameH, panelW, panelH)
 
     @JvmStatic private external fun nativeVkd3dFeatureLevel(level: String): String
-    @JvmStatic private external fun nativeDxvkConfigOrDefault(config: String, fallback: String): String
     @JvmStatic private external fun nativeAutoLodBias(
         gameWidth: Int, gameHeight: Int, panelWidth: Int, panelHeight: Int
     ): Float

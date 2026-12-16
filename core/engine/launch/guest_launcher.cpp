@@ -4,22 +4,6 @@
 
 namespace winlite::launch {
 
-std::optional<std::string> fexcoreTargetPath(std::string_view system32,
-                                             std::string_view unixLibraryDirectory,
-                                             std::string_view relativeName) {
-    constexpr std::string_view system32Prefix = "system32/";
-    constexpr std::string_view unixPrefix = "aarch64-unix/";
-    if (relativeName == "system32" || relativeName == "aarch64-unix") return std::nullopt;
-    if (relativeName.starts_with(system32Prefix)) {
-        return std::string(system32) + '/' + std::string(relativeName.substr(system32Prefix.size()));
-    }
-    if (relativeName.starts_with(unixPrefix)) {
-        return std::string(unixLibraryDirectory) + '/' +
-               std::string(relativeName.substr(unixPrefix.size()));
-    }
-    return std::string(system32) + '/' + std::string(relativeName);
-}
-
 namespace {
 
 bool present(const std::filesystem::path& path) {
@@ -58,18 +42,13 @@ std::vector<std::string> guestPreloadList(std::string_view guestLibraryDirectory
     return result;
 }
 
-BoxTranslatorUpdate boxTranslatorUpdate(bool arm64EC, std::string_view storedVersion,
-                                        std::string_view targetVersion) {
-    if (storedVersion == targetVersion) return BoxTranslatorUpdate::None;
-    return arm64EC ? BoxTranslatorUpdate::WowBox64 : BoxTranslatorUpdate::Box64;
-}
-
-bool fexcoreUpdateRequired(std::string_view storedVersion, std::string_view targetVersion,
-                           bool profilePresent, bool profileApplied,
-                           bool storedUnixLibrariesFlag, bool unixProbeExists) {
-    const bool missingPackageFiles = profilePresent && !profileApplied;
-    const bool missingUnixLibraries = storedUnixLibrariesFlag && !unixProbeExists;
-    return storedVersion != targetVersion || missingPackageFiles || missingUnixLibraries;
+std::int32_t translatorInstallPlan(bool arm64EC, std::string_view storedBox, std::string_view requestedBox,
+                                   bool boxPresent, std::string_view storedFex, std::string_view requestedFex,
+                                   bool fexPrefixReady, bool fexUnixReady) {
+    std::int32_t actions = 0;
+    if (!boxPresent || storedBox != requestedBox) actions |= InstallBox;
+    if (arm64EC && (!fexPrefixReady || !fexUnixReady || storedFex != requestedFex)) actions |= InstallFex;
+    return actions;
 }
 
 } // namespace winlite::launch

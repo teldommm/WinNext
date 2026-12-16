@@ -67,10 +67,6 @@ data class GpuSpoof(
         @JvmStatic
         fun isValidId(value: String): Boolean = nativeIsValidId(value)
 
-        /** The value of a decimal / 0x hexadecimal ID, or -1 when empty or malformed. */
-        @JvmStatic
-        fun parseId(value: String?): Long = nativeParseId(value)
-
         /** Empty, a raw 32-bit number, or a dotted version (2 to 4 parts). */
         @JvmStatic
         fun isValidDriverVersion(value: String): Boolean = nativeIsValidDriverVersion(value)
@@ -82,11 +78,14 @@ data class GpuSpoof(
 
         /** Keeps only what an ID can contain (digits, hex digits, the x of 0x). */
         @JvmStatic
-        fun sanitizeId(value: String): String = nativeSanitizeId(value)
+        fun sanitizeId(value: String): String = value.filter(::isIdCharacter).take(10)
 
         /** Digits, dots and hex characters, for a raw or dotted driver version. */
         @JvmStatic
-        fun sanitizeVersion(value: String): String = nativeSanitizeVersion(value)
+        fun sanitizeVersion(value: String): String = value.filter { isIdCharacter(it) || it == '.' }.take(24)
+
+        private fun isIdCharacter(value: Char): Boolean =
+            value in '0'..'9' || value in 'a'..'f' || value in 'A'..'F' || value == 'x' || value == 'X'
 
         /** Reads the spoof keys of a "key=value;key=value" graphicsDriverConfig. */
         @JvmStatic
@@ -105,11 +104,8 @@ data class GpuSpoof(
         )
 
         @JvmStatic private external fun nativeIsValidId(value: String): Boolean
-        @JvmStatic private external fun nativeParseId(value: String?): Long
         @JvmStatic private external fun nativeIsValidDriverVersion(value: String): Boolean
         @JvmStatic private external fun nativeSanitizeText(value: String): String
-        @JvmStatic private external fun nativeSanitizeId(value: String): String
-        @JvmStatic private external fun nativeSanitizeVersion(value: String): String
         @JvmStatic private external fun nativeNormalized(
             vendorId: String, deviceId: String, deviceName: String, driverId: String,
             driverName: String, driverInfo: String, driverVersion: String

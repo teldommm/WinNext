@@ -96,11 +96,6 @@ internal object LaunchEnvironment {
     }
 
     @JvmStatic
-    fun clearDriverEnvironment(environment: EnvVars) {
-        environment.replaceEntries(nativeClearDriverEnvironment(environment.toStringArray()))
-    }
-
-    @JvmStatic
     fun box64Preset(prefix: String, id: String): EnvVars =
         EnvVars().apply { replaceEntries(nativeTranslatorPreset(prefix, id)) }
 
@@ -163,7 +158,6 @@ internal object LaunchEnvironment {
         pipelineCache: Supplier<String?>
     ): Array<String>
 
-    @JvmStatic private external fun nativeClearDriverEnvironment(environment: Array<String>): Array<String>
     @JvmStatic private external fun nativeTranslatorPreset(box64Prefix: String?, id: String): Array<String>
     @JvmStatic private external fun nativeCpuMask(cpus: String?): Int
     @JvmStatic private external fun nativeCpuTopology(cpus: String?, sync: Boolean): String

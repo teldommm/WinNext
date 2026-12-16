@@ -8,6 +8,7 @@ import com.winlator.cmod.MainActivity
 import com.winlator.cmod.R
 import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.contents.AdrenotoolsManager
+import com.winlator.cmod.core.WineRuntimeGuard
 import com.winlator.cmod.core.AppDefaults
 import com.winlator.cmod.core.AppUtils
 import com.winlator.cmod.core.ApplicationTasks
@@ -48,7 +49,7 @@ object ImageFsInstaller {
     }
 
     @JvmStatic
-    fun installWineFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity) {
+    fun installWineFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity): Boolean {
         val versions = activity.resources.getStringArray(R.array.wine_entries)
         val root = ImageFs.find(activity).rootDir
         if (dialog != null) ApplicationTasks.post(activity) { dialog.setMessage(R.string.installing_wine_files) }
@@ -57,20 +58,22 @@ object ImageFsInstaller {
             val output = File(root, "opt/$version")
             output.mkdirs()
             val asset = "$version.tar.zst"
-            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, asset, output,
-                dialogProgress(dialog, activity, asset))
+            if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, asset, output,
+                    dialogProgress(dialog, activity, asset))) return false
         }
+        return WineRuntimeGuard.isBundledMainInstalled(activity)
     }
 
-    @JvmStatic
-    fun installDriversFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity) {
+    private fun installDriversFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity): Boolean {
         if (dialog != null) ApplicationTasks.post(activity) { dialog.setMessage(R.string.installing_drivers_files) }
         val manager = AdrenotoolsManager(activity)
         val drivers = activity.resources.getStringArray(R.array.wrapper_graphics_driver_version_entries)
         for (driver in drivers) {
             if (driver.equals("System", ignoreCase = true) || !manager.isFromResources(driver)) continue
-            manager.extractDriverFromResources(driver, dialogProgress(dialog, activity, manager.getAssetPath(driver)))
+            if (!manager.extractDriverFromResources(driver,
+                    dialogProgress(dialog, activity, manager.getAssetPath(driver)))) return false
         }
+        return true
     }
 
     @JvmStatic
@@ -84,11 +87,10 @@ object ImageFsInstaller {
         installations.launch {
             clearRootDir(imageFs.rootDir)
             val progress = dialogProgress(dialog, activity, IMAGE_ASSET)
-            val success = extractSystem(activity, imageFs, progress)
-            if (success) {
-                installWineFromAssets(dialog, activity)
-                installDriversFromAssets(dialog, activity)
+            val success = extractSystem(activity, imageFs, progress) &&
+                installWineFromAssets(dialog, activity) && installDriversFromAssets(dialog, activity) &&
                 finishInstallation(activity, imageFs)
+            if (success) {
                 ApplicationTasks.post(activity) {
                     WinToast.show(activity, UiStrings.get(R.string.ui_system_files_installed), Toast.LENGTH_SHORT)
                 }
@@ -115,7 +117,7 @@ object ImageFsInstaller {
             var totalSize = 0L
             var lastDispatch = 0L
             var previous = -1
-            val success = extractSystem(activity, imageFs) { file, size ->
+            val extracted = extractSystem(activity, imageFs) { file, size ->
                 if (size > 0 && contentLength > 0) {
                     totalSize += size
                     val progress = minOf(75, (totalSize.toFloat() / contentLength * 75).toInt())
@@ -131,15 +133,12 @@ object ImageFsInstaller {
                 file
             }
 
-            if (success) {
-                installWineFromAssets(null, activity)
-                if (listener != null) ApplicationTasks.post(activity) { listener.onProgress(88) }
-                installDriversFromAssets(null, activity)
-                if (listener != null) ApplicationTasks.post(activity) { listener.onProgress(96) }
-                finishInstallation(activity, imageFs)
-            } else {
-                postInstallFailure(activity)
-            }
+            val wineInstalled = extracted && installWineFromAssets(null, activity)
+            if (wineInstalled && listener != null) ApplicationTasks.post(activity) { listener.onProgress(88) }
+            val driversInstalled = wineInstalled && installDriversFromAssets(null, activity)
+            if (driversInstalled && listener != null) ApplicationTasks.post(activity) { listener.onProgress(96) }
+            val success = driversInstalled && finishInstallation(activity, imageFs)
+            if (!success) postInstallFailure(activity)
 
             ApplicationTasks.post(activity) {
                 if (success) listener?.onProgress(100)
@@ -176,13 +175,13 @@ object ImageFsInstaller {
         }
     }
 
-    private fun finishInstallation(context: Context, imageFs: ImageFs) {
-        imageFs.createImgVersionFile(LATEST_VERSION.toInt())
-        FileUtils.symlink("libSDL2-2.0.so", File(imageFs.libDir, "libSDL2-2.0.so.0").absolutePath)
+    private fun finishInstallation(context: Context, imageFs: ImageFs): Boolean {
+        if (!FileUtils.symlink("libSDL2-2.0.so", File(imageFs.libDir, "libSDL2-2.0.so.0").absolutePath)) return false
         for (container in ContainerManager(context).containers) {
             container.putExtra("imgVersion", null)
-            container.saveData()
+            if (!container.saveData()) return false
         }
+        return imageFs.createImgVersionFile(LATEST_VERSION.toInt())
     }
 
     private fun postInstallFailure(activity: AppCompatActivity) {

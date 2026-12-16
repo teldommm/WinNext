@@ -33,13 +33,18 @@ winlite::Entries readEntries(JNIEnv* env, jobjectArray array) {
     return entries;
 }
 
-jobjectArray toJava(JNIEnv* env, const winlite::Entries& entries) {
+jobjectArray toJava(JNIEnv* env, const winlite::Entries& entries, bool fallback) {
     auto type = env->FindClass("java/lang/String");
     if (!type) return nullptr;
-    auto result = env->NewObjectArray(static_cast<jsize>(entries.items().size()), type, nullptr);
+    auto result = env->NewObjectArray(static_cast<jsize>(entries.items().size() + 1), type, nullptr);
     env->DeleteLocalRef(type);
     if (!result) return nullptr;
-    jsize index = 0;
+    const auto status = env->NewStringUTF(fallback ? "1" : "0");
+    if (!status) return nullptr;
+    env->SetObjectArrayElement(result, 0, status);
+    env->DeleteLocalRef(status);
+    if (env->ExceptionCheck()) return nullptr;
+    jsize index = 1;
     for (const auto& [name, value] : entries.items()) {
         auto entry = env->NewStringUTF((name + '=' + value).c_str());
         if (!entry) return nullptr;
@@ -109,15 +114,6 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidId(JNIEnv* env, jclass, jstrin
     }
 }
 
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeParseId(JNIEnv* env, jclass, jstring value) {
-    try {
-        return winlite::graphics::GpuSpoof::parseId(readString(env, value));
-    } catch (const JniFailure&) {
-        return -1;
-    }
-}
-
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidDriverVersion(JNIEnv* env, jclass, jstring value) {
     try {
@@ -131,26 +127,6 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_winlator_cmod_core_GpuSpoof_nativeSanitizeText(JNIEnv* env, jclass, jstring value) {
     try {
         const auto result = winlite::graphics::GpuSpoof::sanitizeText(readString(env, value));
-        return env->NewStringUTF(result.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeSanitizeId(JNIEnv* env, jclass, jstring value) {
-    try {
-        const auto result = winlite::graphics::GpuSpoof::sanitizeId(readString(env, value));
-        return env->NewStringUTF(result.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeSanitizeVersion(JNIEnv* env, jclass, jstring value) {
-    try {
-        const auto result = winlite::graphics::GpuSpoof::sanitizeVersion(readString(env, value));
         return env->NewStringUTF(result.c_str());
     } catch (const JniFailure&) {
         return nullptr;
@@ -196,34 +172,10 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeFromConfig(JNIEnv* env, jclass, jstri
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GuestGraphicsPreparation_nativeVulkanPatch(
-        JNIEnv* env, jclass, jstring version) {
-    try {
-        const auto patch = winlite::graphics::vulkanPatch(readString(env, version));
-        if (patch.empty()) return nullptr;
-        return env->NewStringUTF(patch.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
-extern "C" JNIEXPORT jstring JNICALL
 Java_com_winlator_cmod_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
         JNIEnv* env, jclass, jstring level) {
     try {
         const auto result = winlite::graphics::normalizeVkd3dFeatureLevel(readString(env, level));
-        return env->NewStringUTF(result.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_contentdialog_DXVKConfig_nativeDxvkConfigOrDefault(
-        JNIEnv* env, jclass, jstring config, jstring fallback) {
-    try {
-        const auto result = winlite::graphics::dxvkConfigOrDefault(
-                readString(env, config), readString(env, fallback));
         return env->NewStringUTF(result.c_str());
     } catch (const JniFailure&) {
         return nullptr;
@@ -241,7 +193,7 @@ Java_com_winlator_cmod_core_GuestGraphicsPreparation_nativeApplyEnvironment(
         JNIEnv* env, jclass, jobjectArray environment, jstring wrapper, jobjectArray wrapperConfig,
         jobjectArray graphicsConfig, jfloat lodBias, jboolean useDri3, jstring shareDir,
         jstring stateCachePath, jstring sharpnessEffect, jstring sharpnessLevel, jstring sharpnessDenoise,
-        jint gpuVendorId) {
+        jint gpuVendorId, jboolean customRequested, jstring customVersion, jstring systemVersion) {
     try {
         auto entries = readEntries(env, environment);
         const UtfChars wrapperName(env, wrapper);
@@ -256,11 +208,14 @@ Java_com_winlator_cmod_core_GuestGraphicsPreparation_nativeApplyEnvironment(
             if (sharpnessDenoise) denoise.assign(UtfChars(env, sharpnessDenoise).view());
         }
 
+        const auto graphics = readEntries(env, graphicsConfig);
         winlite::graphics::applyGraphicsEnvironment(
-                entries, wrapperName.view(), readEntries(env, wrapperConfig), readEntries(env, graphicsConfig),
+                entries, wrapperName.view(), readEntries(env, wrapperConfig), graphics,
                 lodBias, useDri3, share.view(), cache.view(), hasShortcut, effect, level, denoise,
                 static_cast<std::uint32_t>(gpuVendorId));
-        return toJava(env, entries);
+        const auto fallback = winlite::graphics::applyVulkanDriver(
+                entries, graphics, customRequested, readString(env, customVersion), readString(env, systemVersion));
+        return toJava(env, entries, fallback);
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
     } catch (const JniFailure&) {

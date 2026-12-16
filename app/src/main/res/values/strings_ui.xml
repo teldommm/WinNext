@@ -124,6 +124,10 @@
     <string name="ui_container_duplicated">Container duplicated</string>
     <string name="ui_remove_container">Remove container?</string>
     <string name="ui_and_its_container_files_will_be_deleted">%1$s and its container files will be deleted.</string>
+    <string name="ui_container_operation_busy">Close the Wine session or wait for the current container operation.</string>
+    <string name="ui_container_duplicate_failed">Could not duplicate the container.</string>
+    <string name="ui_container_remove_failed">Could not remove the container.</string>
+    <string name="ui_container_save_failed">Could not save the container settings.</string>
     <string name="ui_container_removed">Container removed</string>
     <string name="ui_container_has_games">%1$s has games</string>
     <string name="ui_move_games_before_removal">This container has %1$d game shortcut(s). Move them to another container, or they will be deleted with it.</string>

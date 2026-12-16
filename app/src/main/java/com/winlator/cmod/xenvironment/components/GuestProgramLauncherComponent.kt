@@ -46,7 +46,6 @@ class GuestProgramLauncherComponent(
 
     override fun start() {
         synchronized(launchLock) {
-            if (wineInfo.isArm64EC) extractEmulatorsDlls() else extractBox64Files()
             val id = ++launchId
             ownedLaunchId = id
             pid = execGuestProgram(id)
@@ -97,76 +96,103 @@ class GuestProgramLauncherComponent(
             val path = file.toPath().toAbsolutePath().normalize()
             if (!path.startsWith(base)) return@OnExtractFileListener null
             val name = base.relativize(path).toString()
-            val target = nativeFexcoreTargetPath(system32.path, unixLibs.path, name)?.let(::File)
-            target?.parentFile?.mkdirs()
-            target
+            when {
+                name == "system32" || name == "aarch64-unix" -> null
+                name.startsWith("aarch64-unix/") -> File(unixLibs, name.removePrefix("aarch64-unix/"))
+                else -> File(system32, name.removePrefix("system32/"))
+            }?.also { it.parentFile?.mkdirs() }
         }
     }
 
-    private fun extractBox64Files() {
+    private fun prepareTranslatorFiles(prefix: File) {
         val root = environment.imageFs.rootDir
-        val version = translators.boxVersion
-        if (nativeBoxTranslatorUpdate(false, container.getExtra("box64Version"), version) == BOX64_UPDATE) {
-            val applied = applyRuntimeContent(ContentType.CONTENT_TYPE_BOX64, version, "box64/box64-$version.tzst", root)
-            if (applied) {
-                container.putExtra("box64Version", version)
-                container.saveData()
-            } else {
-                Log.e(TAG, "Unable to apply Box64 version $version")
-            }
-        }
-        makeBox64Executable(root)
-    }
-
-    private fun extractEmulatorsDlls() {
-        // Use the active container's real directory when the xuser alias points to it.
-        val system32 = File(container.rootDir, ".wine/drive_c/windows/system32")
+        val arm64 = wineInfo.isArm64EC
+        val system32 = File(prefix, "drive_c/windows/system32")
         val boxVersion = translators.boxVersion
         val fexVersion = translators.fexVersion
-        var changed = false
-
-        if (nativeBoxTranslatorUpdate(true, container.getExtra("box64Version"), boxVersion) == WOWBOX64_UPDATE) {
-            val applied = applyRuntimeContent(
-                ContentType.CONTENT_TYPE_WOWBOX64, boxVersion, "wowbox64/wowbox64-$boxVersion.tzst", system32,
-            )
-            if (applied) {
-                container.putExtra("box64Version", boxVersion)
-                changed = true
-            } else {
-                Log.e(TAG, "Unable to apply WOWBox64 version $boxVersion")
-            }
+        val boxMarker = File(root, "usr/bin/.winlite-box64-version")
+        val fexMarker = File(fexcoreUnixLibDir(), ".winlite-fexcore-version")
+        val boxFile = if (arm64) File(system32, "wowbox64.dll") else File(root, "usr/bin/box64")
+        val pending = File(prefix, ".winlite-translators-pending")
+        val recovering = pending.exists()
+        val fexProfile = if (arm64) {
+            RuntimeSelection.installedTranslator(contentsManager, ContentType.CONTENT_TYPE_FEXCORE, fexVersion)
+        } else null
+        fun fexDllsPresent() = listOf("libarm64ecfex.dll", "libwow64fex.dll").all { File(system32, it).isFile }
+        fun fexUnixPresent() = listOf("libarm64ecfex.so", "libwow64fex.so").all {
+            File(fexcoreUnixLibDir(), it).isFile
+        }
+        val fexPrefixReady = if (fexProfile == null) fexDllsPresent() else contentsManager.isContentApplied(fexProfile)
+        val fexUnixReady = if (fexProfile == null) {
+            fexUnixPresent() && FileUtils.readString(fexMarker) == fexVersion
+        } else {
+            container.getExtra("fexcoreUnixLibs") != "1" || fexUnixPresent()
         }
 
-        val fexProfile = RuntimeSelection.installedTranslator(contentsManager, ContentType.CONTENT_TYPE_FEXCORE, fexVersion)
-        // Reinstalling ImageFs can remove these libraries without changing the container's saved version.
-        val unixProbe = File(fexcoreUnixLibDir(), FEXCORE_UNIX_LIB_PROBE)
-        if (nativeFexcoreUpdateRequired(
-                container.getExtra("fexcoreVersion"), fexVersion,
-                fexProfile != null, fexProfile != null && contentsManager.isContentApplied(fexProfile),
-                container.getExtra("fexcoreUnixLibs") == "1", unixProbe.isFile,
-            )) {
-            val applied = applyRuntimeContent(
-                ContentType.CONTENT_TYPE_FEXCORE, fexVersion, "fexcore/fexcore-$fexVersion.tzst", system32,
-            )
-            if (applied) {
-                container.putExtra("fexcoreVersion", fexVersion)
-                container.putExtra("fexcoreUnixLibs", if (unixProbe.isFile) "1" else "0")
-                changed = true
+        val actions = nativeTranslatorInstallPlan(
+            arm64, if (arm64) container.getExtra("box64Version") else FileUtils.readString(boxMarker),
+            boxVersion, boxFile.isFile && !recovering, container.getExtra("fexcoreVersion"), fexVersion,
+            fexPrefixReady && !recovering, fexUnixReady,
+        )
+        if (actions != 0 && !FileUtils.writeString(pending, "preparing")) {
+            throw IOException("Cannot record translator preparation")
+        }
+        val updates = linkedMapOf<String, String>()
+        if (actions and INSTALL_BOX != 0) {
+            if (!arm64 && boxMarker.exists() && !FileUtils.delete(boxMarker)) {
+                throw IOException("Cannot clear Box64 installation status")
+            }
+            val installed = if (arm64) {
+                applyRuntimeContent(ContentType.CONTENT_TYPE_WOWBOX64, boxVersion,
+                    "wowbox64/wowbox64-$boxVersion.tzst", system32)
             } else {
-                Log.e(TAG, "Unable to apply FEXCore version $fexVersion")
+                applyRuntimeContent(ContentType.CONTENT_TYPE_BOX64, boxVersion, "box64/box64-$boxVersion.tzst", root)
+            }
+            if (!installed || !boxFile.isFile) throw IOException("Cannot install Box64 version $boxVersion")
+            if (!arm64) {
+                makeBox64Executable(root)
+                if (!boxFile.canExecute() || !FileUtils.writeString(boxMarker, boxVersion)) {
+                    throw IOException("Cannot finish installing Box64 version $boxVersion")
+                }
+            }
+            updates["box64Version"] = boxVersion
+        }
+        if (actions and INSTALL_FEX != 0) {
+            if (fexMarker.exists() && !FileUtils.delete(fexMarker)) {
+                throw IOException("Cannot clear FEXCore installation status")
+            }
+            val installed = if (fexProfile == null) {
+                applyRuntimeContent(ContentType.CONTENT_TYPE_FEXCORE, fexVersion,
+                    "fexcore/fexcore-$fexVersion.tzst", system32) && fexDllsPresent() &&
+                    fexUnixPresent() && FileUtils.writeString(fexMarker, fexVersion)
+            } else {
+                contentsManager.applyContent(fexProfile) && contentsManager.isContentApplied(fexProfile)
+            }
+            if (!installed) throw IOException("Cannot install FEXCore version $fexVersion")
+            updates["fexcoreVersion"] = fexVersion
+            updates["fexcoreUnixLibs"] = if (fexUnixPresent()) "1" else "0"
+        }
+        if (arm64) configureX64Translator(prefix)
+        if (updates.isNotEmpty()) {
+            val previous = updates.keys.associateWith { container.getExtra(it, null) }
+            updates.forEach(container::putExtra)
+            if (!container.saveData()) {
+                previous.forEach(container::putExtra)
+                throw IOException("Cannot save translator installation status")
             }
         }
-        if (changed) container.saveData()
+        if (pending.exists() && !FileUtils.delete(pending)) {
+            throw IOException("Cannot clear translator preparation status")
+        }
     }
 
     class TranslatorSetupException internal constructor(cause: IOException) : IOException(cause.message, cause)
 
     @Throws(TranslatorSetupException::class)
-    fun prepareX64Translator() {
-        if (!wineInfo.isArm64EC) return
+    fun prepareTranslators() {
         val prefix = File(envVars["WINEPREFIX"].ifEmpty { environment.imageFs.wineprefix })
         try {
-            configureX64Translator(prefix)
+            prepareTranslatorFiles(prefix)
         } catch (error: IOException) {
             throw TranslatorSetupException(error)
         } catch (error: UncheckedIOException) {
@@ -269,7 +295,6 @@ class GuestProgramLauncherComponent(
             cache?.path
         }
 
-        makeBox64Executable(root)
         return ProcessHelper.execGuest(guest.command, guest.environment, root) { status ->
             synchronized(launchLock) {
                 if (id != launchId) return@execGuest
@@ -289,8 +314,8 @@ class GuestProgramLauncherComponent(
     private fun installFakeInput(nativeLibs: File, guestLibs: File): File {
         val source = File(nativeLibs, "libfakeinput.so")
         val destination = File(guestLibs, source.name)
-        if (!source.isFile || !FileUtils.copy(source, destination)) {
-            Log.e(TAG, "Could not install libfakeinput.so from $source")
+        if (!source.isFile || !FileUtils.copy(source, destination) || destination.length() == 0L) {
+            throw IOException("Could not install libfakeinput.so from $source")
         }
         return destination
     }
@@ -314,27 +339,20 @@ class GuestProgramLauncherComponent(
         init { System.loadLibrary("winlite_core") }
         const val TAG = "GuestProgramLauncherComponent"
         const val FEXCORE_UNIX_LIB_DIR = "usr/lib/wine/aarch64-unix"
-        const val FEXCORE_UNIX_LIB_PROBE = "libwow64fex.so"
         const val ARM64EC_TRANSLATOR_KEY = "Software\\Microsoft\\Wow64\\amd64"
         const val BOX64EC_DLL = "box64ec.dll"
-        const val BOX64_UPDATE = 1
-        const val WOWBOX64_UPDATE = 2
+        const val INSTALL_BOX = 1
+        const val INSTALL_FEX = 2
         val launchLock = Any()
         var pid = -1
         var launchId = 0L
 
-        @JvmStatic private external fun nativeFexcoreTargetPath(
-            system32: String, unixLibraryDirectory: String, relativeName: String
-        ): String?
         @JvmStatic private external fun nativePreloadList(
             guestLibraryDirectory: String, fakeInputLibrary: String
         ): Array<String>
-        @JvmStatic private external fun nativeBoxTranslatorUpdate(
-            arm64EC: Boolean, storedVersion: String, targetVersion: String
+        @JvmStatic private external fun nativeTranslatorInstallPlan(
+            arm64EC: Boolean, storedBox: String, requestedBox: String, boxPresent: Boolean,
+            storedFex: String, requestedFex: String, fexPrefixReady: Boolean, fexUnixReady: Boolean,
         ): Int
-        @JvmStatic private external fun nativeFexcoreUpdateRequired(
-            storedVersion: String, targetVersion: String, profilePresent: Boolean,
-            profileApplied: Boolean, storedUnixLibrariesFlag: Boolean, unixProbeExists: Boolean
-        ): Boolean
     }
 }

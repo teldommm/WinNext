@@ -46,12 +46,6 @@ ContainerAliasResult activateContainerAlias(std::string_view home, std::string_v
 // Parses the numeric id suffix from a "<user>-<id>" directory name, or -1.
 int containerIdFromDirectoryName(std::string_view user, std::string_view directoryName);
 
-// The Wine system32 source directory for the container's architecture.
-std::string containerSystem32Source(bool arm64EC);
-
-// Asset name of the per-Wine container pattern archive.
-std::string containerPatternAsset(std::string_view wineVersion);
-
 struct CommonDllCopy {
     std::string source;
     std::string target;
@@ -64,9 +58,5 @@ std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view lib
                                                             std::string_view targetDirectory,
                                                             std::string_view source,
                                                             bool arm64EC);
-
-// Fields copied from the source container when duplicating it. The duplicate
-// gets a new id/rootDir and a new name separately.
-const std::vector<std::string>& duplicateContainerFields();
 
 } // namespace winlite::container

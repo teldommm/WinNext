@@ -19,129 +19,152 @@ internal class WinePrefixPreparation(
     private val wine: WineInfo,
     private val env: EnvVars
 ) {
-    private val windows = File(imageFs.rootDir, "${ImageFs.WINEPREFIX}/drive_c/windows")
-    private val firstBoot = container.getExtra("imgVersion").isEmpty()
+    private val prefix = File(requireNotNull(container.rootDir), ".wine")
+    private val windows = File(prefix, "drive_c/windows")
+    private val pending = File(prefix, ".winlite-prefix-pending")
+    private val recovering = pending.exists()
+    private val firstBoot = recovering || container.getExtra("imgVersion").isEmpty()
     private val extractFile: OnExtractFileListener? = if (wine.isWin64) null else OnExtractFileListener { file, _ ->
-        WineUtils.winePrefixExtractPath(false, file.path)?.let(::File)
+        file.path.takeUnless { "system32/" in it }?.replace("syswow64/", "system32/")?.let(::File)
     }
 
     @Throws(IOException::class)
     fun prepare(wrapper: String, wrapperConfig: KeyValueSet, screen: ScreenInfo, gamepadMode: Int) {
-        var changed = false
+        val updates = linkedMapOf<String, String?>()
         fun update(key: String, value: String, apply: () -> Unit) {
-            if (value == container.getExtra(key)) return
+            val current = if (updates.containsKey(key)) updates[key] else container.getExtra(key, null)
+            if (!recovering && value == current) return
+            if (!pending.exists() && !FileUtils.writeString(pending, "preparing")) {
+                throw IOException("Cannot record Wine prefix preparation")
+            }
             apply()
-            container.putExtra(key, value)
-            changed = true
+            updates[key] = value
         }
 
-        update("imgVersion", imageFs.version.toString(), ::applyGeneralPatches)
-        val usesDxvk = WineUtils.usesDxvk(wrapper)
-        val dxvk = WineUtils.dxvkEntry(wrapperConfig.get("version"))
-        val vkd3d = WineUtils.vkd3dEntry(wrapperConfig.get("vkd3dVersion"))
-        val ddraw = wrapperConfig.get("ddrawrapper")
-        val wrapperKey = WineUtils.wrapperKey(wrapper, wrapperConfig.get("version"),
-            wrapperConfig.get("vkd3dVersion"), ddraw)
+        update("imgVersion", imageFs.version.toString()) {
+            applyGeneralPatches()
+            updates["graphicsDriver"] = null
+            updates["desktopTheme"] = null
+        }
+        val components = shortcut?.getExtra("wincomponents", container.winComponents) ?: container.winComponents
+        val previous = container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS).orEmpty()
+        val plan = WineUtils.nativePreparationPlan(
+            wrapper, wrapperConfig.get("version"), wrapperConfig.get("vkd3dVersion"),
+            wrapperConfig.get("ddrawrapper"), components, previous, firstBoot, wine.isArm64EC
+        )
+        val (wrapperKey, cncConfiguration, builtinDirectory) = plan.first()
+        val operations = plan.drop(1)
         update("dxwrapper", wrapperKey) {
-            if (usesDxvk) {
-                installDxvk(dxvk, vkd3d, ddraw)
-            } else if (WineUtils.usesWined3d(wrapper)) {
-                restoreDlls(WineUtils.wined3dRestoreDlls().asList())
+            for (row in operations) {
+                when (row[0]) {
+                    "restore" -> restoreDll(row[1], builtinDirectory)
+                    "asset" -> extract(row[1])
+                    "content" -> applyGraphicsContent(row[1], row[2] == "d8vk")
+                    "component" -> Unit
+                    else -> throw IOException("Unknown Wine preparation operation: ${row[0]}")
+                }
             }
         }
+        if (cncConfiguration.isNotEmpty()) {
+            env.put("CNC_DDRAW_CONFIG_FILE", if (wine.isWin64) cncConfiguration else
+                cncConfiguration.replace("syswow64", "system32"))
+        }
 
-        val components = shortcut?.getExtra("wincomponents", container.winComponents) ?: container.winComponents
-        update("wincomponents", components) { applyComponents(components) }
+        update("wincomponents", components) {
+            applyComponents(operations.filter { it[0] == "component" }, builtinDirectory)
+        }
         val theme = container.desktopTheme
         update("desktopTheme", "$theme,$screen") {
             WineThemeManager.apply(context, WineThemeManager.ThemeInfo(theme), screen)
         }
 
         WineStartMenuCreator.create(context, container)
-        WineUtils.createDosdevicesSymlinks(container)
+        if (!WineUtils.createDosdevicesSymlinks(container)) throw IOException("Cannot configure Wine drives")
         WineUtils.setJoystickRegistryKeys(container, gamepadMode)
 
         val defaultStartup = container.startupSelection.toString()
         val startup = shortcut?.getExtra("startupSelection", defaultStartup) ?: defaultStartup
         update("startupSelection", startup) { WineUtils.changeServicesStatus(container, startup) }
-        if (changed) container.saveData()
+        if (updates.isNotEmpty()) {
+            val original = updates.keys.associateWith { container.getExtra(it, null) }
+            updates.forEach(container::putExtra)
+            if (!container.saveData()) {
+                original.forEach(container::putExtra)
+                throw IOException("Cannot save Wine prefix installation status")
+            }
+        }
+        if (pending.exists() && !FileUtils.delete(pending)) {
+            throw IOException("Cannot clear Wine prefix preparation status")
+        }
     }
 
     private fun applyGeneralPatches() {
         // Extract into the selected container without following the active prefix symlink.
         val root = container.rootDir ?: throw IOException("Container root is unavailable")
-        val prefix = root.toPath().toAbsolutePath().normalize().resolve("home/xuser")
+        val archivedHome = root.toPath().toAbsolutePath().normalize().resolve("home/${ImageFs.USER}")
         val installed = TarCompressorUtils.extract(
             TarCompressorUtils.Type.ZSTD, context, "container_pattern_common.tzst", root
         ) { file, _ ->
             val path = file.toPath()
-            if (path.startsWith(prefix)) root.toPath().resolve(prefix.relativize(path)).toFile() else null
+            if (path.startsWith(archivedHome)) root.toPath().resolve(archivedHome.relativize(path)).toFile() else null
         }
         if (!installed) throw IOException("Cannot install common container files")
-        WineUtils.applySystemTweaks(context, wine)
-        container.putExtra("graphicsDriver", null)
-        container.putExtra("desktopTheme", null)
+        WineUtils.applySystemTweaks(context, wine, prefix)
     }
 
     private fun extract(asset: String) {
-        TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, windows, extractFile)
-    }
-
-    private fun installDxvk(dxvk: String, vkd3d: String, ddraw: String) {
-        val installedDxvk = applyContent(dxvk)
-        if (!installedDxvk) {
-            extract("dxwrapper/$dxvk.tzst")
-            if (WineUtils.needsD8VK(dxvk)) extract("dxwrapper/d8vk-${DefaultVersion.D8VK}.tzst")
-        }
-        if (WineUtils.isVkd3dNone(vkd3d)) restoreDlls(WineUtils.vkd3dNoneRestoreDlls().asList())
-        else if (!applyContent(vkd3d)) extract("dxwrapper/$vkd3d.tzst")
-
-        extract("ddrawrapper/nglide.tzst")
-        if (WineUtils.isDdrawNone(ddraw)) {
-            restoreDlls(WineUtils.ddrawNoneRestoreDlls().asList())
-        } else {
-            if (WineUtils.isCncDdraw(ddraw)) env.put("CNC_DDRAW_CONFIG_FILE", "C:\\windows\\syswow64\\ddraw.ini")
-            extract("ddrawrapper/$ddraw.tzst")
+        if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, windows, extractFile)) {
+            throw IOException("Cannot install Wine prefix asset $asset")
         }
     }
 
-    private fun applyContent(entry: String): Boolean {
-        val profile = contents.getProfileByEntryName(entry) ?: return false
-        contents.applyContent(profile)
-        return true
+    private fun applyGraphicsContent(entry: String, bundledD8vk: Boolean) {
+        val profile = contents.getProfileByEntryName(entry)
+        if (profile == null) {
+            extract("dxwrapper/$entry.tzst")
+            if (bundledD8vk) extract("dxwrapper/d8vk-${DefaultVersion.D8VK}.tzst")
+        } else if (!contents.applyContent(profile)) {
+            throw IOException("Cannot install Wine graphics component $entry")
+        }
     }
 
-    private fun applyComponents(config: String) {
+    private fun applyComponents(changes: List<Array<String>>, builtinDirectory: String) {
+        if (changes.isEmpty()) return
         val catalog = JSONObject(FileUtils.readString(context, "wincomponents/wincomponents.json"))
-        val previous = container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS).orEmpty()
-        val registry = File(imageFs.rootDir, "${ImageFs.WINEPREFIX}/system.reg")
-        val restore = ArrayList<String>()
-        for (row in WineUtils.winComponentChanges(config, previous, firstBoot)) {
-            val (identifier, useNativeFlag) = row.split('|')
-            val useNative = useNativeFlag == "1"
+        for ((_, identifier, flag) in changes) {
+            val useNative = flag == "1"
+            val entries = catalog.getJSONArray(identifier)
+            val libraries = List(entries.length(), entries::getString)
             if (useNative) {
                 extract("wincomponents/$identifier.tzst")
             } else {
-                val files = catalog.getJSONArray(identifier)
-                for (i in 0 until files.length()) {
-                    val name = files.getString(i)
-                    restore.add(WineUtils.winComponentDllName(name))
+                for (library in libraries) {
+                    restoreDll(if (library.endsWith(".exe")) library else "$library.dll", builtinDirectory)
                 }
             }
-            WineUtils.overrideWinComponentDlls(context, container, identifier, useNative)
-            WineUtils.setWinComponentRegistryKeys(registry, identifier, useNative, context)
+            WineUtils.applyComponentRegistry(prefix, identifier, useNative, libraries)
         }
-        restoreDlls(restore)
     }
 
-    private fun restoreDlls(dlls: List<String>) {
+    private fun restoreDll(dll: String, builtinDirectory: String) {
         val root = File(imageFs.winePath, "lib/wine")
-        val system32 = File(root, WineUtils.wineBuiltinDllDirectory(wine.isArm64EC))
-        val syswow64 = File(root, "i386-windows")
-        for (dll in dlls) {
-            FileUtils.copy(File(system32, dll), File(windows, "system32/$dll"))
-            FileUtils.copy(File(syswow64, dll), File(windows, "syswow64/$dll"))
+        val architectures = if (wine.isWin64) {
+            listOf(builtinDirectory to "system32", "i386-windows" to "syswow64")
+        } else {
+            listOf("i386-windows" to "system32")
+        }
+        if (!root.isDirectory) throw IOException("Cannot find Wine builtin directory $root")
+        for ((sourceDirectory, destinationDirectory) in architectures) {
+            val source = File(root, "$sourceDirectory/$dll")
+            val destination = File(windows, "$destinationDirectory/$dll")
+            if (!source.isFile) {
+                // Some Wine runtimes only ship a builtin in one architecture.
+                if (destination.exists() && !FileUtils.delete(destination)) {
+                    throw IOException("Cannot remove ${destination.path}")
+                }
+                continue
+            }
+            if (!FileUtils.copy(source, destination)) throw IOException("Cannot restore ${destination.path}")
         }
     }
-
 }

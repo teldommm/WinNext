@@ -133,14 +133,6 @@ int containerIdFromDirectoryName(std::string_view user, std::string_view directo
     return value;
 }
 
-std::string containerSystem32Source(bool arm64EC) {
-    return arm64EC ? "aarch64-windows" : "x86_64-windows";
-}
-
-std::string containerPatternAsset(std::string_view wineVersion) {
-    return std::string(wineVersion) + "_container_pattern.tzst";
-}
-
 std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view libraryDirectory,
                                                             std::string_view targetDirectory,
                                                             std::string_view source,
@@ -152,9 +144,12 @@ std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view lib
     if (error) return std::nullopt;
 
     std::vector<CommonDllCopy> plan;
-    for (const auto& entry : entries) {
+    for (const fs::directory_iterator end; entries != end; entries.increment(error)) {
+        const auto& entry = *entries;
         std::error_code entryError;
-        if (!entry.is_regular_file(entryError)) continue;
+        const bool regular = entry.is_regular_file(entryError);
+        if (entryError && entryError != std::errc::no_such_file_or_directory) return std::nullopt;
+        if (!regular) continue;
         const auto name = entry.path().filename().string();
         if (skipCommonDll(name)) continue;
         const auto destination = target / name;
@@ -165,19 +160,8 @@ std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view lib
         if (fs::is_symlink(sourcePath, linkError)) continue;
         plan.push_back({sourcePath.string(), destination.string()});
     }
+    if (error) return std::nullopt;
     return plan;
-}
-
-const std::vector<std::string>& duplicateContainerFields() {
-    static const std::vector<std::string> fields{
-        "screenSize", "envVars", "cpuList", "cpuListWoW64", "graphicsDriver",
-        "graphicsDriverConfig", "rendererDriverId", "displayMode", "rendererPresentMode",
-        "rendererSwapRB", "rendererFilterMode", "isForceSsbs",
-        "extra.openGlDefaultInitialized", "extra.autoMesaGlVersionOverride", "dxWrapper",
-        "dxWrapperConfig", "audioDriver", "winComponents", "drives", "isShowFPS",
-        "startupSelection", "box64Preset", "desktopTheme", "wineVersion",
-    };
-    return fields;
 }
 
 } // namespace winlite::container
