@@ -211,7 +211,7 @@ private fun shortcutCategoryLabel(category: String): String = when (category) {
     else -> category
 }
 
-private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, contents: ContentsManager) {
+private class ShortcutEditorStateV2(private val context: Context, val shortcut: Shortcut, contents: ContentsManager) {
     val container: Container = shortcut.container
     private val wine = RuntimeSelection.wine(context, contents, container.wineVersion)
     val arm64 = wine.isArm64EC
@@ -360,7 +360,13 @@ private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, co
     var revision by mutableIntStateOf(0)
     var installing by mutableStateOf<Set<String>>(emptySet())
 
-    private fun save() = shortcut.saveData()
+    private fun save(): Boolean {
+        if (shortcut.saveData()) return true
+        reportSaveFailure()
+        return false
+    }
+
+    fun reportSaveFailure() = WinToast.show(context, R.string.ui_shortcut_save_failed)
 
     // Environment edits arrive on every keystroke; writing the shortcut file each time is wasteful
     // (main-thread disk I/O), so it is written 500 ms after the last change. flushEnvironmentSave()
@@ -372,12 +378,10 @@ private class ShortcutEditorStateV2(context: Context, val shortcut: Shortcut, co
         save()
     }
 
-    fun flushEnvironmentSave() {
+    fun flushEnvironmentSave(): Boolean {
         envSaveHandler.removeCallbacks(envSaveRunnable)
-        if (envSavePending) {
-            envSavePending = false
-            save()
-        }
+        envSavePending = false
+        return !shortcut.hasPendingSettings() || save()
     }
 
     fun extra(key: String, value: String?) {
@@ -515,7 +519,9 @@ internal fun ShortcutEditorV2(
     val dialogView = LocalView.current
     val contents = remember(context) { ContentsManager(context).apply { syncContents() } }
     val state = remember(shortcut.file.path, contents) {
-        OpenGLDriverDefaults.initialize(context, shortcut.container)
+        if (!OpenGLDriverDefaults.initialize(context, shortcut.container)) {
+            WinToast.show(context, R.string.ui_container_save_failed)
+        }
         ShortcutEditorStateV2(context, shortcut, contents)
     }
     val scope = rememberCoroutineScope()
@@ -597,7 +603,7 @@ internal fun ShortcutEditorV2(
     }
 
     fun closeEditor() {
-        state.flushEnvironmentSave()
+        if (!state.flushEnvironmentSave()) return
         val rename = renameShortcutV2(shortcut, state.name)
         if (rename is ShortcutRenameResult.Renamed) {
             // The save profile folder follows the shortcut's name (it is found by id, not by name).
@@ -622,7 +628,7 @@ internal fun ShortcutEditorV2(
     }
 
     fun enterContainer() {
-        state.flushEnvironmentSave()
+        if (!state.flushEnvironmentSave()) return
         activity.startActivity(Intent(activity, XServerDisplayActivity::class.java).putExtra("container_id", state.container.id))
     }
 
@@ -643,7 +649,7 @@ internal fun ShortcutEditorV2(
                 return@showExecutable
             }
             try {
-                state.flushEnvironmentSave()
+                if (!state.flushEnvironmentSave()) return@showExecutable
                 val path = runCatching {
                     val root = driveC.canonicalFile.toPath()
                     val target = file.canonicalFile.toPath()
@@ -674,27 +680,22 @@ internal fun ShortcutEditorV2(
     fun changeContainer(targetId: Int) {
         val target = containers.firstOrNull { it.id == targetId } ?: return
         if (target.id == state.container.id) return
-        state.flushEnvironmentSave()
+        if (!state.flushEnvironmentSave()) return
         if (File(target.desktopDir, shortcut.file.name).exists()) {
             WinToast.show(context, uiStr(R.string.ui_already_has_a_shortcut_named, target.name, shortcut.name), Toast.LENGTH_LONG, dialogView)
             return
         }
-        val moved = shortcut.moveToContainer(target)
+        val wine = RuntimeSelection.wine(context, contents, target.wineVersion)
+        val moved = shortcut.moveToContainer(target) { copy ->
+            ShortcutRelocation.prepareMove(copy, target, wine)
+        }
         if (moved == null) {
             WinToast.show(context, uiStr(R.string.ui_couldn_t_move_the_shortcut_to, target.name), Toast.LENGTH_LONG, dialogView)
             return
         }
-        HomeShortcuts.updatePinned(context, Shortcut(target, moved))
-        // Architecture guard (arm64ec DXVK/VKD3D, DirectAudio) for the moved shortcut; the
-        // container-deletion salvage path (ShortcutRelocation.moveAll) uses the same helper.
-        ShortcutRelocation.sanitizeForContainer(Shortcut(target, moved), target,
-            RuntimeSelection.wine(context, contents, target.wineVersion))
-        // A Steam game keeps its Steam files inside the prefix, so it must be set up again in the new container.
-        shortcut.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
-            Shortcut(target, moved).apply { putExtra("steamConfigured", "0"); saveData() }
-            context.getSharedPreferences("steam-settings", 0).edit().putInt("steam-container-$steamId", target.id).apply()
-            com.winlator.cmod.steam.SteamGames.changed()
-        }
+        val relocated = Shortcut(target, moved)
+        HomeShortcuts.updatePinned(context, relocated)
+        ShortcutRelocation.rebindSteam(relocated, context, target)
         onShortcutsChanged()
         close()
         WinToast.show(context, uiStr(R.string.ui_moved_to, target.name), Toast.LENGTH_SHORT)
@@ -931,8 +932,8 @@ private fun ShortcutCategoryV2(
                 )
                 SettingChoice(uiStr(R.string.ui_save_profile), saveProfileLabels[s.saveProfileMode] ?: uiStr(R.string.ui_off), saveProfileLabels.values.toList()) { selected ->
                     val mode = saveProfileLabels.entries.firstOrNull { it.value == selected }?.key ?: SaveProfiles.MODE_OFF
-                    s.saveProfileMode = mode
-                    SaveProfiles.setMode(s.shortcut, mode)
+                    if (SaveProfiles.setMode(s.shortcut, mode)) s.saveProfileMode = mode
+                    else s.reportSaveFailure()
                 }
                 SettingsDivider()
                 Button(
@@ -1428,7 +1429,11 @@ private sealed class ShortcutRenameResult {
     class Renamed(val newName: String) : ShortcutRenameResult()
 }
 
-private fun renameShortcutV2(shortcut: Shortcut, requested: String): ShortcutRenameResult {
+private fun renameShortcutV2(shortcut: Shortcut, requested: String): ShortcutRenameResult =
+    GuestProcesses.withContainerEdits(shortcut.container.id) { renameWithinLease(shortcut, requested) }
+        ?: ShortcutRenameResult.Failed
+
+private fun renameWithinLease(shortcut: Shortcut, requested: String): ShortcutRenameResult {
     val clean = requested.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_")
     if (clean.isBlank() || clean == shortcut.name) return ShortcutRenameResult.Unchanged
 

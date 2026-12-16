@@ -23,14 +23,16 @@ object MSLink {
     }
 
     @JvmStatic
-    fun createFile(options: Options, outputFile: File) {
-        try {
+    fun createFile(options: Options, outputFile: File): Boolean {
+        return try {
             NativeWindows.writeLink(
                 NativeFiles.path(outputFile), options.targetPath, options.cmdArgs,
                 options.iconLocation, options.iconIndex, options.fileSize, options.showCommand,
             )
+            true
         } catch (error: IOException) {
             Log.w("MSLink", "Cannot write shortcut", error)
+            false
         }
     }
 

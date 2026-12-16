@@ -14,7 +14,7 @@ Rows preparationPlan(std::string_view wrapper, std::string_view dxvkVersion,
                      std::string_view components, std::string_view previousComponents,
                      bool firstBoot, bool arm64EC);
 
-enum class RegistryUpdate { System, Component, Services, Joysticks };
+enum class RegistryUpdate { System, Component, Services, Joysticks, Audio };
 
 Rows registryPlan(RegistryUpdate update, int option, std::string_view selection,
                   const std::vector<std::string>& libraries);

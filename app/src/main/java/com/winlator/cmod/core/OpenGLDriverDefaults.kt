@@ -28,17 +28,24 @@ internal object OpenGLDriverDefaults {
         }
     }
 
-    fun initialize(context: Context, container: Container): Boolean {
-        if (container.getExtra(INITIALIZED, "0") == "1") return false
+    fun initialize(context: Context, container: Container): Boolean =
+        GuestProcesses.withContainerEdits(container.id) {
+            if (container.getExtra(INITIALIZED, "0") == "1") return@withContainerEdits true
 
-        val config = container.graphicsDriverConfig.orEmpty()
-        val version = resolveDriverVersion(context, config)
-        container.graphicsDriver = driverFor(version)
-        container.graphicsDriverConfig = withVersion(config, version)
-        container.putExtra(INITIALIZED, "1")
-        container.saveData()
-        return true
-    }
+            val oldDriver = container.graphicsDriver
+            val oldConfig = container.graphicsDriverConfig
+            val oldMarker = container.getExtra(INITIALIZED, null)
+            val version = resolveDriverVersion(context, oldConfig)
+            container.graphicsDriver = driverFor(version)
+            container.graphicsDriverConfig = withVersion(oldConfig, version)
+            container.putExtra(INITIALIZED, "1")
+            if (container.saveData()) return@withContainerEdits true
+
+            container.graphicsDriver = oldDriver
+            container.graphicsDriverConfig = oldConfig
+            container.putExtra(INITIALIZED, oldMarker)
+            false
+        } ?: false
 
     fun isTurnipDriver(version: String): Boolean {
         val normalized = version.lowercase()

@@ -8,6 +8,7 @@ import android.content.Context
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.Shortcut
 import com.winlator.cmod.core.EnvVars
+import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.TarCompressorUtils
 import com.winlator.cmod.core.WineRegistryEditor
@@ -106,7 +107,7 @@ object SteamLaunch {
             link.parentFile?.mkdirs()
             if (!Files.exists(link.toPath())) Files.createSymbolicLink(link.toPath(), game.toPath())
             check(link.canonicalFile == game) { "Game path differs from the configured installation" }
-            return writeShortcut(container, id, "C:\\WinLiteGames\\$id\\${NativeWindows.dos(exe)}", mode)
+            return writeShortcut(container, id, "C:\\WinLiteGames\\$id\\${NativeWindows.dos(exe)}", mode, exe)
         }
         val prefix = File(container.rootDir, ".wine")
         val steam = File(prefix, "drive_c/Program Files (x86)/Steam")
@@ -147,18 +148,26 @@ object SteamLaunch {
             registry.setStringValue("Software\\Valve\\Steam", "SteamPath", ROOT)
             registry.setStringValue("Software\\Valve\\Steam", "SteamExe", "$ROOT\\steam.exe")
         }
-        return writeShortcut(container, id, "$ROOT\\steam.exe", mode)
+        return writeShortcut(container, id, "$ROOT\\steam.exe", mode, exe)
     }
-    private fun writeShortcut(container: Container, id: Int, target: String, mode: String): File {
+    private fun writeShortcut(container: Container, id: Int, target: String, mode: String, exe: String): File {
         container.desktopDir.mkdirs()
         val file = NativeLibraryIndex.steamShortcut(container.desktopDir, id) ?: File(container.desktopDir, "Steam-$id.desktop")
         val previous = if (file.isFile) Shortcut(container, file) else null
         val args = previous?.let(::gameArguments).orEmpty()
-        if (previous != null) check(previous.setExecutablePath(target)) { "Could not update Steam shortcut" }
-        else file.writeText(NativeShortcut.createWithEnvironment(container, "Steam $id", null, target, null, null, -1, false))
-        Shortcut(container, file).apply {
-            putExtra("steamAppId", id.toString()); putExtra("steamLaunchMode", mode); putExtra("execArgs", args.takeIf { it.isNotBlank() }); saveData()
+        val text = if (previous != null) {
+            NativeShortcut.replaceTarget(file.readText(), target) ?: error("Could not update Steam shortcut")
+        } else {
+            NativeShortcut.createWithEnvironment(container, "Steam $id", null, target, null, null, -1, false)
         }
+        val extras = Shortcut.storedExtras(text).apply {
+            put("steamAppId", id.toString())
+            put("steamLaunchMode", mode)
+            put("steamExecutable", exe)
+            put("steamConfigured", "1")
+            if (args.isBlank()) remove("execArgs") else put("execArgs", args)
+        }
+        check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { "Could not save Steam shortcut" }
         return file
     }
     /** Rebuild the launch target when the Play selector changes the saved mode. */
@@ -177,7 +186,6 @@ object SteamLaunch {
         return try {
             val file = createShortcut(context, shortcut.container, id, SteamGames.info(context, id), exe, progress)
             Shortcut(shortcut.container, file).apply {
-                putExtra("steamExecutable", exe); putExtra("steamConfigured", "1"); saveData()
                 SteamGames.changed()
             }
         } catch (error: Exception) {

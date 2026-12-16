@@ -15,16 +15,6 @@ using UtfChars = winlite::jni::StringChars;
 
 } // namespace
 
-extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GameLaunchPreparation_nativeAudioRegistryDriver(JNIEnv* env, jclass, jstring audioDriver) {
-    try {
-        const auto value = winlite::launch::audioRegistryDriver(UtfChars(env, audioDriver).view());
-        return env->NewStringUTF(value.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}
-
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_winlator_cmod_core_GameLaunchPreparation_nativeAudioComponentKinds(
         JNIEnv* env, jclass, jstring audioDriver) {

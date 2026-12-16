@@ -361,8 +361,8 @@ private fun ColumnScope.GameSavesPanel(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .toggleable(value = autoChecked, enabled = autoEnabled, role = Role.Switch) {
-                        autoBackup = it
-                        GameSaveManager.setAutoBackupEnabled(shortcut, it)
+                        if (GameSaveManager.setAutoBackupEnabled(shortcut, it)) autoBackup = it
+                        else com.winlator.cmod.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {

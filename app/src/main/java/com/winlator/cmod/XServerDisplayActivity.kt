@@ -248,15 +248,12 @@ class XServerDisplayActivity : AppCompatActivity() {
         )
         playtime = SessionPlaytime(this, handler, target.shortcutName).also { it.recordLaunch() }
 
-        val selectedContainer = containerManager.getContainerById(target.containerId)
-        if (selectedContainer == null) {
+        if (containerManager.getContainerById(target.containerId) == null) {
             Log.e(TAG, "Failed to retrieve container with ID: ${target.containerId}")
             finish()
             return
         }
-        container = selectedContainer
-
-        val session = GameSession.open(selectedContainer.id)
+        val session = GameSession.open(target.containerId)
         if (session == null) {
             Toast.makeText(this, "This container is busy applying components.", Toast.LENGTH_LONG).show()
             finish()
@@ -264,12 +261,15 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         gameSession = session
         current = this
-        if (!containerManager.activateContainer(selectedContainer)) {
+        val currentContainers = ContainerManager(this)
+        val selectedContainer = currentContainers.getContainerById(target.containerId)
+        if (selectedContainer == null || !currentContainers.activateContainer(selectedContainer)) {
             Toast.makeText(this, "Could not activate the selected Wine container.", Toast.LENGTH_LONG).show()
             finish()
             return
         }
 
+        container = selectedContainer
         val selectedShortcut = if (!shortcutPath.isNullOrEmpty()) {
             val file = File(shortcutPath)
             if (!file.isFile) {
@@ -312,7 +312,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         Log.d(TAG, "Intent Extras: ${intent.extras}")
         if (selectedShortcut != null) {
             selectedShortcut.putExtra("lastRunAt", System.currentTimeMillis().toString())
-            selectedShortcut.saveData()
+            if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
             simulateTouchScreen = selectedShortcut.getExtra("simTouchScreen") == "1"
             isRelativeMouseMovement = selectedShortcut.getExtra("enableRelativeMouse") == "1"
             isMouseDisabled = selectedShortcut.getExtra("disableMouse") == "1"
@@ -1169,12 +1169,12 @@ class XServerDisplayActivity : AppCompatActivity() {
         val selected = shortcut
         if (selected != null) {
             selected.putExtra("hudMode", mode.toString())
-            selected.saveData()
+            if (!selected.saveSessionData()) WinToast.show(this, R.string.ui_shortcut_save_failed)
         } else {
             container?.let {
                 it.putExtra("hudMode", mode.toString())
                 it.isShowFPS = mode != 0
-                it.saveData()
+                if (!it.saveSessionData()) WinToast.show(this, R.string.ui_container_save_failed)
             }
         }
     }
@@ -1282,7 +1282,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 xServerView?.setCursorVisible(isDrawnCursorVisible())
                 shortcut?.let {
                     it.putExtra("hideCursor", if (enabled) "1" else null)
-                    it.saveData()
+                    if (!it.saveSessionData()) WinToast.show(this@XServerDisplayActivity, R.string.ui_shortcut_save_failed)
                 }
             }
 

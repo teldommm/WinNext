@@ -325,7 +325,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             postToUi {
                 if (result.anySaved()) {
                     shortcut.putExtra(ArtworkRepository.EXTRA_SOURCE, source)
-                    shortcut.saveData()
+                    if (!shortcut.saveData()) toastResource(R.string.ui_shortcut_save_failed)
                 }
                 finishExplicitArtwork(shortcut, result)
             }
@@ -340,7 +340,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         ArtworkRepository.enqueue(job) { result ->
             postToUi {
                 shortcut.putExtra(ArtworkRepository.EXTRA_SOURCE, null)
-                shortcut.saveData()
+                if (!shortcut.saveData()) toastResource(R.string.ui_shortcut_save_failed)
                 finishExplicitArtwork(shortcut, result)
             }
         }
@@ -366,12 +366,13 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
                 "Images you chose yourself stay. \"Re-download automatically\" brings the downloaded ones back.",
             "Remove",
             {
-                ArtworkRepository.coverFile(shortcut.name).delete()
-                ArtworkRepository.bannerFile(shortcut.name).delete()
                 shortcut.putExtra(ArtworkRepository.EXTRA_SOURCE, ArtworkRepository.SOURCE_NONE)
-                shortcut.saveData()
-                loadShortcutsList()
-                toast("Artwork removed")
+                if (shortcut.saveData()) {
+                    ArtworkRepository.coverFile(shortcut.name).delete()
+                    ArtworkRepository.bannerFile(shortcut.name).delete()
+                    loadShortcutsList()
+                    toast("Artwork removed")
+                } else toastResource(R.string.ui_shortcut_save_failed)
             },
             destructive = true,
         )
@@ -442,8 +443,6 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     }
 
     private fun runFromShortcut(shortcut: Shortcut) {
-        shortcut.putExtra("lastRunAt", System.currentTimeMillis().toString())
-        shortcut.saveData()
         libraryController.setSelectedShortcutPath(shortcut.file.path)
         publishLibraryItems()
         val intent = Intent(activity, XServerDisplayActivity::class.java).apply {
@@ -459,15 +458,18 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             LibraryComposeHost.ACTION_FAVORITE -> {
                 val favorite = shortcut.getExtra("favorite", "0") == "1"
                 shortcut.putExtra("favorite", if (favorite) "0" else "1")
-                shortcut.saveData()
-                loadShortcutsList()
+                if (shortcut.saveData()) loadShortcutsList()
+                else toastResource(R.string.ui_shortcut_save_failed)
             }
             LibraryComposeHost.ACTION_SETTINGS -> ShortcutSettingsComposeDialog.show(activity, shortcut, ::loadShortcutsList)
             LibraryComposeHost.ACTION_ICON -> showArtworkMenu(shortcut)
             LibraryComposeHost.ACTION_REMOVE -> confirmRemoveShortcut(shortcut)
             LibraryComposeHost.ACTION_CLONE -> chooseCloneDestination(shortcut)
             LibraryComposeHost.ACTION_HOME -> {
-                if (shortcut.getExtra("uuid").isEmpty()) shortcut.genUUID()
+                if (!shortcut.genUUID()) {
+                    toastResource(R.string.ui_shortcut_save_failed)
+                    return
+                }
                 if (HomeShortcuts.pin(activity, shortcut) == HomeShortcuts.PinResult.Unsupported) {
                     toastResource(R.string.ui_pin_unsupported, duration = Toast.LENGTH_LONG)
                 }

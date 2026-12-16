@@ -176,7 +176,7 @@ class GuestProgramLauncherComponent(
         if (updates.isNotEmpty()) {
             val previous = updates.keys.associateWith { container.getExtra(it, null) }
             updates.forEach(container::putExtra)
-            if (!container.saveData()) {
+            if (!container.saveSessionData()) {
                 previous.forEach(container::putExtra)
                 throw IOException("Cannot save translator installation status")
             }

@@ -1,7 +1,7 @@
 package com.winlator.cmod.steam
 
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.NativeLibraryIndex
-
 import com.winlator.cmod.core.NativeFileIndex
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -71,10 +71,13 @@ import kotlinx.coroutines.withContext
                         check(SteamSettings.enabled(context)) { uiStr(R.string.steam_ui_enable_signin) }
                         if (SteamSettings.mode(context, id) == "RealSteam") check(SteamCredentials.load(context) != null) { uiStr(R.string.steam_ui_enable_signin) }
                         val container = selected!!
-                        val existing = NativeLibraryIndex.steamShortcut(container.desktopDir, id) != null
-                        if (!existing) SteamGames.draft(context, id, container)
-                        val file = SteamLaunch.createShortcut(context, container, id, SteamGames.info(context, id), exe)
-                        Shortcut(container, file).apply { putExtra("steamExecutable", exe); putExtra("steamConfigured", "1"); saveData() }
+                        GuestProcesses.withContainerEdits(container.id) {
+                            if (NativeLibraryIndex.steamShortcut(container.desktopDir, id) == null) {
+                                SteamGames.draft(context, id, container)
+                            }
+                            val file = SteamLaunch.createShortcut(context, container, id, SteamGames.info(context, id), exe)
+                            Shortcut(container, file)
+                        } ?: error("Exit the container before preparing Steam")
                     } }
                     busy = false
                     result.onSuccess { shortcut ->

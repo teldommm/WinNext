@@ -252,14 +252,9 @@ internal class GameLaunchPreparation(
     private fun applyAudioRegistry() {
         val previousDriver = container.getExtra("audioDriver", null)
         if (audioDriver == previousDriver) return
-        val registryDriver = nativeAudioRegistryDriver(audioDriver)
-        if (registryDriver.isNotEmpty()) {
-            WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use {
-                it.setStringValue("Software\\Wine\\Drivers", "Audio", registryDriver)
-            }
-        }
+        WineUtils.applyAudioRegistry(container, audioDriver)
         container.putExtra("audioDriver", audioDriver)
-        if (!container.saveData()) {
+        if (!container.saveSessionData()) {
             container.putExtra("audioDriver", previousDriver)
             throw IOException("Cannot save Wine audio configuration status")
         }
@@ -314,7 +309,6 @@ internal class GameLaunchPreparation(
         private const val ROLLBACK_STOP_ENVIRONMENT = 2
         private val randrSupport = HashMap<String, Boolean>()
 
-        @JvmStatic private external fun nativeAudioRegistryDriver(audioDriver: String): String
         @JvmStatic private external fun nativeAudioComponentKinds(audioDriver: String): IntArray
         @JvmStatic private external fun nativeDirectAudioMic(requested: Boolean, permitted: Boolean): Int
 

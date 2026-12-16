@@ -31,6 +31,8 @@ class Shortcut internal constructor(
     @JvmField val wmClass: String
 
     private val extraData = JSONObject()
+    private val pendingExtras = linkedMapOf<String, String?>()
+    private var persistedExtras = storedExtras(text)
     private val coverArt: Bitmap?
 
     init {
@@ -43,6 +45,7 @@ class Shortcut internal constructor(
         }
         coverArt = loadCoverArt()
         Container.checkObsoleteOrMissingProperties(extraData)
+        pendingExtras.clear()
     }
 
     private fun loadIcons(iconName: String) {
@@ -120,12 +123,9 @@ class Shortcut internal constructor(
         fallback
     }
 
-    fun putExtra(name: String, value: String?) {
-        try {
-            if (value == null) extraData.remove(name) else extraData.put(name, value)
-        } catch (_: JSONException) {
-            // Keep the current extras if the value cannot be written.
-        }
+    fun putExtra(name: String, value: String?) = synchronized(Shortcut::class.java) {
+        if (value == null) extraData.remove(name) else extraData.put(name, value)
+        pendingExtras[name] = value
     }
 
     // Missing only for shortcuts created before environment snapshots were introduced.
@@ -136,46 +136,48 @@ class Shortcut internal constructor(
         putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
     }
 
-    fun saveData() {
-        if (!file.name.endsWith(".desktop")) return
+    internal fun hasPendingSettings(): Boolean = synchronized(Shortcut::class.java) { pendingExtras.isNotEmpty() }
 
-        synchronized(Shortcut::class.java) {
-            try {
-                val text = readDesktop(file)
-                if (!hasOwnEnvVars()) restoreEnvironmentSnapshot(NativeShortcut.parse(text))
-                val pairs = ArrayList<String>(extraData.length() * 2)
-                for (key in extraData.keys()) {
-                    pairs.add(key)
-                    pairs.add(extraData.optString(key))
+    fun saveData(): Boolean =
+        GuestProcesses.withContainerEdits(container.id) { saveSessionData() } ?: false
+
+    /** For startup and live settings writes made by the owner of the running session. */
+    internal fun saveSessionData(): Boolean = synchronized(Shortcut::class.java) {
+        if (!file.name.endsWith(".desktop") || !file.isFile) return false
+        try {
+            val text = readDesktop(file)
+            val extras = storedExtras(text)
+            val writes = pendingExtras.toMap()
+            for ((key, value) in writes) {
+                if (extras[key] != persistedExtras[key] && extras[key] != value) {
+                    Log.w(TAG, "Shortcut setting $key was modified by another editor: $file")
+                    return false
                 }
-                FileUtils.writeString(file, NativeShortcut.save(text, pairs.toTypedArray()))
-            } catch (e: IOException) {
-                Log.w(TAG, "Could not save shortcut", e)
+                if (value == null) extras.remove(key) else extras[key] = value
             }
+            if (writes.isNotEmpty() && !FileUtils.writeString(file, renderExtras(text, extras))) {
+                Log.w(TAG, "Could not write shortcut $file")
+                return false
+            }
+            val keys = extraData.keys().asSequence().toList()
+            keys.forEach(extraData::remove)
+            extras.forEach { (key, value) -> extraData.put(key, value) }
+            Container.checkObsoleteOrMissingProperties(extraData)
+            persistedExtras = extras
+            pendingExtras.clear()
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not save shortcut", e)
+            false
         }
     }
 
-    private fun restoreEnvironmentSnapshot(fields: Array<String>) {
-        // A container save may have captured the environment after this shortcut was opened.
-        var environment: String? = null
-        var mesaMarker: String? = null
-        for (index in EXTRA_FIELDS_START until fields.size step 2) {
-            when (fields[index]) {
-                "envVars" -> if (environment == null) environment = fields[index + 1]
-                LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE -> mesaMarker = fields[index + 1]
-            }
-        }
-        if (environment != null) {
-            setOwnEnvVars(environment)
-            putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, mesaMarker)
-        }
-    }
-
-    fun genUUID() {
-        if (getExtra("uuid").isEmpty()) {
-            putExtra("uuid", UUID.randomUUID().toString())
-            saveData()
-        }
+    fun genUUID(): Boolean {
+        if (getExtra("uuid").isNotEmpty()) return true
+        putExtra("uuid", UUID.randomUUID().toString())
+        if (saveData()) return true
+        putExtra("uuid", null)
+        return false
     }
 
     val pipelineCacheDir: File?
@@ -224,19 +226,23 @@ class Shortcut internal constructor(
     }
 
     /** Copies the desktop file and its settings before removing the original launchers. */
-    fun moveToContainer(target: Container?): File? {
+    internal fun moveToContainer(target: Container?, prepare: (Shortcut) -> Boolean): File? {
         if (target == null || target.id == container.id) return null
-        val desktop = target.desktopDir
-        val destination = File(desktop, file.name)
-        if (destination.exists()) return null
-        if (!desktop.isDirectory) desktop.mkdirs()
-        if (!cloneToContainer(target) || !destination.isFile) return null
-
-        // A companion .lnk would regenerate the old shortcut on the next load.
-        deleteCompanionLaunchers()
-        if (file.delete()) movePipelineCache(target, destination)
-        else Log.w(TAG, "Moved, but could not delete the old shortcut $file")
-        return destination
+        return GuestProcesses.withContainerEdits(container.id, target.id) {
+            val destination = File(target.desktopDir, file.name)
+            if (destination.exists() || !cloneToContainer(target)) return@withContainerEdits null
+            var moved = false
+            try {
+                if (!prepare(Shortcut(target, destination)) || !file.delete()) return@withContainerEdits null
+                moved = true
+                // A companion .lnk would regenerate the old shortcut on the next load.
+                deleteCompanionLaunchers()
+                movePipelineCache(target, destination)
+                destination
+            } finally {
+                if (!moved && !FileUtils.delete(destination)) Log.w(TAG, "Could not discard $destination")
+            }
+        }
     }
 
     class Metadata(file: File) {
@@ -258,12 +264,16 @@ class Shortcut internal constructor(
         return FileUtils.writeString(destination, NativeShortcut.relocate(text, id))
     }
 
-    fun cloneToContainer(newContainer: Container): Boolean {
+    fun cloneToContainer(newContainer: Container): Boolean =
+        GuestProcesses.withContainerEdits(container.id, newContainer.id) { cloneWithinLease(newContainer) } ?: false
+
+    private fun cloneWithinLease(newContainer: Container): Boolean {
         return try {
+            if (newContainer.rootDir?.isDirectory != true) return false
             // Keep the save profile ID in the copy so the game retains access to its saves.
             SaveProfiles.ensureId(this)
             val destination = File(newContainer.desktopDir, file.name)
-            if (!exportTo(destination, newContainer.id)) return false
+            if (destination.exists() || !exportTo(destination, newContainer.id)) return false
             iconFile?.takeIf { it.isFile }?.let {
                 FileUtils.copy(it, File(newContainer.getIconsDir(64), it.name))
             }
@@ -338,6 +348,18 @@ class Shortcut internal constructor(
         private const val TAG = "Shortcut"
         private const val EXTRA_FIELDS_START = 5
         private val ICON_SIZES = intArrayOf(64, 48, 32, 16)
+
+        internal fun storedExtras(text: String): LinkedHashMap<String, String> {
+            val fields = NativeShortcut.parse(text)
+            val extras = linkedMapOf<String, String>()
+            for (index in EXTRA_FIELDS_START until fields.size step 2) {
+                extras[fields[index]] = fields[index + 1]
+            }
+            return extras
+        }
+
+        internal fun renderExtras(text: String, extras: Map<String, String>): String =
+            NativeShortcut.save(text, extras.flatMap { (key, value) -> listOf(key, value) }.toTypedArray())
 
         private fun readDesktop(file: File): String =
             String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)

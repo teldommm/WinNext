@@ -4,7 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.winlator.cmod.R
-import com.winlator.cmod.container.ContainerManager
+import com.winlator.cmod.container.Shortcut
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.contentdialog.GraphicsDriverConfig
 import com.winlator.cmod.core.AppDefaults
 import com.winlator.cmod.core.DefaultVersion
@@ -23,6 +24,8 @@ import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
 
 class AdrenotoolsManager(private val context: Context) {
     private val contentDir = File(context.filesDir, "contents/adrenotools").apply {
@@ -75,44 +78,86 @@ class AdrenotoolsManager(private val context: Context) {
         }
     }
 
-    private fun reloadContainers(id: String) {
-        val manager = ContainerManager(context)
-        for (container in manager.containers) {
-            val config = GraphicsDriverConfig.parseGraphicsDriverConfig(container.graphicsDriverConfig)
-            val guestMatch = id == config["version"]
-            val rendererMatch = id == container.rendererDriverId
-            if (guestMatch) {
-                config["version"] = DefaultVersion.WRAPPER
-                container.graphicsDriverConfig = GraphicsDriverConfig.toGraphicsDriverConfig(config)
-            }
-            if (rendererMatch) container.setRendererDriverId("system")
-            if (guestMatch || rendererMatch) container.saveData()
-        }
+    private class DriverReference(val file: File, val previous: ByteArray, val replacement: String)
 
-        for (shortcut in manager.loadShortcuts()) {
-            val config = shortcut.getExtra("graphicsDriverConfig", null)?.let(GraphicsDriverConfig::parseGraphicsDriverConfig)
-            val guestMatch = config != null && id == config["version"]
-            if (guestMatch) {
-                config["version"] = DefaultVersion.WRAPPER
-                shortcut.putExtra("graphicsDriverConfig", GraphicsDriverConfig.toGraphicsDriverConfig(config))
+    private fun replacementConfig(value: String?, id: String): String? {
+        val config = value?.let(GraphicsDriverConfig::parseGraphicsDriverConfig) ?: return null
+        if (config["version"] != id) return null
+        config["version"] = DefaultVersion.WRAPPER
+        return GraphicsDriverConfig.toGraphicsDriverConfig(config)
+    }
+
+    private fun driverReferences(id: String): List<DriverReference> = buildList {
+        val home = File(ImageFs.find(context).rootDir, "home")
+        if (!home.exists()) return@buildList
+        val roots = home.listFiles() ?: throw IOException("Could not read the containers")
+        val prefix = "${ImageFs.USER}-"
+        for (root in roots) {
+            if (!root.name.startsWith(prefix) || root.name.removePrefix(prefix).toIntOrNull() == null ||
+                !Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS)) continue
+            val file = File(root, ".container")
+            if (!file.exists()) continue
+            val previous = Files.readAllBytes(file.toPath())
+            val data = JSONObject(previous.toString(Charsets.UTF_8))
+            val config = replacementConfig(data.optString("graphicsDriverConfig"), id)
+            val renderer = data.optString("rendererDriverId") == id
+            if (config != null) data.put("graphicsDriverConfig", config)
+            if (renderer) data.put("rendererDriverId", "system")
+            if (config != null || renderer) add(DriverReference(file, previous, data.toString()))
+
+            val desktop = File(root, ".wine/drive_c/users/${ImageFs.USER}/Desktop")
+            if (!desktop.exists()) continue
+            val shortcuts = desktop.listFiles { _, name -> name.endsWith(".desktop") }
+                ?: throw IOException("Could not read the shortcuts for ${root.name}")
+            for (shortcut in shortcuts) {
+                if (!Files.isRegularFile(shortcut.toPath(), LinkOption.NOFOLLOW_LINKS)) continue
+                val original = Files.readAllBytes(shortcut.toPath())
+                val text = original.toString(Charsets.UTF_8)
+                val extras = Shortcut.storedExtras(text)
+                val guestConfig = replacementConfig(extras["graphicsDriverConfig"], id)
+                val rendererMatch = extras["rendererDriverId"] == id
+                if (guestConfig != null) extras["graphicsDriverConfig"] = guestConfig
+                if (rendererMatch) extras["rendererDriverId"] = "system"
+                if (guestConfig != null || rendererMatch) {
+                    add(DriverReference(shortcut, original, Shortcut.renderExtras(text, extras)))
+                }
             }
-            val rendererMatch = id == shortcut.getExtra("rendererDriverId", null)
-            if (rendererMatch) shortcut.setRendererDriverId("system")
-            if (guestMatch || rendererMatch) shortcut.saveData()
         }
     }
 
-    fun removeDriver(id: String?) {
-        if (id == null || !isDriverId(id)) return
-        synchronized(AdrenotoolsManager::class.java) {
-            val directory = File(contentDir, id)
-            GPUInformation.invalidateDriver(id)
-            if (directory.exists() && !FileUtils.delete(directory)) {
-                Log.w(TAG, "Could not remove driver $id")
-                return
+    @Throws(IOException::class)
+    fun removeDriver(id: String) {
+        if (!isDriverId(id) || isFromResources(id)) throw IOException("This driver cannot be removed")
+        GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
+            synchronized(AdrenotoolsManager::class.java) {
+                val directory = File(contentDir, id)
+                if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    throw IOException("The driver is no longer installed")
+                }
+                val trash = Files.createTempDirectory(contentDir.toPath(), ".removed-").toFile()
+                val staged = File(trash, "driver")
+                val applied = ArrayList<DriverReference>()
+                try {
+                    // Until publication, every old reference still has a working driver.
+                    for (reference in driverReferences(id)) {
+                        if (!FileUtils.writeString(reference.file, reference.replacement)) {
+                            throw IOException("Could not update ${reference.file.name}")
+                        }
+                        applied.add(reference)
+                    }
+                    Files.move(directory.toPath(), staged.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                } catch (failure: Exception) {
+                    val restored = applied.asReversed().map { FileUtils.write(it.file, it.previous) }.all { it }
+                    FileUtils.delete(trash)
+                    if (!restored) throw IOException("The driver remains installed, but some settings could not be restored", failure)
+                    throw IOException(failure.message ?: "Could not remove the driver", failure)
+                }
+                GPUInformation.invalidateDriver(id)
+                if (!FileUtils.delete(trash)) {
+                    throw IOException("The driver was detached, but its files could not be completely deleted")
+                }
             }
-            if (!isFromResources(id)) reloadContainers(id)
-        }
+        } ?: throw IOException("Close the running container or wait for the current edit before removing a driver")
     }
 
     fun enumarateInstalledDrivers(): ArrayList<String> {

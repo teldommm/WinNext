@@ -105,7 +105,7 @@ bool drain(const std::function<bool()>& interrupted, int64_t token, std::unique_
     const bool orphan = token == 0;
     auto guest = processRuntime().session();
     if (orphan) {
-        if (active || stoppingOrphan) return false;
+        if (active || stoppingOrphan || edits.contains(0)) return false;
         stoppingOrphan = true;
     } else {
         if (active->state != State::Stopping) return false;
@@ -137,7 +137,7 @@ namespace winlite::session {
 
 std::int64_t openGameSession(std::int32_t container) {
     std::lock_guard lock(guard);
-    if (active || stoppingOrphan || edits.contains(container) || guestStillRunning()) return 0;
+    if (active || stoppingOrphan || edits.contains(container) || edits.contains(0) || guestStillRunning()) return 0;
     if (nextToken == INT64_MAX) nextToken = 0;
     active.emplace(Session{container, ++nextToken, processRuntime().session()});
     return active->token;
@@ -194,8 +194,14 @@ bool gameSessionCommand(std::int64_t token, GameSessionCommand command,
 
 bool acquireContainerEdit(std::int32_t container) {
     std::lock_guard lock(guard);
-    if (active && active->container == container) return false;
-    if (unconfirmedContainer == container && (stoppingOrphan || guestStillRunning())) return false;
+    if (edits.contains(0)) return false;
+    // Container ID zero reserves the shared runtime and its settings for maintenance.
+    if (container == 0) {
+        if (active || stoppingOrphan || !edits.empty() || guestStillRunning()) return false;
+    } else {
+        if (active && active->container == container) return false;
+        if (unconfirmedContainer == container && (stoppingOrphan || guestStillRunning())) return false;
+    }
     return edits.insert(container).second;
 }
 

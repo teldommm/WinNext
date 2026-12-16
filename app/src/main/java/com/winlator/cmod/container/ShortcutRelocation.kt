@@ -1,6 +1,7 @@
 package com.winlator.cmod.container
 
 import com.winlator.cmod.core.NativeFileIndex
+import com.winlator.cmod.core.FileUtils
 import android.content.Context
 import com.winlator.cmod.contents.ContentsManager
 import com.winlator.cmod.core.RuntimeSelection
@@ -25,7 +26,7 @@ object ShortcutRelocation {
      * container's choice; XServerDisplayActivity applies the same fallback at launch, so this
      * mostly keeps the stored settings honest.
      */
-    fun sanitizeForContainer(shortcut: Shortcut, target: Container, wine: WineInfo) {
+    fun sanitizeForContainer(shortcut: Shortcut, target: Container, wine: WineInfo): Boolean {
         val selected = shortcut.getExtra("dxwrapperConfig")
         val wrapper = RuntimeSelection.wrapperConfig(wine.isArm64EC, selected, target.dxWrapperConfig)
         var changed = wrapper != selected
@@ -35,14 +36,18 @@ object ShortcutRelocation {
             shortcut.putExtra("audioDriver", null)
             changed = true
         }
-        if (changed) shortcut.saveData()
+        return !changed || shortcut.saveData()
     }
 
-    /** Same Steam re-setup as ShortcutEditorV2.changeContainer, for a shortcut that moved. */
-    private fun rebindSteam(source: Shortcut, moved: Shortcut, context: Context, target: Container) {
-        source.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
-            moved.putExtra("steamConfigured", "0")
-            moved.saveData()
+    fun prepareMove(shortcut: Shortcut, target: Container, wine: WineInfo): Boolean {
+        if (!sanitizeForContainer(shortcut, target, wine)) return false
+        if (shortcut.getExtra("steamAppId").toIntOrNull() == null) return true
+        shortcut.putExtra("steamConfigured", "0")
+        return shortcut.saveData()
+    }
+
+    fun rebindSteam(shortcut: Shortcut, context: Context, target: Container) {
+        shortcut.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
             context.getSharedPreferences("steam-settings", 0)
                 .edit().putInt("steam-container-$steamId", target.id).apply()
             SteamGames.changed()
@@ -65,10 +70,15 @@ object ShortcutRelocation {
             val dst = File(target.desktopDir, file.name)
             if (dst.exists()) { skipped++; continue }
             val shortcut = Shortcut(from, file)
-            if (!shortcut.cloneToContainer(target) || !dst.isFile()) { skipped++; continue }
+            if (!shortcut.cloneToContainer(target) || !dst.isFile()) {
+                throw java.io.IOException("Could not copy ${file.name} to the target container")
+            }
             val movedShortcut = Shortcut(target, dst)
-            sanitizeForContainer(movedShortcut, target, wine)
-            rebindSteam(shortcut, movedShortcut, context, target)
+            if (!prepareMove(movedShortcut, target, wine)) {
+                if (!FileUtils.delete(dst)) throw java.io.IOException("Could not discard ${dst.name}")
+                throw java.io.IOException("Could not prepare ${dst.name} in the target container")
+            }
+            rebindSteam(movedShortcut, context, target)
             HomeShortcuts.updatePinned(context, movedShortcut)
             moved++
         }

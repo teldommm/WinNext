@@ -22,7 +22,6 @@ add_library(winlite_core SHARED
     bridge/wine_prefix_jni.cpp
     bridge/runtime_selection_jni.cpp
     bridge/audio_settings_jni.cpp
-    bridge/gamepad_mode_jni.cpp
     bridge/save_rules_jni.cpp
     bridge/save_manager_jni.cpp
     bridge/container_rules_jni.cpp

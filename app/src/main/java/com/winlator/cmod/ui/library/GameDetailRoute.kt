@@ -170,8 +170,8 @@ private fun GameDetailLoaded(
 
             override fun onFavorite(favorite: Boolean) {
                 shortcut.putExtra("favorite", if (favorite) "1" else "0")
-                shortcut.saveData()
-                onLibraryChanged()
+                if (shortcut.saveData()) onLibraryChanged()
+                else com.winlator.cmod.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
             }
 
             // Same clean-up as the Library tile's Remove: the shortcut file and its .lnk/.bat, the

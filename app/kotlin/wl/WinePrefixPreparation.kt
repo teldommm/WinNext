@@ -8,6 +8,9 @@ import com.winlator.cmod.xenvironment.ImageFs
 import com.winlator.cmod.xserver.ScreenInfo
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.LinkOption
 import org.json.JSONObject
 
 internal class WinePrefixPreparation(
@@ -55,15 +58,22 @@ internal class WinePrefixPreparation(
         val (wrapperKey, cncConfiguration, builtinDirectory) = plan.first()
         val operations = plan.drop(1)
         update("dxwrapper", wrapperKey) {
+            val restore = linkedSetOf<String>()
+            fun flushRestore() {
+                if (restore.isNotEmpty()) restoreDlls(restore, builtinDirectory)
+                restore.clear()
+            }
             for (row in operations) {
+                if (row[0] != "restore" && row[0] != "component") flushRestore()
                 when (row[0]) {
-                    "restore" -> restoreDll(row[1], builtinDirectory)
+                    "restore" -> restore.add(row[1])
                     "asset" -> extract(row[1])
                     "content" -> applyGraphicsContent(row[1], row[2] == "d8vk")
                     "component" -> Unit
                     else -> throw IOException("Unknown Wine preparation operation: ${row[0]}")
                 }
             }
+            flushRestore()
         }
         if (cncConfiguration.isNotEmpty()) {
             env.put("CNC_DDRAW_CONFIG_FILE", if (wine.isWin64) cncConfiguration else
@@ -88,7 +98,7 @@ internal class WinePrefixPreparation(
         if (updates.isNotEmpty()) {
             val original = updates.keys.associateWith { container.getExtra(it, null) }
             updates.forEach(container::putExtra)
-            if (!container.saveData()) {
+            if (!container.saveSessionData()) {
                 original.forEach(container::putExtra)
                 throw IOException("Cannot save Wine prefix installation status")
             }
@@ -138,15 +148,13 @@ internal class WinePrefixPreparation(
             if (useNative) {
                 extract("wincomponents/$identifier.tzst")
             } else {
-                for (library in libraries) {
-                    restoreDll(if (library.endsWith(".exe")) library else "$library.dll", builtinDirectory)
-                }
+                restoreDlls(libraries.map { if (it.endsWith(".exe")) it else "$it.dll" }, builtinDirectory)
             }
             WineUtils.applyComponentRegistry(prefix, identifier, useNative, libraries)
         }
     }
 
-    private fun restoreDll(dll: String, builtinDirectory: String) {
+    private fun restoreDlls(dlls: Collection<String>, builtinDirectory: String) {
         val root = File(imageFs.winePath, "lib/wine")
         val architectures = if (wine.isWin64) {
             listOf(builtinDirectory to "system32", "i386-windows" to "syswow64")
@@ -154,17 +162,27 @@ internal class WinePrefixPreparation(
             listOf("i386-windows" to "system32")
         }
         if (!root.isDirectory) throw IOException("Cannot find Wine builtin directory $root")
-        for ((sourceDirectory, destinationDirectory) in architectures) {
-            val source = File(root, "$sourceDirectory/$dll")
-            val destination = File(windows, "$destinationDirectory/$dll")
-            if (!source.isFile) {
-                // Some Wine runtimes only ship a builtin in one architecture.
-                if (destination.exists() && !FileUtils.delete(destination)) {
-                    throw IOException("Cannot remove ${destination.path}")
+        WineUtils.stagePrefixChanges(windows.toPath()) { staging ->
+            val changes = linkedMapOf<Path, Path?>()
+            for ((sourceDirectory, destinationDirectory) in architectures) {
+                val library = File(root, sourceDirectory)
+                if (!library.isDirectory) continue
+                for (dll in dlls) {
+                    val source = File(library, dll)
+                    val destination = File(windows, "$destinationDirectory/$dll").toPath()
+                    if (source.isFile) {
+                        Files.createDirectories(destination.parent)
+                        val prepared = staging.resolve("builtin-${changes.size}")
+                        if (!FileUtils.copy(source.canonicalFile, prepared.toFile())) {
+                            throw IOException("Cannot stage Wine builtin $source")
+                        }
+                        changes[destination] = prepared
+                    } else if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
+                        changes[destination] = null
+                    }
                 }
-                continue
             }
-            if (!FileUtils.copy(source, destination)) throw IOException("Cannot restore ${destination.path}")
+            changes
         }
     }
 }

@@ -59,7 +59,7 @@ Java_com_winlator_cmod_core_SessionBridge_nativeCommand(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_acquireContainerEdit(JNIEnv* env, jclass, jint container) {
+Java_com_winlator_cmod_core_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* env, jclass, jint container) {
     try {
         return winlite::session::acquireContainerEdit(container);
     } catch (const std::bad_alloc&) {
@@ -69,7 +69,7 @@ Java_com_winlator_cmod_core_GuestProcesses_acquireContainerEdit(JNIEnv* env, jcl
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_releaseContainerEdit(JNIEnv*, jclass, jint container) {
+Java_com_winlator_cmod_core_GuestProcesses_nativeReleaseContainerEdit(JNIEnv*, jclass, jint container) {
     winlite::session::releaseContainerEdit(container);
 }
 

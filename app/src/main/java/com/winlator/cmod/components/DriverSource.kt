@@ -6,6 +6,7 @@ import com.winlator.cmod.contents.RemoteDriverCatalog
 import com.winlator.cmod.core.Downloader
 import com.winlator.cmod.core.RemoteSources
 import com.winlator.cmod.core.VersionOrder
+import java.io.IOException
 import java.util.Locale
 
 /** Installed AdrenoTools drivers and the latest listing from each configured repository. */
@@ -75,7 +76,11 @@ class DriverSource(private val adrenotools: AdrenotoolsManager) : ComponentSourc
             RemovePlan.confirm("Delete driver?", "The installed driver files will be removed.")
 
         override fun remove(context: Context) {
-            adrenotools.removeDriver(driverId)
+            try {
+                adrenotools.removeDriver(driverId)
+            } catch (failure: IOException) {
+                throw ComponentException(failure.message ?: "Could not remove $name", failure)
+            }
         }
 
         override fun removedMessage(): String = "Driver removed"

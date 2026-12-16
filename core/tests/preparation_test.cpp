@@ -48,8 +48,12 @@ static void registryPreparation() {
     const auto services = registryPlan(RegistryUpdate::Services, 2, "", {});
     assert(contains(services, {"system", "existingDword", "System\\ControlSet001\\Services\\winebus", "Start", "2"}));
     assert(contains(services, {"system", "existingDword", "System\\ControlSet002\\Services\\Ndis", "Start", "4"}));
-    const auto joysticks = registryPlan(RegistryUpdate::Joysticks, 0, "disabled", {});
+    const auto joysticks = registryPlan(RegistryUpdate::Joysticks, 1, "", {});
     assert(joysticks.size() == 8);
+    assert(std::ranges::all_of(joysticks, [](const auto& row) { return row[4] == "disabled"; }));
+    assert(contains(registryPlan(RegistryUpdate::Audio, 0, "alsa-oboe", {}),
+                    {"user", "string", "Software\\Wine\\Drivers", "Audio", "alsa"}));
+    assert(registryPlan(RegistryUpdate::Audio, 0, "unknown", {}).empty());
 }
 
 static void graphicsFallback() {
@@ -84,13 +88,20 @@ static void containerAccess() {
     assert(containerIdFromDirectoryName("xuser", "xuser-2147483648") == -1);
 
     constexpr int container = 123;
+    assert(acquireContainerEdit(0));
+    assert(openGameSession(container) == 0);
+    assert(!gameSessionCommand(0, GameSessionCommand::StopOrphan, {}));
+    assert(!acquireContainerEdit(container));
+    releaseContainerEdit(0);
     assert(acquireContainerEdit(container));
+    assert(!acquireContainerEdit(0));
     assert(!acquireContainerEdit(container));
     assert(openGameSession(container) == 0);
     releaseContainerEdit(container);
 
     const auto token = openGameSession(container);
     assert(token != 0);
+    assert(!acquireContainerEdit(0));
     assert(!acquireContainerEdit(container));
     assert(acquireContainerEdit(container + 1));
     releaseContainerEdit(container + 1);

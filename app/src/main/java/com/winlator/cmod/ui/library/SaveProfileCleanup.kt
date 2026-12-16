@@ -1,5 +1,6 @@
 package com.winlator.cmod.ui.library
 
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.R
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -34,7 +35,9 @@ object SaveProfileCleanup {
                 Runnable {
                     activity.lifecycleScope.launch {
                         val ok = withContext(Dispatchers.IO) {
-                            !SaveProfiles.isUsedByOtherShortcut(activity, shortcut) && SaveProfiles.deleteProfile(shortcut)
+                            GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
+                                !SaveProfiles.isUsedByOtherShortcut(activity, shortcut) && SaveProfiles.deleteProfile(shortcut)
+                            } == true
                         }
                         val message = if (ok) R.string.ui_saves_deleted else R.string.ui_saves_delete_failed
                         WinToast.show(activity, activity.getString(message), Toast.LENGTH_SHORT)

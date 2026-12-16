@@ -1,4 +1,5 @@
 #include "wine_prefix.h"
+#include "launch/gamepad_mode.h"
 
 #include <cctype>
 #include <cstddef>
@@ -437,12 +438,22 @@ Rows registryPlan(RegistryUpdate update, int option, std::string_view selection,
     }
     case RegistryUpdate::Services:
         return serviceStartValues(option);
-    case RegistryUpdate::Joysticks:
+    case RegistryUpdate::Joysticks: {
+        const auto value = launch::gamepadRegistryValue(option);
         for (const auto& name : joystickRegistryNames()) {
-            rows.push_back({"user", selection.empty() ? "remove" : "string",
-                            "Software\\Wine\\DirectInput\\Joysticks", name, std::string(selection)});
+            rows.push_back({"user", value.empty() ? "remove" : "string",
+                            "Software\\Wine\\DirectInput\\Joysticks", name, value});
         }
         break;
+    }
+    case RegistryUpdate::Audio: {
+        std::string value;
+        if (selection == "alsa-oboe") value = "alsa";
+        else if (selection == "pulseaudio-oboe") value = "pulse";
+        else if (selection == "directaudio") value = "directaudio";
+        if (!value.empty()) rows.push_back({"user", "string", "Software\\Wine\\Drivers", "Audio", value});
+        break;
+    }
     }
     return rows;
 }

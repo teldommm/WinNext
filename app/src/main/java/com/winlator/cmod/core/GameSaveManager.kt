@@ -54,20 +54,20 @@ object GameSaveManager {
     fun isEnabled(shortcut: Shortcut): Boolean = shortcut.getExtra(EXTRA_ENABLED, "0") == "1"
 
     @JvmStatic
-    fun setEnabled(shortcut: Shortcut, enabled: Boolean) {
+    fun setEnabled(shortcut: Shortcut, enabled: Boolean): Boolean {
         shortcut.putExtra(EXTRA_ENABLED, if (enabled) "1" else "0")
         if (!enabled) shortcut.putExtra(EXTRA_AUTO_BACKUP, "0")
-        shortcut.saveData()
+        return shortcut.saveData()
     }
 
     @JvmStatic
     fun isAutoBackupEnabled(shortcut: Shortcut): Boolean = shortcut.getExtra(EXTRA_AUTO_BACKUP, "0") == "1"
 
     @JvmStatic
-    fun setAutoBackupEnabled(shortcut: Shortcut, enabled: Boolean) {
+    fun setAutoBackupEnabled(shortcut: Shortcut, enabled: Boolean): Boolean {
         shortcut.putExtra(EXTRA_AUTO_BACKUP, if (enabled) "1" else "0")
         if (enabled) shortcut.putExtra(EXTRA_ENABLED, "1")
-        shortcut.saveData()
+        return shortcut.saveData()
     }
 
     @JvmStatic
@@ -146,7 +146,12 @@ object GameSaveManager {
 
     @JvmStatic
     @Synchronized
-    fun restore(shortcut: Shortcut, archive: File?): RestoreResult {
+    fun restore(shortcut: Shortcut, archive: File?): RestoreResult =
+        GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
+            restoreWithinLease(shortcut, archive)
+        } ?: RestoreResult(false, 0, "Close the running container before restoring saves")
+
+    private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
         if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
         val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive)
         if (!safety.ok) Log.i(TAG, "No before-restore backup: ${safety.error}")
@@ -178,7 +183,7 @@ object GameSaveManager {
 
     private fun profileDir(shortcut: Shortcut, create: Boolean): File? {
         if (SaveProfiles.isEnabled(shortcut)) {
-            return if (create) SaveProfiles.obtainProfileDir(shortcut) else SaveProfiles.findProfileDir(shortcut)
+            return if (create) SaveProfiles.obtainProfileDir(shortcut, sessionOwned = true) else SaveProfiles.findProfileDir(shortcut)
         }
         if (!ProcessHelper.hasRunningWineProcesses()) {
             try {

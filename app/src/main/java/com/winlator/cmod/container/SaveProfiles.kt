@@ -69,19 +69,26 @@ object SaveProfiles {
     fun getRoot(): File = File(Environment.getExternalStorageDirectory(), "Winlator/saves")
 
     @JvmStatic
-    fun setMode(shortcut: Shortcut, mode: String?) {
+    fun setMode(shortcut: Shortcut, mode: String?): Boolean {
+        val previous = shortcut.getExtra(EXTRA_MODE, null)
         shortcut.putExtra(EXTRA_MODE, mode?.takeIf { it == MODE_OWN || it == MODE_SHARED })
-        shortcut.saveData()
+        if (shortcut.saveData()) return true
+        shortcut.putExtra(EXTRA_MODE, previous)
+        return false
     }
 
     /** Give the shortcut a profile ID before it is cloned. */
     @JvmStatic
-    fun ensureId(shortcut: Shortcut): String {
+    fun ensureId(shortcut: Shortcut, sessionOwned: Boolean = false): String {
         val existing = shortcut.getExtra(EXTRA_ID)
         if (existing.isNotEmpty()) return existing
         val id = UUID.randomUUID().toString()
         shortcut.putExtra(EXTRA_ID, id)
-        shortcut.saveData()
+        val saved = if (sessionOwned) shortcut.saveSessionData() else shortcut.saveData()
+        if (!saved) {
+            shortcut.putExtra(EXTRA_ID, null)
+            throw IOException("Could not save the shortcut profile ID")
+        }
         return id
     }
 
@@ -96,16 +103,16 @@ object SaveProfiles {
 
     @JvmStatic
     @Synchronized
-    fun obtainProfileDir(shortcut: Shortcut?): File? {
+    fun obtainProfileDir(shortcut: Shortcut?, sessionOwned: Boolean = false): File? {
         if (shortcut == null || !isEnabled(shortcut) || !ensureRoot()) return null
         if (isShared(shortcut)) return obtainCommon()
 
-        val id = ensureId(shortcut)
+        val id = ensureId(shortcut, sessionOwned)
         findById(id)?.let { return it }
 
         val orphan = findOrphan(shortcut)
         if (orphan != null) {
-            writeMeta(orphan, id, shortcut.name, shortcut.path)
+            if (!writeMeta(orphan, id, shortcut.name, shortcut.path)) return null
             Log.i(TAG, "Save profile ${orphan.name} taken over by ${shortcut.name}")
             return orphan
         }
@@ -115,7 +122,10 @@ object SaveProfiles {
             Log.e(TAG, "Could not create profile $dir")
             return null
         }
-        writeMeta(dir, id, shortcut.name, shortcut.path)
+        if (!writeMeta(dir, id, shortcut.name, shortcut.path)) {
+            dir.delete()
+            return null
+        }
         seedIdentity(dir)
         Log.i(TAG, "Created save profile ${dir.name} for ${shortcut.name}")
         return dir
@@ -152,7 +162,7 @@ object SaveProfiles {
             restoreLocal(users, stash)
             return
         }
-        val profile = obtainProfileDir(shortcut)
+        val profile = obtainProfileDir(shortcut, sessionOwned = true)
         if (profile == null) {
             Log.e(TAG, "No save profile, container ${container.id} keeps its own folders")
             restoreLocal(users, stash)
@@ -228,7 +238,7 @@ object SaveProfiles {
     private fun obtainCommon(): File? {
         val common = File(getRoot(), COMMON_DIR)
         if (!common.isDirectory && !common.mkdirs()) return null
-        if (!File(common, META_FILE).isFile) writeMeta(common, COMMON_ID, COMMON_DIR)
+        if (!File(common, META_FILE).isFile && !writeMeta(common, COMMON_ID, COMMON_DIR)) return null
         return common
     }
 
@@ -297,8 +307,8 @@ object SaveProfiles {
         }
     }
 
-    private fun writeMeta(dir: File, id: String, name: String?, exe: String? = null) {
-        try {
+    private fun writeMeta(dir: File, id: String, name: String?, exe: String? = null): Boolean {
+        return try {
             val meta = File(dir, META_FILE)
             val json = readMeta(dir) ?: JSONObject()
             if (!json.has("createdAt")) json.put("createdAt", System.currentTimeMillis())
@@ -309,6 +319,7 @@ object SaveProfiles {
             FileUtils.writeString(meta, json.toString(2))
         } catch (e: Exception) {
             Log.w(TAG, "Could not write $META_FILE in $dir", e)
+            false
         }
     }
 

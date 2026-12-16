@@ -462,13 +462,16 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         }
     }
 
-    fun saveExisting(current: Container) {
-        val container = Container(current.id, current.manager).apply {
-            rootDir = current.rootDir
-            loadData(JSONObject(FileUtils.readString(current.configFile)))
-        }
+    fun saveExisting(container: Container) {
         val previousEnvironment = LaunchEnvironment.configured(container, null).toString()
         if (previousEnvironment != state.envVars) {
+            val current = Container(container.id, container.manager).apply {
+                rootDir = container.rootDir
+                loadData(JSONObject(FileUtils.readString(container.configFile)))
+            }
+            if (LaunchEnvironment.configured(current, null).toString() != previousEnvironment) {
+                throw java.io.IOException("The container environment changed in another editor")
+            }
             try {
                 Shortcut.snapshotExistingEnvironments(container, previousEnvironment)
             } catch (error: java.io.IOException) {

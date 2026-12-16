@@ -154,11 +154,13 @@ class ContainerManager(val context: Context) {
         val directory = containerDirectory(id)
 
         var created = false
+        val acquired = GuestProcesses.acquireContainerEdit(id)
         try {
+            if (!acquired) return null
             data.put("id", id)
             val container = Container(id, this)
             container.rootDir = directory
-            container.loadData(data)
+            container.loadData(data, persisted = false)
             container.wineVersion = wineVersion
             if (!extractContainerPatternFile(wineVersion, contentsManager, directory)) return null
 
@@ -174,6 +176,7 @@ class ContainerManager(val context: Context) {
             return null
         } finally {
             if (!created) nativeRemoveContainerDirectory(directory.path)
+            if (acquired) GuestProcesses.releaseContainerEdit(id)
         }
     }
 
@@ -231,11 +234,12 @@ class ContainerManager(val context: Context) {
                 if (text == null) links.add(file)
                 else shortcuts.add(Shortcut(container, file, text))
             }
-            // Conversion adds directory entries, so wait until the native scan completes.
-            for (link in links) {
-                val target = File(link.parentFile, "${link.nameWithoutExtension}.desktop")
-                if (!target.exists() && MSLink.createDesktopFile(link, context, container)) {
-                    shortcuts.add(Shortcut(container, target))
+            if (links.isNotEmpty()) GuestProcesses.withContainerEdits(container.id) {
+                for (link in links) {
+                    val target = File(link.parentFile, "${link.nameWithoutExtension}.desktop")
+                    if (!target.exists() && MSLink.createDesktopFile(link, context, container)) {
+                        shortcuts.add(Shortcut(container, target))
+                    }
                 }
             }
         }

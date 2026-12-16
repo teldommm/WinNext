@@ -9,9 +9,6 @@
 namespace winlite::launch {
 
 
-// Wine audio registry value: "alsa", "pulse", "directaudio" or an empty string.
-std::string audioRegistryDriver(std::string_view audioDriver);
-
 // The audio components required for the selected driver, in registration order.
 std::vector<ComponentKind> audioComponentKinds(std::string_view audioDriver);
 

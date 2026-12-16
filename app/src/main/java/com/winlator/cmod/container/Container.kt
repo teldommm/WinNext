@@ -9,6 +9,7 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
 import com.winlator.cmod.core.DefaultVersion
+import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.KeyValueSet
 import com.winlator.cmod.core.TranslatorPresets
@@ -92,6 +93,8 @@ class Container @JvmOverloads constructor(
     var box64Preset = TranslatorPresets.COMPATIBILITY
     var rootDir: File? = null
     private var extraData: JSONObject? = null
+    private var savedConfiguration: JSONObject? = null
+    private var loadedConfiguration: JSONObject? = null
 
     @get:JvmName("getMIDISoundFont")
     var midiSoundFont = ""
@@ -262,23 +265,66 @@ class Container @JvmOverloads constructor(
     }
 
     internal fun copyConfigurationTo(destination: Container) {
-        destination.loadData(JSONObject(configuration().toString()))
+        destination.loadData(JSONObject(configuration().toString()), persisted = false)
     }
 
-    fun saveData(): Boolean {
+    fun saveData(): Boolean =
+        GuestProcesses.withContainerEdits(id) { saveSessionData() } ?: false
+
+    /** Writes which are already protected by the owning Wine session. */
+    internal fun saveSessionData(): Boolean = synchronized(Container::class.java) {
         val root = rootDir ?: return false
-        return try {
-            val saved = FileUtils.writeString(File(root, ".container"), configuration().toString())
-            if (!saved) Log.w(TAG, "Cannot write configuration for container $id")
-            saved
+        if (!root.isDirectory) return false
+        try {
+            val file = File(root, ".container")
+            val desired = JSONObject(configuration().toString())
+            val before = savedConfiguration
+            val loaded = loadedConfiguration
+            val latest = if (before != null && loaded != null && file.isFile) {
+                val onDisk = JSONObject(FileUtils.readString(file))
+                if (onDisk.optInt("id", id) != id) return false
+                val desiredExtras = desired.optJSONObject("extraData") ?: JSONObject()
+                val oldExtras = before.optJSONObject("extraData") ?: JSONObject()
+                val diskExtras = onDisk.optJSONObject("extraData") ?: JSONObject()
+                val loadedExtras = loaded.optJSONObject("extraData") ?: JSONObject()
+                if (!mergeSettings(diskExtras, loadedExtras, oldExtras, desiredExtras)) return false
+                if (!mergeSettings(onDisk, loaded, before, desired, "extraData")) return false
+                if (diskExtras.length() > 0) onDisk.put("extraData", diskExtras) else onDisk.remove("extraData")
+                onDisk
+            } else {
+                if (before != null && loaded != null) return false
+                desired
+            }
+            if (!FileUtils.writeString(file, latest.toString())) {
+                Log.w(TAG, "Cannot write configuration for container $id")
+                return false
+            }
+            savedConfiguration = desired
+            loadedConfiguration = latest
+            true
         } catch (error: JSONException) {
-            Log.w(TAG, "Cannot serialize configuration for container $id", error)
+            Log.w(TAG, "Cannot save configuration for container $id", error)
             false
         }
     }
 
+    private fun mergeSettings(
+        disk: JSONObject, loaded: JSONObject, before: JSONObject, desired: JSONObject, skip: String? = null,
+    ): Boolean {
+        for (key in (before.keys().asSequence() + desired.keys().asSequence()).toSet()) {
+            if (key == skip) continue
+            val value = desired.opt(key)
+            if (before.opt(key) == value) continue
+            val current = disk.opt(key)
+            if (current != loaded.opt(key) && current != value) return false
+            if (value == null) disk.remove(key) else disk.put(key, value)
+        }
+        return true
+    }
+
     @Throws(JSONException::class)
-    fun loadData(data: JSONObject) {
+    fun loadData(data: JSONObject, persisted: Boolean = true) {
+        loadedConfiguration = if (persisted) JSONObject(data.toString()) else null
         wineVersion = WineInfo.MAIN_WINE_VERSION.identifier()
         wrapperConfig = ""
         checkObsoleteOrMissingProperties(data)
@@ -325,6 +371,7 @@ class Container @JvmOverloads constructor(
                 "exclusiveXInput" -> isExclusiveXInput = data.getBoolean(key)
             }
         }
+        savedConfiguration = if (persisted) JSONObject(configuration().toString()) else null
     }
 
     companion object {

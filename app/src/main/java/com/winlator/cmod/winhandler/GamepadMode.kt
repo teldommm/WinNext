@@ -10,12 +10,18 @@ object GamepadMode {
     const val DINPUT = 2
     const val NONE = 3
 
-    init {
-        System.loadLibrary("winlite_core")
-    }
-
     @JvmStatic
-    fun fromSettings(exclusive: Boolean, inputType: Int): Int = nativeFromSettings(exclusive, inputType)
+    fun fromSettings(exclusive: Boolean, inputType: Int): Int {
+        if (!exclusive) return BOTH
+        val xinput = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
+        val dinput = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
+        return when (inputType and (xinput or dinput)) {
+            xinput -> XINPUT
+            dinput -> DINPUT
+            0 -> NONE
+            else -> BOTH
+        }
+    }
 
     /** Shortcut settings override the container when the corresponding extra is present. */
     @JvmStatic
@@ -27,14 +33,4 @@ object GamepadMode {
             inputType,
         )
     }
-
-    /**
-     * Per-device value for the Wine DirectInput Joysticks registry key. Wine 11 builds with
-     * d8b9b7c also hide disabled devices from XInput. NONE additionally skips fake evdev nodes.
-     */
-    @JvmStatic
-    fun registryValue(mode: Int): String? = nativeRegistryValue(mode)
-
-    @JvmStatic private external fun nativeFromSettings(exclusive: Boolean, inputType: Int): Int
-    @JvmStatic private external fun nativeRegistryValue(mode: Int): String?
 }
