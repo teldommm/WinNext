@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State

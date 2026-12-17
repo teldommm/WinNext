@@ -1,8 +1,8 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
-import com.winlator.cmod.ui.theme.accentSliderColors
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.theme.tabularNumbers
+import com.winlite.ui.theme.accentSliderColors
+import com.winlite.ui.uiStr
+import com.winlite.ui.theme.tabularNumbers
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import com.winlator.cmod.ui.theme.WinZSectionTitle
+import com.winlite.ui.theme.WinZSectionTitle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,15 +52,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.LandscapeScreenHeader
-import com.winlator.cmod.ui.PortraitMainHeader
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.MainActivity
+import com.winlite.R
+import com.winlite.ui.LandscapeScreenHeader
+import com.winlite.ui.PortraitMainHeader
+import com.winlite.ui.theme.controlAccentColor
 import kotlin.math.roundToInt
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 @Immutable

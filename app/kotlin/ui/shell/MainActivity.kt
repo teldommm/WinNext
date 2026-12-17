@@ -1,4 +1,4 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -20,21 +20,21 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.AppDefaults
-import com.winlator.cmod.core.AppUtils
-import com.winlator.cmod.core.ImageUtils
-import com.winlator.cmod.core.PreloaderDialog
-import com.winlator.cmod.core.WineThemeManager
-import com.winlator.cmod.services.NotificationService
-import com.winlator.cmod.ui.AboutDialogHost
-import com.winlator.cmod.ui.ThemedAlertHost
-import com.winlator.cmod.ui.shell.MainShellController
-import com.winlator.cmod.ui.shell.MainShellHost
-import com.winlator.cmod.ui.shell.ShellDetail
-import com.winlator.cmod.ui.theme.WinZSystemBars
-import com.winlator.cmod.xenvironment.ImageFsInstaller
+import com.winlite.container.ContainerManager
+import com.winlite.container.Shortcut
+import com.winlite.core.AppDefaults
+import com.winlite.core.AppUtils
+import com.winlite.core.ImageUtils
+import com.winlite.core.PreloaderDialog
+import com.winlite.core.WineThemeManager
+import com.winlite.services.NotificationService
+import com.winlite.ui.AboutDialogHost
+import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.shell.MainShellController
+import com.winlite.ui.shell.MainShellHost
+import com.winlite.ui.shell.ShellDetail
+import com.winlite.ui.theme.WinZSystemBars
+import com.winlite.xenvironment.ImageFsInstaller
 import java.io.File
 
 class MainActivity : AppCompatActivity() {

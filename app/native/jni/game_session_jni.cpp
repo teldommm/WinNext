@@ -35,7 +35,7 @@ std::function<bool()> interruptionCheck(JNIEnv* env, jobject caller) {
 } // namespace
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_core_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint container) {
+Java_com_winlite_core_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint container) {
     try {
         return static_cast<jlong>(winlite::session::openGameSession(container));
     } catch (const std::bad_alloc&) {
@@ -46,7 +46,7 @@ Java_com_winlator_cmod_core_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint c
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_SessionBridge_nativeCommand(
+Java_com_winlite_core_SessionBridge_nativeCommand(
         JNIEnv* env, jclass, jlong token, jint command, jobject caller) {
     try {
         return winlite::session::gameSessionCommand(
@@ -59,7 +59,7 @@ Java_com_winlator_cmod_core_SessionBridge_nativeCommand(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* env, jclass, jint container) {
+Java_com_winlite_core_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* env, jclass, jint container) {
     try {
         return winlite::session::acquireContainerEdit(container);
     } catch (const std::bad_alloc&) {
@@ -69,13 +69,13 @@ Java_com_winlator_cmod_core_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* en
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_GuestProcesses_nativeReleaseContainerEdit(JNIEnv*, jclass, jint container) {
+Java_com_winlite_core_GuestProcesses_nativeReleaseContainerEdit(JNIEnv*, jclass, jint container) {
     winlite::session::releaseContainerEdit(container);
 }
 
 // Called once during SessionBridge initialization. No mutable session state crosses JNI.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_SessionBridge_nativePlans(JNIEnv* env, jclass) {
+Java_com_winlite_core_SessionBridge_nativePlans(JNIEnv* env, jclass) {
     using namespace winlite::launch;
     auto type = env->FindClass("[I");
     if (!type) return nullptr;

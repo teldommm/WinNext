@@ -1,4 +1,4 @@
-package com.winlator.cmod.contentdialog
+package com.winlite.contentdialog
 
 /** Codec for the graphics settings stored in containers and shortcuts. */
 object GraphicsDriverConfig {

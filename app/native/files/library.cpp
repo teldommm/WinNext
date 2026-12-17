@@ -84,7 +84,7 @@ struct Scan {
 }
 using namespace winlite::files;
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_NativeLibraryIndex_scan(JNIEnv* e,jclass,jbyteArray folder,jint kind,
+Java_com_winlite_core_NativeLibraryIndex_scan(JNIEnv* e,jclass,jbyteArray folder,jint kind,
         jbyteArray filter,jboolean strict,jobject sink) {
     try {
         auto root=path(e,folder);

@@ -182,7 +182,7 @@ string build(string target,const string& args,const string& icon,int index,int s
 }
 using namespace winlite::files;
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_NativeWindows_readLink(JNIEnv* e,jclass,jbyteArray file) {
+Java_com_winlite_core_NativeWindows_readLink(JNIEnv* e,jclass,jbyteArray file) {
     try {
         struct stat st{};
         auto fd=regular(AT_FDCWD,path(e,file).c_str(),st);
@@ -195,7 +195,7 @@ Java_com_winlator_cmod_core_NativeWindows_readLink(JNIEnv* e,jclass,jbyteArray f
     } catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
 }
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_NativeWindows_writeLink(JNIEnv* e,jclass,jbyteArray file,jstring target,
+Java_com_winlite_core_NativeWindows_writeLink(JNIEnv* e,jclass,jbyteArray file,jstring target,
         jstring args,jstring icon,jint index,jint size,jint show) {
     try {
         auto field=[&](jstring value) {

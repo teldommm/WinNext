@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.ui.theme.OnArtwork
+import com.winlite.ui.theme.OnArtwork
 import android.app.Activity
 import android.graphics.Bitmap
 import android.view.View
@@ -38,10 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlator.cmod.ui.library.LocalArtworkMotion
-import com.winlator.cmod.ui.library.kenBurns
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.ui.library.LocalArtworkMotion
+import com.winlite.ui.library.kenBurns
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.controlAccentColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable

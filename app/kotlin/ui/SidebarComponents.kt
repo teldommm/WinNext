@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.ui.theme.accentSliderColors
+import com.winlite.ui.theme.accentSliderColors
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
@@ -41,12 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlator.cmod.ui.theme.accentSwitchColors
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveColor
-import com.winlator.cmod.ui.theme.sidebarCardFillColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveColor
+import com.winlite.ui.theme.sidebarCardFillColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 // Single source of truth for every in-game sidebar panel (Graphics/Screen/Input/HUD/
 // TaskManager). Each panel used to carry its own private copy of PanelCard/PanelActionRow/

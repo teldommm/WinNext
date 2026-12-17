@@ -42,7 +42,7 @@ void writeBitmap(JNIEnv* e,int fd,jobject bitmap,int width,int height) {
 }
 using namespace winlite::files;
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_MSBitmap_encode(JNIEnv* e,jclass,jbyteArray file,jobject bitmap,jint w,jint h) {
+Java_com_winlite_core_MSBitmap_encode(JNIEnv* e,jclass,jbyteArray file,jobject bitmap,jint w,jint h) {
     try {
         binary::save(path(e,file),[&](int fd){ bmp::writeBitmap(e,fd,bitmap,w,h); });
     } catch (const std::exception& ex) { fail(e,ex.what()); }

@@ -1,20 +1,20 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.inputcontrols.Binding
-import com.winlator.cmod.inputcontrols.ControlsProfile
-import com.winlator.cmod.inputcontrols.ExternalController
-import com.winlator.cmod.inputcontrols.ExternalControllerBinding
-import com.winlator.cmod.inputcontrols.InputControlsManager
-import com.winlator.cmod.math.Mathf
-import com.winlator.cmod.ui.inputcontrols.ExternalControllerBindingItem
-import com.winlator.cmod.ui.inputcontrols.ExternalControllerBindingsCallbacks
-import com.winlator.cmod.ui.inputcontrols.ExternalControllerBindingsComposeHost
-import com.winlator.cmod.ui.inputcontrols.ExternalControllerBindingsState
+import com.winlite.inputcontrols.Binding
+import com.winlite.inputcontrols.ControlsProfile
+import com.winlite.inputcontrols.ExternalController
+import com.winlite.inputcontrols.ExternalControllerBinding
+import com.winlite.inputcontrols.InputControlsManager
+import com.winlite.math.Mathf
+import com.winlite.ui.inputcontrols.ExternalControllerBindingItem
+import com.winlite.ui.inputcontrols.ExternalControllerBindingsCallbacks
+import com.winlite.ui.inputcontrols.ExternalControllerBindingsComposeHost
+import com.winlite.ui.inputcontrols.ExternalControllerBindingsState
 import kotlin.math.abs
 
 class ExternalControllerBindingsActivity : AppCompatActivity() {

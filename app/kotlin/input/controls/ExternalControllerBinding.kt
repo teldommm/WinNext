@@ -1,4 +1,4 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 import android.view.KeyEvent
 import android.view.MotionEvent

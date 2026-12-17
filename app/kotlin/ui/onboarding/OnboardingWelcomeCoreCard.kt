@@ -1,8 +1,8 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
-import com.winlator.cmod.ui.theme.WinZProgressRing
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.WinZProgressRing
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,9 +19,9 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 @Composable
 internal fun ClassicCoreStatusCard(readyState: State<Boolean>, progressState: State<Int>, retry: () -> Unit) {

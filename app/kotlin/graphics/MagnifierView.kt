@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,11 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.core.Callback
-import com.winlator.cmod.ui.sidebarPanelColor
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
+import com.winlite.core.Callback
+import com.winlite.ui.sidebarPanelColor
+import com.winlite.ui.theme.WinZOverlayTheme
 import kotlin.math.roundToInt
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 
 // Floating magnifier toolbar (shown over the X server surface from the in-game sidebar).
 // Layout/shape follows WinLite's Compose panel — narrow rounded column, Material outlined

@@ -1,4 +1,4 @@
-package com.winlator.cmod.steamgrid
+package com.winlite.steamgrid
 
 import retrofit2.Call
 import retrofit2.http.GET

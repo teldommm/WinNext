@@ -1,13 +1,13 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.ThemedDialogDismissAction
-import com.winlator.cmod.ui.theme.ThemedDialogMessage
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogDismissAction
+import com.winlite.ui.theme.ThemedDialogMessage
+import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
-import com.winlator.cmod.ui.theme.WinZShapes
+import com.winlite.ui.theme.WinZShapes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,11 +15,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.filemanager.FilePickerDialog
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.uiStr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

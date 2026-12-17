@@ -1,9 +1,9 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.app.Application
-import com.winlator.cmod.inputcontrols.ExternalController
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.toast.ForegroundActivityTracker
+import com.winlite.inputcontrols.ExternalController
+import com.winlite.ui.UiStrings
+import com.winlite.ui.toast.ForegroundActivityTracker
 
 class WinlatorApp : Application() {
     override fun onCreate() {

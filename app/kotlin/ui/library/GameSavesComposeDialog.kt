@@ -1,14 +1,14 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import androidx.compose.ui.text.style.TextAlign
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.WinZSpinner
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZSpinner
 import androidx.compose.ui.res.stringResource
-import com.winlator.cmod.ui.theme.DialogScrimColor
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.WinZMotion
 import androidx.activity.compose.BackHandler
 
 import android.app.Activity
@@ -67,19 +67,19 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.container.SaveProfiles
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.GameSaveManager
-import com.winlator.cmod.ui.ThemedAlertHost
-import com.winlator.cmod.ui.filemanager.FileManagerController
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.accentSwitchColors
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.MainActivity
+import com.winlite.R
+import com.winlite.container.SaveProfiles
+import com.winlite.container.Shortcut
+import com.winlite.core.GameSaveManager
+import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.filemanager.FileManagerController
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +87,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.togetherWith
@@ -362,7 +362,7 @@ private fun ColumnScope.GameSavesPanel(
                     .heightIn(min = 48.dp)
                     .toggleable(value = autoChecked, enabled = autoEnabled, role = Role.Switch) {
                         if (GameSaveManager.setAutoBackupEnabled(shortcut, it)) autoBackup = it
-                        else com.winlator.cmod.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
+                        else com.winlite.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {

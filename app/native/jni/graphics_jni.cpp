@@ -106,7 +106,7 @@ jobjectArray toSpoofArray(JNIEnv* env, const winlite::graphics::GpuSpoof& spoof)
 } // namespace
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidId(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_GpuSpoof_nativeIsValidId(JNIEnv* env, jclass, jstring value) {
     try {
         return winlite::graphics::GpuSpoof::isValidId(readString(env, value));
     } catch (const JniFailure&) {
@@ -115,7 +115,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidId(JNIEnv* env, jclass, jstrin
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidDriverVersion(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_GpuSpoof_nativeIsValidDriverVersion(JNIEnv* env, jclass, jstring value) {
     try {
         return winlite::graphics::GpuSpoof::isValidDriverVersion(readString(env, value));
     } catch (const JniFailure&) {
@@ -124,7 +124,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeIsValidDriverVersion(JNIEnv* env, jcl
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeSanitizeText(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_GpuSpoof_nativeSanitizeText(JNIEnv* env, jclass, jstring value) {
     try {
         const auto result = winlite::graphics::GpuSpoof::sanitizeText(readString(env, value));
         return env->NewStringUTF(result.c_str());
@@ -134,7 +134,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeSanitizeText(JNIEnv* env, jclass, jst
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeNormalized(
+Java_com_winlite_core_GpuSpoof_nativeNormalized(
         JNIEnv* env, jclass, jstring vendorId, jstring deviceId, jstring deviceName,
         jstring driverId, jstring driverName, jstring driverInfo, jstring driverVersion) {
     try {
@@ -147,7 +147,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeNormalized(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeWriteTo(
+Java_com_winlite_core_GpuSpoof_nativeWriteTo(
         JNIEnv* env, jclass, jstring vendorId, jstring deviceId, jstring deviceName,
         jstring driverId, jstring driverName, jstring driverInfo, jstring driverVersion,
         jstring config) {
@@ -162,7 +162,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeWriteTo(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_GpuSpoof_nativeFromConfig(JNIEnv* env, jclass, jstring config) {
+Java_com_winlite_core_GpuSpoof_nativeFromConfig(JNIEnv* env, jclass, jstring config) {
     try {
         const auto spoof = winlite::graphics::GpuSpoof::fromConfig(readString(env, config));
         return toSpoofArray(env, spoof);
@@ -172,7 +172,7 @@ Java_com_winlator_cmod_core_GpuSpoof_nativeFromConfig(JNIEnv* env, jclass, jstri
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
+Java_com_winlite_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
         JNIEnv* env, jclass, jstring level) {
     try {
         const auto result = winlite::graphics::normalizeVkd3dFeatureLevel(readString(env, level));
@@ -183,13 +183,13 @@ Java_com_winlator_cmod_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
 }
 
 extern "C" JNIEXPORT jfloat JNICALL
-Java_com_winlator_cmod_contentdialog_DXVKConfig_nativeAutoLodBias(
+Java_com_winlite_contentdialog_DXVKConfig_nativeAutoLodBias(
         JNIEnv*, jclass, jint gameWidth, jint gameHeight, jint panelWidth, jint panelHeight) {
     return winlite::graphics::autoTextureLodBias(gameWidth, gameHeight, panelWidth, panelHeight);
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_GuestGraphicsPreparation_nativeApplyEnvironment(
+Java_com_winlite_core_GuestGraphicsPreparation_nativeApplyEnvironment(
         JNIEnv* env, jclass, jobjectArray environment, jstring wrapper, jobjectArray wrapperConfig,
         jobjectArray graphicsConfig, jfloat lodBias, jboolean useDri3, jstring shareDir,
         jstring stateCachePath, jstring sharpnessEffect, jstring sharpnessLevel, jstring sharpnessDenoise,

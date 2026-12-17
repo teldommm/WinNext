@@ -171,7 +171,7 @@ void create(JNIEnv* e,jobject owner,jobjectArray files,const fs::path& target,in
 }
 }
 }
-#define TAR(name) Java_com_winlator_cmod_core_NativeArchive_##name
+#define TAR(name) Java_com_winlite_core_NativeArchive_##name
 using namespace winlite::files;
 extern "C" JNIEXPORT void JNICALL TAR(read)(JNIEnv* e,jobject o,jobject src,jbyteArray dest,jint codec,jint links,jboolean map) {
     try { extract(e,o,src,path(e,dest),codec,links,map); }

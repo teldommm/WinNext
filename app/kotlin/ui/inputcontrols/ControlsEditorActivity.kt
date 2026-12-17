@@ -1,4 +1,4 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.app.Activity
 import android.content.Intent
@@ -7,12 +7,12 @@ import android.util.Log
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.core.AppUtils
-import com.winlator.cmod.inputcontrols.ControlsProfile
-import com.winlator.cmod.inputcontrols.InputControlsManager
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.inputcontrols.ControlsEditorController
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.core.AppUtils
+import com.winlite.inputcontrols.ControlsProfile
+import com.winlite.inputcontrols.InputControlsManager
+import com.winlite.ui.UiStrings
+import com.winlite.ui.inputcontrols.ControlsEditorController
+import com.winlite.ui.toast.WinToast
 
 /** Full-screen version of the shared in-game controls editor. */
 class ControlsEditorActivity : AppCompatActivity() {

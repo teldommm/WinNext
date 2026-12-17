@@ -1,8 +1,8 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
-import com.winlator.cmod.xenvironment.ImageFs
-import com.winlator.cmod.xenvironment.ImageFsInstaller
+import com.winlite.xenvironment.ImageFs
+import com.winlite.xenvironment.ImageFsInstaller
 import java.io.File
 
 object ProtonPackageManager {

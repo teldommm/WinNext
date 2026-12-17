@@ -1,6 +1,6 @@
-package com.winlator.cmod.container
+package com.winlite.container
 
-import com.winlator.cmod.core.NativeFileIndex
+import com.winlite.core.NativeFileIndex
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

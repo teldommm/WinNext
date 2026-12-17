@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,14 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.R
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.theme.controlAccentColor
 import kotlin.math.roundToInt
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 
 // One entry in the controls-profile dropdown. Plain data holder so this file doesn't need
-// to depend on com.winlator.cmod.inputcontrols.ControlsProfile — Java builds this list from it.
+// to depend on com.winlite.inputcontrols.ControlsProfile — Java builds this list from it.
 data class InputProfileOption(val id: Int, val name: String)
 
 // Everything the panel needs to render one frame. Java rebuilds this fresh (from

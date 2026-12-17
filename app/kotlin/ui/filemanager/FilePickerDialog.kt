@@ -1,10 +1,10 @@
-package com.winlator.cmod.ui.filemanager
+package com.winlite.ui.filemanager
 
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
+import com.winlite.core.NativeFileIndex
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.ThemedDialogTitle
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -73,23 +73,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.DialogScrimColor
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.accentSwitchColors
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.findActivity
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.findActivity
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.uiStr
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 
 // Receives the file or folder the person picked. A fun interface so Kotlin callers pass a lambda
 // and Java callers (OnboardingActivity, ControlsEditorActivity) pass a plain lambda too.

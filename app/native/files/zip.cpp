@@ -352,7 +352,7 @@ int extract(int input,int root,bool saves,const Strings& required) {
 }
 using namespace winlite::files;
 namespace z=winlite::files::zip;
-#define ZIP_FN(name) Java_com_winlator_cmod_core_NativeZip_##name
+#define ZIP_FN(name) Java_com_winlite_core_NativeZip_##name
 extern "C" JNIEXPORT void JNICALL ZIP_FN(unpackNative)(JNIEnv* e,jclass,jobject stream,
         jbyteArray destination,jobjectArray wanted) {
     try {

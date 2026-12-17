@@ -91,7 +91,7 @@ struct Tree {
     }
 };
 }
-#define INDEX_JNI(name) Java_com_winlator_cmod_core_NativeFileIndex_##name
+#define INDEX_JNI(name) Java_com_winlite_core_NativeFileIndex_##name
 extern "C" JNIEXPORT jbyteArray JNICALL INDEX_JNI(snapshot)(
         JNIEnv* e, jclass, jbyteArray root, jboolean hidden, jboolean folders) {
     try { return array(e, listing(path(e, root), hidden, folders)); }

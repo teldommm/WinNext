@@ -1,5 +1,5 @@
 /*
- * Adreno "turbo" (java: com.winlator.cmod.core.GpuTurbo).
+ * Adreno "turbo" (java: com.winlite.core.GpuTurbo).
  *
  * adrenotools_set_turbo() opens /dev/kgsl-3d0 itself and issues
  * IOCTL_KGSL_SETPROPERTY(KGSL_PROP_PWRCTRL): turbo on switches the driver's power scaling off so the
@@ -15,7 +15,7 @@
 #include "../adrenotools/include/adrenotools/driver.h"
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_core_GpuTurbo_nativeSetTurbo(JNIEnv *env, jclass clazz, jboolean on)
+Java_com_winlite_core_GpuTurbo_nativeSetTurbo(JNIEnv *env, jclass clazz, jboolean on)
 {
     adrenotools_set_turbo(on == JNI_TRUE);
 }

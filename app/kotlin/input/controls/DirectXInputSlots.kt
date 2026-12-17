@@ -1,4 +1,4 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 /** Owns the native shared-slot session for the WinLite Direct XInput DLLs. */
 class DirectXInputSlots internal constructor(private var session: Long) : AutoCloseable {

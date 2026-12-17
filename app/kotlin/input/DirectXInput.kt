@@ -1,12 +1,12 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.content.res.AssetManager
 import android.util.Log
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.inputcontrols.DirectXInputSlots
-import com.winlator.cmod.winhandler.GamepadMode
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
+import com.winlite.inputcontrols.DirectXInputSlots
+import com.winlite.winhandler.GamepadMode
 import java.io.File
 import java.io.IOException
 

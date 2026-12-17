@@ -1,4 +1,4 @@
-package com.winlator.cmod.components.offline
+package com.winlite.components.offline
 
 import java.io.File
 import java.io.IOException

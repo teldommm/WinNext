@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.filemanager
+package com.winlite.ui.filemanager
 
 import android.content.Context
 import android.content.Intent
@@ -10,23 +10,24 @@ import android.text.format.Formatter
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.container.NativeShortcut
-import com.winlator.cmod.core.GuestProcesses
-import com.winlator.cmod.core.ExeIconExtractor
-import com.winlator.cmod.core.FileTransfer
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.ScreenTasks
-import com.winlator.cmod.core.WineUtils
-import com.winlator.cmod.steamgrid.ArtworkRepository
-import com.winlator.cmod.ui.ThemedAlertHost
-import com.winlator.cmod.ui.ThemedProgressHost
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.R
+import com.winlite.XServerDisplayActivity
+import com.winlite.container.Container
+import com.winlite.container.ContainerManager
+import com.winlite.container.NativeShortcut
+import com.winlite.core.GuestProcesses
+import com.winlite.core.ExeIconExtractor
+import com.winlite.core.FileTransfer
+import com.winlite.core.FileUtils
+import com.winlite.core.NativeFileIndex
+import com.winlite.core.ScreenTasks
+import com.winlite.core.WineUtils
+import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.ThemedProgressHost
+import com.winlite.ui.UiStrings
+import com.winlite.ui.toast.WinToast
+import com.winlite.xenvironment.ImageFs
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -334,8 +335,7 @@ class FileManagerController(
             val shortcut = NativeShortcut.create(file.name, winePrefix, file.absolutePath, null, null, container.id, false)
             if (!FileUtils.writeString(tempShortcut, shortcut)) throw IOException("Could not write shortcut")
 
-            val intent = Intent().apply {
-                setClassName(activity.packageName, "com.winlator.cmod.XServerDisplayActivity")
+            val intent = Intent(activity, XServerDisplayActivity::class.java).apply {
                 putExtra("container_id", container.id)
                 putExtra("shortcut_path", tempShortcut.absolutePath)
             }

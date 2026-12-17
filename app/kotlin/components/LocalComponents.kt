@@ -1,10 +1,10 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.TarCompressorUtils
-import com.winlator.cmod.core.FileUtils
+import com.winlite.core.NativeFileIndex
+import com.winlite.core.TarCompressorUtils
+import com.winlite.core.FileUtils
 import org.json.JSONObject
 import java.io.File
 

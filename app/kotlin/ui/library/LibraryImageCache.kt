@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.content.res.Resources
 import android.graphics.Bitmap

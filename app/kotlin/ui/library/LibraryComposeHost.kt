@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.ui.applyAppFullscreen
+import com.winlite.MainActivity
+import com.winlite.ui.applyAppFullscreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.winlator.cmod.ui.theme.FadeInOnShow
+import com.winlite.ui.theme.FadeInOnShow
 
 @Immutable
 data class LibraryItem(

@@ -5,7 +5,7 @@
 #include <cstring>
 #include <memory>
 
-#define SHM_JNI(name) Java_com_winlator_cmod_xenvironment_components_SysVSharedMemoryComponent_##name
+#define SHM_JNI(name) Java_com_winlite_xenvironment_components_SysVSharedMemoryComponent_##name
 using ludashi::x11::SysvServer;
 
 static winlite::NativeHandles<SysvServer, winlite::Resource::SysV> servers;

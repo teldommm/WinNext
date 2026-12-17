@@ -1,7 +1,7 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.ui.theme.WinZSpinner
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.WinZSpinner
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -54,33 +54,33 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.contents.AdrenotoolsManager
-import com.winlator.cmod.contents.ContentProfile
-import com.winlator.cmod.components.ComponentCatalog
-import com.winlator.cmod.components.InstallOutcome
-import com.winlator.cmod.core.BundledComponents
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.DefaultVersion
-import com.winlator.cmod.core.GPUInformation
-import com.winlator.cmod.core.ProtonPackageManager
-import com.winlator.cmod.core.WineInfo
-import com.winlator.cmod.core.WineRuntimeGuard
-import com.winlator.cmod.core.WineThemeManager
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.accentSwitchColors
+import com.winlite.R
+import com.winlite.contents.AdrenotoolsManager
+import com.winlite.contents.ContentProfile
+import com.winlite.components.ComponentCatalog
+import com.winlite.components.InstallOutcome
+import com.winlite.core.BundledComponents
+import com.winlite.container.Container
+import com.winlite.core.DefaultVersion
+import com.winlite.core.GPUInformation
+import com.winlite.core.ProtonPackageManager
+import com.winlite.core.WineInfo
+import com.winlite.core.WineRuntimeGuard
+import com.winlite.core.WineThemeManager
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.accentSwitchColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.TablerIcons
 
 internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
 
 /** Newest version first, so every DXVK / VKD3D / FEXCore / Box64 / WOWBox64 list reads the same way. */
 internal fun List<String>.newestFirst(): List<String> =
-    sortedWith { left, right -> com.winlator.cmod.core.VersionOrder.compareNewestFirst(left, right) }
+    sortedWith { left, right -> com.winlite.core.VersionOrder.compareNewestFirst(left, right) }
 
 /**
  * What a version picker shows: the versions already on the device first, then the ones that still

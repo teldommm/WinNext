@@ -144,6 +144,7 @@ def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("winlite-xinput") }
 
 def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
     inputs.file(new File(winLiteXInputSource, "build.sh"))
+    inputs.file(file("native/third_party/llvm-mingw/toolchain.sh"))
     inputs.dir(new File(winLiteXInputSource, "src"))
     inputs.dir(new File(winLiteXInputSource, "def"))
     outputs.dir(winLiteXInputDlls)
@@ -160,7 +161,7 @@ def generateSessionProtocol = tasks.register("generateSessionProtocol") {
     inputs.files(sessionHeaders)
     outputs.dir(sessionSources)
     doLast {
-        def source = new StringBuilder("package com.winlator.cmod.core\n")
+        def source = new StringBuilder("package com.winlite.core\n")
         sessionHeaders.each { header ->
             def declarations = header.getText("UTF-8") =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
             declarations.each { declaration, name, body ->
@@ -184,7 +185,7 @@ def generateSessionProtocol = tasks.register("generateSessionProtocol") {
 preBuild.dependsOn(generateSessionProtocol)
 
 android {
-    namespace 'com.winlator.cmod'
+    namespace 'com.winlite'
     // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
     compileSdk 35
     buildToolsVersion "35.0.0"
@@ -254,6 +255,7 @@ android {
         }
         release {
             minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             crunchPngs false
         }

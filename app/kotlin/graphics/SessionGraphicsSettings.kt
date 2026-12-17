@@ -1,17 +1,17 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.content.Context
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.lsfg.LosslessScaling
-import com.winlator.cmod.ui.GraphicsPanelCallbacks
-import com.winlator.cmod.ui.GraphicsPanelState
-import com.winlator.cmod.ui.GraphicsSidebarPanelHost
-import com.winlator.cmod.ui.IngameSidebarController
-import com.winlator.cmod.ui.LsfgPanelState
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.widget.NativeX11View
-import com.winlator.cmod.widget.XServerRendererView
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
+import com.winlite.lsfg.LosslessScaling
+import com.winlite.ui.GraphicsPanelCallbacks
+import com.winlite.ui.GraphicsPanelState
+import com.winlite.ui.GraphicsSidebarPanelHost
+import com.winlite.ui.IngameSidebarController
+import com.winlite.ui.LsfgPanelState
+import com.winlite.ui.toast.WinToast
+import com.winlite.widget.NativeX11View
+import com.winlite.widget.XServerRendererView
 
 internal class SessionGraphicsSettings(
     private val context: Context,

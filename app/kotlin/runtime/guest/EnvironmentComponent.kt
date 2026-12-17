@@ -1,4 +1,4 @@
-package com.winlator.cmod.xenvironment
+package com.winlite.xenvironment
 
 abstract class EnvironmentComponent {
     protected lateinit var environment: XEnvironment

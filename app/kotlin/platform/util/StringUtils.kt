@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import java.util.Locale

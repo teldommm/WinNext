@@ -64,7 +64,7 @@ void outOfMemory(JNIEnv* env) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_AudioOutputSettings_nativeApplyAudio(
+Java_com_winlite_core_AudioOutputSettings_nativeApplyAudio(
         JNIEnv* env, jclass, jobjectArray environment, jstring driver, jstring api, jstring buffer,
         jstring latency) {
     try {
@@ -83,7 +83,7 @@ Java_com_winlator_cmod_core_AudioOutputSettings_nativeApplyAudio(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_AudioOutputSettings_nativeBufferSize(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_AudioOutputSettings_nativeBufferSize(JNIEnv* env, jclass, jstring value) {
     try {
         return winlite::launch::audioBufferSize(optionalString(env, value));
     } catch (const JniFailure&) {
@@ -92,7 +92,7 @@ Java_com_winlator_cmod_core_AudioOutputSettings_nativeBufferSize(JNIEnv* env, jc
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_AudioOutputSettings_nativeLatencyMs(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_AudioOutputSettings_nativeLatencyMs(JNIEnv* env, jclass, jstring value) {
     try {
         return winlite::launch::audioLatencyMs(optionalString(env, value));
     } catch (const JniFailure&) {

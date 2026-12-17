@@ -1,5 +1,5 @@
 // JNI symbols depend on this package path and class name.
-package com.winlator.cmod.feature.stores.steam.winlitesteam
+package com.winlite.feature.stores.steam.winlitesteam
 
 import timber.log.Timber
 

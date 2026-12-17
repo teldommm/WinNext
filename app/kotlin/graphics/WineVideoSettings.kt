@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 object WineVideoSettings {
     const val DXGI_DEVICE_MANAGER_WORKAROUND = "WINE_DO_NOT_CREATE_DXGI_DEVICE_MANAGER"

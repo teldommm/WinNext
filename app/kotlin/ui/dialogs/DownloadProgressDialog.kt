@@ -1,10 +1,10 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.app.Activity
 import android.view.View
-import com.winlator.cmod.R
-import com.winlator.cmod.math.Mathf
-import com.winlator.cmod.ui.ThemedDownloadProgressHost
+import com.winlite.R
+import com.winlite.math.Mathf
+import com.winlite.ui.ThemedDownloadProgressHost
 
 class DownloadProgressDialog(private val activity: Activity) {
     private var overlay: View? = null

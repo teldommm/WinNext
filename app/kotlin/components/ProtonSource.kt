@@ -1,11 +1,11 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 import android.content.Context
-import com.winlator.cmod.R
-import com.winlator.cmod.core.Downloader
-import com.winlator.cmod.core.ProtonPackageManager
-import com.winlator.cmod.core.ProtonPackageManager.PackageInfo
-import com.winlator.cmod.core.WineRuntimeGuard
+import com.winlite.R
+import com.winlite.core.Downloader
+import com.winlite.core.ProtonPackageManager
+import com.winlite.core.ProtonPackageManager.PackageInfo
+import com.winlite.core.WineRuntimeGuard
 import java.io.File
 
 /** The bundled Proton package and installed packages absent from the catalog. */

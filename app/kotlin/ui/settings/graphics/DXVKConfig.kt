@@ -1,7 +1,7 @@
-package com.winlator.cmod.contentdialog
+package com.winlite.contentdialog
 
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.KeyValueSet
+import com.winlite.container.Container
+import com.winlite.core.KeyValueSet
 
 object DXVKConfig {
     init {

@@ -1,23 +1,23 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.NativeLibraryIndex
-import com.winlator.cmod.core.FileUtils
+import com.winlite.core.NativeFileIndex
+import com.winlite.core.NativeLibraryIndex
+import com.winlite.core.FileUtils
 import android.content.Context
 import android.content.Intent
 import com.bumptech.glide.Glide
-import com.winlator.cmod.ui.library.LibraryItem
+import com.winlite.ui.library.LibraryItem
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import com.winlator.cmod.core.ApplicationTasks
+import com.winlite.core.ApplicationTasks
 
 object SteamLibrary {
     private val artworkRevision = androidx.compose.runtime.mutableIntStateOf(0)
     val artworkVersion get() = artworkRevision.intValue
     private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     private val invalidateArtwork = Runnable { artworkRevision.intValue++ }
-    @JvmStatic fun shortcutAppId(shortcut: com.winlator.cmod.container.Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
+    @JvmStatic fun shortcutAppId(shortcut: com.winlite.container.Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
     private val images = ApplicationTasks(2)
     private val requested = ConcurrentHashMap.newKeySet<String>()
     fun appId(path: String): Int? = path.removePrefix("steam://").takeIf { path.startsWith("steam://") }?.toIntOrNull()

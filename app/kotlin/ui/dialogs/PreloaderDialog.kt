@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,12 +8,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import androidx.activity.ComponentActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.steamgrid.ArtworkRepository
-import com.winlator.cmod.ui.PreloaderOverlayHost
-import com.winlator.cmod.ui.PreloaderOverlayState
-import com.winlator.cmod.ui.library.LibraryImageCache
+import com.winlite.R
+import com.winlite.container.ContainerManager
+import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.ui.PreloaderOverlayHost
+import com.winlite.ui.PreloaderOverlayState
+import com.winlite.ui.library.LibraryImageCache
 import java.io.File
 import java.net.URLEncoder
 import java.nio.file.Files

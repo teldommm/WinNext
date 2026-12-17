@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 /** Callback-only payload throughput. Verified/reused bytes advance progress but never inflate speed. */
 internal class SteamDownloadMeter(private val order: List<Int>, initialSizes: Map<Int, Long>) {

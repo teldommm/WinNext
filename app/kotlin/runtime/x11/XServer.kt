@@ -1,9 +1,9 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
-import com.winlator.cmod.widget.NativeX11View
-import com.winlator.cmod.widget.XServerRendererView
-import com.winlator.cmod.winhandler.MouseEventFlags
-import com.winlator.cmod.winhandler.WinHandler
+import com.winlite.widget.NativeX11View
+import com.winlite.widget.XServerRendererView
+import com.winlite.winhandler.MouseEventFlags
+import com.winlite.winhandler.WinHandler
 
 /** Android input and window queries for the native Ludashi X11 server. */
 class XServer(@JvmField val screenInfo: ScreenInfo, surfaceFormat: SurfaceFormat?) {

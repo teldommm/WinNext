@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import android.content.Context
 import androidx.annotation.StringRes

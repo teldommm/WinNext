@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.library.LibraryItem
+import com.winlite.ui.library.LibraryItem
 import org.json.JSONObject
 
 /** Keep timestamp/playtime keys Long even when Steam omitted a game's history. */

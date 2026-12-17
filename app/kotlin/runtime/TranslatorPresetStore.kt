@@ -1,13 +1,13 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.widget.Toast
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.R
+import com.winlite.ui.UiStrings
+import com.winlite.ui.toast.WinToast
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

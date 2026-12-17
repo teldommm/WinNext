@@ -1,6 +1,6 @@
-package com.winlator.cmod.xconnector
+package com.winlite.xconnector
 
-import com.winlator.cmod.core.FileUtils
+import com.winlite.core.FileUtils
 import java.io.File
 
 class UnixSocketConfig private constructor(@JvmField val path: String) {

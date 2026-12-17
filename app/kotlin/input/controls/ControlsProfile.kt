@@ -1,9 +1,9 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 import android.content.Context
 import android.view.InputDevice
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.widget.InputControlsView
+import com.winlite.core.FileUtils
+import com.winlite.widget.InputControlsView
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

@@ -1,11 +1,11 @@
-package com.winlator.cmod.ui.shortcut
+package com.winlite.ui.shortcut
 
-import com.winlator.cmod.R
+import com.winlite.R
 import androidx.compose.runtime.SideEffect
-import com.winlator.cmod.ui.theme.AppearOnAdd
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.filemanager.FilePickerDialog
+import com.winlite.ui.theme.AppearOnAdd
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.uiStr
+import com.winlite.ui.filemanager.FilePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,14 +35,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.ui.settings.SettingsCard
-import com.winlator.cmod.ui.settings.SettingsDivider
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.container.Container
+import com.winlite.core.FileUtils
+import com.winlite.ui.settings.SettingsCard
+import com.winlite.ui.settings.SettingsDivider
+import com.winlite.ui.theme.controlAccentColor
 import kotlinx.coroutines.delay
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.TablerIcons
 
 private data class ShortcutDriveEntryV2(
     val letter: String,

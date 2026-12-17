@@ -1,4 +1,4 @@
-package com.winlator.cmod.feature.stores.steam.winlitesteam
+package com.winlite.feature.stores.steam.winlitesteam
 
 /**
  * Fires whenever the QR auth flow has a new challenge URL to render.

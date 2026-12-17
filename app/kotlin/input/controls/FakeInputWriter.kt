@@ -1,4 +1,4 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 import android.util.Log
 import java.io.File

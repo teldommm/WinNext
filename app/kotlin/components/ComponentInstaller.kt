@@ -1,10 +1,10 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.components.offline.RegValue
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.GuestProcesses
+import com.winlite.components.offline.RegValue
+import com.winlite.container.Container
+import com.winlite.core.GuestProcesses
 import java.io.File
 import java.nio.file.Files
 

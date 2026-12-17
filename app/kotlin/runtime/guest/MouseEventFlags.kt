@@ -1,6 +1,6 @@
-package com.winlator.cmod.winhandler
+package com.winlite.winhandler
 
-import com.winlator.cmod.xserver.Pointer.Button
+import com.winlite.xserver.Pointer.Button
 
 object MouseEventFlags {
     const val MOVE = 0x0001

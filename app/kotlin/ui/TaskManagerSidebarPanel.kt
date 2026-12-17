@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import android.graphics.Bitmap
 import androidx.compose.animation.core.MutableTransitionState
@@ -40,13 +40,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.settings.CpuSelectorChip
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.sidebarCardFillColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.R
+import com.winlite.ui.settings.CpuSelectorChip
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.sidebarCardFillColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 // One process row. rawName is the exact name WinHandler/Windows reports (used for the
 // bring-to-front/kill calls); displayName additionally carries the " *32" suffix

@@ -1,25 +1,25 @@
-package com.winlator.cmod.xenvironment
+package com.winlite.xenvironment
 
 import android.content.Context
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.contents.AdrenotoolsManager
-import com.winlator.cmod.core.WineRuntimeGuard
-import com.winlator.cmod.core.AppDefaults
-import com.winlator.cmod.core.AppUtils
-import com.winlator.cmod.core.ApplicationTasks
-import com.winlator.cmod.core.DownloadProgressDialog
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.OnExtractFileListener
-import com.winlator.cmod.core.TarCompressorUtils
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.xenvironment.components.ALSAComponent
+import com.winlite.MainActivity
+import com.winlite.R
+import com.winlite.container.ContainerManager
+import com.winlite.contents.AdrenotoolsManager
+import com.winlite.core.WineRuntimeGuard
+import com.winlite.core.AppDefaults
+import com.winlite.core.AppUtils
+import com.winlite.core.ApplicationTasks
+import com.winlite.core.DownloadProgressDialog
+import com.winlite.core.FileUtils
+import com.winlite.core.NativeFileIndex
+import com.winlite.core.OnExtractFileListener
+import com.winlite.core.TarCompressorUtils
+import com.winlite.ui.UiStrings
+import com.winlite.ui.toast.WinToast
+import com.winlite.xenvironment.components.ALSAComponent
 import java.io.File
 
 object ImageFsInstaller {

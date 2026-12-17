@@ -1,4 +1,4 @@
-package com.winlator.cmod.xenvironment
+package com.winlite.xenvironment
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

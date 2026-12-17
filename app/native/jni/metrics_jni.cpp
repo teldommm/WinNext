@@ -4,12 +4,12 @@
 
 static winlite::metrics::Sampler sampler;
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlator_cmod_core_NativeMetrics_stopGpu(
+extern "C" JNIEXPORT void JNICALL Java_com_winlite_core_NativeMetrics_stopGpu(
         JNIEnv*, jclass) {
     sampler.stopGpu();
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlator_cmod_core_NativeMetrics_read(
+extern "C" JNIEXPORT void JNICALL Java_com_winlite_core_NativeMetrics_read(
         JNIEnv* env, jclass, jint mask, jlongArray output) {
     using namespace std::chrono;
     using namespace winlite::metrics;

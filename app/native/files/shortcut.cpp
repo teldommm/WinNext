@@ -164,7 +164,7 @@ struct Desktop {
     }
 };
 }
-#define SHORTCUT(name) Java_com_winlator_cmod_container_NativeShortcut_##name
+#define SHORTCUT(name) Java_com_winlite_container_NativeShortcut_##name
 #define ON_ERROR catch (const std::exception& ex) { fail(e, ex.what()); return nullptr; }
 extern "C" JNIEXPORT jobjectArray JNICALL SHORTCUT(parse)(JNIEnv* e, jclass, jstring text) {
     try {

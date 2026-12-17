@@ -1,8 +1,8 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.container.Container
+import com.winlite.container.Container
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -43,13 +43,7 @@ object WineUtils {
             for ((letter, configuredPath) in container.drivesIterator()) {
                 val drive = letter.lowercase(Locale.ROOT)
                 if (drive.length != 1 || drive[0] !in 'a'..'z') throw IOException("Invalid Wine drive letter: $letter")
-                val target = File(configuredPath)
-                val path = target.absolutePath
-                if (!target.isDirectory && path.endsWith("/com.winlator.cmod/storage")) {
-                    if (!target.mkdirs() && !target.isDirectory) throw IOException("Cannot create $target")
-                    FileUtils.chmod(target, 505) // 0771
-                }
-                targets["$drive:"] = path
+                targets["$drive:"] = File(configuredPath).absolutePath
             }
             val existing = Files.newDirectoryStream(dosdevices).use { paths ->
                 paths.filter { path ->

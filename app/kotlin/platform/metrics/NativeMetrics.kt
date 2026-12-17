@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope

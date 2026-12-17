@@ -4,7 +4,7 @@
 #include <strings.h>
 
 using namespace winlite::files;
-#define PREFIX(name) Java_com_winlator_cmod_components_offline_PrefixPlacer_##name
+#define PREFIX(name) Java_com_winlite_components_offline_PrefixPlacer_##name
 
 namespace {
 bool matchesName(JNIEnv* e,jclass type,const string& name,const char* other) {

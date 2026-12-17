@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import java.util.concurrent.CompletableFuture
 

@@ -1,13 +1,13 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.WinZProgressBar
-import com.winlator.cmod.R
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZProgressBar
+import com.winlite.R
 import androidx.compose.ui.res.stringResource
-import com.winlator.cmod.ui.theme.DialogScrimColor
-import com.winlator.cmod.ui.theme.tabularNumbers
+import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.tabularNumbers
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
@@ -30,8 +30,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZOverlayTheme
 
 // Presents download and installation progress in a Compose overlay.
 object ThemedDownloadProgressHost {

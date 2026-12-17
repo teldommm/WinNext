@@ -1,8 +1,8 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
@@ -65,22 +65,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.LineHeightStyle
-import com.winlator.cmod.core.ProtonPackageManager
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.fitSingleLineLabels
-import com.winlator.cmod.ui.theme.destructiveColor
+import com.winlite.core.ProtonPackageManager
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.fitSingleLineLabels
+import com.winlite.ui.theme.destructiveColor
 import androidx.compose.material3.IconButton
-import com.winlator.cmod.ui.theme.SlidingPillHost
-import com.winlator.cmod.ui.theme.SlidingPillState
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.keepInViewWhen
-import com.winlator.cmod.ui.theme.rememberSlidingPillState
-import com.winlator.cmod.ui.theme.slidingPillTarget
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.WinZProgressBar
-import com.winlator.cmod.ui.theme.WinZSpinner
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.SlidingPillHost
+import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.keepInViewWhen
+import com.winlite.ui.theme.rememberSlidingPillState
+import com.winlite.ui.theme.slidingPillTarget
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.WinZProgressBar
+import com.winlite.ui.theme.WinZSpinner
+import com.winlite.ui.theme.TablerIcons
 
 private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIER}"
 private val bundledRuntimeName = ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER)?.title

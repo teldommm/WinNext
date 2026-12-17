@@ -7,7 +7,7 @@ enum Status { Ok, Canceled, SizeMismatch, HashMismatch, StorageError };
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_Downloader_00024Transfer_save(
+Java_com_winlite_core_Downloader_00024Transfer_save(
         JNIEnv* e,jobject self,jbyteArray file,jlongArray sizes,jlong total,jbyteArray expected) try {
     auto type=e->GetObjectClass(self);
     check(type,"Missing transfer");

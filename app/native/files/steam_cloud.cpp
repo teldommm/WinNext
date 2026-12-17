@@ -66,7 +66,7 @@ string readSave(JNIEnv* env,const Entry& entry,jbyteArray* upload=nullptr,int ou
     return digest.finish();
 }
 
-#define CLOUD(name) Java_com_winlator_cmod_core_NativeCloudFiles_##name
+#define CLOUD(name) Java_com_winlite_core_NativeCloudFiles_##name
 #define ON_ERROR(result) catch (const std::exception& ex) { fail(e,ex.what()); return result; }
 
 extern "C" JNIEXPORT jbyteArray JNICALL CLOUD(listFiles)(JNIEnv* e,jclass,jbyteArray folder,jboolean recursive) {

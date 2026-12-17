@@ -7,7 +7,7 @@ using winlite::guest::GuestWorker;
 
 // Java serializes commands and transfers the handle exactly once to the join thread.
 static winlite::NativeHandles<GuestWorker, winlite::Resource::Guest> workers;
-#define GUEST_JNI(type, name) extern "C" JNIEXPORT type JNICALL Java_com_winlator_cmod_core_ThreadAffinity_##name
+#define GUEST_JNI(type, name) extern "C" JNIEXPORT type JNICALL Java_com_winlite_core_ThreadAffinity_##name
 
 GUEST_JNI(jlong, create)(JNIEnv*, jclass, jint cpus) {
     try {

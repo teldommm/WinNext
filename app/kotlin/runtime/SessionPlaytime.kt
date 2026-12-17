@@ -1,4 +1,4 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.content.Context
 import android.os.Handler

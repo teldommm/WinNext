@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.NativeWindows
+import com.winlite.core.NativeWindows
 import org.json.JSONObject
 import android.content.Context
 import java.io.File

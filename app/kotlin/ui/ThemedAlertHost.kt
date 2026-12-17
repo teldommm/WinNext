@@ -1,23 +1,23 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogDismissAction
-import com.winlator.cmod.ui.theme.ThemedDialogMessage
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogDismissAction
+import com.winlite.ui.theme.ThemedDialogMessage
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import com.winlator.cmod.ui.theme.accentCheckboxColors
-import com.winlator.cmod.R
+import com.winlite.ui.theme.accentCheckboxColors
+import com.winlite.R
 import androidx.compose.ui.res.stringResource
-import com.winlator.cmod.ui.theme.DialogScrimColor
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.WinZMotion
 import androidx.activity.compose.BackHandler
 
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
@@ -62,12 +62,12 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.controlAccentColor
 import java.util.function.Consumer
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.dividerColor
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.dividerColor
 
 // Native bridge so plain Java call sites (component/driver/runtime delete confirmations,
 // "in use" warnings, etc.) get the exact same card look and button styling as every

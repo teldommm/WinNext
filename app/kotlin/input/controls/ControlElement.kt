@@ -1,4 +1,4 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -15,13 +15,13 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.core.graphics.ColorUtils
-import com.winlator.cmod.inputcontrols.ControlAppearance.Layer
-import com.winlator.cmod.math.Mathf
-import com.winlator.cmod.math.NativeInput
-import com.winlator.cmod.math.PointerAccel
-import com.winlator.cmod.widget.InputControlsView
-import com.winlator.cmod.widget.TouchHaptics
-import com.winlator.cmod.winhandler.MouseEventFlags
+import com.winlite.inputcontrols.ControlAppearance.Layer
+import com.winlite.math.Mathf
+import com.winlite.math.NativeInput
+import com.winlite.math.PointerAccel
+import com.winlite.widget.InputControlsView
+import com.winlite.widget.TouchHaptics
+import com.winlite.winhandler.MouseEventFlags
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

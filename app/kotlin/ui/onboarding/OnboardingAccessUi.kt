@@ -1,7 +1,7 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -24,9 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 @Composable
 internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {

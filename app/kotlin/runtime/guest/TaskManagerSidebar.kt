@@ -1,14 +1,14 @@
-package com.winlator.cmod.winhandler
+package com.winlite.winhandler
 
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.core.CPUStatus
-import com.winlator.cmod.core.NativeMetrics
-import com.winlator.cmod.ui.ProcessRowData
-import com.winlator.cmod.ui.TaskManagerPanelState
-import com.winlator.cmod.widget.NativeX11View
+import com.winlite.XServerDisplayActivity
+import com.winlite.core.CPUStatus
+import com.winlite.core.NativeMetrics
+import com.winlite.ui.ProcessRowData
+import com.winlite.ui.TaskManagerPanelState
+import com.winlite.widget.NativeX11View
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.LongBuffer

@@ -1,9 +1,9 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.accentCheckboxColors
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.accentCheckboxColors
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,12 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 /** Parses the stored "A,B,C" blacklist. */
 internal fun parseExtensionBlacklist(blacklisted: String): Set<String> =

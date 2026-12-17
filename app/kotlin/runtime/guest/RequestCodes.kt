@@ -1,4 +1,4 @@
-package com.winlator.cmod.winhandler
+package com.winlite.winhandler
 
 internal object RequestCodes {
     const val EXIT: Byte = 0

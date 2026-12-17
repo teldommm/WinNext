@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,8 +9,8 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.winlator.cmod.core.GPUInformation
-import com.winlator.cmod.core.NativeMetrics
+import com.winlite.core.GPUInformation
+import com.winlite.core.NativeMetrics
 import kotlinx.coroutines.Job
 import java.util.Locale
 import kotlin.math.hypot

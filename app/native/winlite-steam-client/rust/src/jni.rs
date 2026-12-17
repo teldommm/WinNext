@@ -9,7 +9,6 @@ use crate::cm_bridge;
 use crate::cm_client::{CMClientCore, ClientState, OutboundProtoMessage, OutboundServiceCall};
 use crate::cm_runtime::CMClientRuntime;
 use crate::emsg::EMsg;
-use crate::encrypted_channel::{ChannelDisconnectReason, EncryptedChannel};
 use crate::version;
 use crate::wine_bridge::{WineBridge, WineBridgeConfig};
 use crate::ws_connection::WsConnection;
@@ -64,11 +63,6 @@ fn qr_log(message: &str) {
     android_log("WINLITE_STEAM_QR", message);
 }
 
-struct WinLiteConnectionHandle {
-    channel: EncryptedChannel,
-    observer: Mutex<Option<GlobalRef>>,
-}
-
 struct WinLiteSteamSessionHandle {
     core: Arc<CMClientCore>,
     ca_bundle_path: String,
@@ -87,15 +81,6 @@ struct WinLiteSteamSessionHandle {
     /// Announce Online at logon (see `CMClientRuntime::set_auto_persona_online`). Applied to the
     /// runtime when it is created and live-updated by `nativeSetAutoPersonaOnline`.
     auto_persona_online: AtomicBool,
-}
-
-impl WinLiteConnectionHandle {
-    fn new() -> Self {
-        Self {
-            channel: EncryptedChannel::new(Box::new(WsConnection::new())),
-            observer: Mutex::new(None),
-        }
-    }
 }
 
 impl WinLiteSteamSessionHandle {
@@ -223,19 +208,8 @@ impl WinLiteSteamSessionHandle {
     }
 }
 
-fn to_handle(handle: Box<WinLiteConnectionHandle>) -> jlong {
-    Box::into_raw(handle) as isize as jlong
-}
-
 fn to_session_handle(handle: Box<WinLiteSteamSessionHandle>) -> jlong {
     Box::into_raw(handle) as isize as jlong
-}
-
-unsafe fn from_handle_mut(handle: jlong) -> Option<&'static mut WinLiteConnectionHandle> {
-    if handle == 0 {
-        return None;
-    }
-    unsafe { (handle as *mut WinLiteConnectionHandle).as_mut() }
 }
 
 unsafe fn from_session_handle_mut(handle: jlong) -> Option<&'static mut WinLiteSteamSessionHandle> {
@@ -243,14 +217,6 @@ unsafe fn from_session_handle_mut(handle: jlong) -> Option<&'static mut WinLiteS
         return None;
     }
     unsafe { (handle as *mut WinLiteSteamSessionHandle).as_mut() }
-}
-
-unsafe fn drop_handle(handle: jlong) {
-    if handle != 0 {
-        unsafe {
-            drop(Box::from_raw(handle as *mut WinLiteConnectionHandle));
-        }
-    }
 }
 
 unsafe fn drop_session_handle(handle: jlong) {
@@ -269,7 +235,7 @@ fn ensure_auth_result_class(env: &mut JNIEnv) -> Option<&'static GlobalRef> {
     if let Some(class) = AUTH_RESULT_CLASS.get() {
         return Some(class);
     }
-    let Ok(class) = env.find_class("com/winlator/cmod/feature/stores/steam/winlitesteam/WinLiteAuthResult")
+    let Ok(class) = env.find_class("com/winlite/feature/stores/steam/winlitesteam/WinLiteAuthResult")
     else {
         clear_pending_exception(env);
         return None;
@@ -296,42 +262,6 @@ fn new_string_or_null(env: &mut JNIEnv, value: &str) -> jstring {
 pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *mut std::ffi::c_void) -> jint {
     let _ = JVM.set(vm);
     JNI_VERSION_1_6
-}
-
-fn dispatch_connection_connected(observer: &GlobalRef) {
-    let Some(vm) = JVM.get() else {
-        return;
-    };
-    let Ok(mut env) = vm.attach_current_thread_as_daemon() else {
-        return;
-    };
-    let _ = env.call_method(observer.as_obj(), "onConnected", "()V", &[]);
-    clear_pending_exception(&mut env);
-}
-
-fn dispatch_connection_disconnected(
-    observer: &GlobalRef,
-    reason: ChannelDisconnectReason,
-    detail: &str,
-) {
-    let Some(vm) = JVM.get() else {
-        return;
-    };
-    let Ok(mut env) = vm.attach_current_thread_as_daemon() else {
-        return;
-    };
-    let Ok(detail) = env.new_string(detail) else {
-        clear_pending_exception(&mut env);
-        return;
-    };
-    let detail_obj = JObject::from(detail);
-    let _ = env.call_method(
-        observer.as_obj(),
-        "onDisconnected",
-        "(ILjava/lang/String;)V",
-        &[JValue::Int(reason as jint), JValue::Object(&detail_obj)],
-    );
-    clear_pending_exception(&mut env);
 }
 
 fn dispatch_state_observer(observer: &Arc<Mutex<Option<GlobalRef>>>, state: ClientState) {
@@ -415,157 +345,12 @@ fn dispatch_library_observer(observer: &Arc<Mutex<Option<GlobalRef>>>) {
     clear_pending_exception(&mut env);
 }
 
-fn dispatch_connection_message(observer: &GlobalRef, bytes: &[u8]) {
-    let Some(vm) = JVM.get() else {
-        return;
-    };
-    let Ok(mut env) = vm.attach_current_thread_as_daemon() else {
-        return;
-    };
-    let Ok(array) = env.byte_array_from_slice(bytes) else {
-        clear_pending_exception(&mut env);
-        return;
-    };
-    let array_obj = JObject::from(array);
-    let _ = env.call_method(
-        observer.as_obj(),
-        "onMessage",
-        "([B)V",
-        &[JValue::Object(&array_obj)],
-    );
-    clear_pending_exception(&mut env);
-}
-
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamClient_nativeVersion(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamClient_nativeVersion(
     mut env: JNIEnv,
     _class: JClass,
 ) -> jstring {
     new_string_or_null(&mut env, version::version().string)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeCreate(
-    _env: JNIEnv,
-    _class: JClass,
-) -> jlong {
-    to_handle(Box::new(WinLiteConnectionHandle::new()))
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeDestroy(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-) {
-    unsafe { drop_handle(handle) };
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeSetCaBundlePath(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    path: JString,
-) {
-    let Some(handle) = (unsafe { from_handle_mut(handle) }) else {
-        return;
-    };
-    let Ok(path) = env.get_string(&path) else {
-        return;
-    };
-    handle.channel.set_ca_bundle_path(&path.to_string_lossy());
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeSetObserver(
-    env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    observer: JObject,
-) {
-    let Some(handle) = (unsafe { from_handle_mut(handle) }) else {
-        return;
-    };
-    let observer = if observer.is_null() {
-        None
-    } else {
-        env.new_global_ref(observer).ok()
-    };
-    *handle
-        .observer
-        .lock()
-        .expect("connection observer poisoned") = observer.clone();
-
-    let Some(observer) = observer else {
-        handle.channel.set_on_connected(|| {});
-        handle.channel.set_on_disconnected(|_, _| {});
-        handle.channel.set_on_message(|_| {});
-        return;
-    };
-
-    let connected_observer = observer.clone();
-    handle.channel.set_on_connected(move || {
-        dispatch_connection_connected(&connected_observer);
-    });
-    let disconnected_observer = observer.clone();
-    handle.channel.set_on_disconnected(move |reason, detail| {
-        dispatch_connection_disconnected(&disconnected_observer, reason, detail);
-    });
-    handle.channel.set_on_message(move |bytes| {
-        dispatch_connection_message(&observer, bytes);
-    });
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeConnect(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    url: JString,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    let Ok(url) = env.get_string(&url) else {
-        return JNI_FALSE;
-    };
-    if handle.channel.connect(&url.to_string_lossy()) {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeDisconnect(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-) {
-    if let Some(handle) = unsafe { from_handle_mut(handle) } {
-        handle.channel.disconnect();
-    }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteConnection_nativeSend(
-    env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    data: JByteArray,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    let Ok(bytes) = env.convert_byte_array(data) else {
-        return JNI_FALSE;
-    };
-    if handle.channel.send(&bytes) {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
 }
 
 pub fn empty_byte_array(env: JNIEnv) -> jbyteArray {
@@ -733,7 +518,7 @@ fn call_auth_result_failure(env: &mut JNIEnv, callback: &JObject, code: jint, me
     let _ = env.call_method(
         callback,
         "onAuthResult",
-        "(Lcom/winlator/cmod/feature/stores/steam/winlitesteam/WinLiteAuthResult;)V",
+        "(Lcom/winlite/feature/stores/steam/winlitesteam/WinLiteAuthResult;)V",
         &[JValue::Object(&result)],
     );
     clear_pending_exception(env);
@@ -814,7 +599,7 @@ fn call_auth_result(env: &mut JNIEnv, callback: &JObject, result: &AuthSessionRe
     let _ = env.call_method(
         callback,
         "onAuthResult",
-        "(Lcom/winlator/cmod/feature/stores/steam/winlitesteam/WinLiteAuthResult;)V",
+        "(Lcom/winlite/feature/stores/steam/winlitesteam/WinLiteAuthResult;)V",
         &[JValue::Object(&auth_result)],
     );
     clear_pending_exception(env);
@@ -1850,7 +1635,7 @@ fn dispatch_download_complete(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativePickCmUrl(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativePickCmUrl(
     mut env: JNIEnv,
     _class: JClass,
     ca_bundle_path: JString,
@@ -1885,7 +1670,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreate(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreate(
     mut env: JNIEnv,
     _class: JClass,
 ) -> jlong {
@@ -1894,7 +1679,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDestroy(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDestroy(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1903,7 +1688,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCaBundlePath(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCaBundlePath(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1918,7 +1703,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetAutoPopulateLibrary(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetAutoPopulateLibrary(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1930,7 +1715,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetAutoPersonaOnline(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetAutoPersonaOnline(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1952,7 +1737,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeConnect(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeConnect(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1975,7 +1760,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDisconnect(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDisconnect(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -1996,7 +1781,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeLogOffAndDisconnect(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeLogOffAndDisconnect(
     env: JNIEnv,
     class: JClass,
     handle: jlong,
@@ -2012,13 +1797,13 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
             thread::sleep(flush);
         }
     }
-    Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDisconnect(
+    Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDisconnect(
         env, class, handle,
     );
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeIsPlayingBlocked(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeIsPlayingBlocked(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2034,7 +1819,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeMarkPlayingBlocked(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeMarkPlayingBlocked(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2045,7 +1830,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeState(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeState(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2057,7 +1842,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSteamId(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSteamId(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2069,7 +1854,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFamilyGroupId(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFamilyGroupId(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2081,7 +1866,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetLibrarySnapshot(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetLibrarySnapshot(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2093,7 +1878,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartWineBridge(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartWineBridge(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2118,7 +1903,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStopWineBridge(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStopWineBridge(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2129,7 +1914,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeWineBridgeLastError(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeWineBridgeLastError(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2141,7 +1926,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetAppOwnershipTicket(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetAppOwnershipTicket(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2160,7 +1945,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetLicenseList(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetLicenseList(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2193,7 +1978,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendsList(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendsList(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2217,7 +2002,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendPersonas(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendPersonas(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2257,7 +2042,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// Every known relationship as `[{"sid","rel"}]` (EFriendRelationship values) — the roster's
 /// friend / incoming-invite / outgoing-invite buckets. Cheap: a cached map, no network.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendRelationships(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendRelationships(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2276,7 +2061,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSelfPersona(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSelfPersona(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2300,7 +2085,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendMessage(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendMessage(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2341,7 +2126,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentMessages(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentMessages(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2383,7 +2168,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDrainFriendMessages(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDrainFriendMessages(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2409,7 +2194,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendChatImage(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendChatImage(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2484,7 +2269,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 
 /// Blocking typing notification (`FriendMessages.SendMessage`, chat_entry_type 2).
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendTyping(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendTyping(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2515,7 +2300,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// Fire-and-forget `CMsgClientAddFriend` — by SteamID64 (`steam_id` != 0) or by account name /
 /// e-mail. The verdict arrives as `CMsgClientAddFriendResponse` (EMsg 792) on the firehose.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeAddFriend(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeAddFriend(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2535,7 +2320,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 
 /// Fire-and-forget `CMsgClientRemoveFriend` (remove / decline / cancel an invite).
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRemoveFriend(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRemoveFriend(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2553,7 +2338,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 
 /// Blocking friend profile lookup (`CMsgClientFriendProfileInfo`); JSON or null.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendProfileInfo(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendProfileInfo(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2592,7 +2377,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 
 /// Blocking `UserAccount.CreateFriendInviteToken#1`; the raw invite token or null.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreateFriendInviteToken(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreateFriendInviteToken(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2625,7 +2410,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// renewal) for the community `steamLoginSecure` cookie (chat image upload, user search). The
 /// refresh token only travels to Steam; it is never logged.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGenerateWebAccessToken(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGenerateWebAccessToken(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2678,7 +2463,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaState(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaState(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2690,7 +2475,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaName(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaName(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2712,7 +2497,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestUserPersona(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestUserPersona(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2723,7 +2508,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestFriendPersonas(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestFriendPersonas(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2750,7 +2535,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeNotifyGamesPlayed(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeNotifyGamesPlayed(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2829,7 +2614,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// Blocking `Player.SetRichPresence#1` for [app_id] with the key/values in [kv_json] (a JSON
 /// object of strings; an empty object clears the presence). True when Steam acknowledged.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetRichPresence(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetRichPresence(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2871,7 +2656,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeKickPlayingSession(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeKickPlayingSession(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2887,7 +2672,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStoreUserStats(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStoreUserStats(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2930,7 +2715,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetStateObserver(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetStateObserver(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2951,7 +2736,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetLibraryObserver(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetLibraryObserver(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -2972,7 +2757,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRenewRefreshToken(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRenewRefreshToken(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3042,7 +2827,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartLoginWithCredentials(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartLoginWithCredentials(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3376,7 +3161,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartLoginWithQr(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStartLoginWithQr(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3499,7 +3284,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCancelLogin(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCancelLogin(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3510,7 +3295,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeLogonWithRefreshToken(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeLogonWithRefreshToken(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3540,7 +3325,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativePrepareApp(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativePrepareApp(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3595,7 +3380,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDownloadApp(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDownloadApp(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3908,7 +3693,7 @@ fn dispatch_download_progress(
 /// decrypts `depots/<id>/encryptedmanifests/<branch>/gid` (AES-256-ECB, PKCS7) into the manifest id.
 /// The password itself is never logged.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCheckAppBetaPassword(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCheckAppBetaPassword(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -3961,7 +3746,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// `{"uncompressed":u64,"compressed":u64,"disk":u64,"files":n}` or null (not logged on, request
 /// code refused, CDN failure). Blocking; call off the main thread.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFetchManifestSizes(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFetchManifestSizes(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4044,7 +3829,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCdnPreference(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCdnPreference(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4062,7 +3847,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCancelDownload(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCancelDownload(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4073,7 +3858,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestEncryptedAppTicket(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestEncryptedAppTicket(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4128,7 +3913,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsSchema(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsSchema(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4152,7 +3937,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsFull(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsFull(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4183,7 +3968,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsJson(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetUserStatsJson(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4228,7 +4013,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// (1 = OK), 0 when no response arrived in `timeout_ms` (or the session is not logged on). Stat ids
 /// the server refused are logged under `WINLITE_STEAM_ACHV`.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStoreUserStatsBlocking(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeStoreUserStatsBlocking(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4297,7 +4082,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetItemDefArchive(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetItemDefArchive(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4326,7 +4111,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSubscribedWorkshopItems(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSubscribedWorkshopItems(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4381,7 +4166,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDownloadWorkshopItem(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeDownloadWorkshopItem(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4443,7 +4228,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudFileList(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudFileList(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4486,7 +4271,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudUserQuota(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudUserQuota(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4518,7 +4303,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudDownloadInfo(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetCloudDownloadInfo(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4568,7 +4353,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudBeginUploadBatch(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudBeginUploadBatch(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4618,7 +4403,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudBeginFileUpload(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudBeginFileUpload(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4687,7 +4472,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudCommitFileUpload(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudCommitFileUpload(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4736,7 +4521,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudCompleteUploadBatch(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCloudCompleteUploadBatch(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4765,7 +4550,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsChangesSince(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsChangesSince(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4806,7 +4591,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAppInfo(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAppInfo(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4857,7 +4642,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAccessTokens(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAccessTokens(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4912,7 +4697,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAppProductInfo(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsAppProductInfo(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -4967,7 +4752,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsPackageInfo(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPicsPackageInfo(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5040,7 +4825,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFamilyGroup(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFamilyGroup(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5073,7 +4858,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetOwnedGames(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetOwnedGames(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5286,7 +5071,7 @@ fn recently_played_games(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSteamLevels(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSteamLevels(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5334,7 +5119,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// Slots with nothing equipped come back as JSON null. Equipped items are public profile
 /// decoration, so this resolves for friends as well as for the signed-in user.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetEquippedProfileItems(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetEquippedProfileItems(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5364,7 +5149,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 /// Blocking `Player.GetFavoriteBadge#1` for any SteamID64; JSON, `null` when no badge is
 /// showcased, or null when the request never landed.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFavoriteBadge(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFavoriteBadge(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5388,7 +5173,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 ///
 /// Empty for an account whose game details are private.
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentlyPlayedGames(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentlyPlayedGames(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5419,7 +5204,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPlayerProfile(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPlayerProfile(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5574,7 +5359,7 @@ fn await_license_visibility(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestFreeLicense(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRequestFreeLicense(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5654,7 +5439,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSignalAppLaunchIntent(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSignalAppLaunchIntent(
     mut env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -5697,7 +5482,7 @@ pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_winlator_cmod_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSignalAppExitSyncDone(
+pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSignalAppExitSyncDone(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,

@@ -108,7 +108,7 @@ std::string Session::environmentValue() const {
 }
 }
 
-#define SLOT_JNI(name) Java_com_winlator_cmod_inputcontrols_DirectXInputSlots_##name
+#define SLOT_JNI(name) Java_com_winlite_inputcontrols_DirectXInputSlots_##name
 extern "C" JNIEXPORT void JNICALL SLOT_JNI(nativeClose)(JNIEnv*,jclass,jlong handle) {
     winlite::pad::sessions.take(handle);
 }

@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.NativeFileIndex
+import com.winlite.core.NativeFileIndex
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -9,13 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.library.GameStats
-import com.winlator.cmod.ui.library.formatBinarySize
-import com.winlator.cmod.ui.library.formatLastPlayed
-import com.winlator.cmod.ui.library.formatPlaytime
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.library.GameStats
+import com.winlite.ui.library.formatBinarySize
+import com.winlite.ui.library.formatLastPlayed
+import com.winlite.ui.library.formatPlaytime
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.uiStr
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.currentCoroutineContext

@@ -96,7 +96,11 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 **Step 6 — Native Structure: complete.** CPU control, graphics, Vulkan, LSFG, input, IPC, metrics, and JNI have dedicated source paths. X11 lives under `app/native/x11/`. Native library renames are scheduled for Step 9.
 
-**Remaining work:** Steps 7–14. The next step is Third Party.
+**Step 7 — Third Party: complete.** Vendored native inputs are grouped under `app/native/third_party/`: Adrenotools and linkernsbypass, libarchive/xz/Zstandard, DXBC and SPIRV-Headers, X.Org protocol headers and cursor font, fmt, TinySoundFont, and the pinned llvm-mingw setup. References in CMake, Gradle, and host tools use the new paths. License files, APK notices, dependency versions, and guest asset paths are preserved.
+
+**Step 8 — Namespace Migration: complete.** Kotlin, generated sources, Android components, provider authorities, broadcast actions, JNI exports and descriptors, and host bridge tests use `com.winlite`. The app ID is `com.winlite.bionic`. Removed the special case for the predecessor's private Wine drive path.
+
+**Remaining work:** Steps 9–14. The next step is Native Naming.
 
 ### Applying the cumulative overlay
 
@@ -127,7 +131,9 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
 - Не создавать временные обёртки, заглушки и костыли совместимости для устаревшей логики.
 - Не создавать универсальные директории-свалки без чёткой ответственности.
 - Не переписывать рабочие подсистемы исключительно ради изменения структуры.
-- Сохранить идентификатор приложения, пользовательские данные, контейнеры, сохранения, ярлыки и внешние контракты.
+- Treat WinNext as a new project with application ID `com.winlite.bionic`. Preserve the current project's data and active external contracts.
+- Code whose only purpose is migration or compatibility between app versions is dead code. Remove it when found. Do not add Android component aliases, legacy identifier fallbacks, data converters, or forwarding wrappers for this purpose.
+- The source ZIP cleanup removes relocated repository files. It runs in the checkout, outside the app.
 - Не переименовывать вслепую переменные окружения, пути Wine, ключи настроек и внешние библиотеки.
 - Сохранить авторские уведомления и лицензии.
 - Выполнять сборку после существенных изменений, тесты — по необходимости.
@@ -144,7 +150,7 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
 WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
-WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–6 complete
+WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–8 complete
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.

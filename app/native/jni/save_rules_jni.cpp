@@ -14,7 +14,7 @@ using UtfChars = winlite::jni::StringChars;
 } // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GameSaveManager_nativeKindOf(JNIEnv* env, jclass, jstring fileName) {
+Java_com_winlite_core_GameSaveManager_nativeKindOf(JNIEnv* env, jclass, jstring fileName) {
     try {
         const auto value = winlite::save::backupKind(UtfChars(env, fileName).view());
         return env->NewStringUTF(value.c_str());
@@ -24,7 +24,7 @@ Java_com_winlator_cmod_core_GameSaveManager_nativeKindOf(JNIEnv* env, jclass, js
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_GameSaveManager_nativeSanitizeName(JNIEnv* env, jclass, jstring name) {
+Java_com_winlite_core_GameSaveManager_nativeSanitizeName(JNIEnv* env, jclass, jstring name) {
     try {
         std::string value;
         if (name) {

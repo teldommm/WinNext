@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.theme
+package com.winlite.ui.theme
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState

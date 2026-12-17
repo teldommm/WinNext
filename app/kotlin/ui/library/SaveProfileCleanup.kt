@@ -1,14 +1,14 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
-import com.winlator.cmod.core.GuestProcesses
-import com.winlator.cmod.R
+import com.winlite.core.GuestProcesses
+import com.winlite.R
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.winlator.cmod.container.SaveProfiles
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.ui.ThemedAlertHost
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.container.SaveProfiles
+import com.winlite.container.Shortcut
+import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.toast.WinToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

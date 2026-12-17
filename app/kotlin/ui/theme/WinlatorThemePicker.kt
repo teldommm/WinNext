@@ -1,7 +1,7 @@
-package com.winlator.cmod.ui.theme
+package com.winlite.ui.theme
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

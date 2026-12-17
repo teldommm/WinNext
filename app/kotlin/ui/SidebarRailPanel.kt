@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -59,16 +59,16 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveColor
-import com.winlator.cmod.ui.theme.SlidingPillHost
-import com.winlator.cmod.ui.theme.SlidingPillState
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.rememberSlidingPillState
-import com.winlator.cmod.ui.theme.sidebarRailHighlightColor
-import com.winlator.cmod.ui.theme.slidingPillTarget
+import com.winlite.R
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveColor
+import com.winlite.ui.theme.SlidingPillHost
+import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.rememberSlidingPillState
+import com.winlite.ui.theme.sidebarRailHighlightColor
+import com.winlite.ui.theme.slidingPillTarget
 import kotlinx.coroutines.launch
 
 // One selectable rail entry (Graphics/Screen/Input/FPS/TaskManager). `id` reuses the

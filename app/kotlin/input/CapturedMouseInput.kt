@@ -1,13 +1,13 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.view.MotionEvent
-import com.winlator.cmod.math.MotionAccumulator
-import com.winlator.cmod.math.XForm
-import com.winlator.cmod.widget.TouchpadView
-import com.winlator.cmod.winhandler.MouseEventFlags
-import com.winlator.cmod.winhandler.WinHandler
-import com.winlator.cmod.xserver.Pointer.Button
-import com.winlator.cmod.xserver.XServer
+import com.winlite.math.MotionAccumulator
+import com.winlite.math.XForm
+import com.winlite.widget.TouchpadView
+import com.winlite.winhandler.MouseEventFlags
+import com.winlite.winhandler.WinHandler
+import com.winlite.xserver.Pointer.Button
+import com.winlite.xserver.XServer
 
 internal class CapturedMouseInput(
     private val xServer: XServer,

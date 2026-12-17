@@ -1,10 +1,10 @@
-package com.winlator.cmod
+package com.winlite
 
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.GameThreadHints
-import com.winlator.cmod.core.ThreadPlacementController
-import com.winlator.cmod.widget.NativeX11View
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
+import com.winlite.core.GameThreadHints
+import com.winlite.core.ThreadPlacementController
+import com.winlite.widget.NativeX11View
 
 /** Owns the placement controller shared by placement and frame hints for one display session. */
 internal class SessionThreads {

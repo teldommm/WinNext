@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.shell
+package com.winlite.ui.shell
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
@@ -46,13 +46,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.ShellChrome
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.fitSingleLineLabels
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.ShellChrome
+import com.winlite.R
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.fitSingleLineLabels
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 private data class LandscapeDestination(val id: Int, val icon: ImageVector, val label: Int)

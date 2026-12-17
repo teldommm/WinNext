@@ -1,9 +1,9 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.winlator.cmod.contents.D7VKManager
+import com.winlite.contents.D7VKManager
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException

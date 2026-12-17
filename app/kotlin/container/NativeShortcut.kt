@@ -1,6 +1,6 @@
-package com.winlator.cmod.container
+package com.winlite.container
 
-import com.winlator.cmod.core.LaunchEnvironment
+import com.winlite.core.LaunchEnvironment
 import java.io.IOException
 
 object NativeShortcut {

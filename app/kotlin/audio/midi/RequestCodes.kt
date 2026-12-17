@@ -1,4 +1,4 @@
-package com.winlator.cmod.midi
+package com.winlite.midi
 
 object RequestCodes {
     const val MIDI_SHORT: Byte = 1

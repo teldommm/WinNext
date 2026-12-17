@@ -1,19 +1,19 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.GuestProcesses
-import com.winlator.cmod.core.NativeLibraryIndex
-import com.winlator.cmod.core.NativeFileIndex
+import com.winlite.core.GuestProcesses
+import com.winlite.core.NativeLibraryIndex
+import com.winlite.core.NativeFileIndex
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.container.Container
+import com.winlite.container.ContainerManager
+import com.winlite.container.Shortcut
+import com.winlite.ui.uiStr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
             .onFailure { error = it.message.orEmpty() }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        com.winlator.cmod.ui.theme.ThemedDialogTitle(uiStr(R.string.steam_play_setup))
+        com.winlite.ui.theme.ThemedDialogTitle(uiStr(R.string.steam_play_setup))
         Box {
             SteamDropdownButton(selected?.name ?: uiStr(R.string.steam_ui_create_container), Modifier.fillMaxWidth(), enabled = !busy) { containerMenu = true }
             SteamMenu(containerMenu, { containerMenu = false }) {

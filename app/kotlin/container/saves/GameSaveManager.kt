@@ -1,10 +1,10 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.os.Environment
 import android.util.Log
-import com.winlator.cmod.container.SaveProfiles
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.container.SaveProfiles
+import com.winlite.container.Shortcut
+import com.winlite.xenvironment.ImageFs
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat

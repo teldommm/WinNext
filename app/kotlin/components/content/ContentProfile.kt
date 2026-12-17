@@ -1,4 +1,4 @@
-package com.winlator.cmod.contents
+package com.winlite.contents
 
 import java.util.Locale
 

@@ -1,11 +1,11 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
 import android.content.Context
 import androidx.compose.ui.graphics.toArgb
-import com.winlator.cmod.ui.theme.WinlatorThemeManager
-import com.winlator.cmod.ui.theme.WinlatorThemeType
-import com.winlator.cmod.ui.theme.controlAccentFor
-import com.winlator.cmod.ui.theme.winlatorColorScheme
+import com.winlite.ui.theme.WinlatorThemeManager
+import com.winlite.ui.theme.WinlatorThemeType
+import com.winlite.ui.theme.controlAccentFor
+import com.winlite.ui.theme.winlatorColorScheme
 
 // Colors the controls-editor canvas (InputControlsView in edit mode) paints with, taken from
 // WinZTheme.

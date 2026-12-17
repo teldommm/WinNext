@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.AnimatedContent
@@ -62,20 +62,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.inputcontrols.ControlAppearance.Layer
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.FilterPillChip
-import com.winlator.cmod.ui.theme.FilterPillRow
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.accentSliderColors
-import com.winlator.cmod.ui.theme.rememberSlidingPillState
-import com.winlator.cmod.ui.theme.tabularNumbers
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.inputcontrols.ControlAppearance.Layer
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.FilterPillChip
+import com.winlite.ui.theme.FilterPillRow
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.accentSliderColors
+import com.winlite.ui.theme.rememberSlidingPillState
+import com.winlite.ui.theme.tabularNumbers
+import com.winlite.ui.uiStr
 import kotlin.math.roundToInt
 
 private fun Layer.title(): String = uiStr(when (this) {

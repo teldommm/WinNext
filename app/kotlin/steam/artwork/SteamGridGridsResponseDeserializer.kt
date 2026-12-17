@@ -1,4 +1,4 @@
-package com.winlator.cmod.steamgrid
+package com.winlite.steamgrid
 
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer

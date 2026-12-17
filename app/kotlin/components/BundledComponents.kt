@@ -1,7 +1,7 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
-import com.winlator.cmod.R
+import com.winlite.R
 
 /** Versions shipped in the APK, in picker order. */
 object BundledComponents {

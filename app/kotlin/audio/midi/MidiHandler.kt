@@ -1,4 +1,4 @@
-package com.winlator.cmod.midi
+package com.winlite.midi
 
 import android.content.Context
 import android.content.res.AssetManager

@@ -1,7 +1,7 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,11 +14,11 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.ui.library.GameSavesComposeDialog
-import com.winlator.cmod.ui.library.HomeShortcuts
-import com.winlator.cmod.ui.shortcut.ShortcutSettingsComposeDialog
+import com.winlite.XServerDisplayActivity
+import com.winlite.container.ContainerManager
+import com.winlite.ui.library.GameSavesComposeDialog
+import com.winlite.ui.library.HomeShortcuts
+import com.winlite.ui.shortcut.ShortcutSettingsComposeDialog
 
 /** Launch and management actions shared by the Steam game's sheet entry points. */
 internal class SteamDetailController(
@@ -32,7 +32,7 @@ internal class SteamDetailController(
     private val context: android.content.Context get() = activity
     private val alive get() = !activity.isFinishing && !activity.isDestroyed
     private fun startActivity(intent: Intent) = activity.startActivity(intent)
-    private fun notice(text: String) = com.winlator.cmod.ui.toast.WinToast.show(context, text)
+    private fun notice(text: String) = com.winlite.ui.toast.WinToast.show(context, text)
 
     fun onPlay() {
         val shortcut = SteamGames.shortcut(context, appId)
@@ -112,7 +112,7 @@ internal class SteamDetailController(
     }
     fun onRemove() {
         if (SteamLaunch.modeStatus(appId)?.busy == true) return
-        com.winlator.cmod.ui.ConfirmActionDialog.show(activity,
+        com.winlite.ui.ConfirmActionDialog.show(activity,
             uiStr(R.string.steam_ui_uninstall), uiStr(R.string.steam_ui_uninstall_confirm, title()), uiStr(R.string.steam_ui_uninstall),
             Runnable {
                 val result = java.util.concurrent.CompletableFuture<Unit>()
@@ -131,15 +131,15 @@ internal class SteamDetailController(
         val view = androidx.compose.ui.platform.ComposeView(context).apply { tag = "steam-play-setup" }
         val dismiss = { view.disposeComposition(); root.removeView(view) }
         view.setContent {
-            com.winlator.cmod.ui.theme.WinZOverlayTheme {
+            com.winlite.ui.theme.WinZOverlayTheme {
                 androidx.activity.compose.BackHandler { dismiss() }
                 androidx.compose.foundation.layout.Box(
                     androidx.compose.ui.Modifier.fillMaxSize()
-                        .background(com.winlator.cmod.ui.theme.DialogScrimColor)
+                        .background(com.winlite.ui.theme.DialogScrimColor)
                         .clickable { dismiss() }.padding(24.dp),
                     contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
-                    com.winlator.cmod.ui.theme.ThemedDialogSurface(
+                    com.winlite.ui.theme.ThemedDialogSurface(
                         modifier = androidx.compose.ui.Modifier.clickable { },
                         cardWidth = 380.dp
                     ) {

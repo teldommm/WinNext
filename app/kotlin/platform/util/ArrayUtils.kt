@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import org.json.JSONArray
 import org.json.JSONException

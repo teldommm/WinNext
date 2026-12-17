@@ -135,7 +135,7 @@ void outOfMemory(JNIEnv* env) {
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeConfigured(
+Java_com_winlite_core_LaunchEnvironment_nativeConfigured(
         JNIEnv* env, jclass, jobjectArray container, jobjectArray shortcut, jboolean automaticMesa) {
     try {
         const auto containerEntries = readEntries(env, container);
@@ -152,7 +152,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeConfigured(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativePrepare(
+Java_com_winlite_core_LaunchEnvironment_nativePrepare(
         JNIEnv* env, jclass, jobjectArray base, jobjectArray container, jobjectArray shortcut,
         jboolean automaticMesa, jstring locale, jstring prefix, jstring debugChannels,
         jstring driverDirectory, jstring fallbackLibraryPath, jboolean freedreno, jstring cpuTopology) {
@@ -193,7 +193,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativePrepare(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeGuest(
+Java_com_winlite_core_LaunchEnvironment_nativeGuest(
         JNIEnv* env, jclass, jobjectArray configured, jobjectArray boxPreset, jobjectArray fexPreset,
         jstring root, jstring home, jstring user, jstring wineBin, jstring box64Path,
         jstring sharedMemorySocket, jstring inputDirectory, jobjectArray preloads,
@@ -276,7 +276,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeGuest(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeTranslatorPreset(
+Java_com_winlite_core_LaunchEnvironment_nativeTranslatorPreset(
         JNIEnv* env, jclass, jstring box64Prefix, jstring id) {
     try {
         UtfChars presetId(env, id);
@@ -292,7 +292,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeTranslatorPreset(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jstring command) {
+Java_com_winlite_core_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jstring command) {
     try {
         return stringsToJava(env, splitCommand(UtfChars(env, command).view()));
     } catch (const std::bad_alloc&) {
@@ -303,7 +303,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, 
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* env, jclass, jstring value) {
+Java_com_winlite_core_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* env, jclass, jstring value) {
     try {
         return videoOverrideDisabled(UtfChars(env, value).view());
     } catch (const JniReadError&) {
@@ -312,7 +312,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* en
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_ssbs(
+Java_com_winlite_core_LaunchEnvironment_ssbs(
         JNIEnv* env, jclass, jboolean supported, jboolean containerEnabled, jstring shortcut) {
     if (!supported) return nullptr;
     try {
@@ -325,7 +325,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_ssbs(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, jstring cpus) {
+Java_com_winlite_core_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, jstring cpus) {
     if (!cpus) return 0;
     try {
         const auto size = env->GetStringLength(cpus);
@@ -349,7 +349,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass,
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_LaunchEnvironment_nativeCpuTopology(
+Java_com_winlite_core_LaunchEnvironment_nativeCpuTopology(
         JNIEnv* env, jclass, jstring cpus, jboolean sync) {
     if (!cpus) return env->NewStringUTF("");
     try {
@@ -363,7 +363,7 @@ Java_com_winlator_cmod_core_LaunchEnvironment_nativeCpuTopology(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeTranslators(
+Java_com_winlite_core_RuntimeSelection_nativeTranslators(
         JNIEnv* env, jclass, jboolean arm64, jobjectArray container, jobjectArray shortcut) {
     try {
         std::array<std::string, 6> containerValues;
@@ -389,7 +389,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeTranslators(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeInstalledTranslator(
+Java_com_winlite_core_RuntimeSelection_nativeInstalledTranslator(
         JNIEnv* env, jclass, jstring entry, jstring version, jobjectArray entries,
         jobjectArray versions, jintArray revisions) {
     try {

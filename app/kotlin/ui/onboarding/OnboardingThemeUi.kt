@@ -1,7 +1,7 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,10 +27,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.WinlatorThemeChoices
-import com.winlator.cmod.ui.theme.WinlatorThemeManager
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.ui.theme.WinlatorThemeChoices
+import com.winlite.ui.theme.WinlatorThemeManager
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
 
 @Composable
 internal fun OnboardingThemeScreen(

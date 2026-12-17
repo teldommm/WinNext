@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.graphics.Canvas
 import android.graphics.Color

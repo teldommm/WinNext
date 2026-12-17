@@ -1,8 +1,8 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
-import com.winlator.cmod.inputcontrols.ExternalController
+import com.winlite.inputcontrols.ExternalController
 
 /** Translates Android key events. The Rust X server owns the pressed keys and modifiers. */
 class Keyboard(private val xServer: XServer) {

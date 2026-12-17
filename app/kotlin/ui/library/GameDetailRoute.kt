@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
-import com.winlator.cmod.R
+import com.winlite.R
 import androidx.compose.runtime.mutableStateOf
 import android.content.Intent
 import android.widget.Toast
@@ -15,20 +15,20 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.ui.ThemedAlertHost
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.ui.shortcut.ShortcutSettingsComposeDialog
-import com.winlator.cmod.ui.theme.findActivity
+import com.winlite.MainActivity
+import com.winlite.XServerDisplayActivity
+import com.winlite.container.ContainerManager
+import com.winlite.container.Shortcut
+import com.winlite.contents.ContentsManager
+import com.winlite.core.FileUtils
+import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.toast.WinToast
+import com.winlite.ui.shortcut.ShortcutSettingsComposeDialog
+import com.winlite.ui.theme.findActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.winlator.cmod.steamgrid.ArtworkRepository
+import com.winlite.steamgrid.ArtworkRepository
 
 // Game detail as a MainShell detail entry (replaces GameDetailFragment). Same actions; the
 // runtime subtitle (which syncs ContentsManager — disk work) is now resolved off the main thread
@@ -171,7 +171,7 @@ private fun GameDetailLoaded(
             override fun onFavorite(favorite: Boolean) {
                 shortcut.putExtra("favorite", if (favorite) "1" else "0")
                 if (shortcut.saveData()) onLibraryChanged()
-                else com.winlator.cmod.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
+                else com.winlite.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
             }
 
             // Same clean-up as the Library tile's Remove: the shortcut file and its .lnk/.bat, the

@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.R
+import com.winlite.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding

@@ -4,7 +4,7 @@
 #include <csignal>
 
 using namespace winlite::guest;
-#define PROCESS(name) Java_com_winlator_cmod_core_GuestProcesses_##name
+#define PROCESS(name) Java_com_winlite_core_GuestProcesses_##name
 
 // A stale audio daemon can outlive the app. Require a same-UID identity
 // and an exact argv[0] match before targeting it, even for a cached PID.

@@ -1,12 +1,12 @@
-package com.winlator.cmod.container
+package com.winlite.container
 
 import android.content.Context
 import android.os.Environment
 import android.util.Log
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.NativeWindows
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.core.FileUtils
+import com.winlite.core.NativeFileIndex
+import com.winlite.core.NativeWindows
+import com.winlite.xenvironment.ImageFs
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException

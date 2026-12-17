@@ -15,7 +15,7 @@ using UtfChars = winlite::jni::StringChars;
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_ShortcutCompanionProgram_nativeStage(
+Java_com_winlite_core_ShortcutCompanionProgram_nativeStage(
         JNIEnv* env, jclass, jstring driveC, jstring target, jstring drives) {
     try {
         const UtfChars driveChars(env, driveC);

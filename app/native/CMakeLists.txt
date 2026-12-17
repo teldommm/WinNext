@@ -16,7 +16,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -Wno-unused-function -Wimplicit-function
 # https://github.com/Pipetto-crypto/liblinkernsbypass/tree/b10d48548d608dfca38ffc449d0350335b2f3737
 set_property(DIRECTORY APPEND PROPERTY COMPILE_OPTIONS
         -Wno-missing-designated-field-initializers -Wno-format-truncation)
-add_subdirectory(adrenotools)
+add_subdirectory(third_party/adrenotools)
 set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "")
 
 include(owned_descriptor.cmake)
@@ -121,7 +121,7 @@ include_directories(
 )
 
 # LSFG Native ported from Winlator-Ludashi (3c19563f7c2ed1674d1008f41f9ce7f754fc75be).
-add_subdirectory(lsfg-import)
+add_subdirectory(renderer/lsfg)
 set(LUDASHI_VULKAN_SOURCES
         renderer/vulkan/VulkanRendererContext.cpp
         renderer/vulkan/VulkanRendererFilters.cpp

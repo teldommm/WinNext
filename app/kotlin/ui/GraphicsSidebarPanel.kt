@@ -1,7 +1,7 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.RevealSection
+import com.winlite.R
+import com.winlite.ui.theme.RevealSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth

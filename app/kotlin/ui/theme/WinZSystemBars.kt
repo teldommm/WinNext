@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.theme
+package com.winlite.ui.theme
 
 import android.content.res.Configuration
 import android.view.Window

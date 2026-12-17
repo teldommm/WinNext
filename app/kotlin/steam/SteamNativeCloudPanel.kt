@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -13,10 +13,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.container.Container
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.uiStr
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
@@ -61,10 +61,10 @@ fun SteamNativeCloudPanel(id: Int, container: Container, close: () -> Unit, onBa
 
     SteamDialog(onDismissRequest = { if (!transferring) close() }) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.winlator.cmod.ui.theme.ThemedDialogTitle(uiStr(R.string.steam_cloud_saves))
+                    com.winlite.ui.theme.ThemedDialogTitle(uiStr(R.string.steam_cloud_saves))
                     Text(container.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (previewLoading) {
-                        com.winlator.cmod.ui.theme.WinZProgressBar(null)
+                        com.winlite.ui.theme.WinZProgressBar(null)
                         Text(uiStr(R.string.steam_native_cloud_checking), style = MaterialTheme.typography.bodySmall)
                     } else if (previewError.isNotBlank()) {
                         Text(previewError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -78,7 +78,7 @@ fun SteamNativeCloudPanel(id: Int, container: Container, close: () -> Unit, onBa
                                 Text(remoteDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        HorizontalDivider(color = com.winlator.cmod.ui.theme.dividerColor())
+                        HorizontalDivider(color = com.winlite.ui.theme.dividerColor())
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(TablerIcons.Database, null, Modifier.size(22.dp))
                             Spacer(Modifier.width(12.dp))
@@ -98,10 +98,10 @@ fun SteamNativeCloudPanel(id: Int, container: Container, close: () -> Unit, onBa
                             }
                         } else if (transferring) {
                             if (total > 0) {
-                                com.winlator.cmod.ui.theme.WinZProgressBar((finished.toFloat() / total).coerceIn(0f, 1f))
+                                com.winlite.ui.theme.WinZProgressBar((finished.toFloat() / total).coerceIn(0f, 1f))
                                 Text("$finished / $total", style = MaterialTheme.typography.bodySmall)
                             } else {
-                                com.winlator.cmod.ui.theme.WinZProgressBar(null)
+                                com.winlite.ui.theme.WinZProgressBar(null)
                                 Text(uiStr(R.string.steam_native_cloud_checking), style = MaterialTheme.typography.bodySmall)
                             }
                         } else if (result.isNotBlank()) {

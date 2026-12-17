@@ -1,4 +1,4 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
 /** Pixel order shared by the X server, guest swapchain, and container settings. */
 enum class SurfaceFormat(

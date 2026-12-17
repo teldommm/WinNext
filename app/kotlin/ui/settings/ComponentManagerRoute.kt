@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
 import android.content.Context
 import android.net.Uri
@@ -9,15 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import com.winlator.cmod.ComponentCatalogController
-import com.winlator.cmod.R
-import com.winlator.cmod.core.WineInfo
-import com.winlator.cmod.core.WineRuntimeGuard
-import com.winlator.cmod.ui.filemanager.FilePickerDialog
-import com.winlator.cmod.ui.onboarding.ComponentManagerContent
-import com.winlator.cmod.ui.onboarding.OnboardingComposeHost
-import com.winlator.cmod.ui.theme.findActivity
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ComponentCatalogController
+import com.winlite.R
+import com.winlite.core.WineInfo
+import com.winlite.core.WineRuntimeGuard
+import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.onboarding.ComponentManagerContent
+import com.winlite.ui.onboarding.OnboardingComposeHost
+import com.winlite.ui.theme.findActivity
+import com.winlite.ui.uiStr
 
 // Components (catalog/install/remove) as a MainShell detail entry. The logic is
 // ComponentCatalogController, shared with OnboardingActivity's first-run flow; this route is its

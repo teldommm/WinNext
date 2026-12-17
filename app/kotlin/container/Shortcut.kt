@@ -1,13 +1,13 @@
-package com.winlator.cmod.container
+package com.winlite.container
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
 import android.util.Log
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.GuestProcesses
-import com.winlator.cmod.core.LaunchEnvironment
-import com.winlator.cmod.xserver.SurfaceFormat
+import com.winlite.core.FileUtils
+import com.winlite.core.GuestProcesses
+import com.winlite.core.LaunchEnvironment
+import com.winlite.xserver.SurfaceFormat
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File

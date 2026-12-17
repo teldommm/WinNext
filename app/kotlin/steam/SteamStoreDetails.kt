@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.Lifecycle
@@ -30,16 +30,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.library.GameStats
-import com.winlator.cmod.ui.library.GameStatsLoader
-import com.winlator.cmod.ui.settings.SettingToggle
-import com.winlator.cmod.ui.settings.SettingsCard
-import com.winlator.cmod.ui.settings.SettingsDivider
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.R
+import com.winlite.container.Shortcut
+import com.winlite.ui.uiStr
+import com.winlite.ui.library.GameStats
+import com.winlite.ui.library.GameStatsLoader
+import com.winlite.ui.settings.SettingToggle
+import com.winlite.ui.settings.SettingsCard
+import com.winlite.ui.settings.SettingsDivider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

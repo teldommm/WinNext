@@ -3,7 +3,7 @@
 #include <jni.h>
 #include <bit>
 using namespace winlite::input;
-#define INPUT(method) Java_com_winlator_cmod_math_NativeInput_##method
+#define INPUT(method) Java_com_winlite_math_NativeInput_##method
 extern "C" JNIEXPORT void JNICALL INPUT(physical)(JNIEnv* e,jclass,jfloatArray axes,jfloat dead) {
     if (!axes || e->GetArrayLength(axes)<10) return;
     float v[10];

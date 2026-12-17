@@ -1,9 +1,9 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.uiStr
 
-import com.winlator.cmod.R
+import com.winlite.R
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -48,7 +48,7 @@ data class SteamUiSnapshot(val signedIn: Boolean, val gameActive: Boolean, val s
                 Text(state.name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     if (state.total > 0 && !state.downloadFinalizing) SteamProgress(state.done.toFloat() / state.total, Modifier.weight(1f))
-                    else com.winlator.cmod.ui.theme.WinZProgressBar(null, Modifier.weight(1f))
+                    else com.winlite.ui.theme.WinZProgressBar(null, Modifier.weight(1f))
                     IconButton(onClick = { SteamSession.cancel() }, modifier = Modifier.size(36.dp), enabled = !state.downloadFinalizing) {
                         Icon(TablerIcons.PlayerPause, uiStr(R.string.steam_ui_pause_download))
                     }

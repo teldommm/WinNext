@@ -1,11 +1,11 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.R
-import com.winlator.cmod.core.GpuSpoof
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.R
+import com.winlite.core.GpuSpoof
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,12 +37,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
 
 /**
  * "GPU Spoof" row of the Video settings (container editor, shortcut editor, container overview).

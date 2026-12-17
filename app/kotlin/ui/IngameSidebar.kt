@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -28,9 +28,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.WinlatorThemeManager
-import com.winlator.cmod.ui.theme.WinlatorThemeType
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.WinlatorThemeManager
+import com.winlite.ui.theme.WinlatorThemeType
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,7 +39,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloatAsState
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.ui.theme.hairlineColor
 
 // The whole in-game sidebar (шторка) as ONE composition.
 //

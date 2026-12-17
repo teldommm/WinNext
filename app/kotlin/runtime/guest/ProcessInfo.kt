@@ -1,8 +1,8 @@
-package com.winlator.cmod.winhandler
+package com.winlite.winhandler
 
 import android.graphics.Bitmap
-import com.winlator.cmod.core.StringUtils
-import com.winlator.cmod.ui.ProcessRowData
+import com.winlite.core.StringUtils
+import com.winlite.ui.ProcessRowData
 import java.nio.ByteBuffer
 
 /** Immutable row retained for as long as its guest data and icon stay unchanged. */

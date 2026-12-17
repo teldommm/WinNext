@@ -1,6 +1,6 @@
-package com.winlator.cmod.xenvironment.components
+package com.winlite.xenvironment.components
 
-import com.winlator.cmod.core.OnExtractFileListener
+import com.winlite.core.OnExtractFileListener
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

@@ -1,4 +1,4 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
 /** Pointer position and button state exposed by Ludashi X11. */
 class Pointer internal constructor(private val xServer: XServer) {

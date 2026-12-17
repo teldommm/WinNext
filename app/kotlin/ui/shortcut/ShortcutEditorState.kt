@@ -1,41 +1,41 @@
-package com.winlator.cmod.ui.shortcut
+package com.winlite.ui.shortcut
 
-import com.winlator.cmod.contentdialog.DXVKConfig
-import com.winlator.cmod.directaudio.DirectAudioDriver
+import com.winlite.contentdialog.DXVKConfig
+import com.winlite.directaudio.DirectAudioDriver
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.ui.toast.WinToast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.SaveProfiles
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.VulkanPacer
-import com.winlator.cmod.core.DefaultVersion
-import com.winlator.cmod.core.GPUInformation
-import com.winlator.cmod.core.GpuTurbo
-import com.winlator.cmod.core.DirectXInput
-import com.winlator.cmod.core.GameThreadHints
-import com.winlator.cmod.core.LaunchEnvironment
-import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.AudioOutputSettings
-import com.winlator.cmod.core.StringUtils
-import com.winlator.cmod.core.ShortcutCompanionProgram
-import com.winlator.cmod.ui.settings.DxvkAsyncMode
-import com.winlator.cmod.ui.settings.dxvkAsyncMode
-import com.winlator.cmod.ui.settings.envPut
-import com.winlator.cmod.ui.settings.envValue
-import com.winlator.cmod.ui.settings.normalizeResolution
-import com.winlator.cmod.ui.settings.readConfig
-import com.winlator.cmod.ui.settings.writeConfig
-import com.winlator.cmod.winhandler.WinHandler
+import com.winlite.R
+import com.winlite.container.Container
+import com.winlite.container.SaveProfiles
+import com.winlite.container.Shortcut
+import com.winlite.core.VulkanPacer
+import com.winlite.core.DefaultVersion
+import com.winlite.core.GPUInformation
+import com.winlite.core.GpuTurbo
+import com.winlite.core.DirectXInput
+import com.winlite.core.GameThreadHints
+import com.winlite.core.LaunchEnvironment
+import com.winlite.core.RuntimeSelection
+import com.winlite.contents.ContentsManager
+import com.winlite.core.AudioOutputSettings
+import com.winlite.core.StringUtils
+import com.winlite.core.ShortcutCompanionProgram
+import com.winlite.ui.settings.DxvkAsyncMode
+import com.winlite.ui.settings.dxvkAsyncMode
+import com.winlite.ui.settings.envPut
+import com.winlite.ui.settings.envValue
+import com.winlite.ui.settings.normalizeResolution
+import com.winlite.ui.settings.readConfig
+import com.winlite.ui.settings.writeConfig
+import com.winlite.winhandler.WinHandler
 import kotlinx.coroutines.launch
 
 internal val shortcutComponentRowsV2 = listOf(
@@ -56,7 +56,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     private val translators = RuntimeSelection.translators(arm64, container, shortcut)
     val containerEmulator64 = RuntimeSelection.translators(arm64, container, null).emulator64
 
-    var name by mutableStateOf(com.winlator.cmod.steam.SteamGames.displayName(shortcut))
+    var name by mutableStateOf(com.winlite.steam.SteamGames.displayName(shortcut))
     var executablePath by mutableStateOf(shortcut.targetPath)
     val canChangeExecutable = shortcut.getExtra("steamAppId").toIntOrNull() == null
     var companionExecutable by mutableStateOf(shortcut.getExtra(ShortcutCompanionProgram.EXTRA_PATH))

@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /**
  * GPU identity the Vulkan wrapper reports instead of the real device (the WRAPPER_* spoof

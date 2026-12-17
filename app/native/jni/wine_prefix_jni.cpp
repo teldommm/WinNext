@@ -56,7 +56,7 @@ void outOfMemory(JNIEnv* env) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_WineUtils_nativePreparationPlan(
+Java_com_winlite_core_WineUtils_nativePreparationPlan(
         JNIEnv* env, jclass, jstring wrapper, jstring dxvk, jstring vkd3d, jstring ddraw,
         jstring components, jstring previous, jboolean firstBoot, jboolean arm64EC) {
     try {
@@ -73,7 +73,7 @@ Java_com_winlator_cmod_core_WineUtils_nativePreparationPlan(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_WineUtils_nativeRegistryPlan(
+Java_com_winlite_core_WineUtils_nativeRegistryPlan(
         JNIEnv* env, jclass, jint update, jint option, jstring selection, jobjectArray libraries) {
     try {
         const UtfChars selected(env, selection);

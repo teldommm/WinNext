@@ -1,4 +1,4 @@
-package com.winlator.cmod.contentdialog
+package com.winlite.contentdialog
 
 import org.json.JSONException
 import org.json.JSONObject

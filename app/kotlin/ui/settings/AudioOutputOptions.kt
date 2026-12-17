@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,19 +24,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.AudioOutputSettings
-import com.winlator.cmod.core.StringUtils
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.accentSliderColors
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.container.Container
+import com.winlite.core.AudioOutputSettings
+import com.winlite.core.StringUtils
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.accentSliderColors
+import com.winlite.ui.uiStr
 import kotlin.math.roundToInt
 
 @Composable

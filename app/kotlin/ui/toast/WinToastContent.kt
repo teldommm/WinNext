@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui.toast
+package com.winlite.ui.toast
 
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZMotion
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -28,9 +28,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
 
 @Composable
 internal fun WinToastContent(

@@ -1,7 +1,7 @@
-package com.winlator.cmod.xenvironment.components
+package com.winlite.xenvironment.components
 
-import com.winlator.cmod.xconnector.UnixSocketConfig
-import com.winlator.cmod.xenvironment.EnvironmentComponent
+import com.winlite.xconnector.UnixSocketConfig
+import com.winlite.xenvironment.EnvironmentComponent
 
 /** One native SysV namespace for the lifetime of the guest environment. */
 class SysVSharedMemoryComponent(@JvmField val socketConfig: UnixSocketConfig) : EnvironmentComponent() {

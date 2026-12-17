@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.core.EnvVars
+import com.winlite.core.EnvVars
 
 internal enum class DxvkAsyncMode { NONE, ASYNC, GPL_ASYNC }
 

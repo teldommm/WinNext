@@ -1,4 +1,4 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,7 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.util.Log
 import android.widget.Toast
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.ui.toast.WinToast
 
 class ShortcutBroadcastReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -59,6 +59,6 @@ class ShortcutBroadcastReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "ShortcutBroadcastReceiver"
-        const val ACTION_SHORTCUT_ADDED = "com.winlator.SHORTCUT_ADDED"
+        const val ACTION_SHORTCUT_ADDED = "com.winlite.SHORTCUT_ADDED"
     }
 }

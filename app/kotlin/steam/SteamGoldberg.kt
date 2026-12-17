@@ -1,7 +1,7 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
-import com.winlator.cmod.core.TarCompressorUtils
+import com.winlite.core.TarCompressorUtils
 import java.io.File
 
 /** Optional Goldberg regular mode. Never modifies an original without keeping a backup. */

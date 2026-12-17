@@ -35,7 +35,7 @@ jobjectArray stringArray(JNIEnv* env, const std::vector<std::string>& values) {
 } // namespace
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeContainerIdFromDirectoryName(
+Java_com_winlite_container_ContainerManager_nativeContainerIdFromDirectoryName(
         JNIEnv* env, jclass, jstring user, jstring directoryName) {
     try {
         return winlite::container::containerIdFromDirectoryName(
@@ -46,7 +46,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeContainerIdFromDirectory
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeNextAvailableContainerId(
+Java_com_winlite_container_ContainerManager_nativeNextAvailableContainerId(
         JNIEnv* env, jclass, jstring home, jstring user, jint maximumId) {
     try {
         const UtfChars homeChars(env, home);
@@ -58,7 +58,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeNextAvailableContainerId
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeReserveContainerDirectory(
+Java_com_winlite_container_ContainerManager_nativeReserveContainerDirectory(
         JNIEnv* env, jclass, jstring home, jstring user, jint maximumId) {
     try {
         const UtfChars homeChars(env, home);
@@ -70,7 +70,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeReserveContainerDirector
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeRemoveContainerDirectory(
+Java_com_winlite_container_ContainerManager_nativeRemoveContainerDirectory(
         JNIEnv* env, jclass, jstring path) {
     try {
         return winlite::container::removeContainerDirectory(UtfChars(env, path).view());
@@ -80,7 +80,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeRemoveContainerDirectory
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeActivateContainerAlias(
+Java_com_winlite_container_ContainerManager_nativeActivateContainerAlias(
         JNIEnv* env, jclass, jstring home, jstring user, jstring containerName) {
     try {
         const UtfChars homeChars(env, home);
@@ -94,7 +94,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeActivateContainerAlias(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_container_ContainerManager_nativeCommonDllCopyPlan(
+Java_com_winlite_container_ContainerManager_nativeCommonDllCopyPlan(
         JNIEnv* env, jclass, jstring libraryDirectory, jstring targetDirectory,
         jstring source, jboolean arm64EC) {
     try {
@@ -117,7 +117,7 @@ Java_com_winlator_cmod_container_ContainerManager_nativeCommonDllCopyPlan(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_container_Container_nativeParseDrives(JNIEnv* env, jclass, jstring drives) {
+Java_com_winlite_container_Container_nativeParseDrives(JNIEnv* env, jclass, jstring drives) {
     try {
         const auto pairs = winlite::container::parseDrives(UtfChars(env, drives).view());
         std::vector<std::string> flat;

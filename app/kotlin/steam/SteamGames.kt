@@ -1,13 +1,13 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.container.NativeShortcut
-import com.winlator.cmod.core.NativeLibraryIndex
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.GuestProcesses
+import com.winlite.container.NativeShortcut
+import com.winlite.core.NativeLibraryIndex
+import com.winlite.core.FileUtils
+import com.winlite.core.GuestProcesses
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.container.Shortcut
+import com.winlite.container.ContainerManager
+import com.winlite.container.Shortcut
 import org.json.JSONObject
 import java.io.File
 
@@ -46,11 +46,11 @@ object SteamGames {
         return null
     }
     fun configured(context: Context, id: Int) = shortcut(context, id)?.getExtra("steamConfigured") == "1"
-    fun draft(context: Context, id: Int, container: com.winlator.cmod.container.Container): Shortcut =
+    fun draft(context: Context, id: Int, container: com.winlite.container.Container): Shortcut =
         GuestProcesses.withContainerEdits(container.id) { createDraft(container, context, id) }
             ?: error("Exit the container before preparing Steam")
 
-    private fun createDraft(container: com.winlator.cmod.container.Container, context: Context, id: Int): Shortcut {
+    private fun createDraft(container: com.winlite.container.Container, context: Context, id: Int): Shortcut {
         container.desktopDir.mkdirs()
         val name = info(context, id).optJSONObject("common")?.optString("name").orEmpty()
             .replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(100).ifBlank { "Steam" }

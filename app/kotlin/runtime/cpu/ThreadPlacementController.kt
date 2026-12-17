@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** Serializes lifecycle commands and transfers ownership once on release. */
 class ThreadPlacementController private constructor(private var handle: Long) {

@@ -1,4 +1,4 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 /** A component operation failed with a user-facing message. */
 class ComponentException : Exception {

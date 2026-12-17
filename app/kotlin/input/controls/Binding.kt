@@ -1,7 +1,7 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
-import com.winlator.cmod.xserver.Pointer
-import com.winlator.cmod.xserver.XKeycode
+import com.winlite.xserver.Pointer
+import com.winlite.xserver.XKeycode
 
 enum class Binding {
     NONE,

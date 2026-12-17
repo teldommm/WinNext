@@ -1,10 +1,10 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.contents.ContentProfile
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.container.ContainerManager
+import com.winlite.contents.ContentProfile
+import com.winlite.contents.ContentsManager
+import com.winlite.xenvironment.ImageFs
 import java.io.File
 
 object WineRuntimeGuard {

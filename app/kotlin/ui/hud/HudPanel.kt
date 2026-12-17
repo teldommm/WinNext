@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.graphics.Canvas
 import android.graphics.Color
@@ -7,7 +7,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import kotlin.math.ceil
-import com.winlator.cmod.widget.WinlatorHUD.Companion as Options
+import com.winlite.widget.WinlatorHUD.Companion as Options
 
 /** Shared text content and sizing for the two Modern HUD orientations. */
 internal class HudPanel(density: Float) {

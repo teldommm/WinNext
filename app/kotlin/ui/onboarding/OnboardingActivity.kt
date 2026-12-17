@@ -1,4 +1,4 @@
-package com.winlator.cmod
+package com.winlite
 
 import android.Manifest
 import android.content.Context
@@ -15,23 +15,23 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.winlator.cmod.core.TranslatorPresets
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.ContainerManager
-import com.winlator.cmod.components.ContentsSource
-import com.winlator.cmod.contents.ContentProfile
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.AppUtils
-import com.winlator.cmod.core.DefaultVersion
-import com.winlator.cmod.core.OpenGLDriverDefaults
-import com.winlator.cmod.core.ProtonPackageManager
-import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.core.WineInfo
-import com.winlator.cmod.core.WineRuntimeGuard
-import com.winlator.cmod.ui.UiStrings
-import com.winlator.cmod.ui.filemanager.FilePickerDialog
-import com.winlator.cmod.ui.onboarding.OnboardingComposeHost
-import com.winlator.cmod.ui.toast.WinToast
+import com.winlite.core.TranslatorPresets
+import com.winlite.container.Container
+import com.winlite.container.ContainerManager
+import com.winlite.components.ContentsSource
+import com.winlite.contents.ContentProfile
+import com.winlite.contents.ContentsManager
+import com.winlite.core.AppUtils
+import com.winlite.core.DefaultVersion
+import com.winlite.core.OpenGLDriverDefaults
+import com.winlite.core.ProtonPackageManager
+import com.winlite.core.RuntimeSelection
+import com.winlite.core.WineInfo
+import com.winlite.core.WineRuntimeGuard
+import com.winlite.ui.UiStrings
+import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.onboarding.OnboardingComposeHost
+import com.winlite.ui.toast.WinToast
 import org.json.JSONObject
 
 class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host {

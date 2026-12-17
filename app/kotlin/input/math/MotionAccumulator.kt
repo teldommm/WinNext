@@ -1,4 +1,4 @@
-package com.winlator.cmod.math
+package com.winlite.math
 
 /** One instance per source, confined to its input thread. */
 open class MotionAccumulator {

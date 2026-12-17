@@ -1,8 +1,8 @@
-package com.winlator.cmod.xenvironment.components
+package com.winlite.xenvironment.components
 
-import com.winlator.cmod.widget.NativeX11View
-import com.winlator.cmod.xconnector.UnixSocketConfig
-import com.winlator.cmod.xenvironment.EnvironmentComponent
+import com.winlite.widget.NativeX11View
+import com.winlite.xconnector.UnixSocketConfig
+import com.winlite.xenvironment.EnvironmentComponent
 import java.io.File
 
 /** Owns the X11 and shared memory sockets for display :0. */

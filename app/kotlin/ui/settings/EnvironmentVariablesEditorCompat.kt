@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

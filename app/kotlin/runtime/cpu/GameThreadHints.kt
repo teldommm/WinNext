@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.annotation.TargetApi
 import android.content.BroadcastReceiver

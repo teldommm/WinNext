@@ -1,8 +1,8 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.os.Build
-import com.winlator.cmod.contents.AdrenotoolsManager
+import com.winlite.contents.AdrenotoolsManager
 import java.io.File
 import java.util.Locale
 import java.util.regex.Pattern

@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
 import android.content.Intent

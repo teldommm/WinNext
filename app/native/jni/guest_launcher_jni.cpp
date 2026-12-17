@@ -31,7 +31,7 @@ jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativePreloadList(
+Java_com_winlite_xenvironment_components_GuestProgramLauncherComponent_nativePreloadList(
         JNIEnv* env, jclass, jstring guestLibraryDirectory, jstring fakeInputLibrary) {
     try {
         const UtfChars librariesChars(env, guestLibraryDirectory);
@@ -47,7 +47,7 @@ Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nat
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_xenvironment_components_GuestProgramLauncherComponent_nativeTranslatorInstallPlan(
+Java_com_winlite_xenvironment_components_GuestProgramLauncherComponent_nativeTranslatorInstallPlan(
         JNIEnv* env, jclass, jboolean arm64EC, jstring storedBox, jstring requestedBox,
         jboolean boxPresent, jstring storedFex, jstring requestedFex,
         jboolean fexPrefixReady, jboolean fexUnixReady) {

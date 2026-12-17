@@ -1,9 +1,9 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
-import com.winlator.cmod.R
+import com.winlite.R
 import androidx.compose.ui.res.stringResource
-import com.winlator.cmod.ui.theme.OnArtwork
-import com.winlator.cmod.ui.theme.tabularNumbers
+import com.winlite.ui.theme.OnArtwork
+import com.winlite.ui.theme.tabularNumbers
 import androidx.compose.material3.LocalTextStyle
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -77,16 +77,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.ui.KeepLandscapeChromeHidden
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveListColor
-import com.winlator.cmod.ui.theme.destructiveColor
+import com.winlite.MainActivity
+import com.winlite.ui.KeepLandscapeChromeHidden
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveListColor
+import com.winlite.ui.theme.destructiveColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer

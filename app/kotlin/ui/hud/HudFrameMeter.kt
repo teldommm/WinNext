@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 /** Uses the native source and generated frame deltas for the selected game window. */
 internal class HudFrameMeter {

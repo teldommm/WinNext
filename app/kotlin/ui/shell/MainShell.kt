@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.shell
+package com.winlite.ui.shell
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -39,18 +39,18 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.PortraitBottomNavigation
-import com.winlator.cmod.ui.ShellChrome
-import com.winlator.cmod.ui.filemanager.FileManagerRoute
-import com.winlator.cmod.ui.inputcontrols.InputControlsRoute
-import com.winlator.cmod.ui.library.LibraryRoute
-import com.winlator.cmod.ui.settings.SettingsRoute
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZTheme
+import com.winlite.R
+import com.winlite.ui.PortraitBottomNavigation
+import com.winlite.ui.ShellChrome
+import com.winlite.ui.filemanager.FileManagerRoute
+import com.winlite.ui.inputcontrols.InputControlsRoute
+import com.winlite.ui.library.LibraryRoute
+import com.winlite.ui.settings.SettingsRoute
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.winlator.cmod.ui.settings.loadWineRuntimeOptions
+import com.winlite.ui.settings.loadWineRuntimeOptions
 import androidx.compose.ui.platform.LocalContext
 
 // MainShell — the single Compose root of MainActivity's main screens.

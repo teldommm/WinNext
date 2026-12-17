@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -13,9 +13,9 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.annotation.Keep
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.xserver.Pointer
-import com.winlator.cmod.xserver.XServer
+import com.winlite.XServerDisplayActivity
+import com.winlite.xserver.Pointer
+import com.winlite.xserver.XServer
 import java.io.File
 import java.util.TreeSet
 

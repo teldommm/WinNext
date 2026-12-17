@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.toast
+package com.winlite.ui.toast
 
 import android.app.Activity
 import android.app.Application
@@ -8,7 +8,7 @@ import java.lang.ref.WeakReference
 /**
  * Remembers which Activity is currently in the foreground so that [WinToast] can still show its
  * Compose toast when it is called with a non-Activity Context (BroadcastReceiver, background
- * helpers, application context). Installed once from [com.winlator.cmod.WinlatorApp].
+ * helpers, application context). Installed once from [com.winlite.WinlatorApp].
  */
 object ForegroundActivityTracker {
     private var currentRef: WeakReference<Activity>? = null

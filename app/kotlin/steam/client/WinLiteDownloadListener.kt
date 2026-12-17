@@ -1,4 +1,4 @@
-package com.winlator.cmod.feature.stores.steam.winlitesteam
+package com.winlite.feature.stores.steam.winlitesteam
 
 // Native depot download callbacks; methods run on a worker thread.
 interface WinLiteDownloadListener {

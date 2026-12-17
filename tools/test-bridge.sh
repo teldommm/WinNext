@@ -3,14 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
 classes="$root/app/build/tmp/kotlin-classes/${1:-debug}"
-test -r "$classes/com/winlator/cmod/core/NativeArchive.class" || { echo "Compile the Android variant first"; exit 2; }
+test -r "$classes/com/winlite/core/NativeArchive.class" || { echo "Compile the Android variant first"; exit 2; }
 jdk=${JAVA_HOME:-$(dirname "$(dirname "$(realpath "$(command -v javac)")")")}
 jni=${JNI_INCLUDE:-$jdk/include}
 ct="$root/app/native"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-tar -xf "$ct/files/vendor/libarchive.tar.gz" --strip-components=2 -C "$work" libarchive-3.8.5/libarchive/{archive,archive_entry}.h
+tar -xf "$ct/third_party/archive/libarchive.tar.gz" --strip-components=2 -C "$work" libarchive-3.8.5/libarchive/{archive,archive_entry}.h
 inc=(-I"$work" -std=c++20 -O1 -shared -fPIC -Wl,-z,defs -Iapp/native/core -I"$ct" -I"$ct/files" -I"$jni" -I"$jni/linux")
 link=("$ct/platform/owned_descriptor.cpp" -l:libarchive.so.13 -lz -pthread -ldl)
 c++ "${inc[@]}" "$ct/files/"{tar,shortcut,index}.cpp "${link[@]}" -o "$work/libwinlite_files.so"

@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -18,13 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.WinZTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.R
+import com.winlite.ui.uiStr
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.WinZTheme
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
 
 class SteamFriendsActivity : ImmersiveSteamActivity() {
     override fun onCreate(state: Bundle?) { super.onCreate(state); setContent { WinZTheme { SteamFriendsScreen { finish() } } } }

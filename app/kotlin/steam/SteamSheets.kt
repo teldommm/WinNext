@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
 import android.content.Intent
@@ -20,16 +20,16 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.library.SteamGameSheet
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.WinZProgressBar
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.library.SteamGameSheet
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.WinZProgressBar
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.uiStr
 import java.io.File
 
 object SteamSheets {

@@ -24,7 +24,7 @@ void outOfMemory(JNIEnv* env) {
 } // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeWrapperConfig(
+Java_com_winlite_core_RuntimeSelection_nativeWrapperConfig(
         JNIEnv* env, jclass, jstring selected, jstring container, jstring defaultConfig,
         jstring dxvkDefault, jstring vkd3dDefault) {
     try {
@@ -44,7 +44,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeWrapperConfig(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectX64Translator(
+Java_com_winlite_core_RuntimeSelection_nativeSelectX64Translator(
         JNIEnv* env, jclass, jboolean box64EC, jboolean explicitEmulator64, jstring current) {
     try {
         const auto selection = winlite::runtime::selectX64Translator(
@@ -71,7 +71,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectX64Translator(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_directaudio_DirectAudioDriver_nativeFlavorOf(JNIEnv* env, jclass, jstring wineVersion) {
+Java_com_winlite_directaudio_DirectAudioDriver_nativeFlavorOf(JNIEnv* env, jclass, jstring wineVersion) {
     try {
         if (!wineVersion) return 0;
         return winlite::runtime::directAudioFlavor(UtfChars(env, wineVersion).view());
@@ -81,7 +81,7 @@ Java_com_winlator_cmod_directaudio_DirectAudioDriver_nativeFlavorOf(JNIEnv* env,
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeResolveAudioDriver(
+Java_com_winlite_core_RuntimeSelection_nativeResolveAudioDriver(
         JNIEnv* env, jclass, jstring containerDriver, jstring selectedDriver, jstring wineIdentifier) {
     try {
         const UtfChars containerConfig(env, containerDriver);
@@ -96,7 +96,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeResolveAudioDriver(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeNormalizeAudioDriver(JNIEnv* env, jclass, jstring audioDriver) {
+Java_com_winlite_core_RuntimeSelection_nativeNormalizeAudioDriver(JNIEnv* env, jclass, jstring audioDriver) {
     try {
         std::string value;
         if (audioDriver) value.assign(UtfChars(env, audioDriver).view());
@@ -146,7 +146,7 @@ jobjectArray toJavaStrings(JNIEnv* env, const std::vector<std::string>& values) 
 } // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeWineIdentifier(
+Java_com_winlite_core_RuntimeSelection_nativeWineIdentifier(
         JNIEnv* env, jclass, jstring runtimeIdArg, jstring mainIdArg, jboolean hasProfile) {
     try {
         const UtfChars runtimeId(env, runtimeIdArg);
@@ -159,7 +159,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeWineIdentifier(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectWine(
+Java_com_winlite_core_RuntimeSelection_nativeSelectWine(
         JNIEnv* env, jclass, jstring runtimeIdArg, jstring mainIdArg, jstring mainTypeArg,
         jstring mainVersionArg, jstring mainArchArg, jstring mainPathArg, jboolean hasProfile,
         jboolean profileRemote, jstring profileEntryNameArg, jstring profilePathArg,
@@ -195,7 +195,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectWine(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectGraphics(
+Java_com_winlite_core_RuntimeSelection_nativeSelectGraphics(
         JNIEnv* env, jclass, jboolean arm64, jstring driverArg, jstring driverConfigArg,
         jstring wrapperArg, jstring wrapperConfigArg, jstring shortcutDriverArg,
         jstring shortcutDriverConfigArg, jstring shortcutWrapperArg, jstring shortcutWrapperConfigArg,
@@ -230,7 +230,7 @@ Java_com_winlator_cmod_core_RuntimeSelection_nativeSelectGraphics(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlator_cmod_core_RuntimeSelection_nativeStoredEmulator(
+Java_com_winlite_core_RuntimeSelection_nativeStoredEmulator(
         JNIEnv* env, jclass, jboolean arm64, jstring choiceArg) {
     try {
         const UtfChars choice(env, choiceArg);

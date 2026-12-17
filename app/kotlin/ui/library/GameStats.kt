@@ -1,9 +1,9 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
-import com.winlator.cmod.core.NativeFileIndex
+import com.winlite.core.NativeFileIndex
 import android.content.Context
 import android.os.Environment
-import com.winlator.cmod.container.Shortcut
+import com.winlite.container.Shortcut
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar

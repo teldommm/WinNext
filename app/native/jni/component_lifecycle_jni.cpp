@@ -6,7 +6,7 @@
 #include "session/component_lifecycle.h"
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_winlator_cmod_core_SessionBridge_nativeStartOrder(JNIEnv* env, jclass, jintArray kinds) {
+Java_com_winlite_core_SessionBridge_nativeStartOrder(JNIEnv* env, jclass, jintArray kinds) {
     if (!kinds) return nullptr;
     try {
         const jsize count = env->GetArrayLength(kinds);

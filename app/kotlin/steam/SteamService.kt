@@ -1,14 +1,14 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.app.*
 import android.content.*
 import android.os.*
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.feature.stores.steam.winlitesteam.*
+import com.winlite.R
+import com.winlite.ui.uiStr
+import com.winlite.feature.stores.steam.winlitesteam.*
 import org.json.JSONObject
 import java.io.File
-import com.winlator.cmod.core.ApplicationTasks
+import com.winlite.core.ApplicationTasks
 
 /** Owns the native session so navigation and screen rotation do not interrupt a download. */
 class SteamService : Service() {
@@ -597,7 +597,7 @@ object SteamSession {
             downloading = false
             work { session?.cancelDownload() }
         }
-        SteamSocial.status.value = com.winlator.cmod.ui.uiStr(com.winlator.cmod.R.string.steam_friends_empty)
+        SteamSocial.status.value = com.winlite.ui.uiStr(com.winlite.R.string.steam_friends_empty)
         try { beginGame(context) } catch (error: Exception) {
             // Steam is optional for a custom executable: never fail its launch on a CM timeout.
             gameActive = true

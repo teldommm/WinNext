@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.shortcut
+package com.winlite.ui.shortcut
 
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -8,10 +8,10 @@ import androidx.activity.ComponentDialog
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.ui.theme.ApplySystemBarsPolicy
-import com.winlator.cmod.ui.theme.WinZSystemBars
-import com.winlator.cmod.ui.theme.WinZTheme
+import com.winlite.container.Shortcut
+import com.winlite.ui.theme.ApplySystemBarsPolicy
+import com.winlite.ui.theme.WinZSystemBars
+import com.winlite.ui.theme.WinZTheme
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 

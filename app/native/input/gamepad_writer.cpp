@@ -102,7 +102,7 @@ struct Writer {
 };
 }
 using winlite::pad::Writer;
-#define PAD_JNI(name) Java_com_winlator_cmod_inputcontrols_FakeInputWriter_##name
+#define PAD_JNI(name) Java_com_winlite_inputcontrols_FakeInputWriter_##name
 static winlite::NativeHandles<Writer, winlite::Resource::Writer> writers;
 extern "C" JNIEXPORT jlong JNICALL PAD_JNI(nativeCreate)(JNIEnv* env, jclass, jbyteArray path) {
     try {

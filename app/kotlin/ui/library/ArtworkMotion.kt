@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.steamgrid.ArtworkRepository
+import com.winlite.steamgrid.ArtworkRepository
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.cos

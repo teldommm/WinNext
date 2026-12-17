@@ -1,10 +1,10 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
-import com.winlator.cmod.R
-import com.winlator.cmod.inputcontrols.ControlAppearance.Layer
-import com.winlator.cmod.inputcontrols.ControlElement
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.R
+import com.winlite.inputcontrols.ControlAppearance.Layer
+import com.winlite.inputcontrols.ControlElement
+import com.winlite.ui.uiStr
+import com.winlite.ui.theme.WinZMotion
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.RectF
@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.ripple
-import com.winlator.cmod.ui.SidebarChoiceItem
+import com.winlite.ui.SidebarChoiceItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,15 +55,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlator.cmod.ui.SidebarMenu
-import com.winlator.cmod.ui.sidebarPanelColor
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.widget.InputControlsView
+import com.winlite.ui.SidebarMenu
+import com.winlite.ui.sidebarPanelColor
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.widget.InputControlsView
 import kotlin.math.hypot
 import kotlin.math.max
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 // Toolbar actions the Activity handles (all of them touch the profile / InputControlsView).
 interface ControlsEditorActions {

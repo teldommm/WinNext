@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** A missing counter or an unprimed baseline is not a CPU frequency estimate. */
 internal object CPUStatus {

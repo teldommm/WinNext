@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
 interface ControlElementSettingsCallbacks {
     fun onTypeChanged(index: Int)

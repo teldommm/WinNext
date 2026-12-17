@@ -1,8 +1,8 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
-import com.winlator.cmod.core.EnvVars
-import com.winlator.cmod.feature.stores.steam.winlitesteam.WinLiteSteamSession
+import com.winlite.core.EnvVars
+import com.winlite.feature.stores.steam.winlitesteam.WinLiteSteamSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray

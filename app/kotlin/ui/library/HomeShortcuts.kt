@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.app.Activity
 import android.content.Context
@@ -9,11 +9,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.os.Build
-import com.winlator.cmod.R
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.steamgrid.ArtworkRepository
+import com.winlite.R
+import com.winlite.XServerDisplayActivity
+import com.winlite.container.Shortcut
+import com.winlite.core.FileUtils
+import com.winlite.steamgrid.ArtworkRepository
 import java.io.File
 
 // The launcher (home screen) icon of a library game: pin it, find out whether it is there, take it

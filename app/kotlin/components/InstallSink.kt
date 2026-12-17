@@ -1,4 +1,4 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 /** Receives progress on the worker thread. */
 fun interface InstallSink {

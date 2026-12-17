@@ -1,4 +1,4 @@
-package com.winlator.cmod.ssbs
+package com.winlite.ssbs
 
 /**
  * Force SSBS (keep PSTATE.SSBS set across Wine's arm64 signal returns) is offered for the Proton 9, 10 and 11 arm64ec builds. Layers carrying the ntdll patch (Wine MR 12262) honour WINE_FORCE_SSBS; for

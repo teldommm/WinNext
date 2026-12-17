@@ -76,7 +76,7 @@ static Synth assetBank(JNIEnv* e,jobject assets,const string& name) {
 }
 }
 using namespace winlite::midi;
-#define MIDI(name) Java_com_winlator_cmod_midi_MidiHandler_##name
+#define MIDI(name) Java_com_winlite_midi_MidiHandler_##name
 static winlite::NativeHandles<Server, winlite::Resource::Midi> servers;
 extern "C" JNIEXPORT jlong JNICALL MIDI(create)(JNIEnv* e,jclass) {
     try { return servers.create(); }

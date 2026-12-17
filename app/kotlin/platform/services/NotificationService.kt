@@ -1,4 +1,4 @@
-package com.winlator.cmod.services
+package com.winlite.services
 
 import android.app.ActivityManager
 import android.app.Notification
@@ -12,11 +12,11 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import androidx.core.app.NotificationCompat
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.R
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.core.GameSession
-import com.winlator.cmod.steam.SteamService
+import com.winlite.MainActivity
+import com.winlite.R
+import com.winlite.XServerDisplayActivity
+import com.winlite.core.GameSession
+import com.winlite.steam.SteamService
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +122,7 @@ class NotificationService : Service() {
 
     companion object {
         private const val EXTRA_SESSION = "session"
-        private const val ACTION_EXIT = "com.winlator.cmod.action.EXIT"
+        private const val ACTION_EXIT = "com.winlite.action.EXIT"
 
         @Volatile private var running = false
         @Volatile private var sessionMode = false

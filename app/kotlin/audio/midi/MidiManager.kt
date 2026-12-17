@@ -1,8 +1,8 @@
-package com.winlator.cmod.midi
+package com.winlite.midi
 
 import android.content.Context
 import android.net.Uri
-import com.winlator.cmod.core.FileUtils
+import com.winlite.core.FileUtils
 import java.io.File
 import java.io.IOException
 

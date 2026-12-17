@@ -1,4 +1,4 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 import android.content.Context
 

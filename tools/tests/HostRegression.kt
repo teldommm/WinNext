@@ -1,10 +1,10 @@
-import com.winlator.cmod.container.NativeShortcut
-import com.winlator.cmod.container.ShortcutBatch
-import com.winlator.cmod.core.NativeArchive
-import com.winlator.cmod.core.PreparationStep
-import com.winlator.cmod.core.SessionBridge
-import com.winlator.cmod.core.ShutdownStep
-import com.winlator.cmod.xenvironment.components.BundledFex
+import com.winlite.container.NativeShortcut
+import com.winlite.container.ShortcutBatch
+import com.winlite.core.NativeArchive
+import com.winlite.core.PreparationStep
+import com.winlite.core.SessionBridge
+import com.winlite.core.ShutdownStep
+import com.winlite.xenvironment.components.BundledFex
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -81,7 +81,7 @@ private fun shortcuts() {
 
 private fun saves() {
     // Invoke the actual compiled Android declarations without loading Android UI classes.
-    val manager = Class.forName("com.winlator.cmod.core.GameSaveManager")
+    val manager = Class.forName("com.winlite.core.GameSaveManager")
     fun call(name: String, vararg args: Any?): Any {
         val method = manager.declaredMethods.single { it.name == name }
         method.isAccessible = true

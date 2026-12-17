@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.content.pm.ProviderInfo
@@ -13,7 +13,7 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.R
+import com.winlite.R
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException

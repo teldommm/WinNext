@@ -1,11 +1,11 @@
-package com.winlator.cmod.contentdialog
+package com.winlite.contentdialog
 
 import android.app.Activity
 import android.view.View
-import com.winlator.cmod.core.Callback
-import com.winlator.cmod.core.DebugLogFile
-import com.winlator.cmod.ui.DebugLogDialogHost
-import com.winlator.cmod.ui.DebugLogState
+import com.winlite.core.Callback
+import com.winlite.core.DebugLogFile
+import com.winlite.ui.DebugLogDialogHost
+import com.winlite.ui.DebugLogState
 import java.io.BufferedWriter
 import java.io.FileWriter
 import java.io.IOException

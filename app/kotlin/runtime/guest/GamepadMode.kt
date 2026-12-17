@@ -1,7 +1,7 @@
-package com.winlator.cmod.winhandler
+package com.winlite.winhandler
 
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
 
 /** Which Windows gamepad APIs see the controllers for this launch. */
 object GamepadMode {

@@ -1,6 +1,6 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
-import com.winlator.cmod.container.Container
+import com.winlite.container.Container
 import java.io.File
 import java.io.IOException
 

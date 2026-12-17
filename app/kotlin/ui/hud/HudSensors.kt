@@ -1,13 +1,13 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.BatteryManager
-import com.winlator.cmod.core.CPUStatus
-import com.winlator.cmod.core.NativeMetrics
-import com.winlator.cmod.widget.WinlatorHUD.Companion as Options
+import com.winlite.core.CPUStatus
+import com.winlite.core.NativeMetrics
+import com.winlite.widget.WinlatorHUD.Companion as Options
 import java.util.Locale
 import kotlin.math.abs
 

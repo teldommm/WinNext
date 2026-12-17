@@ -1,14 +1,14 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.accentCheckboxColors
-import com.winlator.cmod.R
-import com.winlator.cmod.core.EnvVars
-import com.winlator.cmod.core.WineVideoSettings
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.accentCheckboxColors
+import com.winlite.R
+import com.winlite.core.EnvVars
+import com.winlite.core.WineVideoSettings
+import com.winlite.ui.uiStr
+import com.winlite.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -65,10 +65,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
 
 enum class EnvValueKind { CHECKBOX, SELECT, MULTI, TEXT, NUMBER }
 

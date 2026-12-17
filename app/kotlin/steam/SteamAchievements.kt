@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
 import android.view.Gravity
@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.ui.theme.WinZTheme
+import com.winlite.container.Shortcut
+import com.winlite.ui.theme.WinZTheme
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.BufferOverflow
@@ -103,9 +103,9 @@ object SteamAchievements {
                     val view = ComposeView(activity)
                     overlay = view
                     view.setContent { WinZTheme {
-                        Surface(shape = com.winlator.cmod.ui.theme.WinZShapes.Medium, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, com.winlator.cmod.ui.theme.hairlineColor()), modifier = Modifier.padding(12.dp)) {
+                        Surface(shape = com.winlite.ui.theme.WinZShapes.Medium, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, com.winlite.ui.theme.hairlineColor()), modifier = Modifier.padding(12.dp)) {
                             Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                com.winlator.cmod.ui.theme.TablerIcons.Trophy.let { Icon(it, null, Modifier.size(20.dp), tint = com.winlator.cmod.ui.theme.controlAccentColor()) }
+                                com.winlite.ui.theme.TablerIcons.Trophy.let { Icon(it, null, Modifier.size(20.dp), tint = com.winlite.ui.theme.controlAccentColor()) }
                                 Text(message, style = MaterialTheme.typography.titleSmall)
                             }
                         }

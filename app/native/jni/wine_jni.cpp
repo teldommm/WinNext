@@ -38,7 +38,7 @@ struct AndroidBridge final : Bridge {
 };
 
 }
-#define WINE(name) Java_com_winlator_cmod_core_WineRequestHandler_##name
+#define WINE(name) Java_com_winlite_core_WineRequestHandler_##name
 static winlite::NativeHandles<WineServer, winlite::Resource::Wine> servers;
 extern "C" JNIEXPORT jlong JNICALL WINE(nativeCreate)(JNIEnv*,jclass) {
     try {

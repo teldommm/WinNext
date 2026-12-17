@@ -1,11 +1,11 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contents.ContentProfile
-import com.winlator.cmod.contents.ContentsManager
+import com.winlite.R
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
+import com.winlite.contents.ContentProfile
+import com.winlite.contents.ContentsManager
 import java.io.File
 
 internal object RuntimeSelection {

@@ -1,4 +1,4 @@
-package com.winlator.cmod.contentdialog
+package com.winlite.contentdialog
 
 object RendererOptions {
     private const val VK_PRESENT_MODE_MAILBOX = 1

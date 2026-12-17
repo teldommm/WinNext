@@ -1,4 +1,4 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
 class ScreenInfo {
     @JvmField val width: Short

@@ -1,11 +1,11 @@
-package com.winlator.cmod.xenvironment
+package com.winlite.xenvironment
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.core.ComponentKind
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.SessionBridge
-import com.winlator.cmod.xenvironment.components.PulseAudioComponent
+import com.winlite.core.ComponentKind
+import com.winlite.core.FileUtils
+import com.winlite.core.SessionBridge
+import com.winlite.xenvironment.components.PulseAudioComponent
 import java.io.File
 
 class XEnvironment(val context: Context, val imageFs: ImageFs) : Iterable<EnvironmentComponent> {

@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 class KeyValueSet @JvmOverloads constructor(value: String? = null) : Iterable<Array<String>> {
     private var data = value.orEmpty()

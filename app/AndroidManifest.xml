@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
-        android:name="com.winlator.cmod.WinlatorApp"
+        android:name="com.winlite.WinlatorApp"
         android:label="WinLite"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -44,19 +44,19 @@
         <service android:name=".steam.SteamService" android:foregroundServiceType="dataSync" android:exported="false" />
 
         <service
-            android:name="com.winlator.cmod.services.NotificationService"
+            android:name="com.winlite.services.NotificationService"
             android:foregroundServiceType="specialUse"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.OnboardingActivity"
+            android:name="com.winlite.OnboardingActivity"
             android:theme="@style/AppThemeFullscreen.Dark"
             android:screenOrientation="behind"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.MainActivity"
+            android:name="com.winlite.MainActivity"
             android:theme="@style/AppTheme.Dark"
             android:screenOrientation="sensor"
             android:exported="true"
@@ -68,7 +68,7 @@
         </activity>
 
         <activity
-            android:name="com.winlator.cmod.XServerDisplayActivity"
+            android:name="com.winlite.XServerDisplayActivity"
             android:theme="@style/AppThemeFullscreen"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
@@ -77,26 +77,26 @@
             android:exported="true" />
 
         <activity
-            android:name="com.winlator.cmod.ControlsEditorActivity"
+            android:name="com.winlite.ControlsEditorActivity"
             android:theme="@style/AppThemeFullscreen"
             android:screenOrientation="sensorLandscape"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.ExternalControllerBindingsActivity"
+            android:name="com.winlite.ExternalControllerBindingsActivity"
             android:theme="@style/AppTheme"
             android:screenOrientation="sensor"
             android:exported="false" />
 
         <receiver android:name=".ShortcutBroadcastReceiver" android:exported="true">
             <intent-filter>
-                <action android:name="com.winlator.cmod.SHORTCUT_ADDED" />
+                <action android:name="com.winlite.SHORTCUT_ADDED" />
             </intent-filter>
         </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.winlator.cmod.tileprovider"
+            android:authorities="com.winlite.tileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
@@ -104,7 +104,7 @@
 
         <provider
             android:name=".core.WinlatorFilesProvider"
-            android:authorities="com.winlator.cmod.core.WinlatorFilesProvider"
+            android:authorities="com.winlite.core.WinlatorFilesProvider"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

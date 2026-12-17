@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import android.app.Activity
 import android.os.Build
@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.winlator.cmod.MainActivity
-import com.winlator.cmod.ui.theme.WinZSystemBars
-import com.winlator.cmod.ui.theme.setLegacySystemBarColors
+import com.winlite.MainActivity
+import com.winlite.ui.theme.WinZSystemBars
+import com.winlite.ui.theme.setLegacySystemBarColors
 
 fun applyAppFullscreen(activity: Activity?) {
     if (activity == null) return

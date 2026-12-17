@@ -1,8 +1,8 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
 import androidx.compose.runtime.*
-import com.winlator.cmod.ui.library.LibraryItem
+import com.winlite.ui.library.LibraryItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject

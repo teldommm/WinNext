@@ -72,7 +72,7 @@ struct WindowListener {
     }
 };
 }
-#define JNI_NAME(name) Java_com_winlator_cmod_widget_NativeX11View_##name
+#define JNI_NAME(name) Java_com_winlite_widget_NativeX11View_##name
 extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeWindowListener)(JNIEnv* env, jclass, jlong handle, jobject view) {
     auto server = session(handle); if (!server) return;
     try {
@@ -408,7 +408,7 @@ std::vector<winlite::tasks::Window> captureTaskWindows(ludashi::x11::DisplayRunt
 }
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlator_cmod_winhandler_TaskManagerSidebar_nativeIcons(
+extern "C" JNIEXPORT void JNICALL Java_com_winlite_winhandler_TaskManagerSidebar_nativeIcons(
         JNIEnv* env, jclass, jlong handle, jbyteArray records, jlongArray cached,
         jlongArray keys, jobjectArray icons) {
     using namespace winlite::tasks;

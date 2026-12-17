@@ -1,8 +1,8 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.container.Container
+import com.winlite.container.Container
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONException

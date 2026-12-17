@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope

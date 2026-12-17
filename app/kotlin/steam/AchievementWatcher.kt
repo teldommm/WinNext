@@ -1,10 +1,10 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.Context
 import android.os.Build
 import android.os.FileObserver
 import android.util.Log
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.xenvironment.ImageFs
 import org.json.JSONObject
 import java.io.File
 import kotlinx.coroutines.CoroutineScope

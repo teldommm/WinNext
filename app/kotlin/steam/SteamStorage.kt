@@ -1,7 +1,7 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.NativeLibraryIndex
-import com.winlator.cmod.core.FileUtils
+import com.winlite.core.NativeLibraryIndex
+import com.winlite.core.FileUtils
 import android.content.Context
 import org.json.JSONObject
 import java.io.File

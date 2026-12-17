@@ -1,11 +1,11 @@
-package com.winlator.cmod.xenvironment.components
+package com.winlite.xenvironment.components
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.Sha256Util
-import com.winlator.cmod.core.TarCompressorUtils
-import com.winlator.cmod.xenvironment.EnvironmentComponent
+import com.winlite.core.FileUtils
+import com.winlite.core.Sha256Util
+import com.winlite.core.TarCompressorUtils
+import com.winlite.xenvironment.EnvironmentComponent
 import java.io.File
 import java.io.IOException
 

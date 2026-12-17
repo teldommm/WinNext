@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
@@ -10,10 +10,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.filemanager.FilePickerDialog
-import com.winlator.cmod.ui.theme.findActivity
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.theme.findActivity
+import com.winlite.ui.uiStr
 
 // Library as a plain composable tab of MainShell (replaces ShortcutsFragment). The logic is in
 // LibraryScreenController; this route only wires it to the composition:

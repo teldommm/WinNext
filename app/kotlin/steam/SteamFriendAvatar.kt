@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.ui.theme.TablerIcons
 import android.widget.ImageView
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon

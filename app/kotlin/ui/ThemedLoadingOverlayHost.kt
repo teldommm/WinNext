@@ -1,11 +1,11 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.text.style.TextAlign
-import com.winlator.cmod.ui.theme.WinZSpinner
-import com.winlator.cmod.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.WinZSpinner
+import com.winlite.ui.theme.DialogScrimColor
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
@@ -25,13 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.theme.controlAccentColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.ui.input.pointer.pointerInput
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZMotion
 
 // Themed replacement for PreloaderDialog's "standard preloader" mode — an indeterminate
 // spinner + message card, matching ThemedDownloadProgressHost's card (the reinstall-imagefs/

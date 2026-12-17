@@ -1,7 +1,7 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
 import java.util.function.Supplier
 
 internal object LaunchEnvironment {

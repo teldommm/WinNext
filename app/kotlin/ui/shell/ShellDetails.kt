@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui.shell
+package com.winlite.ui.shell
 
-import com.winlator.cmod.container.Shortcut
+import com.winlite.container.Shortcut
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -26,10 +26,10 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.winlator.cmod.ui.container.ContainerEditorV2
-import com.winlator.cmod.ui.library.GameDetailRoute
-import com.winlator.cmod.ui.settings.ComponentManagerRoute
-import com.winlator.cmod.ui.settings.ContainersSettingsRoute
+import com.winlite.ui.container.ContainerEditorV2
+import com.winlite.ui.library.GameDetailRoute
+import com.winlite.ui.settings.ComponentManagerRoute
+import com.winlite.ui.settings.ContainersSettingsRoute
 
 // Detail screens — everything that used to be pushed as a Fragment onto FLFragmentContainer's
 // back stack. They now live in MainShell's own stack, drawn above the tabs:
@@ -120,7 +120,7 @@ private fun DetailContent(controller: MainShellController, detail: ShellDetail, 
             shortcutPath = detail.shortcutPath,
             preloaded = detail.preloaded,
             onClose = close,
-            onLibraryChanged = { controller.requestRefresh(com.winlator.cmod.R.id.main_menu_shortcuts) }
+            onLibraryChanged = { controller.requestRefresh(com.winlite.R.id.main_menu_shortcuts) }
         )
         ShellDetail.Containers -> ContainersSettingsRoute(
             isTop = isTop,

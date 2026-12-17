@@ -1,6 +1,6 @@
-package com.winlator.cmod.ui.onboarding
+package com.winlite.ui.onboarding
 
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,8 +20,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.R
+import com.winlite.ui.theme.TablerIcons
 
 @Composable
 internal fun ClassicWinlatorWelcome(

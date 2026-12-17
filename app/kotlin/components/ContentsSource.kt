@@ -1,16 +1,16 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 import android.content.Context
 import android.net.Uri
-import com.winlator.cmod.R
-import com.winlator.cmod.contents.ContentProfile
-import com.winlator.cmod.contents.ContentProfile.ContentType
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.BundledComponents
-import com.winlator.cmod.core.Downloader
-import com.winlator.cmod.core.RemoteSources
-import com.winlator.cmod.core.VersionOrder
-import com.winlator.cmod.core.WineRuntimeGuard
+import com.winlite.R
+import com.winlite.contents.ContentProfile
+import com.winlite.contents.ContentProfile.ContentType
+import com.winlite.contents.ContentsManager
+import com.winlite.core.BundledComponents
+import com.winlite.core.Downloader
+import com.winlite.core.RemoteSources
+import com.winlite.core.VersionOrder
+import com.winlite.core.WineRuntimeGuard
 import java.io.File
 import java.util.IdentityHashMap
 import java.util.Locale

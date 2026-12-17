@@ -1,4 +1,4 @@
-package com.winlator.cmod.components
+package com.winlite.components
 
 /** The message to show before removing a component. */
 class RemovePlan private constructor(

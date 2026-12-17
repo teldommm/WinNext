@@ -5,7 +5,7 @@
 
 using winlite::input::Runtime;
 using winlite::input::Packet;
-#define INPUT_JNI(method) Java_com_winlator_cmod_winhandler_WinHandler_##method
+#define INPUT_JNI(method) Java_com_winlite_winhandler_WinHandler_##method
 
 static winlite::NativeHandles<Runtime, winlite::Resource::Input> runtimes;
 extern "C" JNIEXPORT jlong JNICALL INPUT_JNI(nativeCreate)(JNIEnv*, jclass) {

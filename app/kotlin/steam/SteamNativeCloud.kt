@@ -1,15 +1,15 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.core.NativeWindows
+import com.winlite.core.NativeWindows
 import android.content.Context
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.core.GuestProcesses
-import com.winlator.cmod.feature.stores.steam.winlitesteam.WinLiteSteamSession
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.container.Container
+import com.winlite.core.GuestProcesses
+import com.winlite.feature.stores.steam.winlitesteam.WinLiteSteamSession
+import com.winlite.xenvironment.ImageFs
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
-import com.winlator.cmod.core.NativeCloudFiles
+import com.winlite.core.NativeCloudFiles
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit

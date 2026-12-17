@@ -1,9 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlator.cmod.ui.components
+package com.winlite.ui.components
 
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.ThemedDialogDismissAction
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.ThemedDialogDismissAction
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -47,20 +47,20 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.components.ComponentInstaller
-import com.winlator.cmod.components.LocalComponent
-import com.winlator.cmod.components.LocalComponents
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.WinZProgressBar
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.components.ComponentInstaller
+import com.winlite.components.LocalComponent
+import com.winlite.components.LocalComponents
+import com.winlite.container.Container
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZProgressBar
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.toast.WinToast
+import com.winlite.ui.uiStr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

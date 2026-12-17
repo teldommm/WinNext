@@ -1,13 +1,13 @@
-package com.winlator.cmod.contents
+package com.winlite.contents
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.contents.ContentProfile.ContentType.CONTENT_TYPE_D7VK
-import com.winlator.cmod.core.FileUtils
-import com.winlator.cmod.core.NativeWindows
-import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.core.TarCompressorUtils
+import com.winlite.XServerDisplayActivity
+import com.winlite.contents.ContentProfile.ContentType.CONTENT_TYPE_D7VK
+import com.winlite.core.FileUtils
+import com.winlite.core.NativeWindows
+import com.winlite.core.RuntimeSelection
+import com.winlite.core.TarCompressorUtils
 import java.io.File
 import java.util.Locale
 

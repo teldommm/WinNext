@@ -1,4 +1,4 @@
-package com.winlator.cmod.widget
+package com.winlite.widget
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -8,10 +8,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.winlator.cmod.R
-import com.winlator.cmod.core.GPUInformation
-import com.winlator.cmod.core.NativeMetrics
-import com.winlator.cmod.core.StringUtils
+import com.winlite.R
+import com.winlite.core.GPUInformation
+import com.winlite.core.NativeMetrics
+import com.winlite.core.StringUtils
 import kotlinx.coroutines.Job
 import java.util.Locale
 

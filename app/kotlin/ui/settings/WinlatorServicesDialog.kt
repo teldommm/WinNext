@@ -1,19 +1,19 @@
-package com.winlator.cmod.ui.settings
+package com.winlite.ui.settings
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.ThemedDialogMessage
-import com.winlator.cmod.R
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.ThemedDialogMessage
+import com.winlite.R
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
-import com.winlator.cmod.ui.theme.AppearOnAdd
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.uiStr
-import com.winlator.cmod.ui.theme.DialogScrimColor
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.AppearOnAdd
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.uiStr
+import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.WinZMotion
 import androidx.activity.compose.BackHandler
 
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.app.Activity
 import android.content.Context
 import android.view.View
@@ -75,16 +75,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.contentdialog.DriverRepo
-import com.winlator.cmod.core.RemoteSources
-import com.winlator.cmod.ui.theme.ThemedDialogSurface
-import com.winlator.cmod.ui.theme.WinZOverlayTheme
-import com.winlator.cmod.ui.toast.WinToast
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.contentdialog.DriverRepo
+import com.winlite.core.RemoteSources
+import com.winlite.ui.theme.ThemedDialogSurface
+import com.winlite.ui.theme.WinZOverlayTheme
+import com.winlite.ui.toast.WinToast
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.TablerIcons
 
 // "Winlator servers" (the button in the component manager): one window for the remote addresses of
 // components, drivers and input controls (component catalog, driver repositories, input-controls

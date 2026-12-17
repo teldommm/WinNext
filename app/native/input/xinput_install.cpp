@@ -235,7 +235,7 @@ void install(const string& prefix,const Plan& plan,bool arm,const VerifiedAssets
 }
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_winlator_cmod_core_DirectXInput_prepare(
+extern "C" JNIEXPORT jlong JNICALL Java_com_winlite_core_DirectXInput_prepare(
         JNIEnv* env,jclass,jbyteArray prefix,jbyteArray tmpDir,jbyteArray overrides,jbyteArray command,
         jboolean arm,jobject assets,jobjectArray values) {
     using namespace winlite::files;

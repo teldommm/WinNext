@@ -1,25 +1,25 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.ThemedDialogMessage
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
-import com.winlator.cmod.ui.theme.WinZProgressBar
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.ThemedDialogMessage
+import com.winlite.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.WinZProgressBar
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.theme.ThemedDialog
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.WinZTheme
+import com.winlite.R
+import com.winlite.ui.theme.WinZTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,7 +40,7 @@ object ConfirmActionDialog {
             var error by remember { mutableStateOf("") }
             val scope = rememberCoroutineScope()
             ThemedDialog(onDismissRequest = { if (!busy) close() }, cardWidth = 320.dp) {
-                com.winlator.cmod.ui.theme.DialogSystemBarsPolicy()
+                com.winlite.ui.theme.DialogSystemBarsPolicy()
                 ThemedDialogTitle(title, showDivider = false)
                 ThemedDialogScrollBody {
                     ThemedDialogMessage(message)

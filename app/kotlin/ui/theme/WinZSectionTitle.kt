@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui.theme
+package com.winlite.ui.theme
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

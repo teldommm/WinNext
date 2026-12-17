@@ -1,17 +1,17 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Modifier
-import com.winlator.cmod.ui.theme.DialogButtonTone
-import com.winlator.cmod.ui.theme.ThemedDialogButton
-import com.winlator.cmod.ui.theme.ThemedDialogMessage
-import com.winlator.cmod.ui.theme.ThemedDialogScrollBody
+import com.winlite.ui.theme.DialogButtonTone
+import com.winlite.ui.theme.ThemedDialogButton
+import com.winlite.ui.theme.ThemedDialogMessage
+import com.winlite.ui.theme.ThemedDialogScrollBody
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
-import com.winlator.cmod.ui.theme.ThemedDialogTitle
-import com.winlator.cmod.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.ThemedDialog
 import android.content.Context
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -22,12 +22,12 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.winlator.cmod.R
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.core.GameSession
-import com.winlator.cmod.ui.library.GameSavesComposeDialog
-import com.winlator.cmod.ui.theme.WinZTheme
-import com.winlator.cmod.ui.uiStr
+import com.winlite.R
+import com.winlite.container.Shortcut
+import com.winlite.core.GameSession
+import com.winlite.ui.library.GameSavesComposeDialog
+import com.winlite.ui.theme.WinZTheme
+import com.winlite.ui.uiStr
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import android.os.FileObserver
@@ -111,7 +111,7 @@ object SteamCloud {
                                             temp.writeText(choice)
                                             check(temp.renameTo(File(root, "winlite-steam-cloud-conflict-answer.txt")))
                                         } }
-                                        result.onSuccess { close() }.onFailure { com.winlator.cmod.ui.toast.WinToast.show(activity, uiStr(R.string.steam_cloud_pending)) }
+                                        result.onSuccess { close() }.onFailure { com.winlite.ui.toast.WinToast.show(activity, uiStr(R.string.steam_cloud_pending)) }
                                     }
                                 }
                                 SteamDialog(onDismissRequest = { answer("cancel") }, cardWidth = 340.dp) {
@@ -128,7 +128,7 @@ object SteamCloud {
                         }
                         if (reportText != previous && parse(reportText)?.let { it.id == id && it.phase == "launch" && it.state !in listOf(0, 2, 3, 5, 7) } == true) {
                             panel(activity, "steam-cloud-error") { close ->
-                                val host = activity as? com.winlator.cmod.XServerDisplayActivity
+                                val host = activity as? com.winlite.XServerDisplayActivity
                                 // Cancel returns to the game page; Retry and Launch without syncing start the same launch again.
                                 val cancel = { close(); host?.exitSteamLaunchFailure(false); Unit }
                                 val retry = { close(); host?.exitSteamLaunchFailure(true); Unit }

@@ -1,11 +1,11 @@
-package com.winlator.cmod.contents
+package com.winlite.contents
 
 import android.content.Context
 import android.net.Uri
-import com.winlator.cmod.contentdialog.DriverRepo
-import com.winlator.cmod.core.Downloader
-import com.winlator.cmod.core.RemoteSources
-import com.winlator.cmod.core.Sha256Util
+import com.winlite.contentdialog.DriverRepo
+import com.winlite.core.Downloader
+import com.winlite.core.RemoteSources
+import com.winlite.core.Sha256Util
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request

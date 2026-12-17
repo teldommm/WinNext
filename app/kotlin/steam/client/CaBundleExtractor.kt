@@ -1,6 +1,6 @@
-package com.winlator.cmod.feature.stores.steam.winlitesteam
+package com.winlite.feature.stores.steam.winlitesteam
 
-import com.winlator.cmod.core.NativeFileIndex
+import com.winlite.core.NativeFileIndex
 import android.content.Context
 import timber.log.Timber
 import java.io.File

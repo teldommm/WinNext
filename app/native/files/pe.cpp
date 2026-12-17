@@ -102,7 +102,7 @@ jobject decode(JNIEnv* e,jobject decoder,jmethodID png,jmethodID argb,const Byte
 }
 }
 
-extern "C" JNIEXPORT jobject JNICALL Java_com_winlator_cmod_core_NativePe_read(
+extern "C" JNIEXPORT jobject JNICALL Java_com_winlite_core_NativePe_read(
         JNIEnv* e,jclass,jbyteArray filename,jobject decoder) {
     using namespace winlite::files;
     try {

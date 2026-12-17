@@ -1,13 +1,13 @@
-package com.winlator.cmod.container
+package com.winlite.container
 
 import android.content.Context
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.MSLink
-import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.core.WineInfo
-import com.winlator.cmod.directaudio.DirectAudioDriver
-import com.winlator.cmod.steam.SteamGames
-import com.winlator.cmod.ui.library.HomeShortcuts
+import com.winlite.contents.ContentsManager
+import com.winlite.core.MSLink
+import com.winlite.core.RuntimeSelection
+import com.winlite.core.WineInfo
+import com.winlite.directaudio.DirectAudioDriver
+import com.winlite.steam.SteamGames
+import com.winlite.ui.library.HomeShortcuts
 import java.io.File
 import java.io.IOException
 

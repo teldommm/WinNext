@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,9 +7,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
-import com.winlator.cmod.R
-import com.winlator.cmod.xenvironment.ImageFs
-import com.winlator.cmod.xserver.ScreenInfo
+import com.winlite.R
+import com.winlite.xenvironment.ImageFs
+import com.winlite.xserver.ScreenInfo
 import java.io.File
 import java.util.regex.Pattern
 

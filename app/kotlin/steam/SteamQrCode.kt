@@ -1,4 +1,4 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import androidx.compose.ui.draw.clip
 import android.graphics.Bitmap
@@ -34,9 +34,9 @@ internal fun encodeSteamQr(url: String): Bitmap {
         value = null
         if (url.isNotBlank()) value = withContext(Dispatchers.Default) { runCatching { encodeSteamQr(url) }.getOrNull() }
     }
-    Box(Modifier.padding(top = 4.dp).size(qrSize).clip(com.winlator.cmod.ui.theme.WinZShapes.Large).border(1.dp, com.winlator.cmod.ui.theme.hairlineColor(), com.winlator.cmod.ui.theme.WinZShapes.Large).background(Color.White).padding(14.dp),
+    Box(Modifier.padding(top = 4.dp).size(qrSize).clip(com.winlite.ui.theme.WinZShapes.Large).border(1.dp, com.winlite.ui.theme.hairlineColor(), com.winlite.ui.theme.WinZShapes.Large).background(Color.White).padding(14.dp),
         contentAlignment = androidx.compose.ui.Alignment.Center) {
-        bitmap?.let { Image(it.asImageBitmap(), com.winlator.cmod.ui.uiStr(com.winlator.cmod.R.string.steam_login_qr), Modifier.fillMaxSize()) }
-            ?: com.winlator.cmod.ui.theme.WinZSpinner(32.dp, 3.dp)
+        bitmap?.let { Image(it.asImageBitmap(), com.winlite.ui.uiStr(com.winlite.R.string.steam_login_qr), Modifier.fillMaxSize()) }
+            ?: com.winlite.ui.theme.WinZSpinner(32.dp, 3.dp)
     }
 }

@@ -1,10 +1,10 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contents.AdrenotoolsManager
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.container.Shortcut
+import com.winlite.contents.AdrenotoolsManager
+import com.winlite.xenvironment.ImageFs
 import java.io.File
 import java.io.IOException
 

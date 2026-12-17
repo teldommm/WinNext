@@ -1,8 +1,8 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.uiStr
 
-import com.winlator.cmod.R
+import com.winlite.R
 
 import android.content.Intent
 import android.os.Bundle
@@ -30,19 +30,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.bumptech.glide.Glide
-import com.winlator.cmod.XServerDisplayActivity
-import com.winlator.cmod.container.ContainerManager
+import com.winlite.XServerDisplayActivity
+import com.winlite.container.ContainerManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import com.winlator.cmod.ui.theme.FadeInOnShow
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.WinZTheme
-import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlite.ui.theme.FadeInOnShow
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.WinZTheme
+import com.winlite.ui.theme.controlAccentColor
 import org.json.JSONObject
 import java.io.File
 
@@ -50,7 +50,7 @@ class SteamActivity : ImmersiveSteamActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
-        com.winlator.cmod.ui.applyAppFullscreen(this)
+        com.winlite.ui.applyAppFullscreen(this)
         if (!SteamSettings.enabled(this)) { startActivity(Intent(this, StoreSettingsActivity::class.java)); finish(); return }
         startForegroundService(Intent(this, SteamService::class.java))
         val direct = intent.getIntExtra("steam_app_id", 0).takeIf { it > 0 && isInstalled(it) } ?: 0
@@ -139,7 +139,7 @@ class SteamActivity : ImmersiveSteamActivity() {
                         Button(onClick = { SteamSession.login(username, password); password = ""; visible = false },
                             enabled = state.ready && !state.busy && username.isNotBlank() && password.isNotEmpty(),
                             shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                            if (state.busy) com.winlator.cmod.ui.theme.WinZSpinner(22.dp, 2.dp, color = Color.White) else Text(uiStr(R.string.steam_ui_sign_in))
+                            if (state.busy) com.winlite.ui.theme.WinZSpinner(22.dp, 2.dp, color = Color.White) else Text(uiStr(R.string.steam_ui_sign_in))
                         }
                     }
                     }
@@ -196,7 +196,7 @@ class SteamActivity : ImmersiveSteamActivity() {
     }
     private fun isInstalled(id: Int) = File(filesDir, "steam-library/$id.json").isFile
     private fun signOut() {
-        if (SteamSession.downloading) { com.winlator.cmod.ui.toast.WinToast.show(this, uiStr(R.string.steam_ui_pause_logout)); return }
+        if (SteamSession.downloading) { com.winlite.ui.toast.WinToast.show(this, uiStr(R.string.steam_ui_pause_logout)); return }
         SteamCredentials.clear(this)
         File(filesDir, "steam-library-cache.json").delete()
         SteamService.shutdown(this); finish()

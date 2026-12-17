@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** Optional overrides for the audio backend used by the guest. */
 object AudioOutputSettings {

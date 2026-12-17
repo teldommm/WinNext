@@ -1,11 +1,11 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import com.winlator.cmod.core.AppUtils
-import com.winlator.cmod.ui.applyAppFullscreen
-import com.winlator.cmod.ui.theme.DialogSystemBarsPolicy
+import com.winlite.core.AppUtils
+import com.winlite.ui.applyAppFullscreen
+import com.winlite.ui.theme.DialogSystemBarsPolicy
 
 /**
  * Base of the Steam screens. They follow WinLite's own system-bar policy (WinZSystemBars): portrait keeps the

@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** Wine WindowMetrics uses the fixed-width LOGFONTW record. */
 object MSLogFont {

@@ -1,4 +1,4 @@
-package com.winlator.cmod.ui
+package com.winlite.ui
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
@@ -31,15 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.SlidingPillState
-import com.winlator.cmod.ui.theme.SlidingPillHost
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.rememberSlidingPillState
-import com.winlator.cmod.ui.theme.slidingPillTarget
-import com.winlator.cmod.ui.theme.TablerIcons
+import com.winlite.R
+import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.SlidingPillHost
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.rememberSlidingPillState
+import com.winlite.ui.theme.slidingPillTarget
+import com.winlite.ui.theme.TablerIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 // Portrait bottom navigation (Library / Input Controls / Settings). Rendered by MainShell

@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** Bounded text downloads for profile indexes and profile files. */
 object HttpUtils {

@@ -1,6 +1,6 @@
-package com.winlator.cmod.steam
+package com.winlite.steam
 
-import com.winlator.cmod.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogActionRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -19,12 +19,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import com.winlator.cmod.ui.theme.SlidingPillHost
-import com.winlator.cmod.ui.theme.SlidingPillState
-import com.winlator.cmod.ui.theme.WinZMotion
-import com.winlator.cmod.ui.theme.keepInViewWhen
-import com.winlator.cmod.ui.theme.rememberSlidingPillState
-import com.winlator.cmod.ui.theme.slidingPillTarget
+import com.winlite.ui.theme.SlidingPillHost
+import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.keepInViewWhen
+import com.winlite.ui.theme.rememberSlidingPillState
+import com.winlite.ui.theme.slidingPillTarget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,25 +39,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.WinZShapes
-import com.winlator.cmod.ui.theme.WinZTheme
-import com.winlator.cmod.ui.theme.accentSwitchColors
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveColor
-import com.winlator.cmod.ui.theme.dividerColor
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.DialogSystemBarsPolicy
-import com.winlator.cmod.ui.SidebarChoiceItem
-import com.winlator.cmod.ui.theme.translucentControlFill
+import com.winlite.R
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.WinZTheme
+import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveColor
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.DialogSystemBarsPolicy
+import com.winlite.ui.SidebarChoiceItem
+import com.winlite.ui.theme.translucentControlFill
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.uiStr
 
 // Steam screens use WinLite's own look and nothing of their own: the WinZ theme (black / white /
 // AMOLED), its shapes and the same card, row, header and control treatment as Settings.
@@ -214,7 +214,7 @@ internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVect
 
 /** Progress bar that glides to its new value instead of stepping. */
 @Composable internal fun SteamProgress(progress: Float, modifier: Modifier = Modifier) {
-    com.winlator.cmod.ui.theme.WinZProgressBar(progress, modifier)
+    com.winlite.ui.theme.WinZProgressBar(progress, modifier)
 }
 
 @Composable internal fun steamButtonColors() = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
@@ -341,4 +341,4 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
  * thing the sheets did). Every Steam dialog goes through this.
  */
 @Composable internal fun SteamDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, cardWidth: Dp? = null, content: @Composable ColumnScope.() -> Unit) =
-    com.winlator.cmod.ui.theme.ThemedDialog(onDismissRequest, modifier, cardWidth) { DialogSystemBarsPolicy(); content() }
+    com.winlite.ui.theme.ThemedDialog(onDismissRequest, modifier, cardWidth) { DialogSystemBarsPolicy(); content() }

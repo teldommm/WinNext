@@ -1,4 +1,4 @@
-package com.winlator.cmod.inputcontrols
+package com.winlite.inputcontrols
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -6,7 +6,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.preference.PreferenceManager
-import com.winlator.cmod.math.NativeInput
+import com.winlite.math.NativeInput
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

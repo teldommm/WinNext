@@ -1,6 +1,6 @@
 #pragma once
 #include "bank.h"
-#include "vendor/tsf.h"
+#include "tsf.h"
 #include <memory>
 #include <vector>
 

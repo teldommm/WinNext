@@ -1,4 +1,4 @@
-package com.winlator.cmod.xserver
+package com.winlite.xserver
 
 private const val LAST_KEYCODE = 119
 

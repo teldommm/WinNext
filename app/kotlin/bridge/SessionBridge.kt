@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 /** Process-wide immutable instructions. Only the native token identifies a running session. */
 internal object SessionBridge {

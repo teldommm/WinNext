@@ -1,4 +1,4 @@
-package com.winlator.cmod.math
+package com.winlite.math
 
 /** Screen coordinates determine gain. Cursor coordinates carry the user's speed setting. */
 class PointerAccel : MotionAccumulator() {

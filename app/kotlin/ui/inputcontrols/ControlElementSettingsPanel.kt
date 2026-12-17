@@ -1,9 +1,9 @@
-package com.winlator.cmod.ui.inputcontrols
+package com.winlite.ui.inputcontrols
 
-import com.winlator.cmod.ui.theme.accentSliderColors
-import com.winlator.cmod.R
-import com.winlator.cmod.ui.theme.RevealSection
-import com.winlator.cmod.ui.uiStr
+import com.winlite.ui.theme.accentSliderColors
+import com.winlite.R
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import android.graphics.Bitmap
@@ -67,16 +67,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlator.cmod.ui.SidebarCaption
-import com.winlator.cmod.ui.SidebarDropdownField
-import com.winlator.cmod.ui.theme.accentSwitchColors
-import com.winlator.cmod.ui.theme.controlAccentColor
-import com.winlator.cmod.ui.theme.destructiveColor
+import com.winlite.ui.SidebarCaption
+import com.winlite.ui.SidebarDropdownField
+import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.destructiveColor
 import kotlin.math.roundToInt
-import com.winlator.cmod.ui.theme.hairlineColor
-import com.winlator.cmod.ui.theme.tabularNumbers
-import com.winlator.cmod.ui.theme.TablerIcons
-import com.winlator.cmod.ui.theme.WinZMotion
+import com.winlite.ui.theme.hairlineColor
+import com.winlite.ui.theme.tabularNumbers
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZMotion
 
 enum class ControlElementIconTint { NONE, INVERT, BLUE }
 

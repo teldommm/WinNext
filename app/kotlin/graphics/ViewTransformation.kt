@@ -1,4 +1,4 @@
-package com.winlator.cmod.renderer
+package com.winlite.renderer
 
 import kotlin.math.floor
 

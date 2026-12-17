@@ -1,10 +1,10 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
 import android.util.Log
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.NativeShortcut
-import com.winlator.cmod.xenvironment.ImageFs
+import com.winlite.container.Container
+import com.winlite.container.NativeShortcut
+import com.winlite.xenvironment.ImageFs
 import java.io.File
 import java.io.IOException
 

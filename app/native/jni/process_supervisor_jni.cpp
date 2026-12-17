@@ -18,7 +18,7 @@ using winlite::files::path;
 } // namespace
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_ProcessSupervisor_start(
+Java_com_winlite_core_ProcessSupervisor_start(
         JNIEnv* env, jclass, jint ticket, jbyteArray args, jbyteArray vars, jbyteArray cwd,
         jbyteArray session, jboolean debug) {
     try {
@@ -37,7 +37,7 @@ Java_com_winlator_cmod_core_ProcessSupervisor_start(
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_core_ProcessSupervisor_nextEvent(
+Java_com_winlite_core_ProcessSupervisor_nextEvent(
         JNIEnv* env, jclass, jbyteArray buffer) {
     try {
         const jsize capacity = env->GetArrayLength(buffer);
@@ -61,7 +61,7 @@ Java_com_winlator_cmod_core_ProcessSupervisor_nextEvent(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_ProcessSupervisor_runTimed(
+Java_com_winlite_core_ProcessSupervisor_runTimed(
         JNIEnv* env, jclass, jbyteArray args, jbyteArray environment, jbyteArray cwd, jint timeout) {
     try {
         auto argsValue = bytes(env, args);

@@ -1,9 +1,9 @@
-package com.winlator.cmod.ui.library
+package com.winlite.ui.library
 
 import android.content.Context
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.core.RuntimeSelection
+import com.winlite.container.Shortcut
+import com.winlite.contents.ContentsManager
+import com.winlite.core.RuntimeSelection
 
 private fun environmentText(
     context: Context,

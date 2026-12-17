@@ -1,4 +1,4 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 object DefaultVersion {
     const val BOX64 = "0.4.4"

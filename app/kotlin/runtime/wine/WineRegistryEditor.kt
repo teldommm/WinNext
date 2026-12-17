@@ -1,6 +1,6 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
-import com.winlator.cmod.components.offline.WineRegistryFile
+import com.winlite.components.offline.WineRegistryFile
 import java.io.Closeable
 import java.io.File
 import java.io.IOException

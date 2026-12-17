@@ -1,11 +1,11 @@
-package com.winlator.cmod.core
+package com.winlite.core
 
 import android.content.Context
-import com.winlator.cmod.container.Container
-import com.winlator.cmod.container.Shortcut
-import com.winlator.cmod.contents.ContentsManager
-import com.winlator.cmod.xenvironment.ImageFs
-import com.winlator.cmod.xserver.ScreenInfo
+import com.winlite.container.Container
+import com.winlite.container.Shortcut
+import com.winlite.contents.ContentsManager
+import com.winlite.xenvironment.ImageFs
+import com.winlite.xserver.ScreenInfo
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
