@@ -2,7 +2,7 @@ package com.winlite.winhandler
 
 import android.graphics.Bitmap
 import com.winlite.core.StringUtils
-import com.winlite.ui.ProcessRowData
+import com.winlite.ui.session.sidebar.ProcessRowData
 import java.nio.ByteBuffer
 
 /** Immutable row retained for as long as its guest data and icon stay unchanged. */

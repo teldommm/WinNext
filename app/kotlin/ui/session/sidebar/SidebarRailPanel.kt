@@ -1,5 +1,6 @@
-package com.winlite.ui
+package com.winlite.ui.session.sidebar
 
+import com.winlite.ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState

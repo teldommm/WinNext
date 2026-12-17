@@ -1,5 +1,6 @@
-package com.winlite.ui
+package com.winlite.ui.session.sidebar
 
+import com.winlite.ui.uiStr
 import com.winlite.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth

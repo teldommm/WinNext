@@ -106,7 +106,9 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 Repository filenames and folder names use descriptive names without the WinLite prefix. The bundled Vulkan wrapper is packaged as `graphics_driver/wrapper.tzst`.
 
-**Remaining work:** Steps 11–14. The next step is UI Architecture.
+**Step 11 — UI Architecture: complete.** The in-game sidebar lives under `app/kotlin/ui/session/sidebar/`. Session HUD controls and the in-game controls editor manage their views separately from `XServerDisplayActivity`. The container and shortcut editors share category navigation, HUD and startup choices, and soundfont discovery. Their video and compatibility pages are separated from editor navigation and save flows. Settings and management screens delegate preset selection, Wine debug channels, artwork sources, container properties, and controller listings to feature-specific components.
+
+**Remaining work:** Steps 12–14. The next step is Dependency Cleanup.
 
 ### Applying the cumulative overlay
 
@@ -156,7 +158,7 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
 WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
-WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–10 complete
+WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–11 complete
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.

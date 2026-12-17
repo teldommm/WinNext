@@ -49,7 +49,7 @@ import com.winlite.ui.theme.destructiveColor
 import com.winlite.ui.theme.dividerColor
 import com.winlite.ui.theme.hairlineColor
 import com.winlite.ui.theme.DialogSystemBarsPolicy
-import com.winlite.ui.SidebarChoiceItem
+import com.winlite.ui.session.sidebar.SidebarChoiceItem
 import com.winlite.ui.theme.translucentControlFill
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip

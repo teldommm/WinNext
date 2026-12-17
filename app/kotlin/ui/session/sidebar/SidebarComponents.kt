@@ -1,4 +1,4 @@
-package com.winlite.ui
+package com.winlite.ui.session.sidebar
 
 import com.winlite.ui.theme.accentSliderColors
 import androidx.compose.foundation.selection.toggleable

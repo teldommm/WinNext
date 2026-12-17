@@ -6,8 +6,8 @@ import android.graphics.Bitmap
 import com.winlite.XServerDisplayActivity
 import com.winlite.core.CPUStatus
 import com.winlite.core.NativeMetrics
-import com.winlite.ui.ProcessRowData
-import com.winlite.ui.TaskManagerPanelState
+import com.winlite.ui.session.sidebar.ProcessRowData
+import com.winlite.ui.session.sidebar.TaskManagerPanelState
 import com.winlite.widget.NativeX11View
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

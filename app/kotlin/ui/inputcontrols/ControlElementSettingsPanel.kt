@@ -67,8 +67,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.SidebarCaption
-import com.winlite.ui.SidebarDropdownField
+import com.winlite.ui.session.sidebar.SidebarCaption
+import com.winlite.ui.session.sidebar.SidebarDropdownField
 import com.winlite.ui.theme.accentSwitchColors
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.destructiveColor

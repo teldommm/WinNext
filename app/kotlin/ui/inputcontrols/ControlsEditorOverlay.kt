@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.ripple
-import com.winlite.ui.SidebarChoiceItem
+import com.winlite.ui.session.sidebar.SidebarChoiceItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,8 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlite.ui.SidebarMenu
-import com.winlite.ui.sidebarPanelColor
+import com.winlite.ui.session.sidebar.SidebarMenu
+import com.winlite.ui.session.sidebar.sidebarPanelColor
 import com.winlite.ui.theme.WinZOverlayTheme
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.widget.InputControlsView

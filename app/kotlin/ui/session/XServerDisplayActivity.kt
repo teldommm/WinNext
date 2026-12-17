@@ -63,37 +63,32 @@ import com.winlite.steam.SteamLaunch
 import com.winlite.steam.SteamService
 import com.winlite.steam.SteamSession
 import com.winlite.steam.SteamSocial
-import com.winlite.ui.HudPanelCallbacks
-import com.winlite.ui.HudPanelState
-import com.winlite.ui.HudSidebarPanelHost
-import com.winlite.ui.IngameSidebarController
-import com.winlite.ui.IngameSidebarHost
-import com.winlite.ui.InputPanelCallbacks
-import com.winlite.ui.InputPanelState
-import com.winlite.ui.InputProfileOption
-import com.winlite.ui.InputSidebarPanelHost
-import com.winlite.ui.ScreenPanelCallbacks
-import com.winlite.ui.ScreenSidebarPanelHost
-import com.winlite.ui.ScreenSidebarState
-import com.winlite.ui.SidebarRailCallbacks
-import com.winlite.ui.SidebarRailItemData
-import com.winlite.ui.SidebarRailState
-import com.winlite.ui.SidebarTextInputFocus
-import com.winlite.ui.TaskManagerCallbacks
-import com.winlite.ui.TaskManagerPanelHost
-import com.winlite.ui.TaskManagerPanelState
+import com.winlite.ui.session.sidebar.IngameSidebarController
+import com.winlite.ui.session.sidebar.IngameSidebarHost
+import com.winlite.ui.session.sidebar.InputPanelCallbacks
+import com.winlite.ui.session.sidebar.InputPanelState
+import com.winlite.ui.session.sidebar.InputProfileOption
+import com.winlite.ui.session.sidebar.InputSidebarPanelHost
+import com.winlite.ui.session.sidebar.ScreenPanelCallbacks
+import com.winlite.ui.session.sidebar.ScreenSidebarPanelHost
+import com.winlite.ui.session.sidebar.ScreenSidebarState
+import com.winlite.ui.session.sidebar.SidebarRailCallbacks
+import com.winlite.ui.session.sidebar.SidebarRailItemData
+import com.winlite.ui.session.sidebar.SidebarRailState
+import com.winlite.ui.session.sidebar.SidebarTextInputFocus
+import com.winlite.ui.session.sidebar.TaskManagerCallbacks
+import com.winlite.ui.session.sidebar.TaskManagerPanelHost
 import com.winlite.ui.ThemedAlertHost
 import com.winlite.ui.ThemedLoadingOverlayHost
 import com.winlite.ui.UiStrings
-import com.winlite.ui.inputcontrols.ControlsEditorController
+import com.winlite.ui.session.SessionControlsEditor
+import com.winlite.ui.session.SessionHud
 import com.winlite.ui.toast.WinToast
-import com.winlite.widget.FrameRating
 import com.winlite.widget.InputControlsView
 import com.winlite.widget.MagnifierView
 import com.winlite.widget.NativeX11View
 import com.winlite.widget.TouchpadView
 import com.winlite.widget.UnbufferedInput
-import com.winlite.widget.WinLiteHUD
 import com.winlite.widget.XServerRendererView
 import com.winlite.winhandler.GamepadMode
 import com.winlite.winhandler.TaskManagerSidebar
@@ -101,7 +96,6 @@ import com.winlite.winhandler.WinHandler
 import com.winlite.xenvironment.ImageFs
 import com.winlite.xenvironment.XEnvironment
 import com.winlite.xserver.ScreenInfo
-import com.winlite.xserver.SurfaceFormat
 import com.winlite.xserver.XServer
 import java.io.File
 import java.io.IOException
@@ -141,11 +135,8 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var sidebarRailState: SidebarRailState? = null
     private var configChangedCallback: (() -> Unit)? = null
     private var touchpadView: TouchpadView? = null
-    private var classicHud: FrameRating? = null
-    private var modernHud: WinLiteHUD? = null
     private var magnifierView: MagnifierView? = null
-    private var controlsEditor: ControlsEditorController? = null
-    private var controlsEditorHost: FrameLayout? = null
+    private var controlsEditor: SessionControlsEditor? = null
     private var editInputControlsCallback: (() -> Unit)? = null
     private var refreshInputPanel: (() -> Unit)? = null
     private var editorResultProfileId = -1
@@ -680,7 +671,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     override fun onBackPressed() {
         val editor = controlsEditor
         if (editor != null) {
-            if (editor.isSettingsOpen()) editor.closeSettings() else closeInGameControlsEditor()
+            if (!editor.dismissSettings()) closeInGameControlsEditor()
             return
         }
         if (environment != null) {
@@ -833,8 +824,8 @@ class XServerDisplayActivity : AppCompatActivity() {
         root.addView(controls)
         UnbufferedInput.install(this, touchpad, controls)
 
-        val hudMode = resolveHudMode()
-        if (hudMode == 1 || hudMode == 2) enableHudLazily(hudMode)
+        val hud = SessionHud(this, root, renderer, graphicsDriverConfig, container, shortcut)
+        hud.showInitialMode()
 
         applyDisplayMode(shortcut?.getDisplayMode() ?: container?.displayMode ?: Container.DISPLAY_MODE_ASPECT_FIT)
         shortcut?.let { selectedShortcut ->
@@ -851,7 +842,14 @@ class XServerDisplayActivity : AppCompatActivity() {
 
         AppUtils.observeSoftKeyboardVisibility(drawer, renderer::setScreenOffsetYRelativeToCursor)
         initGpuTurbo()
-        setupSidebarHudControls()
+        ingameSidebar?.let { sidebar ->
+            val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
+                preferences.getBoolean("enable_box64_logs", false)
+            hud.attachSidebar(sidebar, enableLogs) {
+                debugDialog?.show()
+                drawerLayout?.closeDrawers()
+            }
+        }
         sessionGraphics.attachSidebar(ingameSidebar, renderer)
         return renderer
     }
@@ -874,25 +872,15 @@ class XServerDisplayActivity : AppCompatActivity() {
         controls.visibility = View.GONE
 
         val root = findViewById<FrameLayout>(R.id.FLXServerDisplay)
-        val host = FrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-            // Block touches that the canvas and toolbar do not consume.
-            isClickable = true
-        }
-        controlsEditorHost = host
-        root.addView(host)
-
-        // Dispose the toolbar after it finishes handling the Done click.
-        val editor = ControlsEditorController(this, host, profile, true) {
+        controlsEditor = SessionControlsEditor(this, root, profile) {
+            // Dispose the toolbar after it finishes handling the Done click.
             handler.post(::closeInGameControlsEditor)
-        }
-        controlsEditor = editor
-        editor.showMixWarningIfNeeded()
+        }.also { it.showMixWarningIfNeeded() }
     }
 
     private fun closeInGameControlsEditor() {
         val editor = controlsEditor ?: return
-        val editedProfileId = editor.getProfileId()
+        val editedProfileId = editor.profileId
         releaseInGameControlsEditor()
         if (controlsEditorFroze) {
             controlsEditorFroze = false
@@ -906,11 +894,8 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun releaseInGameControlsEditor() {
         val editor = controlsEditor ?: return
-        editor.flush()
         editor.release()
         controlsEditor = null
-        controlsEditorHost?.let { findViewById<FrameLayout>(R.id.FLXServerDisplay)?.removeView(it) }
-        controlsEditorHost = null
     }
 
     private fun applyDisplayMode(mode: Int) {
@@ -1063,118 +1048,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         get() = if (graphicsDriver.equals("freedreno", ignoreCase = true)) "freedreno" else "Vulkan"
 
     val isShowFPS: Boolean
-        get() = container != null && resolveHudMode() != 0
-
-    private fun setupSidebarHudControls() {
-        val sidebar = ingameSidebar ?: return
-        val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
-            preferences.getBoolean("enable_box64_logs", false)
-        val currentMode = when {
-            modernHud != null -> 2
-            classicHud != null -> 1
-            else -> resolveHudMode()
-        }
-        val state = HudPanelState(
-            currentMode != 0, currentMode == 2, WinLiteHUD.getSavedScalePercent(this),
-            WinLiteHUD.getSavedAlphaPercent(this), FrameRating.getSavedScalePercent(this),
-            FrameRating.getSavedAlphaPercent(this), enableLogs
-        )
-        HudSidebarPanelHost.attach(sidebar, R.id.LLSubFPS, state, object : HudPanelCallbacks {
-            override fun onHudMasterToggled(enabled: Boolean, styleIsModern: Boolean) {
-                val style = if (!enabled) 0 else if (styleIsModern) 2 else 1
-                if (enabled) {
-                    enableHudLazily(style)
-                } else {
-                    classicHud?.disableByUser()
-                    modernHud?.disableByUser()
-                    xServerView?.setFrameRating(null)
-                }
-                saveHudMode(style)
-            }
-
-            override fun onStyleChanged(isModern: Boolean) {
-                val style = if (isModern) 2 else 1
-                classicHud?.disableByUser(false)
-                modernHud?.disableByUser(false)
-                enableHudLazily(style)
-                saveHudMode(style)
-            }
-
-            override fun onHudScale(percent: Int, commit: Boolean, isModern: Boolean) {
-                val scale = 1f + (percent - 50f) / 50f
-                if (isModern) modernHud?.setHudScale(scale, commit) else classicHud?.setHudScale(scale, commit)
-            }
-
-            override fun onHudAlpha(percent: Int, commit: Boolean, isModern: Boolean) {
-                if (isModern) modernHud?.setHudAlpha(percent / 100f, commit) else classicHud?.setHudAlpha(percent / 100f, commit)
-            }
-
-            override fun onResetHudLayout(isModern: Boolean) {
-                val modern = modernHud
-                val classic = classicHud
-                val activity = this@XServerDisplayActivity
-                when {
-                    isModern && modern != null -> modern.resetLayout()
-                    isModern -> {
-                        WinLiteHUD.resetSavedLayout(activity)
-                        WinLiteHUD.resetSavedMetrics(activity)
-                    }
-                    classic != null -> classic.resetLayout()
-                    else -> FrameRating.resetSavedLayout(activity)
-                }
-                WinToast.show(activity, UiStrings.get(R.string.ui_hud_layout_reset), Toast.LENGTH_SHORT)
-            }
-
-            override fun onShowLogs() {
-                debugDialog?.show()
-                drawerLayout?.closeDrawers()
-            }
-        })
-    }
-
-    private fun enableHudLazily(style: Int) {
-        val root = findViewById<FrameLayout>(R.id.FLXServerDisplay) ?: return
-        val renderer = xServerView ?: return
-        if (style == 2) {
-            val hud = modernHud ?: WinLiteHUD(this).also {
-                modernHud = it
-                it.visibility = View.GONE
-                root.addView(it)
-            }
-            hud.enableByUser()
-            renderer.setFrameRating(hud)
-        } else {
-            val hud = classicHud ?: FrameRating(this, graphicsDriverConfig).also {
-                classicHud = it
-                it.visibility = View.GONE
-                root.addView(it, FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
-                ))
-            }
-            hud.enableByUser()
-            renderer.setFrameRating(hud)
-        }
-    }
-
-    private fun resolveHudMode(): Int {
-        shortcut?.getExtra("hudMode")?.toIntOrNull()?.let { return it }
-        val selected = container ?: return 0
-        return selected.getExtra("hudMode").toIntOrNull() ?: if (selected.isShowFPS) 1 else 0
-    }
-
-    private fun saveHudMode(mode: Int) {
-        val selected = shortcut
-        if (selected != null) {
-            selected.putExtra("hudMode", mode.toString())
-            if (!selected.saveSessionData()) WinToast.show(this, R.string.ui_shortcut_save_failed)
-        } else {
-            container?.let {
-                it.putExtra("hudMode", mode.toString())
-                it.isShowFPS = mode != 0
-                if (!it.saveSessionData()) WinToast.show(this, R.string.ui_container_save_failed)
-            }
-        }
-    }
+        get() = container != null && SessionHud.resolveMode(container, shortcut) != 0
 
     private fun setupSidebarInputControls() {
         val controls = inputControlsView ?: return

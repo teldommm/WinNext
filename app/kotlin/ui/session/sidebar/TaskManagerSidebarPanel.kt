@@ -1,5 +1,6 @@
-package com.winlite.ui
+package com.winlite.ui.session.sidebar
 
+import com.winlite.ui.uiStr
 import android.graphics.Bitmap
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke

@@ -1,4 +1,4 @@
-package com.winlite.ui
+package com.winlite.ui.session.sidebar
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke

@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import com.winlite.ui.theme.WinZSectionTitle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,10 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -48,11 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.MainActivity
 import com.winlite.R
 import com.winlite.ui.LandscapeScreenHeader
 import com.winlite.ui.PortraitMainHeader
@@ -107,7 +100,6 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
     val selectedName = model.profiles.firstOrNull { it.id == model.selectedProfileId }?.name ?: uiStr(R.string.ui_select_profile)
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
-    val activity = LocalContext.current as? MainActivity
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (landscape) {
             LandscapeScreenHeader()
@@ -157,27 +149,6 @@ private fun PortraitContent(model: InputControlsModel, selectedName: String, cal
         item { TransferActions(callbacks) }
         item { EditorButton(callbacks) }
         controllerItems(model.controllers, callbacks)
-    }
-}
-
-private fun LazyListScope.controllerItems(
-    controllers: List<InputControllerItem>,
-    callbacks: InputControlsCallbacks
-) {
-    item {
-        WinZSectionTitle(
-            uiStr(R.string.ui_external_controllers),
-            Modifier.padding(start = 3.dp, top = 4.dp, bottom = 2.dp)
-        )
-    }
-    if (controllers.isEmpty()) {
-        item(key = "no-controllers") {
-            Box(Modifier.animateItem(fadeInSpec = null)) { EmptyControllers() }
-        }
-    } else {
-        items(controllers, key = { controller -> "controller-${controller.index}-${controller.name}" }) { controller ->
-            Box(Modifier.animateItem(fadeInSpec = null)) { ControllerCard(controller, callbacks) }
-        }
     }
 }
 
@@ -339,49 +310,5 @@ private fun OpacityCard(initialPercent: Int, onOpacityChanged: (Int) -> Unit) {
             modifier = Modifier.fillMaxWidth(), valueRange = 0f..100f,
             colors = accentSliderColors()
         )
-    }
-}
-
-@Composable
-private fun EmptyControllers() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(), shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(TablerIcons.DeviceGamepad, null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            Text(uiStr(R.string.ui_no_controllers_connected), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun ControllerCard(controller: InputControllerItem, callbacks: InputControlsCallbacks) {
-    Surface(
-        onClick = { if (!controller.blocked) callbacks.onOpenController(controller.index) },
-        modifier = Modifier.fillMaxWidth(), shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Row(modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(modifier = Modifier.size(42.dp), shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(TablerIcons.DeviceGamepad, null, tint = if (controller.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
-                }
-            }
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(controller.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(uiStr(R.string.ui_bindings_2, controller.bindings), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = { callbacks.onToggleControllerBlocked(controller.index) }) {
-                Text(uiStr(if (controller.blocked) R.string.ui_allow_controller else R.string.ui_block_controller))
-            }
-            if (controller.bindings > 0) IconButton(onClick = { callbacks.onRemoveController(controller.index) }) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_controller)) }
-            Icon(TablerIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(8.dp))
-        }
     }
 }

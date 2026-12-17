@@ -4,11 +4,11 @@ import android.content.Context
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
 import com.winlite.lsfg.LosslessScaling
-import com.winlite.ui.GraphicsPanelCallbacks
-import com.winlite.ui.GraphicsPanelState
-import com.winlite.ui.GraphicsSidebarPanelHost
-import com.winlite.ui.IngameSidebarController
-import com.winlite.ui.LsfgPanelState
+import com.winlite.ui.session.sidebar.GraphicsPanelCallbacks
+import com.winlite.ui.session.sidebar.GraphicsPanelState
+import com.winlite.ui.session.sidebar.GraphicsSidebarPanelHost
+import com.winlite.ui.session.sidebar.IngameSidebarController
+import com.winlite.ui.session.sidebar.LsfgPanelState
 import com.winlite.ui.toast.WinToast
 import com.winlite.widget.NativeX11View
 import com.winlite.widget.XServerRendererView

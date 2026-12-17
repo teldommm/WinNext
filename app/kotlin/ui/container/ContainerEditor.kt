@@ -3,66 +3,34 @@
 package com.winlite.ui.container
 
 import com.winlite.core.GuestProcesses
-import com.winlite.core.NativeFileIndex
 import com.winlite.ui.uiStr
-import com.winlite.ui.displayModeLabels
-import com.winlite.ui.theme.RevealSection
-import com.winlite.contentdialog.DXVKConfig
 import com.winlite.directaudio.DirectAudioDriver
-import com.winlite.ssbs.ForceSsbs
-import com.winlite.ui.theme.ThemedDialogTitle
-import android.content.Context
-import android.graphics.Bitmap
-import android.net.Uri
 import android.widget.Toast
 import com.winlite.ui.toast.WinToast
-import com.winlite.ui.filemanager.FilePickerDialog
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -75,263 +43,40 @@ import com.winlite.core.TranslatorPresets
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
 import com.winlite.container.ContainerManager
-import com.winlite.xserver.SurfaceFormat
 import com.winlite.contents.ContentsManager
 import com.winlite.core.DefaultVersion
 import com.winlite.core.FileUtils
-import com.winlite.core.GPUInformation
 import com.winlite.core.LaunchEnvironment
 import com.winlite.core.OpenGLDriverDefaults
 import com.winlite.core.GpuTurbo
 import com.winlite.core.DirectXInput
 import com.winlite.core.GameThreadHints
-import com.winlite.core.ImageUtils
-import com.winlite.core.AudioOutputSettings
-import com.winlite.core.StringUtils
 import com.winlite.core.VulkanPacer
 import com.winlite.core.RuntimeSelection
 import com.winlite.core.WineRegistryEditor
-import com.winlite.core.WineThemeManager
-import com.winlite.midi.MidiManager
-import com.winlite.ui.settings.AudioDriverOptions
-import com.winlite.ui.settings.CpuSelectorRow
-import com.winlite.ui.shortcut.DriveLettersEditor
-import com.winlite.ui.settings.DDrawWrapperChoice
 import com.winlite.ui.settings.DriverOption
-import com.winlite.ui.settings.DxvkAsyncMode
-import com.winlite.ui.settings.EnvironmentVariablesEditor
-import com.winlite.ui.settings.GpuSpoofSettingRow
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.settings.SettingDriverChoice
-import com.winlite.ui.settings.SettingInstallChoice
-import com.winlite.ui.settings.SettingMappedChoice
-import com.winlite.ui.settings.emulator64Labels
-import com.winlite.ui.settings.ResolutionField
-import com.winlite.ui.settings.SettingText
-import com.winlite.ui.settings.SettingToggle
-import com.winlite.ui.settings.SettingWineRuntimeChoice
-import com.winlite.ui.settings.SettingsCard
 import com.winlite.ui.settings.SettingsCatalog
-import com.winlite.ui.settings.SettingsDivider
 import com.winlite.ui.settings.WineRuntimeOption
-import com.winlite.ui.settings.VulkanExtensionsSetting
-import com.winlite.ui.settings.dxvkAsyncMode
-import com.winlite.ui.settings.filterDxvkForVkd3d
 import com.winlite.ui.settings.installAdrenoDriver
 import com.winlite.ui.settings.installRuntimeComponent
 import com.winlite.ui.settings.installWineRuntimeComponent
-import com.winlite.ui.settings.isDxvkCompatibleWithVkd3d
-import com.winlite.ui.settings.pickCompatibleInstalledDxvk
-import com.winlite.ui.settings.isVkd3dEnabled
 import com.winlite.ui.settings.loadSettingsCatalog
 import com.winlite.ui.settings.cachedWineRuntimeOptions
 import com.winlite.ui.settings.initialSettingsCatalog
 import com.winlite.ui.settings.loadWineRuntimeOptions
-import com.winlite.ui.settings.localeDisplayValue
-import com.winlite.ui.settings.normalizeLocaleValue
 import com.winlite.ui.settings.normalizeResolution
-import com.winlite.ui.settings.readConfig
-import com.winlite.ui.settings.writeConfig
-import com.winlite.ui.components.WindowsComponentsRow
-import com.winlite.ui.theme.ThemedDialog
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.winhandler.WinHandler
+import com.winlite.ui.components.EditorCategoryLayout
+import com.winlite.ui.components.editorCategoryLabel
+import com.winlite.ui.components.loadEditorSoundFonts
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.Locale
 import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.winlite.ui.theme.AnimatedCategoryContent
-import com.winlite.ui.theme.CategoryNavColumn
 import com.winlite.ui.theme.CategoryNavEntry
-import com.winlite.ui.theme.CategoryNavRow
 import com.winlite.ui.theme.TablerIcons
-
-private val containerComponentRows = listOf(
-    "direct3d" to "Direct3D",
-    "directsound" to "DirectSound",
-    "directmusic" to "DirectMusic",
-    "directshow" to "DirectShow",
-    "directplay" to "DirectPlay",
-    "xaudio" to "XAudio",
-    "vcrun2010" to uiStr(R.string.vcrun2010)
-)
-
-private class ContainerEditorState(
-    context: Context,
-    manager: ContainerManager,
-    contents: ContentsManager,
-    val editing: Container?
-) {
-    private val preferredDriver = if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, context)) {
-        DefaultVersion.WRAPPER_ADRENO
-    } else DefaultVersion.WRAPPER
-
-    var runtime by mutableStateOf(editing?.wineVersion.orEmpty())
-    var name by mutableStateOf(editing?.name ?: "Container-${manager.nextContainerId}")
-    var screen by mutableStateOf(editing?.screenSize ?: Container.defaultScreenSizeFor(context))
-    var audio by mutableStateOf(editing?.audioDriver ?: Container.DEFAULT_AUDIO_DRIVER)
-    var audioOptions by mutableStateOf(mapOf(
-        AudioOutputSettings.API to editing?.getExtra(AudioOutputSettings.API, "").orEmpty(),
-        AudioOutputSettings.BUFFER to (editing?.getExtra(AudioOutputSettings.BUFFER, "") ?: ""),
-        AudioOutputSettings.LATENCY to (editing?.getExtra(AudioOutputSettings.LATENCY, "") ?: "")
-    ))
-    var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(editing?.getExtra(DirectAudioDriver.EXTRA_MIC, "0")))
-    var hudMode by mutableIntStateOf(
-        editing?.getExtra("hudMode", if (editing.isShowFPS) "1" else "0")?.toIntOrNull() ?: 0
-    )
-    var locale by mutableStateOf(
-        editing?.lcAll.orEmpty().ifBlank {
-            if (editing == null) {
-                val system = Locale.getDefault()
-                normalizeLocaleValue("${system.language}_${system.country}")
-            } else ""
-        }
-    )
-    var soundFont by mutableStateOf(editing?.midiSoundFont.orEmpty())
-    var displayMode by mutableStateOf(editing?.displayMode ?: Container.DISPLAY_MODE_ASPECT_FIT)
-    var desktopTheme by mutableStateOf(if (editing?.desktopTheme.orEmpty().startsWith("LIGHT", true)) "Light" else "Dark")
-    var desktopBackground by mutableStateOf(if (editing?.desktopTheme.orEmpty().contains(",COLOR,", true)) "Solid Color" else "Image")
-    var wallpaperStamp by mutableStateOf(
-        WineThemeManager.getUserWallpaperFile(context).takeIf { it.isFile }?.lastModified() ?: 0L
-    )
-    var mouseWarp by mutableStateOf(editing?.getExtra("mouseWarpOverride", "disable") ?: "disable")
-    var drives by mutableStateOf(editing?.drives ?: Container.DEFAULT_DRIVES)
-
-    var rendererPresentMode by mutableStateOf(editing?.rendererPresentMode ?: "fifo")
-    var rendererSwapRB by mutableStateOf(editing?.rendererSwapRB ?: false)
-    var rendererDriver by mutableStateOf(editing?.rendererDriverId ?: "system")
-    var filterMode by mutableIntStateOf(editing?.rendererFilterMode ?: 0)
-    var surfaceFormat by mutableStateOf(editing?.getSurfaceFormat() ?: SurfaceFormat.DEFAULT)
-    var surfaceUbwc by mutableStateOf(editing?.isSurfaceUbwc() ?: false)
-    var perfHint by mutableStateOf(editing?.isPerfHintEnabled() ?: false)
-    var vulkanPacer by mutableStateOf(VulkanPacer.isEnabled(editing, null))
-
-    var graphicsDriver by mutableStateOf(
-        editing?.graphicsDriver ?: if (preferredDriver == DefaultVersion.WRAPPER_ADRENO) {
-            "freedreno"
-        } else Container.DEFAULT_GRAPHICS_DRIVER
-    )
-    var graphicsConfig by mutableStateOf(
-        (editing?.graphicsDriverConfig ?: Container.DEFAULT_GRAPHICSDRIVERCONFIG).let { original ->
-            if (readConfig(original, "version", ';').isBlank()) writeConfig(original, "version", preferredDriver, ';') else original
-        }
-    )
-    var driverVersion by mutableStateOf(readConfig(graphicsConfig, "version", ';').ifBlank { preferredDriver })
-    var blacklistedExtensions by mutableStateOf(readConfig(graphicsConfig, "blacklistedExtensions", ';'))
-    var vulkanVersion by mutableStateOf(readConfig(graphicsConfig, "vulkanVersion", ';').ifBlank { "1.3" })
-    var maxMemory by mutableStateOf(readConfig(graphicsConfig, "maxDeviceMemory", ';').ifBlank { "0" })
-    var memoryBudgetMode by mutableStateOf(readConfig(graphicsConfig, "memoryBudgetMode", ';').ifBlank { "off" })
-    var driverPresentMode by mutableStateOf(readConfig(graphicsConfig, "presentMode", ';').ifBlank { "mailbox" })
-    var disablePresentWait by mutableStateOf(readConfig(graphicsConfig, "disablePresentWait", ';') == "1")
-    var resourceType by mutableStateOf(readConfig(graphicsConfig, "resourceType", ';').ifBlank { "auto" })
-    var bcn by mutableStateOf(readConfig(graphicsConfig, "bcnEmulation", ';').ifBlank { "auto" })
-    var bcnType by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationType", ';').ifBlank { "compute" })
-    var bcnCache by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationCache", ';') == "1")
-
-    var wrapper by mutableStateOf(editing?.dxWrapper ?: Container.DEFAULT_DXWRAPPER)
-    var wrapperConfig by mutableStateOf(editing?.dxWrapperConfig ?: Container.DEFAULT_DXWRAPPERCONFIG)
-    var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
-    var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
-    var vkd3dLevel by mutableStateOf(DXVKConfig.vkd3dFeatureLevel(readConfig(wrapperConfig, "vkd3dLevel", ',')))
-    var frameRate by mutableStateOf(readConfig(wrapperConfig, "framerate", ',').ifBlank { "0" })
-    var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
-    var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
-    var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
-    var ddrawWrapper by mutableStateOf(readConfig(wrapperConfig, "ddrawrapper", ',').ifBlank { "none" })
-
-    private val translators = editing?.let {
-        val wine = RuntimeSelection.wine(context, contents, it.wineVersion)
-        RuntimeSelection.translators(wine.isArm64EC, it, null)
-    }
-    var emulator by mutableStateOf(translators?.emulator32 ?: "FEXCore")
-    var emulator64 by mutableStateOf(translators?.emulator64 ?: Container.DEFAULT_EMULATOR)
-    var fexVersion by mutableStateOf(translators?.fexVersion ?: DefaultVersion.FEXCORE)
-    var boxVersion by mutableStateOf(translators?.boxVersion ?: DefaultVersion.BOX64)
-    var fexPreset by mutableStateOf(translators?.fexPreset ?: TranslatorPresets.INTERMEDIATE)
-    var forceSsbs by mutableStateOf(editing?.isForceSsbs ?: true)
-    var boxPreset by mutableStateOf(translators?.boxPreset ?: TranslatorPresets.COMPATIBILITY)
-
-    var exclusive by mutableStateOf(editing?.isExclusiveXInput ?: true)
-    var directXInput by mutableStateOf(editing?.let { DirectXInput.isEnabled(it, null) } ?: false)
-    var xinput by mutableStateOf(editing?.let { (it.inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()) != 0 } ?: true)
-    var dinput by mutableStateOf(editing?.let { (it.inputType and WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()) != 0 } ?: false)
-    var syncCpu by mutableStateOf(editing?.isSyncCpuTopology ?: false)
-    // Off by default; stored in the container's extra data ("1" = on).
-    var threadPlacement by mutableStateOf(editing?.getExtra("threadPlacement", "0") == "1")
-    var threadHints by mutableStateOf(editing?.getExtra(GameThreadHints.EXTRA_ENABLED, "0") == "1")
-    var gpuTurbo by mutableStateOf(editing?.getExtra(GpuTurbo.EXTRA_ENABLED, "0") == "1")
-
-    private val cpuCount = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-    val cpu64 = mutableStateListOf<Boolean>().apply {
-        val set = editing?.getCPUList(true)?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet()
-        repeat(cpuCount) { add(set == null || set.isEmpty() || it.toString() in set) }
-    }
-    val cpu32 = mutableStateListOf<Boolean>().apply {
-        val set = editing?.getCPUListWoW64(true)?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet()
-        repeat(cpuCount) { add(set == null || set.isEmpty() || it.toString() in set) }
-    }
-
-    var startup by mutableIntStateOf(editing?.startupSelection?.toInt() ?: Container.STARTUP_SELECTION_ESSENTIAL.toInt())
-    var openGlDefaultInitialized by mutableStateOf((editing?.getExtra("openGlDefaultInitialized", "0") ?: "0") == "1")
-    var envVars by mutableStateOf(
-        editing?.let { LaunchEnvironment.configured(it, null).toString() } ?: Container.DEFAULT_ENV_VARS
-    )
-    val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseContainerComponents(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
-    }
-
-    fun graphics(key: String, value: String) {
-        graphicsConfig = writeConfig(graphicsConfig, key, value, ';')
-        if (key == "blacklistedExtensions") blacklistedExtensions = value
-    }
-
-    fun wrapperValue(key: String, value: String) {
-        wrapperConfig = writeConfig(wrapperConfig, key, value, ',')
-    }
-
-    fun selectDxvkVersion(version: String) {
-        dxvkVersion = version
-        wrapperValue("version", version)
-        when (dxvkAsyncMode(version)) {
-            DxvkAsyncMode.NONE -> {
-                async = false
-                asyncCache = false
-                wrapperValue("async", "0")
-                wrapperValue("asyncCache", "0")
-            }
-            DxvkAsyncMode.ASYNC -> {
-                async = true
-                asyncCache = false
-                wrapperValue("async", "1")
-                wrapperValue("asyncCache", "0")
-            }
-            DxvkAsyncMode.GPL_ASYNC -> {
-                async = true
-                asyncCache = true
-                wrapperValue("async", "1")
-                wrapperValue("asyncCache", "1")
-            }
-        }
-    }
-
-    fun fingerprint(): String = listOf(
-        name, screen, audio, audioOptions, directAudioMic, hudMode, locale, soundFont,
-        displayMode, desktopTheme, desktopBackground, wallpaperStamp, mouseWarp, drives,
-        rendererPresentMode, rendererSwapRB, rendererDriver, filterMode, surfaceFormat, surfaceUbwc, perfHint, vulkanPacer,
-        graphicsDriver, graphicsConfig,
-        wrapper, wrapperConfig, emulator, fexVersion, boxVersion, fexPreset, forceSsbs, boxPreset,
-        exclusive, xinput, dinput, directXInput,
-        syncCpu, threadPlacement, threadHints, gpuTurbo, startup, openGlDefaultInitialized, envVars,
-        cpu64.joinToString(), cpu32.joinToString(), components.entries.sortedBy { it.key }.joinToString()
-    ).joinToString("|")
-}
 
 @Composable
 internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> Unit) {
@@ -384,7 +129,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
-    val soundFonts = remember(revision) { loadContainerSoundFonts(context) }
+    val soundFonts = remember(revision) { loadEditorSoundFonts(context) }
     val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
     val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
 
@@ -660,534 +405,21 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
             }
         }
     ) { padding ->
-        val navEntries = categories.map { CategoryNavEntry(it, containerCategoryLabel(it)) }
-        // One list state for the page; it goes back to the top when the category changes (the
-        // outgoing page is animating out, so a leftover scroll offset would look wrong).
-        // A fresh state per category: the new page starts at the top in the same frame it appears
-        // (resetting the scroll afterwards showed one frame at the old offset, then a jump).
-        val pageListState = remember(category) { androidx.compose.foundation.lazy.LazyListState() }
-        if (landscape) {
-            Row(
-                Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Surface(
-                    Modifier.width(220.dp).fillMaxHeight(),
-                    shape = WinZShapes.Medium,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, hairlineColor())
-                ) {
-                    // Scrolls as one column (title + items) so the sliding pill, which sits
-                    // inside it, moves with the items.
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            uiStr(R.string.ui_container_settings),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(8.dp)
-                        )
-                        CategoryNavColumn(navEntries, category, { category = it }, Modifier.fillMaxWidth())
-                    }
-                }
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    state = pageListState,
-                    contentPadding = PaddingValues(bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        AnimatedCategoryContent(category, categories, vertical = true) { page ->
-                            ContainerCategory(
-                                page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
-                                wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
-                                boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                CategoryNavRow(navEntries, category, { category = it })
-                LazyColumn(
-                    Modifier.fillMaxSize().padding(horizontal = 14.dp),
-                    state = pageListState,
-                    contentPadding = PaddingValues(bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        AnimatedCategoryContent(category, categories, vertical = false) { page ->
-                            ContainerCategory(
-                                page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
-                                wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
-                                boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
-                            )
-                        }
-                    }
-                }
-            }
+        EditorCategoryLayout(
+            entries = categories.map { CategoryNavEntry(it, editorCategoryLabel(it)) },
+            selected = category,
+            onSelect = { category = it },
+            landscape = landscape,
+            title = uiStr(R.string.ui_container_settings),
+            padding = padding,
+            landscapeBottomPadding = 14.dp,
+            portraitBottomPadding = 14.dp
+        ) { page ->
+            ContainerCategory(
+                page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
+                wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
+                boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
+            )
         }
     }
 }
-
-// The categories are also the editor's page keys ("General" -> ...), so they stay English in
-// code; only the name shown in the side list comes from resources.
-private fun containerCategoryLabel(category: String): String = when (category) {
-    "General" -> uiStr(R.string.ui_cat_general)
-    "Video" -> uiStr(R.string.ui_cat_video)
-    "Compatibility" -> uiStr(R.string.ui_cat_compatibility)
-    "Input" -> uiStr(R.string.ui_cat_input)
-    "Storage" -> uiStr(R.string.ui_cat_storage)
-    "Environment" -> uiStr(R.string.ui_cat_environment)
-    "Advanced" -> uiStr(R.string.ui_cat_advanced)
-    else -> category
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun ContainerCategory(
-    category: String,
-    s: ContainerEditorState,
-    runtimes: List<WineRuntimeOption>,
-    arm64: Boolean,
-    screenEntries: List<String>,
-    graphicsEntries: List<String>,
-    wrapperEntries: List<String>,
-    audioEntries: List<String>,
-    localeEntries: List<String>,
-    soundFonts: List<String>,
-    fexPresets: Map<String, String>,
-    boxPresets: Map<String, String>,
-    catalog: SettingsCatalog?,
-    installing: Set<String>,
-    installWine: (WineRuntimeOption) -> Unit,
-    installDriver: (DriverOption) -> Unit,
-    installRuntime: (String, String, (String) -> Unit) -> Unit
-) {
-    val context = LocalContext.current
-    val launchWallpaperPicker: () -> Unit = {
-        FilePickerDialog.showImage(context, uiStr(R.string.ui_select_image), null) { picked ->
-            runCatching {
-                val bitmap = ImageUtils.getBitmapFromUri(context, Uri.fromFile(picked), 1280) ?: error("Unable to decode image")
-                val target = WineThemeManager.getUserWallpaperFile(context)
-                target.parentFile?.mkdirs()
-                if (!ImageUtils.save(bitmap, target, Bitmap.CompressFormat.PNG, 100)) error("Unable to save image")
-                val stamp = target.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
-                s.desktopBackground = "Image"
-                s.wallpaperStamp = stamp
-            }.onFailure {
-                WinToast.show(context, uiStr(R.string.ui_unable_to_set_wallpaper_image), Toast.LENGTH_SHORT)
-            }
-        }
-    }
-
-    when (category) {
-        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsCard {
-                SettingText(uiStr(R.string.ui_name), s.name) { s.name = it }
-                SettingsDivider()
-                SettingWineRuntimeChoice(uiStr(R.string.ui_wine_proton), s.runtime, runtimes, installing, installWine) { s.runtime = it }
-            }
-            // DirectAudio exists only for Proton 9 / 11 arm64ec; switching away clears the choice.
-            LaunchedEffect(s.runtime) {
-                if (DirectAudioDriver.isSelected(s.audio) && !DirectAudioDriver.isSupportedWine(s.runtime)) {
-                    s.audio = Container.DEFAULT_AUDIO_DRIVER
-                }
-            }
-            val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.runtime)
-            SettingsCard {
-                AudioDriverOptions(
-                    driver = Container.resolveAudioDriver(s.audio),
-                    driverEntries = visibleAudioEntries,
-                    value = { s.audioOptions[it].orEmpty() },
-                    onDriverChanged = { s.audio = it },
-                    onOptionsConfirmed = { s.audioOptions = s.audioOptions + it }
-                )
-                RevealSection(visible = DirectAudioDriver.isSelected(s.audio)) {
-                    val micContext = LocalContext.current
-                    SettingsDivider()
-                    SettingToggle(uiStr(R.string.ui_microphone), s.directAudioMic) {
-                        s.directAudioMic = it
-                        if (it) DirectAudioDriver.requestMicPermission(micContext)
-                    }
-                }
-                SettingsDivider()
-                val hudEntries = listOf(uiStr(R.string.ui_off), uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
-                SettingChoice(uiStr(R.string.ui_winlite_hud), hudEntries.getOrElse(s.hudMode) { uiStr(R.string.ui_off) }, hudEntries) {
-                    s.hudMode = hudEntries.indexOf(it).coerceAtLeast(0)
-                }
-            }
-            SettingsCard {
-                SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
-                    s.locale = normalizeLocaleValue(it)
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
-                    s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
-                }
-                SettingsDivider()
-                val displayModes = displayModeLabels()
-                SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
-                    s.displayMode = displayModes.indexOf(selected).coerceAtLeast(Container.DISPLAY_MODE_ASPECT_FIT)
-                }
-            }
-            SettingsCard {
-                SettingChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, listOf("Dark", "Light")) { s.desktopTheme = it }
-                SettingsDivider()
-                SettingChoice("Desktop Background", s.desktopBackground, listOf("Image", "Solid Color")) { s.desktopBackground = it }
-                RevealSection(visible = s.desktopBackground == "Image") {
-                    SettingsDivider()
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                uiStr(R.string.ui_wallpaper_image),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                if (s.wallpaperStamp > 0L) uiStr(R.string.ui_custom_image) else uiStr(R.string.ui_default_wallpaper),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                        TextButton(onClick = launchWallpaperPicker) {
-                            Text(if (s.wallpaperStamp > 0L) uiStr(R.string.ui_change) else uiStr(R.string.ui_choose))
-                        }
-                    }
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
-            }
-        }
-
-        "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsCard {
-                var customScreenSelected by remember {
-                    mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-                }
-                val shownScreen = if (customScreenSelected) "Custom"
-                else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
-                SettingChoice(uiStr(R.string.ui_screen_size), shownScreen, screenEntries) {
-                    if (it.equals("Custom", true)) {
-                        customScreenSelected = true
-                    } else {
-                        customScreenSelected = false
-                        s.screen = normalizeResolution(it)
-                    }
-                }
-                RevealSection(visible = shownScreen == "Custom") {
-                    SettingsDivider()
-                    ResolutionField(s.screen) { s.screen = it }
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_vulkan_pacer), s.vulkanPacer) { s.vulkanPacer = it }
-                SettingsDivider()
-                SettingChoice(
-                    uiStr(R.string.ui_surface_format),
-                    s.surfaceFormat.label,
-                    SurfaceFormat.values().map { it.label }
-                ) { s.surfaceFormat = SurfaceFormat.fromLabel(it) }
-                // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
-                RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
-                    SettingsDivider()
-                    SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) { s.surfaceUbwc = it }
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_present_mode), s.rendererPresentMode, listOf("fifo", "mailbox")) {
-                    s.rendererPresentMode = it
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) { s.rendererSwapRB = it }
-                catalog?.let { c ->
-                    SettingsDivider()
-                    SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
-                        s.rendererDriver = it
-                    }
-                }
-                SettingsDivider()
-                val filters = listOf(
-                    uiStr(R.string.ui_bilinear),
-                    uiStr(R.string.ui_nearest_neighbor),
-                    uiStr(R.string.ui_snapdragon_super_resolution),
-                    uiStr(R.string.ui_snapdragon_super_resolution_plus),
-                    uiStr(R.string.ui_snapdragon_super_resolution_hq)
-                )
-                SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.filterMode) { filters.first() }, filters) {
-                    s.filterMode = filters.indexOf(it)
-                }
-            }
-            SettingsCard {
-                SettingChoice(
-                    "Graphics Driver",
-                    graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver,
-                    graphicsEntries
-                ) { s.graphicsDriver = StringUtils.parseIdentifier(it) }
-                catalog?.let { c ->
-                    SettingsDivider()
-                    SettingDriverChoice("Driver Version", s.driverVersion, c.drivers, installing, installDriver) {
-                        s.driverVersion = it
-                        s.graphics("version", it)
-                    }
-                    SettingsDivider()
-                    VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
-                        s.graphics("blacklistedExtensions", it)
-                    }
-                    SettingsDivider()
-                }
-                SettingChoice(uiStr(R.string.ui_vulkan_version), s.vulkanVersion, listOf("1.1", "1.2", "1.3", "1.4")) {
-                    s.vulkanVersion = it; s.graphics("vulkanVersion", it)
-                }
-                SettingsDivider()
-                GpuSpoofSettingRow(s.graphicsConfig) { s.graphicsConfig = it }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_max_device_memory), s.maxMemory, listOf("0", "512", "1024", "2048", "4096", "8192", "12288", "16384")) {
-                    s.maxMemory = it; s.graphics("maxDeviceMemory", it)
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_memory_budget_mode), s.memoryBudgetMode, listOf("off", "proportional", "emulated")) {
-                    s.memoryBudgetMode = it; s.graphics("memoryBudgetMode", it)
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_driver_present_mode), s.driverPresentMode, listOf("mailbox", "fifo", "immediate", "relaxed")) {
-                    s.driverPresentMode = it; s.graphics("presentMode", it)
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) {
-                    s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0")
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) {
-                    s.resourceType = it; s.graphics("resourceType", it)
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_bcn_emulation), s.bcn, listOf("none", "partial", "full", "auto")) {
-                    s.bcn = it; s.graphics("bcnEmulation", it)
-                }
-                SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_bcn_emulation_type), s.bcnType, listOf("software", "compute")) {
-                    s.bcnType = it; s.graphics("bcnEmulationType", it)
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) {
-                    s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0")
-                }
-            }
-        }
-
-        "Compatibility" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsCard {
-                val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
-                SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
-                if (s.wrapper.contains("dxvk", true)) catalog?.let { c ->
-                    val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
-                    SettingsDivider()
-                    SettingInstallChoice(uiStr(R.string.ui_dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
-                        installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
-                    }) { s.selectDxvkVersion(it) }
-                    SettingsDivider()
-                    SettingInstallChoice(uiStr(R.string.ui_vkd3d_version), s.vkd3dVersion, c.vkd3d, installing, "VKD3D", { v ->
-                        installRuntime("VKD3D", v) { installed ->
-                            s.vkd3dVersion = installed
-                            s.wrapperValue("vkd3dVersion", installed)
-                            if (isVkd3dEnabled(installed) && !isDxvkCompatibleWithVkd3d(s.dxvkVersion)) {
-                                pickCompatibleInstalledDxvk(c.dxvk)?.let(s::selectDxvkVersion)
-                            }
-                        }
-                    }) {
-                        s.vkd3dVersion = it
-                        s.wrapperValue("vkd3dVersion", it)
-                        if (isVkd3dEnabled(it) && !isDxvkCompatibleWithVkd3d(s.dxvkVersion)) {
-                            pickCompatibleInstalledDxvk(c.dxvk)?.let(s::selectDxvkVersion)
-                        }
-                    }
-                    SettingsDivider()
-                    SettingChoice(uiStr(R.string.ui_vkd3d_feature_level), s.vkd3dLevel, DXVKConfig.VKD3D_FEATURE_LEVELS) {
-                        s.vkd3dLevel = it; s.wrapperValue("vkd3dLevel", it)
-                    }
-                    SettingsDivider()
-                    SettingText(uiStr(R.string.ui_frame_rate), s.frameRate) {
-                        s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
-                    }
-                    SettingsDivider()
-                    SettingToggle(uiStr(R.string.ui_dxvk_max_frame_latency), s.maxFrameLatency) {
-                        s.maxFrameLatency = it; s.wrapperValue("maxFrameLatency", if (it) "1" else "0")
-                    }
-                    SettingsDivider()
-                    SettingChoice(uiStr(R.string.ui_dxvk_anisotropic_filtering), DXVKConfig.ANISOTROPY_LABELS.getOrElse(DXVKConfig.ANISOTROPY_VALUES.indexOf(readConfig(s.wrapperConfig, "anisotropy", ','))) { DXVKConfig.ANISOTROPY_LABELS[0] }, DXVKConfig.ANISOTROPY_LABELS.toList()) {
-                        s.wrapperValue("anisotropy", DXVKConfig.ANISOTROPY_VALUES[DXVKConfig.ANISOTROPY_LABELS.indexOf(it).coerceAtLeast(0)])
-                    }
-                    SettingsDivider()
-                    SettingChoice(uiStr(R.string.ui_dxvk_texture_sharpness), DXVKConfig.LOD_BIAS_LABELS.getOrElse(DXVKConfig.LOD_BIAS_VALUES.indexOf(readConfig(s.wrapperConfig, "lodBias", ','))) { DXVKConfig.LOD_BIAS_LABELS[0] }, DXVKConfig.LOD_BIAS_LABELS.toList()) {
-                        s.wrapperValue("lodBias", DXVKConfig.LOD_BIAS_VALUES[DXVKConfig.LOD_BIAS_LABELS.indexOf(it).coerceAtLeast(0)])
-                    }
-                    val asyncMode = dxvkAsyncMode(s.dxvkVersion)
-                    RevealSection(visible = asyncMode != DxvkAsyncMode.NONE) {
-                        SettingsDivider()
-                        SettingToggle(uiStr(R.string.ui_async), s.async) { s.async = it; s.wrapperValue("async", if (it) "1" else "0") }
-                    }
-                    RevealSection(visible = asyncMode == DxvkAsyncMode.GPL_ASYNC) {
-                        SettingsDivider()
-                        SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
-                    }
-                    SettingsDivider()
-                    DDrawWrapperChoice(s.ddrawWrapper) {
-                        s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it)
-                    }
-                }
-            }
-            SettingsCard {
-                if (arm64) {
-                    SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64")) { s.emulator = it }
-                    SettingsDivider()
-                    SettingMappedChoice(uiStr(R.string.ui_64_bit_emulator), s.emulator64, emulator64Labels) {
-                        s.emulator64 = it
-                    }
-                    val fex64 = s.emulator64 == Container.DEFAULT_EMULATOR
-                    RevealSection(visible = fex64 || s.emulator == Container.DEFAULT_EMULATOR) {
-                        catalog?.let { c ->
-                            SettingsDivider()
-                            SettingInstallChoice(uiStr(if (fex64) R.string.ui_fexcore_version else R.string.ui_fexcore_version_32), s.fexVersion, c.fex, installing, "FEXCore", { v ->
-                                installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
-                            }) { s.fexVersion = it }
-                        }
-                        SettingsDivider()
-                        SettingMappedChoice(uiStr(if (fex64) R.string.fexcore_preset else R.string.ui_fexcore_preset_32), s.fexPreset, fexPresets) { s.fexPreset = it }
-                    }
-                    RevealSection(visible = ForceSsbs.isSupportedWine(s.runtime)) {
-                        SettingsDivider()
-                        SettingToggle(uiStr(R.string.ui_force_ssbs), s.forceSsbs) { s.forceSsbs = it }
-                    }
-                }
-                RevealSection(visible = !arm64 || s.emulator == "WOWBox64") {
-                    catalog?.let { c ->
-                        val type = if (arm64) "WOWBox64" else "Box64"
-                        val versions = if (arm64) c.wow else c.box
-                        if (arm64) SettingsDivider()
-                        SettingInstallChoice(uiStr(R.string.ui_version, type), s.boxVersion, versions, installing, type, { v ->
-                            installRuntime(type, v) { installed -> s.boxVersion = installed }
-                        }) { s.boxVersion = it }
-                    }
-                }
-                RevealSection(visible = !arm64 || s.emulator == "WOWBox64" || s.emulator64 == Container.EMULATOR64_BOX64EC) {
-                    SettingsDivider()
-                    SettingMappedChoice(uiStr(R.string.box64_preset), s.boxPreset, boxPresets) { s.boxPreset = it }
-                }
-            }
-        }
-
-        "Input" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsCard {
-                SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { enabled ->
-                    s.exclusive = enabled
-                    if (!enabled) {
-                        s.xinput = true; s.dinput = true
-                    } else if (s.xinput && s.dinput) s.dinput = false
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_enable_xinput), s.xinput, s.exclusive) {
-                    s.xinput = it; if (s.exclusive && it && s.dinput) s.dinput = false
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_direct_xinput), s.directXInput, !s.exclusive || s.xinput) {
-                    s.directXInput = it
-                }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_enable_dinput), s.dinput, s.exclusive) {
-                    s.dinput = it; if (s.exclusive && it && s.xinput) s.xinput = false
-                }
-            }
-        }
-
-        "Storage" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DriveLettersEditor(
-                initialDrives = s.drives,
-                subtitle = uiStr(R.string.ui_changes_are_saved_with_this_container)
-            ) { s.drives = it }
-        }
-
-        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EnvironmentVariablesEditor(s.envVars, onChanged = { s.envVars = it })
-        }
-
-        else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsCard {
-                val startupEntries = listOf(
-                    uiStr(R.string.ui_load_all_services),
-                    uiStr(R.string.ui_load_essential_services),
-                    uiStr(R.string.ui_stop_all_services)
-                )
-                SettingChoice(uiStr(R.string.ui_startup_selection), startupEntries[s.startup.coerceIn(0, 2)], startupEntries) {
-                    s.startup = startupEntries.indexOf(it).coerceAtLeast(0)
-                }
-            }
-            SettingsCard {
-                SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_thread_placement), s.threadPlacement) { s.threadPlacement = it }
-                SettingsDivider()
-                if (GameThreadHints.isSupported()) {
-                    SettingToggle(uiStr(R.string.ui_thread_hints), s.threadHints) { s.threadHints = it }
-                    SettingsDivider()
-                }
-                if (GpuTurbo.isSupported()) {
-                    SettingToggle(uiStr(R.string.ui_gpu_turbo), s.gpuTurbo) { s.gpuTurbo = it }
-                    SettingsDivider()
-                }
-                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
-                SettingsDivider()
-                CpuSelectorRow(uiStr(R.string.ui_processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
-            }
-            SettingsCard {
-                containerComponentRows.forEachIndexed { index, (key, label) ->
-                    val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
-                    val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
-                    SettingChoice(label, selected, entries) { s.components[key] = entries.indexOf(it).coerceAtLeast(0) }
-                    if (index != containerComponentRows.lastIndex) SettingsDivider()
-                }
-            }
-            SettingsCard {
-                com.winlite.ui.components.WindowsComponentsRow(s.editing)
-            }
-        }
-    }
-}
-
-private fun loadContainerSoundFonts(context: Context): List<String> {
-    val result = linkedSetOf(uiStr(R.string.disabled), MidiManager.DEFAULT_SF2_FILE)
-    NativeFileIndex.regular(MidiManager.getSoundFontDir(context))?.sortedBy { it.name.lowercase() }?.forEach { result.add(it.name) }
-    return result.toList()
-}
-
-private fun parseContainerComponents(raw: String): Map<String, Int> {
-    val result = mutableMapOf<String, Int>()
-    raw.split(',').forEach { token ->
-        val split = token.indexOf('=')
-        if (split > 0) result[token.substring(0, split)] = token.substring(split + 1).toIntOrNull()?.coerceIn(0, 1) ?: 0
-    }
-    containerComponentRows.forEach { (key, _) -> result.putIfAbsent(key, 0) }
-    return result
-}
-
-private fun serializeContainerComponents(values: Map<String, Int>): String = containerComponentRows.joinToString(",") { (key, _) ->
-    "$key=${values[key] ?: 0}"
-}
-
-private fun containerDesktopThemeValue(theme: String, background: String, wallpaperStamp: Long): String {
-    val themeId = if (theme.equals("Light", true)) WineThemeManager.Theme.LIGHT else WineThemeManager.Theme.DARK
-    val backgroundId = if (background.equals("Solid Color", true)) WineThemeManager.BackgroundType.COLOR else WineThemeManager.BackgroundType.IMAGE
-    return if (backgroundId == WineThemeManager.BackgroundType.IMAGE)
-        "$themeId,$backgroundId,#0277bd,$wallpaperStamp"
-    else
-        "$themeId,$backgroundId,#0277bd"
-}
-

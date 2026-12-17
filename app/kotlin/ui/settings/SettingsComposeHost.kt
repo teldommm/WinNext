@@ -10,25 +10,15 @@ import kotlinx.coroutines.withContext
 import com.winlite.ui.theme.ThemedDialogMessage
 import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.theme.accentCheckboxColors
 import com.winlite.ui.uiStr
 import com.winlite.ui.theme.RevealSection
-import androidx.compose.material3.LocalTextStyle
 import com.winlite.ui.theme.tabularNumbers
 import com.winlite.ui.theme.ThemedDialogScrollBody
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,33 +28,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -87,17 +65,14 @@ import com.winlite.R
 import com.winlite.ui.LandscapeScreenHeader
 import com.winlite.ui.PortraitMainHeader
 import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveListColor
 import com.winlite.ui.theme.ThemedDialog
 import com.winlite.ui.theme.accentSwitchColors
 import com.winlite.ui.theme.WinLiteThemePreferenceCard
 import kotlin.math.roundToInt
 import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.hairlineColor
-import com.winlite.core.RemoteSources
 import com.winlite.ui.theme.dividerColor
 import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.DialogSystemBarsPolicy
 import com.winlite.ui.toast.WinToast
 
 @Immutable
@@ -413,7 +388,7 @@ private fun NavigationRow(
         border = BorderStroke(1.dp, hairlineColor())
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallIcon(icon)
+            SettingsRowIcon(icon)
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
@@ -425,7 +400,7 @@ private fun NavigationRow(
 }
 
 @Composable
-private fun SmallIcon(icon: ImageVector) {
+internal fun SettingsRowIcon(icon: ImageVector) {
     Surface(Modifier.size(38.dp), shape = WinZShapes.Small, color = MaterialTheme.colorScheme.surfaceVariant) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, null, modifier = Modifier.size(21.dp)) }
     }
@@ -478,269 +453,6 @@ private fun SpeedRow(title: String, value: Int, onChanged: (Int) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PresetChoiceRow(
-    icon: ImageVector,
-    title: String,
-    choices: List<SettingChoice>,
-    selectedId: String,
-    kind: String,
-    onSelected: (String) -> Unit,
-    onAction: (String, String, String) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var actionsOpen by remember { mutableStateOf(false) }
-    val selected = choices.firstOrNull { it.id == selectedId } ?: choices.firstOrNull()
-
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            onClick = { expanded = true },
-            modifier = Modifier.weight(1f),
-            color = androidx.compose.ui.graphics.Color.Transparent
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, top = 11.dp, bottom = 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SmallIcon(icon)
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Medium)
-                    Text(selected?.name.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Box {
-            IconButton(onClick = { actionsOpen = true }) {
-                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_preset_actions))
-            }
-            DropdownMenu(
-                expanded = actionsOpen,
-                onDismissRequest = { actionsOpen = false },
-                shape = WinZShapes.Medium,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                DropdownMenuItem(
-                    text = { Text(uiStr(R.string.ui_create_new)) },
-                    leadingIcon = { Icon(TablerIcons.Plus, null) },
-                    onClick = {
-                        actionsOpen = false
-                        onAction(kind, "", "add")
-                    }
-                )
-                if (selectedId.isNotBlank()) {
-                    DropdownMenuItem(
-                        text = { Text(uiStr(R.string.ui_clone)) },
-                        leadingIcon = { Icon(TablerIcons.Copy, null) },
-                        onClick = {
-                            actionsOpen = false
-                            onAction(kind, selectedId, "duplicate")
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(uiStr(R.string.ui_edit)) },
-                        leadingIcon = { Icon(TablerIcons.Pencil, null) },
-                        onClick = {
-                            actionsOpen = false
-                            onAction(kind, selectedId, "edit")
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(uiStr(R.string.ui_delete), color = destructiveListColor()) },
-                        leadingIcon = { Icon(TablerIcons.Trash, null, tint = destructiveListColor()) },
-                        onClick = {
-                            actionsOpen = false
-                            onAction(kind, selectedId, "remove")
-                        }
-                    )
-                }
-            }
-        }
-    }
-
-    if (expanded) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { expanded = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
-        ) {
-            DialogSystemBarsPolicy()
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 20.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-                Text(
-                    uiStr(R.string.ui_choose_an_option),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 10.dp)
-                )
-                HorizontalDivider(color = dividerColor())
-                Spacer(Modifier.size(12.dp))
-                val accent = controlAccentColor()
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
-                    items(choices, key = { it.id }) { choice ->
-                        val isSelected = choice.id == selectedId
-                        Surface(
-                            onClick = {
-                                onSelected(choice.id)
-                                expanded = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = WinZShapes.Small,
-                            color = if (isSelected) accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    choice.name,
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                                if (isSelected) Icon(TablerIcons.Check, null, tint = accent)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WineDebugChannelsRow(
-    selectedValue: String,
-    options: List<String>,
-    onSave: (String) -> Unit
-) {
-    var dialogOpen by remember { mutableStateOf(false) }
-    val selectedChannels = remember(selectedValue) {
-        selectedValue.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-    }
-    val summary = when {
-        selectedChannels.isEmpty() -> uiStr(R.string.ui_no_channels_selected)
-        selectedChannels.size <= 3 -> selectedChannels.joinToString(", ")
-        else -> selectedChannels.take(3).joinToString(", ") + uiStr(R.string.ui, selectedChannels.size - 3)
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { dialogOpen = true }
-            .padding(horizontal = 15.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(uiStr(R.string.ui_wine_debug_channels), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Icon(TablerIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-
-    if (dialogOpen) {
-        WineDebugChannelsDialog(
-            selectedValue = selectedValue,
-            options = options,
-            onDismiss = { dialogOpen = false },
-            onApply = {
-                dialogOpen = false
-                onSave(it)
-            }
-        )
-    }
-}
-
-@Composable
-private fun WineDebugChannelsDialog(
-    selectedValue: String,
-    options: List<String>,
-    onDismiss: () -> Unit,
-    onApply: (String) -> Unit
-) {
-    val selectedAtOpen = remember(selectedValue) {
-        selectedValue.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-    }
-    val allOptions = remember(options, selectedValue) { (selectedAtOpen + options).distinct() }
-    var selected by remember(selectedValue) { mutableStateOf(selectedAtOpen.toSet()) }
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(allOptions, query) {
-        if (query.isBlank()) allOptions else allOptions.filter { it.contains(query.trim(), ignoreCase = true) }
-    }
-
-    ThemedDialog(onDismissRequest = onDismiss) {
-        ThemedDialogTitle(uiStr(R.string.ui_wine_debug_channels))
-        val accent = controlAccentColor()
-        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(uiStr(R.string.ui_search_channels)) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(cursorColor = controlAccentColor()),
-                singleLine = true
-            )
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 420.dp)) {
-                items(filtered, key = { it }) { channel ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                            .clickable {
-                                selected = selected.toMutableSet().apply {
-                                    if (!add(channel)) remove(channel)
-                                }
-                            }
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = channel in selected,
-                            onCheckedChange = { checked ->
-                                selected = selected.toMutableSet().apply {
-                                    if (checked) add(channel) else remove(channel)
-                                }
-                            },
-                            colors = accentCheckboxColors()
-                        )
-                        Text(channel, modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        ThemedDialogActionRow { button ->
-            OutlinedButton(
-                modifier = button,
-                onClick = onDismiss,
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-                border = BorderStroke(1.dp, hairlineColor())
-            ) { Text(uiStr(R.string.cancel)) }
-            Button(
-                modifier = button,
-                onClick = { onApply(allOptions.filter { it in selected }.joinToString(",")) },
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = androidx.compose.ui.graphics.Color.White)
-            ) { Text(uiStr(R.string.ui_apply)) }
-        }
-    }
-}
-
 @Composable
 private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, onRemove: (String) -> Unit) {
     GroupCard {
@@ -768,77 +480,3 @@ private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, o
 // The key and the four addresses artwork is fetched with, all visible at once and showing the
 // default until changed. There is no Save: a value is stored when its field loses focus (Next, Done,
 // a tap elsewhere) and when the screen is left. Restoring the defaults is turning the switch off.
-@Composable
-private fun ArtworkSourcesEditor(model: SettingsModel, callbacks: SettingsCallbacks) {
-    var apiKey by remember(model.steamGridApiKey) { mutableStateOf(model.steamGridApiKey) }
-    var steamGridUrl by remember(model.steamGridUrl) { mutableStateOf(model.steamGridUrl) }
-    var gamesSearch by remember(model.gamesDbSearchUrl) { mutableStateOf(model.gamesDbSearchUrl) }
-    var gamesCdn by remember(model.gamesDbCdnUrl) { mutableStateOf(model.gamesDbCdnUrl) }
-    val searchInvalid = !gamesSearch.contains(RemoteSources.QUERY_PLACEHOLDER)
-
-    fun commit() {
-        // An emptied field means "the default": show it as such, and store nothing for it.
-        if (apiKey.isBlank()) apiKey = RemoteSources.DEFAULT_STEAMGRID_API_KEY
-        if (steamGridUrl.isBlank()) steamGridUrl = RemoteSources.DEFAULT_STEAMGRID
-        if (gamesSearch.isBlank()) gamesSearch = RemoteSources.DEFAULT_GAMESDB_SEARCH
-        if (gamesCdn.isBlank()) gamesCdn = RemoteSources.DEFAULT_GAMESDB_CDN
-        // A search address without the placeholder is not stored; the field keeps showing the error.
-        val search = if (gamesSearch.contains(RemoteSources.QUERY_PLACEHOLDER)) gamesSearch else model.gamesDbSearchUrl
-        if (apiKey.trim() == model.steamGridApiKey && steamGridUrl.trim() == model.steamGridUrl &&
-            search.trim() == model.gamesDbSearchUrl && gamesCdn.trim() == model.gamesDbCdnUrl) return
-        callbacks.onArtworkSourcesSaved(apiKey, steamGridUrl, search, gamesCdn)
-    }
-    val commitLatest = rememberUpdatedState { commit() }
-    // Leaving the screen with a field still focused (back, another tab) must not drop the edit.
-    DisposableEffect(Unit) { onDispose { commitLatest.value() } }
-
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ArtworkField(uiStr(R.string.ui_steamgriddb_api_key), apiKey, { apiKey = it }, ImeAction.Next, ::commit)
-        ArtworkField(uiStr(R.string.ui_steamgriddb_api_url), steamGridUrl, { steamGridUrl = it }, ImeAction.Next, ::commit)
-        ArtworkField(
-            uiStr(R.string.ui_thegamesdb_search_url), gamesSearch, { gamesSearch = it }, ImeAction.Next, ::commit,
-            error = if (searchInvalid) uiStr(R.string.ui_must_contain, RemoteSources.QUERY_PLACEHOLDER) else null
-        )
-        ArtworkField(uiStr(R.string.ui_thegamesdb_images_url), gamesCdn, { gamesCdn = it }, ImeAction.Done, ::commit)
-        Text(
-            uiStr(R.string.ui_turn_the_switch_off_to_go_back_to_the_def),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-// One address / key field: [onCommit] runs when it loses focus after having had it (so not on the
-// first composition). Done clears the focus, which is what commits.
-@Composable
-private fun ArtworkField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    imeAction: ImeAction,
-    onCommit: () -> Unit,
-    error: String? = null
-) {
-    var hadFocus by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        isError = error != null,
-        label = { Text(label) },
-        supportingText = if (error != null) ({ Text(error) }) else null,
-        keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        modifier = Modifier
-            .fillMaxWidth()
-            .onFocusChanged { state ->
-                if (state.isFocused) {
-                    hadFocus = true
-                } else if (hadFocus) {
-                    hadFocus = false
-                    onCommit()
-                }
-            }
-    )
-}
