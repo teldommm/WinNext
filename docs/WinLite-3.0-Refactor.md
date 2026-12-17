@@ -86,7 +86,21 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 **Step 1 — Repository Cleanup: complete.** Moved the refactoring plan, README artwork, and Android SysVSHM build notes into `docs/`. Removed the applied Direct XInput patch, Kotlin migration file list, module-local Gradle configuration, duplicate Gradle Wrapper, and stale submodule metadata. Added Linux and Windows cleanup scripts for cumulative ZIP overlays.
 
-**Remaining work:** Steps 2–14. The next step is Dead Code Cleanup.
+**Step 2 — Dead Code Cleanup: complete** (confirmed before this refactor).
+
+**Step 3 — Project Layout: complete.** The app sources, resources, assets, and manifest use the flattened layout under `app/`. Gradle and CI use the new paths.
+
+**Step 4 — Core Integration: complete.** The engine is in `app/native/core/`. Its JNI and Kotlin bridges are in `app/native/jni/` and `app/kotlin/bridge/`. The `winlite_core` target still builds independently of X11.
+
+**Step 5 — Kotlin Structure: complete.** The app uses one Kotlin source tree under `app/kotlin/`, with files grouped by responsibility. The Kotlin package migration is Step 8.
+
+**Step 6 — Native Structure: complete.** CPU control, graphics, Vulkan, LSFG, input, IPC, metrics, and JNI have dedicated source paths. X11 lives under `app/native/x11/`. Native library renames are scheduled for Step 9.
+
+**Remaining work:** Steps 7–14. The next step is Third Party.
+
+### Applying the cumulative overlay
+
+Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-files.sh` on Linux or `powershell -File tools/remove-obsolete-files.ps1` on Windows. The cleanup removes relocated originals that match the shipped versions and reports any locally edited copies for review.
 
 Порядок работ
 
@@ -117,7 +131,7 @@ applicationId = "com.winlite.bionic"	Сохранить
 - Не переименовывать вслепую переменные окружения, пути Wine, ключи настроек и внешние библиотеки.
 - Сохранить авторские уведомления и лицензии.
 - Выполнять сборку после существенных изменений, тесты — по необходимости.
-- Все изменения предоставлять накопительным ZIP-архивом для распаковки поверх исходников со скриптами удаления устаревших файлов для Windows и Linux.
+- Все изменения предоставлять накопительным ZIP-архивом с патчем git ИЛИ архивом поверх исходника + список файлов на удаление.
 - После каждого этапа обновлять план, фиксировать выполненные изменения и оставшиеся задачи.
 
 
@@ -130,7 +144,7 @@ applicationId = "com.winlite.bionic"	Сохранить
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
 WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
-WinNext 3.0 — Architecture & Repository Refactoring	После Core 1.1
+WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–6 complete
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.

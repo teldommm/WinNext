@@ -65,7 +65,7 @@ def downloadToFile = { String address, File target ->
 }
 
 tasks.register("downloadImageFS") {
-    File assetDir = rootProject.file("app/src/main/assets")
+    File assetDir = file("assets")
     File imageFS = new File(assetDir, "imagefs.tar.zst")
     String imageFsUrl = sourceProp("imagefsUrl", "https://github.com/teldommm/WinLite/releases/download/Assest/imagefs.tar.zst")
     String expectedSha = sourceProp("imagefsSha256", "47cf3a47e63836e2dbd58543a1df1257831711532caad90bdc37457951cd3d73")
@@ -101,7 +101,7 @@ tasks.register("downloadImageFS") {
 }
 
 tasks.register("downloadProton") {
-    def assetDir = new File(project.rootDir, ["app","src","main","assets"].join(File.separator))
+    def assetDir = file("assets")
     File protonARM64EC = new File(assetDir, "proton-9.0-arm64ec.tar.zst")
     File staleProtonARM64EC = new File(assetDir, "proton-10.0-5-arm64ec.tar.zst")
     String protonURL = sourceProp("protonUrl", "https://github.com/teldommm/WinLite/releases/download/Assest/proton-9.0-arm64ec.tar.zst")
@@ -138,7 +138,7 @@ tasks.register("prepareKotlinBuildScriptModel"){}
 downloadProton.dependsOn(downloadImageFS)
 preBuild.dependsOn(downloadProton)
 
-def winLiteXInputSource = file("src/main/cpp/winlite-xinput")
+def winLiteXInputSource = file("native/winlite-xinput")
 def winLiteXInputAssets = layout.buildDirectory.dir("generated/winliteXInput/assets")
 def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("winlite-xinput") }
 
@@ -155,7 +155,7 @@ preBuild.dependsOn(buildWinLiteXInput)
 // The numeric session protocol has one source of truth in the engine headers.
 def sessionSources = layout.buildDirectory.dir("generated/source/session")
 def sessionHeaders = files(["launch/preparation_plan", "session/shutdown_sequence",
-        "session/game_session", "common/component_kind"].collect { rootProject.file("core/engine/${it}.h") })
+        "session/game_session", "common/component_kind"].collect { file("native/core/${it}.h") })
 def generateSessionProtocol = tasks.register("generateSessionProtocol") {
     inputs.files(sessionHeaders)
     outputs.dir(sessionSources)
@@ -188,10 +188,15 @@ android {
     // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
     compileSdk 35
     buildToolsVersion "35.0.0"
-    sourceSets.main.java.srcDir(sessionSources)
-    sourceSets.main.java.srcDir("kotlin/wl")
-    sourceSets.main.java.srcDir(rootProject.file("core/bridge/kotlin"))
-    sourceSets.main.assets.srcDir(winLiteXInputAssets)
+    sourceSets {
+        main {
+            manifest.srcFile("AndroidManifest.xml")
+            java.setSrcDirs(["kotlin", sessionSources])
+            res.setSrcDirs(["res"])
+            assets.setSrcDirs(["assets", winLiteXInputAssets])
+            jniLibs.setSrcDirs(["libs"])
+        }
+    }
 
     lint {
         disable 'ExpiredTargetSdkVersion'
@@ -258,7 +263,7 @@ android {
 
     externalNativeBuild {
         cmake {
-            path 'src/main/cpp/CMakeLists.txt'
+            path 'native/CMakeLists.txt'
         }
     }
 

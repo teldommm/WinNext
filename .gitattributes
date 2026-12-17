@@ -1,1 +1,3 @@
 tools/remove-obsolete-files.sh text eol=lf
+tools/obsolete-files.tsv text eol=lf
+app/native/ipc/sysvshm/build.sh text eol=lf
