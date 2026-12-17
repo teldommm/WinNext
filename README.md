@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" alt="WinLite" width="600">
+  <img src="logo.png" alt="WinLite" width="600">
 </p>
 
 # WinLite
