@@ -12,7 +12,7 @@
 #include <sys/socket.h>
 #include <cerrno>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 ClientSession::BufferImport::~BufferImport() {
     if (worker.joinable()) {
         if (!done.load(std::memory_order_acquire)) shutdown(transfer.Get(), SHUT_RDWR);

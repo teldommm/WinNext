@@ -12,7 +12,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 DisplayRuntime::DisplayRuntime(DisplayDimensions info, bool validation, NativeRendererConfig renderer)
     : validationEnabled(validation), rendererConfig(std::move(renderer)), dimensions(info), resource_ids(128) {
     start_time = GetSystemTime();

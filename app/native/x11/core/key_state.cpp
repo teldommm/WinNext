@@ -7,7 +7,7 @@
 #include "core/window_tree.h"
 #include "core/display_runtime.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 constexpr uint32_t WireCode(uint32_t evdev) { return evdev + 8; }
@@ -174,4 +174,4 @@ void KeyState::ApplyKeyState(uint32_t code, bool down) {
     }
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

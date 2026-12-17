@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // Each display owns its atom names. Access is serialized by the server lock.
 class AtomCatalog {
@@ -32,4 +32,4 @@ private:
     std::vector<std::string_view> names;
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

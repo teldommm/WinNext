@@ -15,7 +15,7 @@
 #include <sys/ioctl.h>
 #endif
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 MappedSegment::~MappedSegment() {
     munmap(addr, size);
@@ -161,4 +161,4 @@ winlite::OwnedDescriptor SysvSegments::RequestDescriptor(int systemId) {
     return received;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

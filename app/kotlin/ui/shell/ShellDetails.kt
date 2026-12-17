@@ -26,7 +26,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.winlite.ui.container.ContainerEditorV2
+import com.winlite.ui.container.ContainerEditor
 import com.winlite.ui.library.GameDetailRoute
 import com.winlite.ui.settings.ComponentManagerRoute
 import com.winlite.ui.settings.ContainersSettingsRoute
@@ -127,7 +127,7 @@ private fun DetailContent(controller: MainShellController, detail: ShellDetail, 
             onBack = close,
             onOpenEditor = { editId -> controller.pushDetail(ShellDetail.ContainerEditor(editId)) }
         )
-        is ShellDetail.ContainerEditor -> ContainerEditorV2(
+        is ShellDetail.ContainerEditor -> ContainerEditor(
             editId = detail.editContainerId,
             onBack = close,
             onCreated = close

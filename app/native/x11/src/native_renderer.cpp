@@ -9,12 +9,12 @@
 
 
 
-namespace ludashi::x11 {
-class LudashiRenderer final : public NativeRenderer {
+namespace winlite::x11 {
+class VulkanRenderer final : public NativeRenderer {
 public:
-    LudashiRenderer(u16 w, u16 h, bool validate, const NativeRendererConfig& config)
+    VulkanRenderer(u16 w, u16 h, bool validate, const NativeRendererConfig& config)
         : width(w), height(h), validation(validate), rendererConfig(config), desktopSize(w, h) {}
-    ~LudashiRenderer() override { if (context) context->detachSurface(); context.reset(); }
+    ~VulkanRenderer() override { if (context) context->detachSurface(); context.reset(); }
     void Surface(ANativeWindow* window) override {
         if (!window) { if (context) context->detachSurface(); return; }
         if (!context) {
@@ -27,7 +27,7 @@ public:
                     unsetenv("ADRENOTOOLS_DRIVER_PATH");
                     unsetenv("ADRENOTOOLS_DRIVER_NAME");
                     unsetenv("ADRENOTOOLS_HOOKS_PATH");
-                    __android_log_print(ANDROID_LOG_WARN, "Winlator_Renderer",
+                    __android_log_print(ANDROID_LOG_WARN, "WinLite_Renderer",
                             "Custom X++ Vulkan driver could not be opened; using system Vulkan");
                 }
             }
@@ -149,7 +149,7 @@ public:
         if (!ReadyToDraw()) return false;
         const uint32_t slot = context->currentFrame;
         struct Binding {
-            LudashiRenderer* renderer;
+            VulkanRenderer* renderer;
             NativeFrame* frame;
             const NativeFrameLatch* latch;
         } binding{this, &frame, &latch};
@@ -209,9 +209,9 @@ private:
                                 std::chrono::steady_clock::now() - start).count());
                             ahbMetrics.importNs += ns;
                             ahbMetrics.maxImportNs = std::max(ahbMetrics.maxImportNs, ns);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
                             if (importLogCount++ < 8)
-                                __android_log_print(ANDROID_LOG_DEBUG, "Winlator_Renderer",
+                                __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
                                     "updateWindowContentAHB: imported new AHB %p img=%p for id=%llu (%dx%d)",
                                     (void*)ahb, (void*)updated->second.img,
                                     static_cast<unsigned long long>(id), updated->second.w, updated->second.h);
@@ -322,6 +322,6 @@ private:
     std::vector<VulkanRendererContext::RenderEntry> scene;
 };
 std::unique_ptr<NativeRenderer> CreateNativeRenderer(u16 w, u16 h, bool validation, const NativeRendererConfig& config) {
-    return std::make_unique<LudashiRenderer>(w, h, validation, config);
+    return std::make_unique<VulkanRenderer>(w, h, validation, config);
 }
 }

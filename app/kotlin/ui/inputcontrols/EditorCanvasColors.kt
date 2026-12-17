@@ -2,10 +2,10 @@ package com.winlite.ui.inputcontrols
 
 import android.content.Context
 import androidx.compose.ui.graphics.toArgb
-import com.winlite.ui.theme.WinlatorThemeManager
-import com.winlite.ui.theme.WinlatorThemeType
+import com.winlite.ui.theme.WinLiteThemeManager
+import com.winlite.ui.theme.WinLiteThemeType
 import com.winlite.ui.theme.controlAccentFor
-import com.winlite.ui.theme.winlatorColorScheme
+import com.winlite.ui.theme.winLiteColorScheme
 
 // Colors the controls-editor canvas (InputControlsView in edit mode) paints with, taken from
 // WinZTheme.
@@ -23,9 +23,9 @@ class EditorCanvasColors private constructor(
     companion object {
         @JvmStatic
         fun resolve(context: Context): EditorCanvasColors {
-            val theme = WinlatorThemeManager.currentTheme(context)
-            val canvasTheme = if (theme == WinlatorThemeType.WHITE) WinlatorThemeType.BLACK else theme
-            val scheme = winlatorColorScheme(canvasTheme)
+            val theme = WinLiteThemeManager.currentTheme(context)
+            val canvasTheme = if (theme == WinLiteThemeType.WHITE) WinLiteThemeType.BLACK else theme
+            val scheme = winLiteColorScheme(canvasTheme)
             val accent = controlAccentFor(theme).toArgb()
             return EditorCanvasColors(
                 background = scheme.background.toArgb(),

@@ -2,7 +2,7 @@
 # Cross-compile steam.exe (the Steam Launcher in-Wine host) for Wine (x86_64 /
 # 64-bit PE) and stage it into the APK assets. The Android Gradle build does NOT
 # compile this — it only packages the prebuilt binary — so run this after editing
-# any winlite-steam-launcher source, then rebuild the APK.
+# any steam-launcher source, then rebuild the APK.
 #
 # Built 64-bit on purpose: it hosts Valve's real steamclient64.dll so
 # IClientAppManager::LaunchApp drives the game through steamclient's own
@@ -10,7 +10,7 @@
 # requires its host process to look like real Steam.
 #
 # Usage:   ./build.sh
-# Output:  ../../assets/winlitesteam/bionic/steam.exe
+# Output:  ../../assets/steam/bionic/steam.exe
 #
 # Requires the POSIX-threads mingw-w64 cross compiler (clean_shutdown.cpp uses
 # std::thread, which the default win32-threads variant does not provide).
@@ -19,7 +19,7 @@ cd "$(dirname "$0")"
 
 CXX="${CXX:-x86_64-w64-mingw32-g++-posix}"
 STRIP="${STRIP:-x86_64-w64-mingw32-strip}"
-OUT_FILE="../../assets/winlitesteam/bionic/steam.exe"
+OUT_FILE="../../assets/steam/bionic/steam.exe"
 
 # -Wl,--subsystem,windows -Wl,--no-insert-timestamp: no console, so Wine doesn't map a transient console
 # X11 window at startup (which raced the X server and cut the preloader short).
@@ -39,7 +39,7 @@ file "$OUT_FILE"
 
 CXX32="${CXX32:-i686-w64-mingw32-g++-posix}"
 STRIP32="${STRIP32:-i686-w64-mingw32-strip}"
-OUT_FILE32="../../assets/winlitesteam/bionic/steam32.exe"
+OUT_FILE32="../../assets/steam/bionic/steam32.exe"
 
 if command -v "$CXX32" >/dev/null 2>&1; then
     "$CXX32" -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter \
@@ -58,7 +58,7 @@ fi
 
 if [[ "${BUILD_PROBES:-0}" != "1" ]]; then exit 0; fi
 
-PROBE_OUT="../../assets/winlitesteam/bionic/winlite-iface-probe.exe"
+PROBE_OUT="../../assets/steam/bionic/winlite-iface-probe.exe"
 "$CXX" -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter \
     -static -static-libgcc -static-libstdc++ \
     -I. \
@@ -69,7 +69,7 @@ PROBE_OUT="../../assets/winlitesteam/bionic/winlite-iface-probe.exe"
 echo "Built: $PROBE_OUT  ($(stat -c '%s' "$PROBE_OUT") bytes)"
 file "$PROBE_OUT"
 
-PROBE32_OUT="../../assets/winlitesteam/bionic/winlite-iface-probe32.exe"
+PROBE32_OUT="../../assets/steam/bionic/winlite-iface-probe32.exe"
 if command -v "$CXX32" >/dev/null 2>&1; then
     "$CXX32" -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter \
         -static -static-libgcc -static-libstdc++ \

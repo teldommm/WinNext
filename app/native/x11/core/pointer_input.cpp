@@ -4,7 +4,7 @@
 #include "core/window_tree.h"
 #include "core/display_runtime.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 // Preserve the native adapter's edge recovery while using integer arithmetic.
@@ -80,4 +80,4 @@ void PointerInput::ReleaseButtons() {
     for (uint16_t button = 1; button <= 7 && buttons; ++button) SetButton(button, false);
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

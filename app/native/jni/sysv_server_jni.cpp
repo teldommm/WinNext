@@ -6,7 +6,7 @@
 #include <memory>
 
 #define SHM_JNI(name) Java_com_winlite_xenvironment_components_SysVSharedMemoryComponent_##name
-using ludashi::x11::SysvServer;
+using winlite::x11::SysvServer;
 
 static winlite::NativeHandles<SysvServer, winlite::Resource::SysV> servers;
 extern "C" JNIEXPORT jlong JNICALL SHM_JNI(nativeStart)(JNIEnv* env, jclass, jstring path) {

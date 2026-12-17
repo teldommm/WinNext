@@ -16,7 +16,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 //  - portrait:  the status bar (clock, battery, Wi-Fi, ...) is always visible; the navigation bar
 //               stays hidden and comes back with an edge swipe;
 //  - landscape: both bars hidden (immersive), swipe from the edge brings them back transiently.
-// The window is always edge-to-edge; WinlatorTheme pads its content by WindowInsets.statusBars,
+// The window is always edge-to-edge; WinLiteTheme pads its content by WindowInsets.statusBars,
 // which is 0 whenever the bar is hidden, so the same layout works in both cases.
 object WinZSystemBars {
     @JvmStatic

@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 // Immutable startup options, initialized before the screen worker is created.
 struct NativeRendererConfig {
     std::string driverPath, libraryName, nativeLibDir;

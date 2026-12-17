@@ -90,7 +90,7 @@ import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.destructiveListColor
 import com.winlite.ui.theme.ThemedDialog
 import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.WinlatorThemePreferenceCard
+import com.winlite.ui.theme.WinLiteThemePreferenceCard
 import kotlin.math.roundToInt
 import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.hairlineColor
@@ -110,7 +110,7 @@ data class SettingsModel(
     val fexPresets: List<SettingChoice>,
     val selectedFexPreset: String,
     val soundFonts: List<SettingChoice>,
-    val winlatorPath: String,
+    val userDataPath: String,
     val shortcutPath: String,
     val cursorSpeedPercent: Int, // Cursor speed (pref "cursor_speed"): touch and captured mouse
     val cursorLock: Boolean,
@@ -125,7 +125,7 @@ data class SettingsModel(
     val removeLoadingBar: Boolean,
     val wineDebug: Boolean,
     val wineDebugChannels: String,
-    val winlatorLogs: Boolean,
+    val captureAppLogs: Boolean,
     val box64Logs: Boolean,
     val customArtworkSources: Boolean,
     val steamGridApiKey: String,
@@ -144,7 +144,7 @@ interface SettingsCallbacks {
     fun onFexPresetSelected(id: String)
     fun onInstallSoundFont()
     fun onRemoveSoundFont(name: String)
-    fun onChooseWinlatorPath()
+    fun onChooseUserDataPath()
     fun onChooseShortcutPath()
     fun onBooleanChanged(key: String, value: Boolean)
     fun onCursorSpeedChanged(percent: Int)
@@ -215,7 +215,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             item("appearance-title") { SectionTitle("APPEARANCE") }
-            item("theme") { WinlatorThemePreferenceCard() }
+            item("theme") { WinLiteThemePreferenceCard() }
 
             item("steam") {
                 NavigationRow(TablerIcons.BrandSteam, "Steam", uiStr(R.string.steam_ui_account_downloads)) {
@@ -275,7 +275,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
             }
 
             item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
-            item("winlator-path") { NavigationRow(TablerIcons.Database, uiStr(R.string.ui_winlator_path), model.winlatorPath, onClick = callbacks::onChooseWinlatorPath) }
+            item("user-data-path") { NavigationRow(TablerIcons.Database, uiStr(R.string.ui_winlite_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath) }
             item("shortcut-path") { NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath) }
 
             item("cover-art-title") { SectionTitle(uiStr(R.string.ui_cover_art)) }
@@ -318,7 +318,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
                         )
                     }
                     GroupDivider()
-                    ToggleRow(uiStr(R.string.ui_enable_winlator_logs), model.winlatorLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
+                    ToggleRow(uiStr(R.string.ui_enable_winlite_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
                     GroupDivider()
                     ToggleRow(stringResource(R.string.enable_box64_logs), model.box64Logs) { callbacks.onBooleanChanged("enable_box64_logs", it) }
                 }

@@ -100,7 +100,13 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 **Step 8 — Namespace Migration: complete.** Kotlin, generated sources, Android components, provider authorities, broadcast actions, JNI exports and descriptors, and host bridge tests use `com.winlite`. The app ID is `com.winlite.bionic`. Removed the special case for the predecessor's private Wine drive path.
 
-**Remaining work:** Steps 9–14. The next step is Native Naming.
+**Step 9 — Native Naming: complete.** The app builds and loads `libwinlite_platform.so`, `libwinlite_x11.so`, and `libwinlite_steam.so` by their new names. The Rust output, explicit Steam SONAME, and optional packaging target use the same Steam library name. The Core and file engine keep their existing library names.
+
+**Step 10 — Naming Cleanup: complete.** The Gradle root project is WinNext. App and provider classes, UI resources, editor symbols, and internal X11 names use current terminology. The existing provider authority, saved settings, storage paths, guest environment variables, and X11 protocol identifiers retain their values. Removed the unused Compose environment-editor overload and cleanup for an obsolete graphics marker.
+
+Repository filenames and folder names use descriptive names without the WinLite prefix. The bundled Vulkan wrapper is packaged as `graphics_driver/wrapper.tzst`.
+
+**Remaining work:** Steps 11–14. The next step is UI Architecture.
 
 ### Applying the cumulative overlay
 
@@ -150,7 +156,7 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
 WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
-WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–8 complete
+WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–10 complete
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.

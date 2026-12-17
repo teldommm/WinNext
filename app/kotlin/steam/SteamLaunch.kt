@@ -52,7 +52,7 @@ object SteamLaunch {
         val file = android.util.AtomicFile(launcher)
         val stream = file.startWrite()
         try {
-            context.assets.open("winlitesteam/bionic/steam.exe").use { it.copyTo(stream) }
+            context.assets.open("steam/bionic/steam.exe").use { it.copyTo(stream) }
             file.finishWrite(stream)
         } catch (error: Exception) {
             file.failWrite(stream)
@@ -119,11 +119,11 @@ object SteamLaunch {
         if (!stamp.isFile || stamp.readText() != version) {
             progress?.invoke("client", 0L, 0L)
             check(TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context,
-                "winlitesteam/bionic/valve-steam-x86_64.tzst", steam)) { "Steam client extraction failed" }
+                "steam/bionic/valve-steam-x86_64.tzst", steam)) { "Steam client extraction failed" }
             for (name in listOf("steamservice.exe", "steamservice.dll", "service_current_versions.vdf", "service_minimum_versions.vdf")) {
                 val dest = File(steam, "bin/$name")
                 dest.parentFile?.mkdirs()
-                context.assets.open("winlitesteam/bionic/$name").use { input -> dest.outputStream().use { input.copyTo(it) } }
+                context.assets.open("steam/bionic/$name").use { input -> dest.outputStream().use { input.copyTo(it) } }
             }
             val service = File(prefix, "drive_c/Program Files (x86)/Common Files/Steam/steamservice.exe")
             service.parentFile?.mkdirs(); File(steam, "bin/steamservice.exe").copyTo(service, true)

@@ -30,11 +30,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.winlite.ui.theme.controlAccentColor
-import com.winlite.widget.WinlatorHUD
+import com.winlite.widget.WinLiteHUD
 import kotlin.math.roundToInt
 
 // What the panel needs to render one frame. The scale/alpha percents must be the actually-persisted
-// values (WinlatorHUD / FrameRating .getSavedScalePercent/getSavedAlphaPercent) — they used to be
+// values (WinLiteHUD / FrameRating .getSavedScalePercent/getSavedAlphaPercent) — they used to be
 // seeded at 0 regardless of the saved value, causing the sliders to always open at 0%. Fixed at the
 // call site in XServerDisplayActivity.setupSidebarHudControls(). Modern and Classic keep separate
 // size/opacity settings, so each has its own pair.
@@ -67,22 +67,22 @@ object HudSidebarPanelHost {
 
 private val HUD_STYLE_LABELS = listOf("Classic", "Modern")
 
-// Slider positions for the default HUD layout (WinlatorHUD / FrameRating .resetLayout): size 50% =
+// Slider positions for the default HUD layout (WinLiteHUD / FrameRating .resetLayout): size 50% =
 // 1.0x.
 private const val HUD_DEFAULT_SCALE_PERCENT = 50f
-private val HUD_DEFAULT_ALPHA_PERCENT = WinlatorHUD.DEFAULT_ALPHA_PERCENT.toFloat()
+private val HUD_DEFAULT_ALPHA_PERCENT = WinLiteHUD.DEFAULT_ALPHA_PERCENT.toFloat()
 
 @Composable
 private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences(WinlatorHUD.PREFS, Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences(WinLiteHUD.PREFS, Context.MODE_PRIVATE) }
     var hudOn by remember { mutableStateOf(state.hudOn) }
     var isModern by remember { mutableStateOf(state.isModernStyle) }
     // Hoisted (not inside the cards) so "Reset HUD Layout" can snap the sliders back and they keep
     // their value while the HUD is toggled off and on, or the style is switched back and forth.
     var modernScale by remember { mutableStateOf(state.hudScalePercent.toFloat()) }
     var modernAlpha by remember { mutableStateOf(state.hudAlphaPercent.toFloat()) }
-    var modernOutline by remember(prefs) { mutableStateOf(prefs.getBoolean(WinlatorHUD.KEY_OUTLINE, true)) }
+    var modernOutline by remember(prefs) { mutableStateOf(prefs.getBoolean(WinLiteHUD.KEY_OUTLINE, true)) }
     var classicScale by remember { mutableStateOf(state.classicScalePercent.toFloat()) }
     var classicAlpha by remember { mutableStateOf(state.classicAlphaPercent.toFloat()) }
     val scale = if (isModern) modernScale else classicScale
@@ -168,7 +168,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                         checked = modernOutline,
                         onCheckedChange = {
                             modernOutline = it
-                            prefs.edit().putBoolean(WinlatorHUD.KEY_OUTLINE, it).apply()
+                            prefs.edit().putBoolean(WinLiteHUD.KEY_OUTLINE, it).apply()
                         }
                     )
                 }
@@ -199,18 +199,18 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
     }
 }
 
-// Fully self-contained: reads/writes WinlatorHUD's own static prefs directly — no Java
-// round-trip needed since WinlatorHUD's rendering already reacts to the same prefs key
+// Fully self-contained: reads/writes WinLiteHUD's own static prefs directly — no Java
+// round-trip needed since WinLiteHUD's rendering already reacts to the same prefs key
 // through its own SharedPreferences.OnSharedPreferenceChangeListener.
 @Composable
 private fun HudMetricsGrid() {
     val context = LocalContext.current
-    MetricCheckboxRow(context, "FPS", WinlatorHUD.SHOW_FPS, uiStr(R.string.ui_renderer), WinlatorHUD.SHOW_RENDERER)
-    MetricCheckboxRow(context, "AVG ms", WinlatorHUD.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), WinlatorHUD.SHOW_FRAME_GRAPH)
-    MetricCheckboxRow(context, uiStr(R.string.ui_gpu_usage), WinlatorHUD.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), WinlatorHUD.SHOW_GPU_NAME)
-    MetricCheckboxRow(context, uiStr(R.string.ui_cpu_usage), WinlatorHUD.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), WinlatorHUD.SHOW_CPU_TEMP)
-    MetricCheckboxRow(context, "RAM", WinlatorHUD.SHOW_RAM, uiStr(R.string.ui_power), WinlatorHUD.SHOW_POWER)
-    MetricCheckboxRow(context, uiStr(R.string.ui_battery_temp), WinlatorHUD.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), WinlatorHUD.SHOW_CHARGE_STATE)
+    MetricCheckboxRow(context, "FPS", WinLiteHUD.SHOW_FPS, uiStr(R.string.ui_renderer), WinLiteHUD.SHOW_RENDERER)
+    MetricCheckboxRow(context, "AVG ms", WinLiteHUD.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), WinLiteHUD.SHOW_FRAME_GRAPH)
+    MetricCheckboxRow(context, uiStr(R.string.ui_gpu_usage), WinLiteHUD.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), WinLiteHUD.SHOW_GPU_NAME)
+    MetricCheckboxRow(context, uiStr(R.string.ui_cpu_usage), WinLiteHUD.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), WinLiteHUD.SHOW_CPU_TEMP)
+    MetricCheckboxRow(context, "RAM", WinLiteHUD.SHOW_RAM, uiStr(R.string.ui_power), WinLiteHUD.SHOW_POWER)
+    MetricCheckboxRow(context, uiStr(R.string.ui_battery_temp), WinLiteHUD.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), WinLiteHUD.SHOW_CHARGE_STATE)
     Spacer(Modifier.height(6.dp))
     DualCellRow(context)
 }
@@ -230,7 +230,7 @@ private fun MetricCheckboxRow(context: Context, leftLabel: String, leftBit: Int,
 
 @Composable
 private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: Modifier) {
-    var checked by remember { mutableStateOf(WinlatorHUD.isOptionEnabled(context, bit)) }
+    var checked by remember { mutableStateOf(WinLiteHUD.isOptionEnabled(context, bit)) }
     // The whole cell is the touch target, so the Checkbox itself takes no click handler: that
     // drops Material's forced 48dp touch box around it (it drew only ~20dp but reserved 48),
     // which is what squeezed "Battery Temp" / "CPU Usage" into "…" in half the sidebar width.
@@ -239,7 +239,7 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
             .heightIn(min = 40.dp)
             .toggleable(value = checked, role = Role.Checkbox) {
                 checked = it
-                WinlatorHUD.setOptionPreference(context, bit, it)
+                WinLiteHUD.setOptionPreference(context, bit, it)
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -262,14 +262,14 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
 
 @Composable
 private fun DualCellRow(context: Context) {
-    val prefs = remember { context.getSharedPreferences(WinlatorHUD.PREFS, Context.MODE_PRIVATE) }
-    var checked by remember { mutableStateOf(prefs.getBoolean(WinlatorHUD.KEY_DUAL_CELL, false)) }
+    val prefs = remember { context.getSharedPreferences(WinLiteHUD.PREFS, Context.MODE_PRIVATE) }
+    var checked by remember { mutableStateOf(prefs.getBoolean(WinLiteHUD.KEY_DUAL_CELL, false)) }
     SidebarInlineToggle(
         label = uiStr(R.string.ui_dual_cell_correction),
         checked = checked,
         onCheckedChange = {
             checked = it
-            prefs.edit().putBoolean(WinlatorHUD.KEY_DUAL_CELL, it).apply()
+            prefs.edit().putBoolean(WinLiteHUD.KEY_DUAL_CELL, it).apply()
         }
     )
 }

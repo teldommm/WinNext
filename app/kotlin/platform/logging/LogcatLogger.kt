@@ -7,7 +7,7 @@ import java.io.File
 import java.io.FileWriter
 import java.io.IOException
 
-class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
+class WinLiteLogcatLogger(private val outputFile: File) : Callback<String?> {
     private val writerLock = Any()
     private val captureTasks = ApplicationTasks(1)
     @Volatile private var running = false
@@ -29,7 +29,7 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
             synchronized(writerLock) {
                 val logWriter = BufferedWriter(FileWriter(outputFile, true))
                 try {
-                    logWriter.write("\n===== Winlator log session started =====")
+                    logWriter.write("\n===== WinLite log session started =====")
                     logWriter.newLine()
                     logWriter.write("uid=${AndroidProcess.myUid()} pid=${AndroidProcess.myPid()}")
                     logWriter.newLine()
@@ -45,7 +45,7 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
                 writer = logWriter
             }
         } catch (error: IOException) {
-            Log.e(TAG, "Unable to open Winlator log file: $outputFile", error)
+            Log.e(TAG, "Unable to open WinLite log file: $outputFile", error)
             return
         }
 
@@ -63,7 +63,7 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
                 runLogcat("--pid=${AndroidProcess.myPid()}")
             }
         } catch (error: IOException) {
-            Log.e(TAG, "Unable to capture Winlator logcat: $outputFile", error)
+            Log.e(TAG, "Unable to capture WinLite logcat: $outputFile", error)
         } finally {
             synchronized(this) {
                 closeWriter()
@@ -119,7 +119,7 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
                 logWriter.newLine()
                 logWriter.flush()
             } catch (error: IOException) {
-                Log.e(TAG, "Unable to append Winlator log line", error)
+                Log.e(TAG, "Unable to append WinLite log line", error)
             }
         }
     }
@@ -131,7 +131,7 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
             try {
                 logWriter.close()
             } catch (error: IOException) {
-                Log.e(TAG, "Unable to close Winlator log file", error)
+                Log.e(TAG, "Unable to close WinLite log file", error)
             }
         }
     }
@@ -148,6 +148,6 @@ class WinlatorLogcatLogger(private val outputFile: File) : Callback<String?> {
     }
 
     private companion object {
-        const val TAG = "WinlatorLogcatLogger"
+        const val TAG = "WinLiteLogcatLogger"
     }
 }

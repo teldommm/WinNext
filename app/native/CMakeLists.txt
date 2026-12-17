@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22.1)
 
-project(Winlator)
+project(WinNext)
 
 # Guest Vulkan layer, loaded by the Wine runtime's Vulkan loader.
 add_library(VkLayer_vulkan_pacer SHARED vulkan_pacer/pacer_layer.cpp)
@@ -29,7 +29,7 @@ add_subdirectory(files)
 # guest process control have no dependency on the X11 library.
 add_subdirectory(core)
 
-add_library(winlator SHARED
+add_library(winlite_platform SHARED
         graphics/vulkan_info.cpp
         input/direct_xinput.cpp
         input/xinput_install.cpp
@@ -37,15 +37,15 @@ add_library(winlator SHARED
         graphics/gpu_turbo.c
 )
 
-target_compile_features(winlator PRIVATE cxx_std_20)
-target_include_directories(winlator PRIVATE ipc)
+target_compile_features(winlite_platform PRIVATE cxx_std_20)
+target_include_directories(winlite_platform PRIVATE ipc)
 
 # JNI entry points have a fixed (env, obj) signature, so unused parameters are expected.
-target_compile_options(winlator PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_options(winlite_platform PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
-target_link_libraries(winlator PRIVATE winlite_descriptor adrenotools liblzma android dl m log)
+target_link_libraries(winlite_platform PRIVATE winlite_descriptor adrenotools liblzma android dl m log)
 
-target_link_options(winlator PRIVATE -Wl,--gc-sections)
+target_link_options(winlite_platform PRIVATE -Wl,--gc-sections)
 
 # Add Fake Input library for controller emulation (loaded via LD_PRELOAD)
 add_library(fakeinput SHARED
@@ -72,7 +72,7 @@ target_link_libraries(ssbs
         dl
 )
 
-# Vulkan shader and renderer sources for the Ludashi X11 JNI library.
+# Vulkan shader and renderer sources for the WinLite X11 JNI library.
 set(VULKAN_RENDERER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/renderer/vulkan)
 
 # Shaders live in their own folder and are compiled to SPIR-V headers at build time
@@ -122,7 +122,7 @@ include_directories(
 
 # LSFG Native ported from Winlator-Ludashi (3c19563f7c2ed1674d1008f41f9ce7f754fc75be).
 add_subdirectory(renderer/lsfg)
-set(LUDASHI_VULKAN_SOURCES
+set(WINLITE_VULKAN_SOURCES
         renderer/vulkan/VulkanRendererContext.cpp
         renderer/vulkan/VulkanRendererFilters.cpp
         renderer/vulkan/VulkanRendererLsfg.cpp
@@ -142,11 +142,11 @@ set(LUDASHI_VULKAN_SOURCES
         renderer/lsfg/vkr_lsfg.cpp
         renderer/perf_hint.cpp
 )
-list(TRANSFORM LUDASHI_VULKAN_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
-add_custom_target(ludashi_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
+list(TRANSFORM WINLITE_VULKAN_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+add_custom_target(winlite_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
 add_subdirectory(x11)
 # Keep the worker and the X11 source frame reader in one shared object.
-target_sources(ludashix11 PRIVATE
+target_sources(winlite_x11 PRIVATE
         core/cpu/thread_affinity.cpp
         core/cpu/thread_scanner.cpp
         core/cpu/thread_placement.cpp
@@ -161,13 +161,13 @@ target_sources(ludashix11 PRIVATE
         jni/metrics_jni.cpp
 )
 
-# Optional Steam backend (Rust protocol client, libwinlitesteam.so). Packaged through a separate
+# Optional Steam backend (Rust protocol client, libwinlite_steam.so). Packaged through a separate
 # native target so the emulator core never loads Steam as a DT_NEEDED dependency when the
 # feature is disabled.
-add_subdirectory(winlite-steam-client)
+add_subdirectory(steam-client)
 add_library(steam_optional SHARED steam_optional.c)
 target_link_options(steam_optional PRIVATE "-Wl,--no-as-needed")
-target_link_libraries(steam_optional winlitesteam)
-add_dependencies(steam_optional winlitesteam_rust_build)
+target_link_libraries(steam_optional winlite_steam)
+add_dependencies(steam_optional winlite_steam_rust_build)
 
 add_subdirectory(midi)

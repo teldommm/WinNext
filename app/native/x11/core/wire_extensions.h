@@ -4,7 +4,7 @@
 #include <span>
 #include <string_view>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 inline constexpr uint8_t kExtensionBase = 128;
 
@@ -36,4 +36,4 @@ private:
     static const ExtensionWireInfo extensions[];
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

@@ -2,7 +2,7 @@
 #include "core/display_runtime.h"
 #include "core/window_tree.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 void ClientSession::ProcComposite() {
     const auto minor = GetRequestData<xReq>()->data;
     if (minor == 0) {

@@ -426,7 +426,7 @@ private fun LazyListScope.componentRows(
 // The landscape header wraps the two source buttons at 44dp.
 @Composable
 private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local: () -> Unit) {
-    val serverLabel = uiStr(R.string.ui_winlator_servers)
+    val serverLabel = uiStr(R.string.ui_winlite_servers)
     val localLabel = uiStr(R.string.ui_local_package)
     val height = if (compact) 44.dp else 56.dp
     BoxWithConstraints(if (compact) Modifier else Modifier.fillMaxWidth()) {
@@ -488,7 +488,7 @@ private fun SourcePart(
     }
 }
 
-// Landscape header: [back] Title / subtitle ............ [Winlator servers | Local package]
+// Landscape header: [back] Title / subtitle ............ [WinLite servers | Local package]
 // Manager mode gets the back arrow (same slot as ManagerTopBar); first-run onboarding has its
 // own Back in the footer, so it just starts at the content inset.
 @Composable

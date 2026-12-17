@@ -45,7 +45,7 @@ internal fun WinToastContent(
             exit = fadeOut(WinZMotion.exit(WinZMotion.DurationS)) + slideOutVertically(WinZMotion.exit(WinZMotion.DurationS)) { it / 4 },
         ) {
             // Same pill as WinLite (14dp corners, 360dp max width, 20dp icon), but the fill,
-            // text and hairline come from the active Winlator theme instead of a hardcoded
+            // text and hairline come from the active WinLite theme instead of a hardcoded
             // dark color, so it follows Black / AMOLED / White like the rest of the UI.
             Row(
                 modifier = Modifier

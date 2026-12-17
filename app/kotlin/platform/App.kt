@@ -5,7 +5,7 @@ import com.winlite.inputcontrols.ExternalController
 import com.winlite.ui.UiStrings
 import com.winlite.ui.toast.ForegroundActivityTracker
 
-class WinlatorApp : Application() {
+class WinLiteApp : Application() {
     override fun onCreate() {
         super.onCreate()
         ExternalController.initializeDevicePreferences(this)

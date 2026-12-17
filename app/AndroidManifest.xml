@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
-        android:name="com.winlite.WinlatorApp"
+        android:name="com.winlite.WinLiteApp"
         android:label="WinLite"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -103,7 +103,7 @@
         </provider>
 
         <provider
-            android:name=".core.WinlatorFilesProvider"
+            android:name=".core.WinLiteFilesProvider"
             android:authorities="com.winlite.core.WinlatorFilesProvider"
             android:exported="true"
             android:grantUriPermissions="true"

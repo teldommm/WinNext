@@ -7,7 +7,7 @@
 #include <array>
 #include <cstring>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 constexpr u32 rawEvents = (1u << 15) | (1u << 16) | (1u << 17);
 

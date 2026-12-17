@@ -138,9 +138,9 @@ tasks.register("prepareKotlinBuildScriptModel"){}
 downloadProton.dependsOn(downloadImageFS)
 preBuild.dependsOn(downloadProton)
 
-def winLiteXInputSource = file("native/winlite-xinput")
-def winLiteXInputAssets = layout.buildDirectory.dir("generated/winliteXInput/assets")
-def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("winlite-xinput") }
+def winLiteXInputSource = file("native/xinput")
+def winLiteXInputAssets = layout.buildDirectory.dir("generated/xinput/assets")
+def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("xinput") }
 
 def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
     inputs.file(new File(winLiteXInputSource, "build.sh"))

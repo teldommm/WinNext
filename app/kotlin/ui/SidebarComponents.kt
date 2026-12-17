@@ -73,14 +73,14 @@ internal object SidebarDimens {
     val FieldHeight = 44.dp
 }
 
-// Radii map 1:1 onto WinlatorShapes (small 10 / medium 14 / large 18 / extraLarge 22),
+// Radii map 1:1 onto WinLiteShapes (small 10 / medium 14 / large 18 / extraLarge 22),
 // so the sidebar no longer mixes in one-off 13/15dp values.
 @Composable internal fun sidebarCardShape() = MaterialTheme.shapes.large
 @Composable internal fun sidebarMenuShape() = MaterialTheme.shapes.medium
 @Composable internal fun sidebarFieldShape() = MaterialTheme.shapes.small
 
 // ---------- Text styles ----------
-// Sidebar-specific sizes derived from the app's typography via copy(). (WinlatorTypography
+// Sidebar-specific sizes derived from the app's typography via copy(). (WinLiteTypography
 // now defines labelMedium/labelSmall/bodySmall too, but these keep their own 13/12sp
 // metrics tuned for the sidebar's ~204dp content width.)
 

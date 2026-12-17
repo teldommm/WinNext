@@ -27,8 +27,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.WinlatorThemeChoices
-import com.winlite.ui.theme.WinlatorThemeManager
+import com.winlite.ui.theme.WinLiteThemeChoices
+import com.winlite.ui.theme.WinLiteThemeManager
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.hairlineColor
 
@@ -38,7 +38,7 @@ internal fun OnboardingThemeScreen(
     onContinue: () -> Unit
 ) {
     val context = LocalContext.current
-    val current = WinlatorThemeManager.currentTheme()
+    val current = WinLiteThemeManager.currentTheme()
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
@@ -68,9 +68,9 @@ internal fun OnboardingThemeScreen(
                 modifier = Modifier.weight(1.2f).widthIn(max = 620.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                WinlatorThemeChoices(
+                WinLiteThemeChoices(
                     selected = current,
-                    onSelected = { WinlatorThemeManager.setTheme(context, it) }
+                    onSelected = { WinLiteThemeManager.setTheme(context, it) }
                 )
                 ThemeNavigationButtons(onBack, onContinue)
             }
@@ -98,9 +98,9 @@ internal fun OnboardingThemeScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            WinlatorThemeChoices(
+            WinLiteThemeChoices(
                 selected = current,
-                onSelected = { WinlatorThemeManager.setTheme(context, it) }
+                onSelected = { WinLiteThemeManager.setTheme(context, it) }
             )
             ThemeNavigationButtons(onBack, onContinue)
         }

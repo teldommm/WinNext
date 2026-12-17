@@ -24,7 +24,7 @@ import com.winlite.R
 import com.winlite.ui.theme.TablerIcons
 
 @Composable
-internal fun ClassicWinlatorWelcome(
+internal fun ClassicWelcome(
     ready: State<Boolean>,
     progress: State<Int>,
     start: () -> Unit,
@@ -44,13 +44,13 @@ internal fun ClassicWinlatorWelcome(
         ) {
             Spacer(Modifier.weight(.62f))
             Image(
-                painterResource(R.drawable.winlator_mark_exact),
-                "Winlator",
+                painterResource(R.drawable.app_mark_exact),
+                "WinLite",
                 Modifier.size(146.dp)
             )
             Spacer(Modifier.height(22.dp))
             Text(
-                uiStr(R.string.ui_welcome_to_winlator),
+                uiStr(R.string.ui_welcome_to_winlite),
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
@@ -73,7 +73,7 @@ internal fun ClassicWinlatorWelcome(
             ClassicWelcomeCard(
                 TablerIcons.PlayerSkipForward,
                 uiStr(R.string.ui_skip),
-                uiStr(R.string.ui_use_the_components_bundled_with_winlator),
+                uiStr(R.string.ui_use_the_components_bundled_with_winlite),
                 skip
             )
             Spacer(Modifier.height(12.dp))

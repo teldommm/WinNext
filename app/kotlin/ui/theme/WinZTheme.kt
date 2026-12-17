@@ -84,7 +84,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import com.winlite.R
 
-enum class WinlatorThemeType(
+enum class WinLiteThemeType(
     val id: String,
     @StringRes private val nameRes: Int,
     @StringRes private val descriptionRes: Int
@@ -98,35 +98,35 @@ enum class WinlatorThemeType(
     val description: String get() = uiStr(descriptionRes)
 
     companion object {
-        fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
+        fun fromId(id: String?): WinLiteThemeType = values().firstOrNull { it.id == id } ?: BLACK
     }
 }
 
-object WinlatorThemeManager {
+object WinLiteThemeManager {
     private const val PREF_KEY = "winlator_ui_theme"
-    private val currentState = mutableStateOf(WinlatorThemeType.BLACK)
+    private val currentState = mutableStateOf(WinLiteThemeType.BLACK)
     private var initialized = false
 
     private fun ensureInitialized(context: Context) {
         if (initialized) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
+        currentState.value = WinLiteThemeType.fromId(prefs.getString(PREF_KEY, WinLiteThemeType.BLACK.id))
         initialized = true
     }
 
     @Composable
-    fun currentTheme(): WinlatorThemeType {
+    fun currentTheme(): WinLiteThemeType {
         val context = LocalContext.current
         ensureInitialized(context)
         return currentState.value
     }
 
-    fun currentTheme(context: Context): WinlatorThemeType {
+    fun currentTheme(context: Context): WinLiteThemeType {
         ensureInitialized(context)
         return currentState.value
     }
 
-    fun setTheme(context: Context, theme: WinlatorThemeType) {
+    fun setTheme(context: Context, theme: WinLiteThemeType) {
         ensureInitialized(context)
         if (currentState.value == theme) return
         PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
@@ -171,38 +171,38 @@ private val BlackColors = darkColorScheme(
 // than each theme's own neutral primary.
 private val ControlAccent = Color(0xFF3B82F6)
 
-internal fun controlAccentFor(theme: WinlatorThemeType): Color = ControlAccent
+internal fun controlAccentFor(theme: WinLiteThemeType): Color = ControlAccent
 
 @Composable
-fun controlAccentColor(): Color = controlAccentFor(WinlatorThemeManager.currentTheme())
+fun controlAccentColor(): Color = controlAccentFor(WinLiteThemeManager.currentTheme())
 
-internal fun destructiveFor(theme: WinlatorThemeType): Color = DestructiveRed
+internal fun destructiveFor(theme: WinLiteThemeType): Color = DestructiveRed
 
 @Composable
-fun destructiveColor(): Color = destructiveFor(WinlatorThemeManager.currentTheme())
+fun destructiveColor(): Color = destructiveFor(WinLiteThemeManager.currentTheme())
 
 @Composable
 internal fun destructiveListColor(): Color =
-    if (WinlatorThemeManager.currentTheme() == WinlatorThemeType.WHITE) Color(0xFFBA1A1A)
+    if (WinLiteThemeManager.currentTheme() == WinLiteThemeType.WHITE) Color(0xFFBA1A1A)
     else Color(0xFFFFB4AB)
 
 // These cards sit on top of the sidebar backdrop and use each theme's neutral tint.
 @Composable
 fun sidebarCardFillColor(): Color {
     val colors = MaterialTheme.colorScheme
-    return when (WinlatorThemeManager.currentTheme()) {
-        WinlatorThemeType.WHITE -> colors.surface.copy(alpha = 0.45f)
-        WinlatorThemeType.BLACK -> colors.surfaceVariant.copy(alpha = 0.45f)
-        WinlatorThemeType.AMOLED -> colors.surface.copy(alpha = 0.30f)
+    return when (WinLiteThemeManager.currentTheme()) {
+        WinLiteThemeType.WHITE -> colors.surface.copy(alpha = 0.45f)
+        WinLiteThemeType.BLACK -> colors.surfaceVariant.copy(alpha = 0.45f)
+        WinLiteThemeType.AMOLED -> colors.surface.copy(alpha = 0.30f)
     }
 }
 
 // The selected section and session control need a stronger fill than content cards.
 @Composable
-fun sidebarRailHighlightColor(): Color = when (WinlatorThemeManager.currentTheme()) {
-    WinlatorThemeType.BLACK -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-    WinlatorThemeType.WHITE -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    WinlatorThemeType.AMOLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+fun sidebarRailHighlightColor(): Color = when (WinLiteThemeManager.currentTheme()) {
+    WinLiteThemeType.BLACK -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+    WinLiteThemeType.WHITE -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    WinLiteThemeType.AMOLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
 }
 
 // One border and one divider color for the whole app (borders used to be drawn at nine
@@ -386,10 +386,10 @@ private val WhiteColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE1E3E8)
 )
 
-internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (theme) {
-    WinlatorThemeType.WHITE -> WhiteColors
-    WinlatorThemeType.BLACK -> BlackColors
-    WinlatorThemeType.AMOLED -> AmoledColors
+internal fun winLiteColorScheme(theme: WinLiteThemeType): ColorScheme = when (theme) {
+    WinLiteThemeType.WHITE -> WhiteColors
+    WinLiteThemeType.BLACK -> BlackColors
+    WinLiteThemeType.AMOLED -> AmoledColors
 }
 
 // The app's typeface: Inter (SIL Open Font License, see LICENSE-Inter-OFL.txt), bundled so the
@@ -427,7 +427,7 @@ fun TextStyle.tabularNumbers(): TextStyle = this.copy(fontFeatureSettings = "tnu
 
 // Every style uses the bundled family with Inter's tracking. (Styles left undefined used to fall
 // back to Material3's defaults, with a different family object and extra letter-spacing.)
-private val WinlatorTypography = Typography(
+private val WinLiteTypography = Typography(
     displayLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 52.sp, lineHeight = 58.sp, letterSpacing = interTracking(52f)),
     displayMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 50.sp, letterSpacing = interTracking(44f)),
     displaySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 44.sp, letterSpacing = interTracking(38f)),
@@ -461,20 +461,20 @@ object WinZShapes {
     val ExtraLarge = RoundedCornerShape(22.dp)
 }
 
-private val WinlatorShapes = Shapes(
+private val WinLiteShapes = Shapes(
     extraSmall = WinZShapes.ExtraSmall, small = WinZShapes.Small,
     medium = WinZShapes.Medium, large = WinZShapes.Large,
     extraLarge = WinZShapes.ExtraLarge
 )
 
 @Composable
-fun WinlatorTheme(content: @Composable () -> Unit) {
-    val theme = WinlatorThemeManager.currentTheme()
-    val colors = winlatorColorScheme(theme)
+fun WinLiteTheme(content: @Composable () -> Unit) {
+    val theme = WinLiteThemeManager.currentTheme()
+    val colors = winLiteColorScheme(theme)
     ConfigureComposeHostFocus()
     HideSystemBars(theme)
     ApplyWindowBackground(colors)
-    MaterialTheme(colorScheme = colors, typography = WinlatorTypography, shapes = WinlatorShapes) {
+    MaterialTheme(colorScheme = colors, typography = WinLiteTypography, shapes = WinLiteShapes) {
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
         ClearFocusWhenKeyboardHides(focusManager)
@@ -515,18 +515,18 @@ private fun ClearFocusWhenKeyboardHides(focusManager: FocusManager) {
 }
 
 @Composable
-fun WinZTheme(content: @Composable () -> Unit) = WinlatorTheme(content)
+fun WinZTheme(content: @Composable () -> Unit) = WinLiteTheme(content)
 
 // Lightweight variant for floating overlays added directly into an existing screen
 // (see AboutDialogHost / ThemedAlertHost): gives the same color scheme/typography/shapes
 // as WinZTheme, but skips the opaque full-screen Surface, system-bar and focus setup that
-// WinlatorTheme applies for full-screen hosts — those would paint over/hide the screen
+// WinLiteTheme applies for full-screen hosts — those would paint over/hide the screen
 // the overlay is meant to float on top of.
 @Composable
 fun WinZOverlayTheme(content: @Composable () -> Unit) {
-    val theme = WinlatorThemeManager.currentTheme()
-    val colors = winlatorColorScheme(theme)
-    MaterialTheme(colorScheme = colors, typography = WinlatorTypography, shapes = WinlatorShapes) {
+    val theme = WinLiteThemeManager.currentTheme()
+    val colors = winLiteColorScheme(theme)
+    MaterialTheme(colorScheme = colors, typography = WinLiteTypography, shapes = WinLiteShapes) {
         content()
     }
 }
@@ -564,9 +564,9 @@ private fun ConfigureComposeHostFocus() {
 }
 
 @Composable
-private fun HideSystemBars(theme: WinlatorThemeType) {
+private fun HideSystemBars(theme: WinLiteThemeType) {
     val activity = LocalContext.current.findActivity()
-    val colors = winlatorColorScheme(theme)
+    val colors = winLiteColorScheme(theme)
     // Portrait keeps the status bar visible, landscape hides the bars (see WinZSystemBars).
     ApplySystemBarsPolicy(activity?.window)
     DisposableEffect(activity, theme) {
@@ -574,7 +574,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
         if (window != null) {
             window.setLegacySystemBarColors(colors.background.toArgb())
             val controller = WindowInsetsControllerCompat(window, window.decorView)
-            val light = theme == WinlatorThemeType.WHITE
+            val light = theme == WinLiteThemeType.WHITE
             controller.isAppearanceLightStatusBars = light
             controller.isAppearanceLightNavigationBars = light
         }

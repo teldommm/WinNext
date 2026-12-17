@@ -46,13 +46,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun WinlatorThemeChoices(
-    selected: WinlatorThemeType,
-    onSelected: (WinlatorThemeType) -> Unit,
+fun WinLiteThemeChoices(
+    selected: WinLiteThemeType,
+    onSelected: (WinLiteThemeType) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pill = rememberSlidingPillState()
-    val themes = WinlatorThemeType.entries
+    val themes = WinLiteThemeType.entries
     val colors = MaterialTheme.colorScheme
     SlidingPillHost(
         state = pill,
@@ -93,12 +93,12 @@ fun WinlatorThemeChoices(
 
 @Composable
 private fun ThemeChoiceRow(
-    theme: WinlatorThemeType,
+    theme: WinLiteThemeType,
     selected: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val preview = winlatorThemePreview(theme)
+    val preview = winLiteThemePreview(theme)
     val accent = controlAccentColor()
     val checkAlpha = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
@@ -172,9 +172,9 @@ private fun ThemePreview(colors: ThemePreviewColors) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
+fun WinLiteThemePreferenceCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val current = WinlatorThemeManager.currentTheme()
+    val current = WinLiteThemeManager.currentTheme()
     var expanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -224,16 +224,16 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
             ) {
                 Text(uiStr(R.string.ui_appearance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    uiStr(R.string.ui_choose_the_winlator_theme_changes_are_app),
+                    uiStr(R.string.ui_choose_the_winlite_theme_changes_are_app),
                     modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 HorizontalDivider(color = dividerColor())
                 Spacer(Modifier.size(12.dp))
-                WinlatorThemeChoices(
+                WinLiteThemeChoices(
                     selected = current,
-                    onSelected = { WinlatorThemeManager.setTheme(context, it) }
+                    onSelected = { WinLiteThemeManager.setTheme(context, it) }
                 )
             }
         }
@@ -247,8 +247,8 @@ internal data class ThemePreviewColors(
     val outline: Color
 )
 
-internal fun winlatorThemePreview(theme: WinlatorThemeType): ThemePreviewColors {
-    val scheme = winlatorColorScheme(theme)
+internal fun winLiteThemePreview(theme: WinLiteThemeType): ThemePreviewColors {
+    val scheme = winLiteColorScheme(theme)
     return ThemePreviewColors(
         background = scheme.background,
         // Opaque token with real contrast against `background` (surfaceContainerHighest:

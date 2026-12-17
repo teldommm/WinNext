@@ -8,7 +8,7 @@ import java.lang.ref.WeakReference
 /**
  * Remembers which Activity is currently in the foreground so that [WinToast] can still show its
  * Compose toast when it is called with a non-Activity Context (BroadcastReceiver, background
- * helpers, application context). Installed once from [com.winlite.WinlatorApp].
+ * helpers, application context). Installed once from [com.winlite.WinLiteApp].
  */
 object ForegroundActivityTracker {
     private var currentRef: WeakReference<Activity>? = null

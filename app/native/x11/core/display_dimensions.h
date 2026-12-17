@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // X11 setup and RandR report the same virtual monitor at four pixels per millimetre.
 struct DisplayDimensions {
@@ -16,4 +16,4 @@ struct DisplayDimensions {
           widthMillimetres(width / 4), heightMillimetres(height / 4) {}
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

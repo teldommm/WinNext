@@ -8,7 +8,7 @@ import androidx.annotation.StringRes
 // inside composition, and a lot of the app's text is built outside it (toasts, confirm dialogs,
 // option lists), so the screens use this one call everywhere instead of two different ones.
 //
-// Installed by WinlatorApp.onCreate, i.e. before any activity or view exists. The app is
+// Installed by WinLiteApp.onCreate, i.e. before any activity or view exists. The app is
 // restarted by the system on a locale change (no locale in the activities' configChanges), so the
 // application context always resolves the current language.
 object UiStrings {

@@ -4,7 +4,7 @@ $descriptor = 'app/native/platform/owned_descriptor.cpp'
 if (-not (Test-Path -LiteralPath (Join-Path $root $descriptor) -PathType Leaf)) {
     $descriptor = 'app/src/main/cpp/platform/owned_descriptor.cpp'
 }
-foreach ($file in $descriptor,'docs/WinLite-3.0-Refactor.md','gradlew') {
+foreach ($file in $descriptor,'docs/WinNext-3.0-Refactor.md','gradlew') {
     if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) {
         throw 'Extract the complete overlay into the WinNext project first.'
     }

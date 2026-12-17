@@ -14,5 +14,5 @@ c++ -std=c++20 -Wall -Wextra -Werror -fsanitize=undefined -pthread \
   app/native/platform/owned_descriptor.cpp -ldl -o "$work/preparation"
 "$work/preparation"
 echo "Core preparation tests passed"
-c++ -std=c++20 -pthread -fsanitize=undefined app/native/winlite-xinput/tests/host_test.cpp -o "$work/xinput"
+c++ -std=c++20 -pthread -fsanitize=undefined app/native/xinput/tests/host_test.cpp -o "$work/xinput"
 "$work/xinput"

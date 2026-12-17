@@ -21,7 +21,7 @@ object LosslessScaling {
     private const val STAGED_DLL = "Lossless.staged"
 
     init {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_x11")
     }
 
     @JvmStatic

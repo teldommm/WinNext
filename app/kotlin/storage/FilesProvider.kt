@@ -19,7 +19,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.Locale
 
-class WinlatorFilesProvider : DocumentsProvider() {
+class WinLiteFilesProvider : DocumentsProvider() {
     private lateinit var baseDir: File
     private var enabled = false
 

@@ -10,7 +10,7 @@
 #include "core/pointer_sprite.h"
 #include "native_screen.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 void ClientSession::ApplyCompatibilityCommand(u8 opcode) {
     auto send = [this](auto& r) { r.type = X_Reply; r.sequenceNumber = sequence; WriteImmediately(&r, sizeof(r)); };
     switch (opcode) {

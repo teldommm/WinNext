@@ -3,7 +3,7 @@
 #include <vulkan/vulkan.h>
 #include <array>
 #include <list>
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
 #include "native_composition.h"
 #include "native_present_history.h"
 #include "native_command_cache.h"
@@ -101,7 +101,7 @@ struct VkTable {
     PFN_vkResetFences ResetFences;
     PFN_vkGetFenceStatus GetFenceStatus;
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     PFN_vkCreateQueryPool CreateQueryPool;
     PFN_vkDestroyQueryPool DestroyQueryPool;
     PFN_vkGetQueryPoolResults GetQueryPoolResults;
@@ -113,7 +113,7 @@ struct VkTable {
 
 #include <android/log.h>
 #include <string>
-#define WLOG_TAG "Winlator_Renderer"
+#define WLOG_TAG "WinLite_Renderer"
 #define RLOG(...) do { if (verboseLog) __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,__VA_ARGS__); } while (0)
 #define RLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
 #define FGLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
@@ -207,7 +207,7 @@ public:
         pointerY.store(y, std::memory_order_relaxed);
         cursorVisible.store(visible, std::memory_order_relaxed);
     }
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     void setNativeDiagnostics(bool enabled) {
         if (nativeDiagnosticsEnabled == enabled) return;
         nativeDiagnosticsEnabled = enabled;

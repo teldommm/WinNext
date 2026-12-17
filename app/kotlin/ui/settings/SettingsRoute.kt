@@ -133,7 +133,7 @@ internal class SettingsScreenState(
             fexChoices,
             preferences.getString("fexcore_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
             soundFontChoices,
-            resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_WINLATOR_PATH),
+            resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
             (preferences.getFloat("cursor_speed", 1.0f) * 100.0f).roundToInt(),
             preferences.getBoolean("cursor_lock", true),
@@ -176,8 +176,8 @@ internal class SettingsScreenState(
     }
 
     private fun pickTreeFor(preferenceKey: String) {
-        val label = if (preferenceKey == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlator_folder)
-        val fallback = if (preferenceKey == "shortcuts_export_path_uri") AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH else AppDefaults.DEFAULT_WINLATOR_PATH
+        val label = if (preferenceKey == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlite_folder)
+        val fallback = if (preferenceKey == "shortcuts_export_path_uri") AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH else AppDefaults.DEFAULT_USER_DATA_PATH
         // Open on the current folder, or the nearest existing parent when it was not created yet.
         var start: File? = File(resolveStoredPath(preferenceKey, fallback))
         while (start != null && !start.isDirectory) start = start.parentFile
@@ -189,7 +189,7 @@ internal class SettingsScreenState(
         // it back into the path. No persistable URI permission is involved any more.
         preferences.edit().putString(key, Uri.fromFile(dir).toString()).apply()
         rebuild()
-        val label = if (key == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlator_folder)
+        val label = if (key == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlite_folder)
         val path = resolveStoredPath(key, "")
         WinToast.show(activity, if (path.isEmpty()) uiStr(R.string.ui_updated, label) else uiStr(R.string.ui_2, label, path), Toast.LENGTH_SHORT)
     }
@@ -267,7 +267,7 @@ internal class SettingsScreenState(
         )
     }
 
-    override fun onChooseWinlatorPath() = pickTreeFor("winlator_path_uri")
+    override fun onChooseUserDataPath() = pickTreeFor("winlator_path_uri")
 
     override fun onChooseShortcutPath() = pickTreeFor("shortcuts_export_path_uri")
 

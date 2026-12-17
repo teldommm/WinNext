@@ -10,7 +10,7 @@
 #include <sys/types.h>
 #include <unordered_map>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // Single owner of the Wine SysV namespace. Clients share IDs, not socket lifetimes.
 class SysvServer final {

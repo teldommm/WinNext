@@ -1,8 +1,8 @@
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS core/*.cpp core/io/*.cpp core/cursor/*.cpp)
 include(../owned_descriptor.cmake)
-add_library(ludashix11 SHARED
+add_library(winlite_x11 SHARED
     ${CORE_SOURCES}
-    ${LUDASHI_VULKAN_SOURCES}
+    ${WINLITE_VULKAN_SOURCES}
     base/diagnostics.cpp
     src/native_compat.cpp
     src/native_drawable.cpp
@@ -15,16 +15,16 @@ add_library(ludashix11 SHARED
     src/native_screen.cpp
     src/native_xinput.cpp
 )
-add_dependencies(ludashix11 ludashi_vulkan_shaders)
-target_compile_features(ludashix11 PRIVATE cxx_std_20)
-target_compile_definitions(ludashix11 PRIVATE FMT_HEADER_ONLY=1 LUDASHI_NATIVE_X11=1)
-target_include_directories(ludashix11 PRIVATE
+add_dependencies(winlite_x11 winlite_vulkan_shaders)
+target_compile_features(winlite_x11 PRIVATE cxx_std_20)
+target_compile_definitions(winlite_x11 PRIVATE FMT_HEADER_ONLY=1 WINLITE_NATIVE_X11=1)
+target_include_directories(winlite_x11 PRIVATE
     . include ../third_party/xorg ../third_party/fmt/include
     .. ../renderer/vulkan
     ${CMAKE_CURRENT_BINARY_DIR}/..
 )
-target_compile_options(ludashix11 PRIVATE
+target_compile_options(winlite_x11 PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:-include;${CMAKE_CURRENT_SOURCE_DIR}/include/common.h>"
     -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -fvisibility=hidden
 )
-target_link_libraries(ludashix11 PRIVATE winlite_core winlite_descriptor android log vulkan adrenotools dl atomic lsfg_dxbc)
+target_link_libraries(winlite_x11 PRIVATE winlite_core winlite_descriptor android log vulkan adrenotools dl atomic lsfg_dxbc)

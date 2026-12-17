@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "core/client_session.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 u32 WindowNode::InterestOf(const ClientSession* client) const {
     const auto entry = std::ranges::find(subscriptions, client, &Subscription::client);
@@ -54,4 +54,4 @@ void WindowNode::DisconnectSubscribers() {
     selectedEvents = 0;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

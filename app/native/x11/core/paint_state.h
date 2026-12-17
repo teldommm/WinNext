@@ -9,7 +9,7 @@
 #include "base/rectangle.h"
 #include "core/protocol_object.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 class NativeDrawable;
 
 class PaintState final : public ProtocolObject {
@@ -35,4 +35,4 @@ private:
     // Immutable regions allow CopyGC to share storage without aliasing later edits.
     std::shared_ptr<const std::vector<Rect>> rectangleClip;
 };
-} // namespace ludashi::x11
+} // namespace winlite::x11

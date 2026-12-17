@@ -10,7 +10,7 @@
 #include <string_view>
 #include <X11/extensions/presentproto.h>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 NativeScreen::NativeScreen(DisplayRuntime& display) : server(display) {
     latest.desktopSize = {display.Dimensions().width, display.Dimensions().height};
     worker = std::thread([this] { Worker(); });

@@ -47,7 +47,7 @@ bool PerfHint::resolveApi() {
     if (!ok) {
         getManager = nullptr; createSession = nullptr; updateTarget = nullptr;
         report = nullptr; closeSessionFn = nullptr;
-        __android_log_print(ANDROID_LOG_DEBUG, "Winlator_Renderer",
+        __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
             "PerfHint: APerformanceHint API not available on this device");
     }
     return ok;
@@ -80,7 +80,7 @@ void PerfHint::reportWork(int64_t startNs, int64_t targetNs) {
         sessionTargetNs = targetNs;
         if (!creationLogged) {
             creationLogged = true;
-            __android_log_print(ANDROID_LOG_INFO, "Winlator_Renderer",
+            __android_log_print(ANDROID_LOG_INFO, "WinLite_Renderer",
                 "PerfHint: session created (tid=%d, target=%lld ns)", tid,
                 static_cast<long long>(targetNs));
         }
@@ -105,7 +105,7 @@ void PerfHint::retryLater() {
     retryAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     if (!failureLogged) {
         failureLogged = true;
-        __android_log_print(ANDROID_LOG_DEBUG, "Winlator_Renderer",
+        __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
             "PerfHint: session unavailable, will retry in 5 seconds");
     }
 }

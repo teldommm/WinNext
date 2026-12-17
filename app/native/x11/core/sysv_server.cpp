@@ -19,7 +19,7 @@
 #include <android/sharedmem.h>
 #endif
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 constexpr uint64_t Wake = 0, Listen = 1;
 constexpr uint8_t Allocate = 0, GetFd = 1, Delete = 2;

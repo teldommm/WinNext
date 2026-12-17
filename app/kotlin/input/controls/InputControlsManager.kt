@@ -154,7 +154,7 @@ class InputControlsManager(private val context: Context) {
             val preferences = PreferenceManager.getDefaultSharedPreferences(context)
             val path = preferences.getString("winlator_path_uri", null)
                 ?.let { FileUtils.getFilePathFromUri(context, Uri.parse(it)) }
-            return File(path ?: AppDefaults.DEFAULT_WINLATOR_PATH, "profiles")
+            return File(path ?: AppDefaults.DEFAULT_USER_DATA_PATH, "profiles")
         }
 
         @JvmStatic

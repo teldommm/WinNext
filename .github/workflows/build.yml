@@ -53,7 +53,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-          key: cargo-${{ runner.os }}-${{ hashFiles('app/native/winlite-steam-client/rust/Cargo.lock') }}
+          key: cargo-${{ runner.os }}-${{ hashFiles('app/native/steam-client/rust/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
       - name: Grant execute permission for gradlew

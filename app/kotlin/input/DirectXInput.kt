@@ -28,7 +28,7 @@ object DirectXInput {
     ): DirectXInputSlots? {
         val active = enabled && (gamepadMode == GamepadMode.BOTH || gamepadMode == GamepadMode.XINPUT)
         try {
-            System.loadLibrary("winlator")
+            System.loadLibrary("winlite_platform")
             val values = arrayOfNulls<ByteArray>(2)
             val handle = prepare(
                 prefix.canonicalPath.toByteArray(), tmpDir.absolutePath.toByteArray(),

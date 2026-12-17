@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // Keep the wire assignments stable. Extensions without legacy events or
 // errors advertise zero in the corresponding QueryExtension field.
@@ -35,4 +35,4 @@ const ExtensionWireInfo* WireExtensions::ForOpcode(uint8_t opcode) {
     return index < std::size(extensions) ? &extensions[index] : nullptr;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

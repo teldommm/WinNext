@@ -65,7 +65,7 @@ class NativeX11View(
     private var reportedRefresh = -1f
     private var reportedRequest = -1f
     private var classicHud: FrameRating? = null
-    private var modernHud: WinlatorHUD? = null
+    private var modernHud: WinLiteHUD? = null
     private var hudMode = 0
     private var hudWindow = 0L
     private var hudSourceFrames = 0L
@@ -179,7 +179,7 @@ class NativeX11View(
                 if (destroyed || handle == 0L || ready) return
                 val error = nativeError(handle)
                 if (error.isNotEmpty()) {
-                    Log.e("LudashiX11", error)
+                    Log.e("WinLiteX11", error)
                     Toast.makeText(context, "Native X11: $error", Toast.LENGTH_LONG).show()
                     ready = true
                     readyCallback?.run()
@@ -307,13 +307,13 @@ class NativeX11View(
                 votedSurface = surface
                 votedRate = requested
             } catch (error: IllegalArgumentException) {
-                Log.w("LudashiX11", "Surface refresh-rate vote failed", error)
+                Log.w("WinLiteX11", "Surface refresh-rate vote failed", error)
             } catch (error: IllegalStateException) {
-                Log.w("LudashiX11", "Surface refresh-rate vote failed", error)
+                Log.w("WinLiteX11", "Surface refresh-rate vote failed", error)
             }
         }
         if (diagnosticsEnabled && (refresh != reportedRefresh || requested != reportedRequest)) {
-            Log.i("LudashiX11", "X11Refresh active=$refresh requested=$requested high_refresh=$highRefreshRate")
+            Log.i("WinLiteX11", "X11Refresh active=$refresh requested=$requested high_refresh=$highRefreshRate")
             reportedRefresh = refresh
             reportedRequest = requested
         }
@@ -506,7 +506,7 @@ class NativeX11View(
     @Synchronized
     override fun setFrameRating(frameRating: Any?) {
         classicHud = frameRating as? FrameRating
-        modernHud = frameRating as? WinlatorHUD
+        modernHud = frameRating as? WinLiteHUD
         setHudMode(when {
             classicHud != null -> 1
             modernHud != null -> 2
@@ -612,7 +612,7 @@ class NativeX11View(
 
     companion object {
         init {
-            System.loadLibrary("ludashix11")
+            System.loadLibrary("winlite_x11")
         }
 
         private const val VISUAL_READY = 1L

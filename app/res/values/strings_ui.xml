@@ -199,7 +199,7 @@
     <string name="ui_components">Components</string>
     <string name="ui_wine_proton_dxvk_vkd3d_and_runtimes">Wine, Proton, DXVK, VKD3D and runtimes</string>
     <string name="ui_path_settings">PATH SETTINGS</string>
-    <string name="ui_winlator_path">Winlator Path</string>
+    <string name="ui_winlite_path">WinLite Path</string>
     <string name="ui_shortcut_export_path">Shortcut Export Path</string>
     <string name="ui_cover_art">COVER ART</string>
     <string name="ui_custom_artwork_sources">Custom artwork sources</string>
@@ -207,7 +207,7 @@
     <string name="ui_animated_artwork">Animated artwork</string>
     <string name="ui_cursor_speed">Cursor speed</string>
     <string name="ui_capture_external_pointer">Capture External Pointer</string>
-    <string name="ui_enable_winlator_logs">Enable Winlator logs</string>
+    <string name="ui_enable_winlite_logs">Enable WinLite logs</string>
     <string name="ui_about">About</string>
     <string name="ui_preset_actions">Preset actions</string>
     <string name="ui_create_new">Create new</string>
@@ -226,7 +226,7 @@
     <string name="ui_thegamesdb_images_url">TheGamesDB images URL</string>
     <string name="ui_turn_the_switch_off_to_go_back_to_the_def">Turn the switch off to go back to the defaults</string>
     <string name="ui_shortcut_export_folder">Shortcut export folder</string>
-    <string name="ui_winlator_folder">Winlator folder</string>
+    <string name="ui_winlite_folder">WinLite folder</string>
     <string name="ui_updated">%1$s updated</string>
     <string name="ui_2">%1$s: %2$s</string>
     <string name="ui_soundfont_installed">SoundFont installed</string>
@@ -251,8 +251,8 @@
     <string name="ui_of_enabled">%1$s of %2$s enabled</string>
     <string name="ui_found">%1$s found</string>
     <string name="ui_no_extensions_match">No extensions match \"%1$s\"</string>
-    <string name="ui_winlator_services_saved">Winlator Services saved</string>
-    <string name="ui_winlator_servers">Winlator servers</string>
+    <string name="ui_winlite_services_saved">WinLite Services saved</string>
+    <string name="ui_winlite_servers">WinLite servers</string>
     <string name="ui_choose_where_the_app_downloads_components">Choose where the app downloads components, drivers and controls from</string>
     <string name="ui_contents_url">Contents URL</string>
     <string name="ui_driver_repositories">Driver repositories</string>
@@ -270,7 +270,7 @@
     <string name="ui_remove_repository">Remove repository</string>
     <string name="ui_theme">Theme</string>
     <string name="ui_appearance">Appearance</string>
-    <string name="ui_choose_the_winlator_theme_changes_are_app">Choose the Winlator theme. Changes are applied immediately.</string>
+    <string name="ui_choose_the_winlite_theme_changes_are_app">Choose the WinLite theme. Changes are applied immediately.</string>
     <string name="ui_file_manager">File Manager</string>
     <string name="ui_file_manager_desc">Browse containers, drives and game files</string>
     <string name="ui_up_directory">Up directory</string>
@@ -386,7 +386,7 @@
     <string name="ui_profile_downloaded">Profile downloaded</string>
     <string name="ui_profiles_downloaded">%1$s profiles downloaded</string>
     <string name="ui_no_profile_selected">No profile selected</string>
-    <string name="ui_winlator_needs_storage_and_notification_a">Winlator needs storage and notification access to manage games and keep sessions running.</string>
+    <string name="ui_winlite_needs_storage_and_notification_a">WinLite needs storage and notification access to manage games and keep sessions running.</string>
     <string name="ui_choose_components">Choose components</string>
     <string name="ui_install_and_manage_runtime_versions">Install and manage runtime versions.</string>
     <string name="ui_install_a_wine_or_proton_layer_before_con">Install a Wine or Proton layer before continuing.</string>
@@ -416,13 +416,13 @@
     <string name="ui_preparing">Preparing…</string>
     <string name="ui_choose_your_theme">Choose your theme</string>
     <string name="ui_pick_the_look_you_prefer_you_can_change_i">Pick the look you prefer. You can change it later in Settings.</string>
-    <string name="ui_winlator_core_is_ready">Winlator core is ready</string>
-    <string name="ui_preparing_winlator_core_in_the_background">Preparing Winlator core in the background</string>
-    <string name="ui_welcome_to_winlator">Welcome to Winlator</string>
+    <string name="ui_winlite_core_is_ready">WinLite core is ready</string>
+    <string name="ui_preparing_winlite_core_in_the_background">Preparing WinLite core in the background</string>
+    <string name="ui_welcome_to_winlite">Welcome to WinLite</string>
     <string name="ui_your_lightweight_pc_emulator_for_android">Your lightweight PC emulator for Android.</string>
     <string name="ui_get_started">Get started</string>
     <string name="ui_skip">Skip</string>
-    <string name="ui_use_the_components_bundled_with_winlator">Use the components bundled with Winlator and configure everything later.</string>
+    <string name="ui_use_the_components_bundled_with_winlite">Use the components bundled with WinLite and configure everything later.</string>
     <string name="ui_builtin_wine">Builtin (Wine)</string>
     <string name="ui_native_windows">Native (Windows)</string>
     <string name="ui_load_all_services">Load all services</string>
@@ -524,7 +524,7 @@
     <string name="ui_stable">Stable</string>
     <string name="ui_oboe_latency">Oboe latency</string>
     <string name="ui_oboe_backend">Oboe backend</string>
-    <string name="ui_winlator_hud">Winlator HUD</string>
+    <string name="ui_winlite_hud">WinLite HUD</string>
     <string name="ui_locale_lc_all">Locale (LC_ALL)</string>
     <string name="ui_midi_soundfont">MIDI SoundFont</string>
     <string name="ui_fullscreen_stretched">Fullscreen Stretched</string>

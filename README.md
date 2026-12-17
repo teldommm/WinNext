@@ -4,11 +4,11 @@
 
 # WinLite
 
-WinLite is ludashi fork, runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or optional WowBox64.
+WinLite is a fork of Winlator-Ludashi that runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or optional WowBox64.
 
 ## Features
 
-- **Vulkan graphics and frame generation.** The ludashi++ server feeds frames directly to the Vulkan renderer. LSFG Native offers 2×, 3×, 4× and adjustable target-FPS modes with four motion quality presets. Import your Lossless.dll from the row below Components in Settings, then enable LSFG Native in the in-game Graphics sidebar. Choose from FSR, SGSR, SGSR HQ and Lanczos 2 for upscaling, and set an FPS limit from the in-game sidebar.
+- **Vulkan graphics and frame generation.** The native X11 server feeds frames directly to the Vulkan renderer. LSFG Native offers 2×, 3×, 4× and adjustable target-FPS modes with four motion quality presets. Import your Lossless.dll from the row below Components in Settings, then enable LSFG Native in the in-game Graphics sidebar. Choose from FSR, SGSR, SGSR HQ and Lanczos 2 for upscaling, and set an FPS limit from the in-game sidebar.
 - **In-game controls and monitoring.** Adjust rendering, display and input from the Compose sidebar, and check FPS, CPU and GPU load, memory usage and temperature in the HUD.
 - **Touch and gamepad support.** The Dynamic Stick appears under your finger, with adjustable zone size and follow speed. WinLite also supports gamepad modes, haptics and relative mouse input.
 - **Built-in Steam client.** Sign in with Steam Guard, sync your library, download games and access Steam Cloud, achievements and friends.
@@ -43,7 +43,7 @@ chmod +x gradlew
 
 ## WinNext 3.0
 
-See the [refactoring plan](docs/WinLite-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
+See the [refactoring plan](docs/WinNext-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
 
 Extract the latest cumulative ZIP into the repository root and allow it to overwrite matching files. Then run the cleanup script for your platform from the repository root:
 

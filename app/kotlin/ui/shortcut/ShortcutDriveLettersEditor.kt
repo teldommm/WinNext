@@ -44,26 +44,26 @@ import kotlinx.coroutines.delay
 import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.TablerIcons
 
-private data class ShortcutDriveEntryV2(
+private data class ShortcutDriveEntry(
     val letter: String,
     val path: String
 )
 
-private val shortcutDriveLettersV2 = ('D'..'Z').map { it.toString() }
+private val shortcutDriveLetters = ('D'..'Z').map { it.toString() }
 
 @Composable
-internal fun DriveLettersEditorV2(
+internal fun DriveLettersEditor(
     initialDrives: String,
     subtitle: String = uiStr(R.string.ui_changes_apply_to_this_container),
     onChanged: (String) -> Unit
 ) {
     val context = LocalContext.current
     val entries = remember {
-        mutableStateListOf<ShortcutDriveEntryV2>().apply {
+        mutableStateListOf<ShortcutDriveEntry>().apply {
             Container.drivesIterator(initialDrives).forEach { drive ->
                 val letter = drive.getOrNull(0).orEmpty().uppercase()
                 val path = drive.getOrNull(1).orEmpty()
-                if (letter in shortcutDriveLettersV2) add(ShortcutDriveEntryV2(letter, path))
+                if (letter in shortcutDriveLetters) add(ShortcutDriveEntry(letter, path))
             }
         }
     }
@@ -106,9 +106,9 @@ internal fun DriveLettersEditorV2(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            val nextLetter = shortcutDriveLettersV2.firstOrNull { candidate -> entries.none { it.letter == candidate } }
+            val nextLetter = shortcutDriveLetters.firstOrNull { candidate -> entries.none { it.letter == candidate } }
             IconButton(
-                onClick = { if (nextLetter != null) entries.add(ShortcutDriveEntryV2(nextLetter, "")) },
+                onClick = { if (nextLetter != null) entries.add(ShortcutDriveEntry(nextLetter, "")) },
                 enabled = nextLetter != null
             ) {
                 Icon(TablerIcons.Plus, uiStr(R.string.ui_add_drive))
@@ -129,9 +129,9 @@ internal fun DriveLettersEditorV2(
             entries.forEachIndexed { index, entry ->
                 AppearOnAdd(isNew = index >= knownRows[0]) {
                 SettingsDivider()
-                ShortcutDriveLetterRowV2(
+                ShortcutDriveLetterRow(
                     entry = entry,
-                    availableLetters = shortcutDriveLettersV2.filter { letter ->
+                    availableLetters = shortcutDriveLetters.filter { letter ->
                         letter == entry.letter || entries.none { it.letter == letter }
                     },
                     onLetter = { letter -> entries[index] = entry.copy(letter = letter) },
@@ -146,8 +146,8 @@ internal fun DriveLettersEditorV2(
 }
 
 @Composable
-private fun ShortcutDriveLetterRowV2(
-    entry: ShortcutDriveEntryV2,
+private fun ShortcutDriveLetterRow(
+    entry: ShortcutDriveEntry,
     availableLetters: List<String>,
     onLetter: (String) -> Unit,
     onPath: (String) -> Unit,

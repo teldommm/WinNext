@@ -249,9 +249,9 @@ class AdrenotoolsManager(private val context: Context) {
         envVars.put("ADRENOTOOLS_DRIVER_PATH", getDriverPath(id))
         envVars.put("ADRENOTOOLS_HOOKS_PATH", imageFs.libDir)
         envVars.put("ADRENOTOOLS_DRIVER_NAME", library)
-        val winlatorDir = File(AppDefaults.DEFAULT_WINLATOR_PATH)
-        if (File(winlatorDir, "qgl_config.txt").exists()) {
-            envVars.put("ADRENOTOOLS_REDIRECT_DIR", "${winlatorDir.absolutePath}/")
+        val userDataDir = File(AppDefaults.DEFAULT_USER_DATA_PATH)
+        if (File(userDataDir, "qgl_config.txt").exists()) {
+            envVars.put("ADRENOTOOLS_REDIRECT_DIR", "${userDataDir.absolutePath}/")
         }
         return true
     }

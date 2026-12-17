@@ -23,7 +23,7 @@ import com.winlite.ui.UiStrings
 import com.winlite.ui.onboarding.OnboardingCallbacks
 import com.winlite.ui.onboarding.OnboardingComponent
 import com.winlite.ui.onboarding.OnboardingComposeController
-import com.winlite.ui.settings.WinlatorServicesDialog
+import com.winlite.ui.settings.WinLiteServicesDialog
 import com.winlite.ui.toast.WinToast
 import com.winlite.xenvironment.ImageFs
 import com.winlite.xenvironment.ImageFsInstaller
@@ -117,7 +117,7 @@ class ComponentCatalogController(private val host: Host) {
         override fun onCloseComponents() = host.close()
 
         override fun onOpenServers() {
-            WinlatorServicesDialog.show(host.hostActivity()) {
+            WinLiteServicesDialog.show(host.hostActivity()) {
                 if (host.isAlive()) loadCatalog()
             }
         }

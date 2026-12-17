@@ -7,7 +7,7 @@ import android.content.SharedPreferences
 import android.os.BatteryManager
 import com.winlite.core.CPUStatus
 import com.winlite.core.NativeMetrics
-import com.winlite.widget.WinlatorHUD.Companion as Options
+import com.winlite.widget.WinLiteHUD.Companion as Options
 import java.util.Locale
 import kotlin.math.abs
 

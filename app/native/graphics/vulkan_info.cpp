@@ -85,7 +85,7 @@ std::string query(void* loader, bool negotiate) {
     if (!proc || !create || !destroy) return {};
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app.pApplicationName = app.pEngineName = "Winlator";
+    app.pApplicationName = app.pEngineName = "WinLite";
     app.applicationVersion = app.engineVersion = app.apiVersion = VK_API_VERSION_1_0;
     if (negotiate) {
         auto version = resolve<PFN_vkEnumerateInstanceVersion>(loader, "vkEnumerateInstanceVersion");

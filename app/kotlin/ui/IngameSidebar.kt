@@ -29,8 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinlatorThemeManager
-import com.winlite.ui.theme.WinlatorThemeType
+import com.winlite.ui.theme.WinLiteThemeManager
+import com.winlite.ui.theme.WinLiteThemeType
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -102,7 +102,7 @@ object IngameSidebarHost {
 // Floating surface also used by the controls editor and magnifier.
 @Composable
 internal fun sidebarPanelColor(): Color =
-    if (WinlatorThemeManager.currentTheme() == WinlatorThemeType.BLACK) {
+    if (WinLiteThemeManager.currentTheme() == WinLiteThemeType.BLACK) {
         MaterialTheme.colorScheme.background.copy(alpha = 0.9f)
     } else {
         MaterialTheme.colorScheme.surface
@@ -117,10 +117,10 @@ private fun IngameSidebar(
     val shape = MaterialTheme.shapes.extraLarge // 22dp, same as sidebar_panel_bg
     val scrollStates = remember { HashMap<Int, ScrollState>() }
     val slideOffsetPx = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val backdropOpacity = when (WinlatorThemeManager.currentTheme()) {
-        WinlatorThemeType.WHITE -> 0.88f
-        WinlatorThemeType.BLACK -> 0.82f
-        WinlatorThemeType.AMOLED -> 0.88f
+    val backdropOpacity = when (WinLiteThemeManager.currentTheme()) {
+        WinLiteThemeType.WHITE -> 0.88f
+        WinLiteThemeType.BLACK -> 0.82f
+        WinLiteThemeType.AMOLED -> 0.88f
     }
 
     // Margins match the old IngameSidebarCard (start 6 / top 10 / end 10 / bottom 10).

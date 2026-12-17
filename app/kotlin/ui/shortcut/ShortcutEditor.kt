@@ -144,7 +144,7 @@ import com.winlite.ui.theme.WinZMotion
 
 private val saveProfileRenames = ApplicationTasks(1)
 
-private val execArgumentPresetsV2 = listOf(
+private val execArgumentPresets = listOf(
     "-force-gfx-direct",
     "-force-d3d11-singlethreaded",
     "-force-dx9",
@@ -158,7 +158,7 @@ private val execArgumentPresetsV2 = listOf(
     "/d3d9"
 )
 
-private data class ShortcutCategoryItemV2(val label: String, val icon: ImageVector)
+private data class ShortcutCategoryItem(val label: String, val icon: ImageVector)
 
 // The category labels are also the editor's page keys ("General" -> ...), so they stay English in
 // code; only the name shown in the side list comes from resources.
@@ -173,7 +173,7 @@ private fun shortcutCategoryLabel(category: String): String = when (category) {
 }
 
 @Composable
-internal fun ShortcutEditorV2(
+internal fun ShortcutEditor(
     activity: AppCompatActivity,
     shortcut: Shortcut,
     onShortcutsChanged: () -> Unit,
@@ -210,7 +210,7 @@ internal fun ShortcutEditorV2(
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
-    val soundFonts = remember { loadShortcutSoundFontsV2(context) }
+    val soundFonts = remember { loadShortcutSoundFonts(context) }
     val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
     val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
     val profiles = remember {
@@ -269,7 +269,7 @@ internal fun ShortcutEditorV2(
 
     fun closeEditor() {
         if (!state.flushEnvironmentSave()) return
-        val rename = renameShortcutV2(shortcut, state.name)
+        val rename = renameShortcut(shortcut, state.name)
         if (rename is ShortcutRenameResult.Renamed) {
             // The save profile folder follows the shortcut's name (it is found by id, not by name).
             val newName = rename.newName
@@ -369,12 +369,12 @@ internal fun ShortcutEditorV2(
 
     var category by remember { mutableStateOf("General") }
     val categories = listOf(
-        ShortcutCategoryItemV2("General", TablerIcons.Settings),
-        ShortcutCategoryItemV2("Video", TablerIcons.DeviceDesktop),
-        ShortcutCategoryItemV2("Compatibility", TablerIcons.Adjustments),
-        ShortcutCategoryItemV2("Input", TablerIcons.DeviceGamepad),
-        ShortcutCategoryItemV2("Environment", TablerIcons.Terminal),
-        ShortcutCategoryItemV2("Advanced", TablerIcons.Terminal)
+        ShortcutCategoryItem("General", TablerIcons.Settings),
+        ShortcutCategoryItem("Video", TablerIcons.DeviceDesktop),
+        ShortcutCategoryItem("Compatibility", TablerIcons.Adjustments),
+        ShortcutCategoryItem("Input", TablerIcons.DeviceGamepad),
+        ShortcutCategoryItem("Environment", TablerIcons.Terminal),
+        ShortcutCategoryItem("Advanced", TablerIcons.Terminal)
     )
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
@@ -433,7 +433,7 @@ internal fun ShortcutEditorV2(
                 ) {
                     item {
                         AnimatedCategoryContent(category, categoryOrder, vertical = true) { page ->
-                            ShortcutCategoryV2(
+                            ShortcutCategory(
                                 page, state, catalog, screenEntries, graphicsEntries, audioEntries,
                                 wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
                                 profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,
@@ -454,7 +454,7 @@ internal fun ShortcutEditorV2(
                 ) {
                     item {
                         AnimatedCategoryContent(category, categoryOrder, vertical = false) { page ->
-                            ShortcutCategoryV2(
+                            ShortcutCategory(
                                 page, state, catalog, screenEntries, graphicsEntries, audioEntries,
                                 wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
                                 profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,
@@ -516,7 +516,7 @@ private fun CompanionExecutableRow(path: String, onBrowse: () -> Unit, onClear: 
 
 @Suppress("LongParameterList")
 @Composable
-private fun ShortcutCategoryV2(
+private fun ShortcutCategory(
     category: String,
     s: ShortcutEditorState,
     catalog: SettingsCatalog?,
@@ -640,9 +640,9 @@ private fun ShortcutCategoryV2(
             }
             SettingsCard {
                 val hudEntries = listOf(uiStr(R.string.ui_off), uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
-                SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.winlatorHudMode) { uiStr(R.string.ui_off) }, hudEntries) {
-                    s.winlatorHudMode = hudEntries.indexOf(it).coerceAtLeast(0)
-                    s.extra("hudMode", s.winlatorHudMode.toString())
+                SettingChoice(uiStr(R.string.ui_winlite_hud), hudEntries.getOrElse(s.hudMode) { uiStr(R.string.ui_off) }, hudEntries) {
+                    s.hudMode = hudEntries.indexOf(it).coerceAtLeast(0)
+                    s.extra("hudMode", s.hudMode.toString())
                 }
                 SettingsDivider()
                 SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
@@ -979,26 +979,26 @@ private fun ShortcutCategoryV2(
                 }
                 RevealSection(visible = s.sharpnessEffect != "None") {
                     SettingsDivider()
-                    SharpnessSliderV2(uiStr(R.string.ui_sharpness_level), s.sharpnessLevel) {
+                    SharpnessSlider(uiStr(R.string.ui_sharpness_level), s.sharpnessLevel) {
                         s.sharpnessLevel = it; s.extra("sharpnessLevel", it)
                     }
                     SettingsDivider()
-                    SharpnessSliderV2(uiStr(R.string.ui_sharpness_denoise), s.sharpnessDenoise) {
+                    SharpnessSlider(uiStr(R.string.ui_sharpness_denoise), s.sharpnessDenoise) {
                         s.sharpnessDenoise = it; s.extra("sharpnessDenoise", it)
                     }
                 }
             }
-            ExecArgumentsEditorV2(s.execArgs) {
+            ExecArgumentsEditor(s.execArgs) {
                 s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
             }
             SettingsCard {
-                shortcutComponentRowsV2.forEachIndexed { index, (key, label) ->
+                shortcutComponentRows.forEachIndexed { index, (key, label) ->
                     val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
                     val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
                     SettingChoice(label, selected, entries) {
                         s.components[key] = entries.indexOf(it).coerceAtLeast(0); s.saveComponents()
                     }
-                    if (index != shortcutComponentRowsV2.lastIndex) SettingsDivider()
+                    if (index != shortcutComponentRows.lastIndex) SettingsDivider()
                 }
             }
         }
@@ -1006,7 +1006,7 @@ private fun ShortcutCategoryV2(
 }
 
 @Composable
-private fun SharpnessSliderV2(label: String, value: String, onChanged: (String) -> Unit) {
+private fun SharpnessSlider(label: String, value: String, onChanged: (String) -> Unit) {
     val numeric = value.toFloatOrNull()?.coerceIn(0f, 100f) ?: 100f
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -1023,7 +1023,7 @@ private fun SharpnessSliderV2(label: String, value: String, onChanged: (String) 
 }
 
 @Composable
-private fun ExecArgumentsEditorV2(value: String, onChanged: (String) -> Unit) {
+private fun ExecArgumentsEditor(value: String, onChanged: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     SettingsCard {
         Row(
@@ -1048,7 +1048,7 @@ private fun ExecArgumentsEditorV2(value: String, onChanged: (String) -> Unit) {
                     containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     val accent = controlAccentColor()
-                    execArgumentPresetsV2.forEach { arg ->
+                    execArgumentPresets.forEach { arg ->
                         val alreadyAdded = value.split(' ').contains(arg)
                         DropdownMenuItem(
                             text = {
@@ -1071,7 +1071,7 @@ private fun ExecArgumentsEditorV2(value: String, onChanged: (String) -> Unit) {
     }
 }
 
-private fun loadShortcutSoundFontsV2(context: Context): List<String> {
+private fun loadShortcutSoundFonts(context: Context): List<String> {
     val result = linkedSetOf(uiStr(R.string.disabled), MidiManager.DEFAULT_SF2_FILE)
     NativeFileIndex.regular(MidiManager.getSoundFontDir(context))?.sortedBy { it.name.lowercase() }?.forEach { result.add(it.name) }
     return result.toList()
@@ -1084,7 +1084,7 @@ private sealed class ShortcutRenameResult {
     class Renamed(val newName: String) : ShortcutRenameResult()
 }
 
-private fun renameShortcutV2(shortcut: Shortcut, requested: String): ShortcutRenameResult =
+private fun renameShortcut(shortcut: Shortcut, requested: String): ShortcutRenameResult =
     GuestProcesses.withContainerEdits(shortcut.container.id) { renameWithinLease(shortcut, requested) }
         ?: ShortcutRenameResult.Failed
 

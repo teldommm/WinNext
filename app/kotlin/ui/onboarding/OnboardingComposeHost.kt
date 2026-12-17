@@ -314,7 +314,7 @@ private fun OnboardingFlow(
         label = "onboardingPage"
     ) { shownPage ->
     when (shownPage) {
-        OnboardingPage.Welcome -> ClassicWinlatorWelcome(
+        OnboardingPage.Welcome -> ClassicWelcome(
             ready,
             progress,
             start = { page = OnboardingPage.Theme },

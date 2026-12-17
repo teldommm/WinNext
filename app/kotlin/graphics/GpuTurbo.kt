@@ -17,13 +17,13 @@ object GpuTurbo {
     private var applied = false
 
     private fun loadNative(): Boolean = try {
-        System.loadLibrary("winlator")
+        System.loadLibrary("winlite_platform")
         true
     } catch (e: UnsatisfiedLinkError) {
-        Log.w(TAG, "libwinlator not loadable, GPU turbo unavailable", e)
+        Log.w(TAG, "libwinlite_platform not loadable, GPU turbo unavailable", e)
         false
     } catch (e: SecurityException) {
-        Log.w(TAG, "libwinlator not loadable, GPU turbo unavailable", e)
+        Log.w(TAG, "libwinlite_platform not loadable, GPU turbo unavailable", e)
         false
     }
 

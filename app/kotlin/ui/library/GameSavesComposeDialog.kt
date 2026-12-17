@@ -95,7 +95,7 @@ import androidx.compose.animation.togetherWith
 // "Backup" window of a game (the Backup button on the game page): backups of its saves in
 // Winlator/backups — the latest one, the automatic-backup switch, what a backup covers, Back up and
 // Restore (pick a backup) — plus where the live saves are (its save profile in Winlator/saves).
-// Hosted like WinlatorServicesDialog: a ComposeView added onto the activity's content root, so it
+// Hosted like WinLiteServicesDialog: a ComposeView added onto the activity's content root, so it
 // shares the themed dialog shell and scrim of every other window in the app.
 //
 // The window cannot be dismissed while a backup or restore is running, so the file work is never

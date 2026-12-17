@@ -499,7 +499,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
 
     companion object {
         init {
-            System.loadLibrary("ludashix11")
+            System.loadLibrary("winlite_x11")
         }
 
         const val FLAG_INPUT_TYPE_XINPUT: Byte = 0x04

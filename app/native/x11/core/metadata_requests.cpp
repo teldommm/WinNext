@@ -5,7 +5,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 void ClientSession::ApplyPropertyCommand(u8 opcode) {
     switch (opcode) {
@@ -85,4 +85,4 @@ void ClientSession::ApplyPropertyCommand(u8 opcode) {
     }
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

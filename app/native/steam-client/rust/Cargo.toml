@@ -6,7 +6,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [lib]
-name = "winlitesteam"
+name = "winlite_steam"
 crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]

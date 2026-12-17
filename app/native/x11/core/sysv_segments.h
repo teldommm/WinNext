@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include "platform/owned_descriptor.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 struct MappedSegment final {
     MappedSegment(int id, void* address, size_t bytes) : id(id), addr(address), size(bytes) {}
@@ -44,4 +44,4 @@ private:
     std::unordered_map<int, std::weak_ptr<const MappedSegment>> mappings;
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

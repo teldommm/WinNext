@@ -16,7 +16,7 @@
 #include "core/protocol_object.h"
 #include "io/request_stream.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 class DisplayRuntime;
 class ProtocolObject;
@@ -190,4 +190,4 @@ private:
     void DownloadImage(u8);
 };
 
-}  // namespace ludashi::x11
+}  // namespace winlite::x11

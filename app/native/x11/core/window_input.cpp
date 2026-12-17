@@ -6,7 +6,7 @@
 #include "core/key_state.h"
 #include "core/client_session.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 std::pair<s32, s32> WindowTree::GetPointerPosition() const {
     s32 x = pointerX, y = pointerY;
@@ -109,4 +109,4 @@ ClientSession* WindowTree::DeliverKey(u16 keycode, bool down, s32 x, s32 y) {
 u32 WindowTree::GetButtonMasks() const { return pointerButtons | server.Keys().GetModifiersMask(); }
 u32 WindowTree::GetInputTime() const { return eventTime ? eventTime : server.GetTimestamp(); }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

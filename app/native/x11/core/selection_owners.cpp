@@ -5,7 +5,7 @@
 #include "core/client_session.h"
 #include "core/display_runtime.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 bool Earlier(u32 first, u32 second) {
@@ -129,4 +129,4 @@ void ClientSession::ApplySelectionCommand(u8 opcode) {
     }
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

@@ -15,7 +15,7 @@
 #include "../x11/window_index.h"
 
 namespace {
-winlite::NativeHandles<ludashi::x11::DisplayRuntime, winlite::Resource::Display> sessions;
+winlite::NativeHandles<winlite::x11::DisplayRuntime, winlite::Resource::Display> sessions;
 auto session(jlong handle) { return sessions.get(handle); }
 void fail(JNIEnv* env, const char* message) {
     if (env->ExceptionCheck()) return;
@@ -45,7 +45,7 @@ struct WindowListener {
         env->DeleteGlobalRef(view);
         if (attached) vm->DetachCurrentThread();
     }
-    void notify(ludashi::x11::WindowNode* window, const ludashi::x11::AtomCatalog& atoms) {
+    void notify(winlite::x11::WindowNode* window, const winlite::x11::AtomCatalog& atoms) {
         auto property = [&](const char* name) {
             auto atom = atoms.Find(name);
             return atom >= 0 ? window->GetProperty(atom) : nullptr;
@@ -87,7 +87,7 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeWindowListener)(JNIEnv* env, jc
         listener->view = env->NewGlobalRef(view);
         if (!listener->view) return fail(env, "Cannot retain X11 listener");
         auto lock = server->Lock();
-        server->Windows().onWindowMapped = [listener, &atoms = server->Atoms()](ludashi::x11::WindowNode* window) {
+        server->Windows().onWindowMapped = [listener, &atoms = server->Atoms()](winlite::x11::WindowNode* window) {
             listener->notify(window, atoms);
         };
     } catch (const std::exception& e) { fail(env, e.what()); }
@@ -99,10 +99,10 @@ extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeCreate)(JNIEnv* env, jclass, j
             throw std::runtime_error("Invalid native X11 resolution");
         JavaString path(env, driverPath), library(env, libraryName), nativeLib(env, nativeLibDir);
         if (!path.text || !library.text || !nativeLib.text) return 0;
-        ludashi::x11::NativeRendererConfig config;
+        winlite::x11::NativeRendererConfig config;
         config.driverPath = path.text; config.libraryName = library.text; config.nativeLibDir = nativeLib.text;
         config.swapRB = swapRB == JNI_TRUE; config.presentMode = presentMode >= 0 && presentMode <= 3 ? presentMode : 2;
-        auto server = std::make_shared<ludashi::x11::DisplayRuntime>(ludashi::x11::DisplayDimensions(width, height),
+        auto server = std::make_shared<winlite::x11::DisplayRuntime>(winlite::x11::DisplayDimensions(width, height),
                 validation == JNI_TRUE, std::move(config));
         return sessions.add(std::move(server));
     } catch (const std::exception& e) { fail(env, e.what()); return 0; }
@@ -196,7 +196,7 @@ extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeVisualOptions)(JNIEnv* env, jc
         jstring cachePath,
         jint multiplier, jint targetRate, jint flowScale, jfloat refresh) {
     auto server = session(handle); if (!server) return 0;
-    ludashi::x11::NativeVisualOptions options;
+    winlite::x11::NativeVisualOptions options;
     options.perfHint = perfHint == JNI_TRUE;
     options.filter = filter; options.postFX = postFX; options.stretch = stretch; options.sharpness = sharpness;
     options.effectStrength = effectStrength;
@@ -261,7 +261,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeHasContent)(JNIEnv*, jclass
 }
 
 namespace {
-uint64_t windowHandle(ludashi::x11::WindowNode* w, std::uint32_t atom) {
+uint64_t windowHandle(winlite::x11::WindowNode* w, std::uint32_t atom) {
     for (; w; w = w->GetParent()) {
         auto* property = w->GetProperty(atom);
         if (!property) continue;
@@ -271,7 +271,7 @@ uint64_t windowHandle(ludashi::x11::WindowNode* w, std::uint32_t atom) {
     }
     return 0;
 }
-bool findHandle(ludashi::x11::WindowNode* w, std::uint32_t atom, uint64_t handle) {
+bool findHandle(winlite::x11::WindowNode* w, std::uint32_t atom, uint64_t handle) {
     if (w->IsMapped() && windowHandle(w, atom) == handle) return true;
     for (auto* child : w->GetChildren()) if (findHandle(child, atom, handle)) return true;
     return false;
@@ -299,10 +299,10 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jl
     auto lock = server->Lock();
     server->GetScreen().SetHudEnabled(enabled);
 }
-static ludashi::x11::WindowNode* mappedHudWindow(ludashi::x11::DisplayRuntime& server) {
+static winlite::x11::WindowNode* mappedHudWindow(winlite::x11::DisplayRuntime& server) {
     auto& screen = server.GetScreen();
     auto* r = server.GetResource(screen.HudWindow());
-    auto* window = r && r->GetType() == ludashi::x11::ObjectKind::WindowNode ? r->As<ludashi::x11::WindowNode>() : nullptr;
+    auto* window = r && r->GetType() == winlite::x11::ObjectKind::WindowNode ? r->As<winlite::x11::WindowNode>() : nullptr;
     for (auto* w = window; w; w = w->GetParent()) if (!w->IsMapped()) { window = nullptr; break; }
     return window;
 }
@@ -366,8 +366,8 @@ void cursor(int64_t display, int x, int y) {
 
 
 namespace {
-std::vector<winlite::tasks::Window> captureTaskWindows(ludashi::x11::DisplayRuntime& server) {
-    using namespace ludashi::x11;
+std::vector<winlite::tasks::Window> captureTaskWindows(winlite::x11::DisplayRuntime& server) {
+    using namespace winlite::x11;
     using winlite::tasks::Plane;
     std::vector<winlite::tasks::Window> result;
     auto guard = server.Lock();

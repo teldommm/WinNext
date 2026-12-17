@@ -97,8 +97,8 @@ import com.winlite.ui.theme.TablerIcons
 //
 // Edits are a draft until Save; the values are stored through RemoteSources (blank / default means
 // "no override"), so the rest of the app reads them from there and needs no other plumbing.
-object WinlatorServicesDialog {
-    private const val VIEW_TAG = "winlator_services_dialog"
+object WinLiteServicesDialog {
+    private const val VIEW_TAG = "winlite_services_dialog"
 
     @JvmStatic
     fun show(context: Context) = show(context, null)
@@ -162,7 +162,7 @@ object WinlatorServicesDialog {
                                         onCancel = dismiss,
                                         onSaved = {
                                             onSaved?.run()
-                                            WinToast.show(activity, uiStr(R.string.ui_winlator_services_saved), Toast.LENGTH_SHORT)
+                                            WinToast.show(activity, uiStr(R.string.ui_winlite_services_saved), Toast.LENGTH_SHORT)
                                             dismiss()
                                         }
                                     )
@@ -205,7 +205,7 @@ private fun ColumnScope.ServicesScreen(
     var contentsUrl by remember { mutableStateOf(RemoteSources.contentsUrl(context)) }
     var inputControls by remember { mutableStateOf(RemoteSources.get(context, RemoteSources.KEY_INPUT_CONTROLS, RemoteSources.DEFAULT_INPUT_CONTROLS)) }
 
-    ThemedDialogTitle(uiStr(R.string.ui_winlator_servers), showDivider = false)
+    ThemedDialogTitle(uiStr(R.string.ui_winlite_servers), showDivider = false)
     ThemedDialogMessage(
         uiStr(R.string.ui_choose_where_the_app_downloads_components),
         color = MaterialTheme.colorScheme.onSurfaceVariant

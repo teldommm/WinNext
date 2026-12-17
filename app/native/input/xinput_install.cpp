@@ -148,7 +148,7 @@ class VerifiedAssets {
     string checksums;
 
     string read(const string& name) const {
-        const auto path="winlite-xinput/"+name;
+        const auto path="xinput/"+name;
         std::unique_ptr<AAsset,decltype(&AAsset_close)> asset(
                 AAssetManager_open(manager,path.c_str(),AASSET_MODE_BUFFER),AAsset_close);
         check(bool(asset),"Missing XInput asset");

@@ -14,7 +14,7 @@
 #include "core/display_dimensions.h"
 #include "core/selection_owners.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 class ClientSession;
 class WindowTree;
@@ -121,4 +121,4 @@ private:
     std::unordered_map<u32, sp<ProtocolObject>> resources;
 };
 
-}  // namespace ludashi::x11
+}  // namespace winlite::x11

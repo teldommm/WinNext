@@ -12,8 +12,8 @@ object SteamGoldberg {
     private external fun prepareApi(target: ByteArray, bundle: ByteArray, id: Int)
 
     private fun root(context: Context) = File(context.filesDir, "steam-components/goldberg")
-    // Goldberg "regular" steam_api DLLs (x86 + x64) ship inside the APK: assets/winlitesteam/bionic/goldberg.tzst.
-    private const val ASSET = "winlitesteam/bionic/goldberg.tzst"
+    // Goldberg "regular" steam_api DLLs (x86 + x64) ship inside the APK: assets/steam/bionic/goldberg.tzst.
+    private const val ASSET = "steam/bionic/goldberg.tzst"
 
     @JvmOverloads @Synchronized fun ensureInstalled(context: Context, progress: ((String, Long, Long) -> Unit)? = null) {
         if (File(root(context), "regular/x64/steam_api64.dll").isFile &&

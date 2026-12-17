@@ -30,7 +30,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL logValidationMessage(
     void*) {
     const int priority = (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
         ? ANDROID_LOG_ERROR : ANDROID_LOG_WARN;
-    __android_log_print(priority, "Winlator_VulkanValidation", "%s",
+    __android_log_print(priority, "WinLite_VulkanValidation", "%s",
                         data && data->pMessage ? data->pMessage : "(no message)");
     return VK_FALSE;
 }
@@ -45,7 +45,7 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
     createInstance(); createSurface(); pickPhysicalDevice(); createLogicalDevice();
     createSwapchain(); createRenderPass(); createDSLayout();
     createPipeline(true, pipeline);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     // Compile once at startup, never while processing a game frame. Keep the
     // blended pipeline for the alpha cursor and as a driver-error fallback.
     try { createPipeline(false, opaquePipeline); }
@@ -77,7 +77,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     if (stretchPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, stretchPipeline, nullptr);
     if (postfxPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, postfxPipeline, nullptr);
     vk_.DestroyPipeline(device, pipeline, nullptr);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (opaquePipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, opaquePipeline, nullptr);
     if (nativeNoClearPass != VK_NULL_HANDLE) vk_.DestroyRenderPass(device, nativeNoClearPass, nullptr);
 #endif
@@ -91,7 +91,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     if (frameGenRenderPass != VK_NULL_HANDLE)
         vk_.DestroyRenderPass(device, frameGenRenderPass, nullptr);
     vk_.DestroyRenderPass(device, renderPass, nullptr);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeGpuQueries != VK_NULL_HANDLE) vk_.DestroyQueryPool(device, nativeGpuQueries, nullptr);
 #endif
     vk_.DestroyDevice(device, nullptr);
@@ -198,7 +198,7 @@ void VulkanRendererContext::loadDeviceDispatch() {
     LOAD_D2(WaitForFences);
     LOAD_D2(ResetFences);
     LOAD_D2(GetFenceStatus);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     LOAD_D2(CreateQueryPool);
     LOAD_D2(DestroyQueryPool);
     LOAD_D2(GetQueryPoolResults);
@@ -227,7 +227,7 @@ void VulkanRendererContext::createInstance() {
     vk_.CreateInstance = (PFN_vkCreateInstance)gipa(nullptr, "vkCreateInstance");
     if (!vk_.CreateInstance) throw std::runtime_error("vkCreateInstance unavailable");
     VkApplicationInfo ai{}; ai.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    ai.pApplicationName="Winlator"; ai.apiVersion=VK_API_VERSION_1_3;
+    ai.pApplicationName="WinLite"; ai.apiVersion=VK_API_VERSION_1_3;
     auto enumerateVersion = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(
         gipa(nullptr, "vkEnumerateInstanceVersion"));
     uint32_t loaderVersion = VK_API_VERSION_1_0;
@@ -241,7 +241,7 @@ void VulkanRendererContext::createInstance() {
     const char* validationLayer = "VK_LAYER_KHRONOS_validation";
     bool enableValidation = false;
     bool enableDebugUtils = false;
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const VkValidationFeatureEnableEXT syncFeature = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
     VkValidationFeaturesEXT validationFeatures{};
 #endif
@@ -289,7 +289,7 @@ void VulkanRendererContext::createInstance() {
                 debugInfo.pfnUserCallback = logValidationMessage;
                 ci.pNext = &debugInfo;
             }
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
             // Explicit validation opt-in only. Core validation alone does not
             // enable the read/write hazard checks needed for stale-frame diagnosis.
             if (hasExtension(validationLayer, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME) ||
@@ -674,7 +674,7 @@ VkRenderPass VulkanRendererContext::createColorRenderPass(VkImageLayout finalLay
 
 void VulkanRendererContext::createRenderPass() {
     renderPass = createColorRenderPass(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ATTACHMENT_LOAD_OP_CLEAR);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     try {
         nativeNoClearPass = createColorRenderPass(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                                                   VK_ATTACHMENT_LOAD_OP_DONT_CARE);
@@ -886,7 +886,7 @@ void VulkanRendererContext::createCmdBufs() {
     ai.commandPool=cmdPool; ai.level=VK_COMMAND_BUFFER_LEVEL_PRIMARY; ai.commandBufferCount=MAX_FRAMES_IN_FLIGHT;
     if (vk_.AllocateCommandBuffers(device,&ai,cmdBufs.data())!=VK_SUCCESS) throw std::runtime_error("cmdbuf");
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     ai.level = VK_COMMAND_BUFFER_LEVEL_SECONDARY;
     if (vk_.AllocateCommandBuffers(device, &ai, nativeCursorCommands.data()) != VK_SUCCESS)
         throw std::runtime_error("native cursor cmdbuf");
@@ -916,14 +916,14 @@ void VulkanRendererContext::createSyncObjects() {
     }
 }
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
 static void logPresentIntervals(const char* sequence) {
-    __android_log_print(ANDROID_LOG_INFO,"Winlator_NativeX11","X11PresentUs %s",sequence);
+    __android_log_print(ANDROID_LOG_INFO,"WinLite_NativeX11","X11PresentUs %s",sequence);
 }
 #endif
 
 void VulkanRendererContext::cleanupSwapchain() {
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeDiagnosticsEnabled) {
         presentHistory.flush(logPresentIntervals);
         presentHistory.reset();
@@ -1398,7 +1398,7 @@ void VulkanRendererContext::ensureCursorTex(short w, short h) {
 }
 
 void VulkanRendererContext::cleanupCursorTex() {
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     ++nativeTextureEpoch;
 #endif
     if (cursorView!=VK_NULL_HANDLE){vk_.DestroyImageView(device,cursorView,nullptr);cursorView=VK_NULL_HANDLE;}
@@ -1426,7 +1426,7 @@ void VulkanRendererContext::ensureCursorStaging(VkDeviceSize sz, uint32_t slot) 
 }
 
 void VulkanRendererContext::destroyTexNow(RetiredTex& retired) {
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     // Handle values may be reused after destruction. Never reuse an executable
     // command buffer recorded against the previous lifetime of that handle.
     ++nativeTextureEpoch;
@@ -1440,7 +1440,7 @@ void VulkanRendererContext::destroyTexNow(RetiredTex& retired) {
     if (retired.ahb) AHardwareBuffer_release(retired.ahb);
 }
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
 void VulkanRendererContext::prepareNativeGpuTiming(uint32_t slot) {
     if (!nativeGpuAttempted) {
         nativeGpuAttempted = true;
@@ -1463,7 +1463,7 @@ void VulkanRendererContext::prepareNativeGpuTiming(uint32_t slot) {
             if (vk_.CreateQueryPool(device, &info, nullptr, &nativeGpuQueries) != VK_SUCCESS)
                 nativeGpuQueries = VK_NULL_HANDLE;
         }
-        __android_log_print(ANDROID_LOG_INFO, "Winlator_NativeX11",
+        __android_log_print(ANDROID_LOG_INFO, "WinLite_NativeX11",
             "X11GpuTiming supported=%d timestamp_bits=%u period_ns=%.3f mode=nonblocking device=%s driver=%u",
             nativeGpuQueries != VK_NULL_HANDLE, nativeTimestampBits, nativeTimestampPeriod, properties.deviceName, properties.driverVersion);
     }
@@ -1502,7 +1502,7 @@ void VulkanRendererContext::reportNativeMetrics() {
     if (seconds < 1.) return;
     presentHistory.flush(logPresentIntervals);
     const auto& s = m.stages;
-    __android_log_print(ANDROID_LOG_INFO, "Winlator_NativeX11",
+    __android_log_print(ANDROID_LOG_INFO, "WinLite_NativeX11",
         "X11VulkanMetrics seconds=%.2f frames=%llu opaque=%llu no_clear=%llu "
         "slot_us(avg/max)=%.1f/%.1f acquire_us(avg/max)=%.1f/%.1f "
         "image_wait_us(avg/max)=%.1f/%.1f prepare_us(avg/max)=%.1f/%.1f record_us(avg/max)=%.1f/%.1f "
@@ -1528,7 +1528,7 @@ void VulkanRendererContext::reportNativeMetrics() {
 
 void VulkanRendererContext::renderFrame() {
     std::shared_lock<std::shared_mutex> frameLock(frameMutex);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     using NativeClock = NativeVulkanMetrics::Clock;
     const bool nativeTrace = nativeDiagnosticsEnabled;
 #endif
@@ -1572,7 +1572,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
     bool currentFenceWaited = false;
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const auto nativeSlotStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkResult fenceState=vk_.GetFenceStatus ? vk_.GetFenceStatus(device,inFlightFences[currentFrame]) : VK_NOT_READY;
@@ -1581,7 +1581,7 @@ void VulkanRendererContext::renderFrame() {
             throw std::runtime_error("frame fence wait");
         currentFenceWaited = true;
     } else if (fenceState!=VK_SUCCESS) throw std::runtime_error("frame fence status");
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     NativeForgetCompletedImageFence(imgInFlight, inFlightFences[currentFrame]);
     if (nativeTrace) {
         nativeMetrics.RecordStage(NativeVulkanMetrics::Slot, nativeSlotStart);
@@ -1605,11 +1605,11 @@ void VulkanRendererContext::renderFrame() {
     if (needsPostFXPass() && !postFXTargetError) preparePostFXTarget();
 
     uint32_t imgIdx;
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const auto nativeAcquireStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkResult res=vk_.AcquireNextImageKHR(device,swapchain,UINT64_MAX,imgAvailSems[currentFrame],VK_NULL_HANDLE,&imgIdx);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Acquire, nativeAcquireStart);
 #endif
     if (res==VK_ERROR_OUT_OF_DATE_KHR||res==VK_ERROR_SURFACE_LOST_KHR){fbResized.store(true);return;}
@@ -1620,7 +1620,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const auto nativeImageWaitStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     if (imgInFlight.size()!=swapchainImages.size()) imgInFlight.assign(swapchainImages.size(),VK_NULL_HANDLE);
@@ -1632,14 +1632,14 @@ void VulkanRendererContext::renderFrame() {
     imgInFlight[imgIdx]=inFlightFences[currentFrame];
     const int64_t perfWorkStart = perfHint.beginWork();
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::ImageWait, nativeImageWaitStart);
     const auto nativePrepareStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     uint64_t sourceFrames = 0;
     bool useFrameGeneration = false;
     try {
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
         // Latch the newest scene after acquire, so no producer buffer is pinned
         // throughout a potentially whole-refresh acquire wait.
         if (nativeFrameReady) sourceFrames = nativeFrameReady(nativeFrameReadyData);
@@ -1743,13 +1743,13 @@ void VulkanRendererContext::renderFrame() {
         curW=cursorTexW; curH=cursorTexH;
     }
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Prepare, nativePrepareStart);
     const auto nativeRecordStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkCommandBuffer selectedCommand = cmdBufs[currentFrame];
     bool reuseCommand = false;
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     // A game may have static CPU-origin desktop/overlay textures behind it.
     // Reuse their read-only GPU commands too, but never cache uploads/transitions.
     const bool cacheLayers = !frameDraws.empty() && frameDraws.size() <= NATIVE_COMMAND_MAX_LAYERS;
@@ -1829,7 +1829,7 @@ void VulkanRendererContext::renderFrame() {
     }
 #endif
     if (!reuseCommand) {
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
         vk_.ResetCommandBuffer(selectedCommand, 0);
 #endif
         recordCmdBuf(selectedCommand,imgIdx,frameDraws,
@@ -1837,11 +1837,11 @@ void VulkanRendererContext::renderFrame() {
             curUpload,hasCurUpload,
             ox,oy,sx,sy,cw,ch,ptrX,ptrY,curHotX,curHotY,curW,curH,curVis,
             effectiveScissor, generatedCount, useFrameGeneration);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
         if (cacheEntry) { cacheEntry->key = commandKey; cacheEntry->valid = true; }
 #endif
     }
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Record, nativeRecordStart);
 #endif
 
@@ -1859,11 +1859,11 @@ void VulkanRendererContext::renderFrame() {
     si.signalSemaphoreCount=1; si.pSignalSemaphores=sSem;
 
     vk_.ResetFences(device,1,&inFlightFences[currentFrame]);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const auto nativeSubmitStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     const VkResult submitResult = vk_.QueueSubmit(graphicsQueue,1,&si,inFlightFences[currentFrame]);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Submit, nativeSubmitStart);
 #endif
     if (submitResult!=VK_SUCCESS) {
@@ -1879,7 +1879,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
     if (useFrameGeneration) frameGenSubmittedSourceFrames = sourceFrames;
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     nativeGpuPending[currentFrame] = nativeTrace && nativeGpuQueries != VK_NULL_HANDLE;
 #endif
     {
@@ -1901,11 +1901,11 @@ void VulkanRendererContext::renderFrame() {
     VkPresentInfoKHR pi{}; pi.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     pi.waitSemaphoreCount=1; pi.pWaitSemaphores=sSem; pi.swapchainCount=1; pi.pSwapchains=scs; pi.pImageIndices=&imgIdx;
 
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     const auto nativePresentStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     res = vk_.QueuePresentKHR(graphicsQueue, &pi);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     if (nativeTrace) {
         nativeMetrics.RecordStage(NativeVulkanMetrics::Present, nativePresentStart);
         ++nativeMetrics.frames;
@@ -2001,7 +2001,7 @@ void VulkanRendererContext::renderFrame() {
                 return;
             }
             const bool outputPresented = presentImage(nextIndex, signalSemaphore);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
             if (nativeTrace && outputPresented)
                 presentHistory.record(NativeClock::now(),output<generatedCount,logPresentIntervals);
 #endif
@@ -2045,7 +2045,7 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
     ci.sType  = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
     ci.window = window;
     if (vk_.CreateAndroidSurfaceKHR(instance, &ci, nullptr, &surface) != VK_SUCCESS) {
-        __android_log_print(ANDROID_LOG_ERROR, "Winlator_Renderer", "reattachSurface: CreateAndroidSurface failed");
+        __android_log_print(ANDROID_LOG_ERROR, "WinLite_Renderer", "reattachSurface: CreateAndroidSurface failed");
         ANativeWindow_release(window); window = nullptr;
         return false;
     }
@@ -2057,7 +2057,7 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
             createCmdBufs();
             imgInFlight.assign(swapchainImages.size(), VK_NULL_HANDLE);
         } catch (...) {
-            __android_log_print(ANDROID_LOG_ERROR, "Winlator_Renderer", "reattachSurface: swapchain recreate failed");
+            __android_log_print(ANDROID_LOG_ERROR, "WinLite_Renderer", "reattachSurface: swapchain recreate failed");
             return false;
         }
 
@@ -2066,7 +2066,7 @@ bool VulkanRendererContext::reattachSurface(ANativeWindow* newWindow) {
         swapchainRetryPending.store(false);
         surfaceDetached.store(false, std::memory_order_release);
     }
-    __android_log_print(ANDROID_LOG_DEBUG, "Winlator_Renderer", "reattachSurface: OK");
+    __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer", "reattachSurface: OK");
     return true;
 }
 
@@ -2183,7 +2183,7 @@ void VulkanRendererContext::setFilterMode(int mode) {
     filterMode = mode;
     if (!samplerChanged) return;
     vk_.DeviceWaitIdle(device);
-#ifdef LUDASHI_NATIVE_X11
+#ifdef WINLITE_NATIVE_X11
     // Updating a descriptor without UPDATE_AFTER_BIND invalidates recordings
     // that used it, even after their submissions have finished.
     ++nativeTextureEpoch;

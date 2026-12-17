@@ -4,7 +4,7 @@
 #include <vector>
 #include "core/request_error.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 void FocusUp(WindowNode* first, const WindowNode* stop, u32 detail, u32 mode) {
@@ -126,4 +126,4 @@ void WindowTree::RevertFocus(WindowNode* window) {
     focus_revert_to = RevertToNone;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

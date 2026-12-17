@@ -6,8 +6,8 @@ import androidx.preference.PreferenceManager
 
 object AppDefaults {
     const val DEFAULT_WINE_DEBUG_CHANNELS = "warn,err,fixme"
-    @JvmField val DEFAULT_WINLATOR_PATH = Environment.getExternalStorageDirectory().path + "/Winlator"
-    @JvmField val DEFAULT_SHORTCUT_EXPORT_PATH = "$DEFAULT_WINLATOR_PATH/Shortcuts"
+    @JvmField val DEFAULT_USER_DATA_PATH = Environment.getExternalStorageDirectory().path + "/Winlator"
+    @JvmField val DEFAULT_SHORTCUT_EXPORT_PATH = "$DEFAULT_USER_DATA_PATH/Shortcuts"
 
     // Re-extract the emulators on the next launch after an ImageFs installation.
     @JvmStatic

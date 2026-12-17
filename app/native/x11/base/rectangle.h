@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // Pixel bounds use an inclusive origin and exclusive right/bottom edges.
 struct Rect {
@@ -32,4 +32,4 @@ struct Rect {
     }
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

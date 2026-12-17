@@ -5,7 +5,7 @@
 #include <vector>
 #include "core/client_session.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 bool WindowTree::MapWindow(const ClientSession* caller, WindowNode* window, bool publishScene) {
     auto* parent = window->parent;
@@ -105,4 +105,4 @@ void WindowTree::DestroyWindow(WindowNode* window, bool releaseResource) {
     GetScreen().PostInvalidate();
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

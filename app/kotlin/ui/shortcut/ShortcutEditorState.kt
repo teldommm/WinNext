@@ -38,7 +38,7 @@ import com.winlite.ui.settings.writeConfig
 import com.winlite.winhandler.WinHandler
 import kotlinx.coroutines.launch
 
-internal val shortcutComponentRowsV2 = listOf(
+internal val shortcutComponentRows = listOf(
     "direct3d" to "Direct3D",
     "directsound" to "DirectSound",
     "directmusic" to "DirectMusic",
@@ -185,13 +185,13 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", null) ?: container.midiSoundFont)
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
-    var winlatorHudMode by mutableIntStateOf(
+    var hudMode by mutableIntStateOf(
         (shortcut.getExtra("hudMode", null) ?: container.getExtra("hudMode", if (container.isShowFPS) "1" else "0"))?.toIntOrNull() ?: 0
     )
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseShortcutComponentsV2(shortcut.getExtra("wincomponents", null) ?: container.winComponents))
+        putAll(parseShortcutComponents(shortcut.getExtra("wincomponents", null) ?: container.winComponents))
     }
 
     var revision by mutableIntStateOf(0)
@@ -339,18 +339,18 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     }
 
     fun saveComponents() {
-        shortcut.putExtra("wincomponents", shortcutComponentRowsV2.joinToString(",") { (key, _) -> "$key=${components[key] ?: 0}" })
+        shortcut.putExtra("wincomponents", shortcutComponentRows.joinToString(",") { (key, _) -> "$key=${components[key] ?: 0}" })
         save()
     }
 }
 
-private fun parseShortcutComponentsV2(raw: String): Map<String, Int> {
+private fun parseShortcutComponents(raw: String): Map<String, Int> {
     val result = mutableMapOf<String, Int>()
     raw.split(',').forEach { token ->
         val split = token.indexOf('=')
         if (split > 0) result[token.substring(0, split)] = token.substring(split + 1).toIntOrNull()?.coerceIn(0, 1) ?: 0
     }
-    shortcutComponentRowsV2.forEach { (key, _) -> result.putIfAbsent(key, 0) }
+    shortcutComponentRows.forEach { (key, _) -> result.putIfAbsent(key, 0) }
     return result
 }
 

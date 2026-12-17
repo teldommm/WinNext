@@ -16,7 +16,7 @@ import java.util.Locale
 import kotlin.math.hypot
 
 /** Modern game overlay. NativeX11View supplies frame deltas for the active guest window. */
-class WinlatorHUD @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+class WinLiteHUD @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val prefs = preferences(context)
     private val handler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density

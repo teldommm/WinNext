@@ -13,7 +13,7 @@ import java.io.IOException
 
 /**
  * Shared logic for moving shortcuts between containers: the shortcut editor's container switch
- * (ShortcutEditorV2.changeContainer) and the container deletion flow (ContainersSettingsScreen),
+ * (ShortcutEditor.changeContainer) and the container deletion flow (ContainersSettingsScreen),
  * which offers to salvage a dying container's games instead of deleting them with it.
  */
 object ShortcutRelocation {

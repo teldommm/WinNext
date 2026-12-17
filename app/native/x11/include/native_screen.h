@@ -12,7 +12,7 @@
 #include "native_drawable.h"
 #include "vulkan_pacer/pacer_state.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 class ClientSession;
 class DisplayRuntime;
 class WindowNode;

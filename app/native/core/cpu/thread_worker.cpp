@@ -35,7 +35,7 @@ struct CloseLibrary {
     void operator()(void* lib) const { dlclose(lib); }
 };
 
-// Dynamically resolve NDK 33 so libludashix11 can still load at minSdk 28.
+// Dynamically resolve NDK 33 so libwinlite_x11 can still load at minSdk 28.
 struct Library {
     std::unique_ptr<void, CloseLibrary> lib{dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL)};
     AdpfApi api;

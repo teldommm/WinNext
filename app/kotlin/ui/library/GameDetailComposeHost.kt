@@ -276,7 +276,7 @@ private fun LandscapeDetailMenu(items: List<DetailActionItem>, size: Dp) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items.forEachIndexed { index, item ->
-                    LibraryActionTileCompat(
+                    LibraryActionTile(
                         item.icon,
                         item.listLabel,
                         Modifier.fillMaxWidth(),

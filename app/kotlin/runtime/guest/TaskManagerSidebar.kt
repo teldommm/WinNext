@@ -139,7 +139,7 @@ class TaskManagerSidebar(
 
     companion object {
         init {
-            System.loadLibrary("ludashix11")
+            System.loadLibrary("winlite_x11")
         }
 
         @JvmStatic

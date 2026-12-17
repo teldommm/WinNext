@@ -7,7 +7,7 @@
 #include "core/client_session.h"
 #include "native_screen.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 bool WindowTree::ConfigureWindow(ClientSession* caller, WindowNode* window, u32 mask, const u32* values) {
     if (window->IsRoot()) return false;
@@ -164,4 +164,4 @@ bool WindowTree::ConfigureWindow(ClientSession* caller, WindowNode* window, u32 
     return changed;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

@@ -5,7 +5,7 @@
 #include "native_screen.h"
 #include <X11/extensions/randrproto.h>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 void ClientSession::ProcRandR() {
     auto* req = GetRequestData<xReq>();
     const auto& screen = server.Dimensions();

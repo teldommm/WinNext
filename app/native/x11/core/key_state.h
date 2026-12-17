@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 class DisplayRuntime;
 class WindowTree;
@@ -32,4 +32,4 @@ private:
     uint32_t modifiers{};
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

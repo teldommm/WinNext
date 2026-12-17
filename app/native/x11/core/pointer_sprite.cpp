@@ -6,7 +6,7 @@
 #include "native_screen.h"
 #include "core/request_error.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 uint32_t StraightAlpha(uint32_t pixel) {
@@ -122,4 +122,4 @@ void PointerSprite::Recolor(uint32_t nextForeground, uint32_t nextBackground) {
     background = nextBackground;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

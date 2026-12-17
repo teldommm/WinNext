@@ -59,7 +59,7 @@ class NotificationService : Service() {
         val exitPendingIntent = PendingIntent.getService(this, 2, exitIntent, pendingFlags)
 
         return NotificationCompat.Builder(this, MainActivity.NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(if (session) R.drawable.ic_stat_settings else R.drawable.winlator_mark)
+            .setSmallIcon(if (session) R.drawable.ic_stat_settings else R.drawable.app_mark)
             .setContentTitle("WinLite")
             .setContentText("WinLite is running, do not kill or swipe this notification")
             .setPriority(NotificationCompat.PRIORITY_LOW)

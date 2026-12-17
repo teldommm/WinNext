@@ -5,7 +5,7 @@ import com.winlite.widget.XServerRendererView
 import com.winlite.winhandler.MouseEventFlags
 import com.winlite.winhandler.WinHandler
 
-/** Android input and window queries for the native Ludashi X11 server. */
+/** Android input and window queries for the native X11 server. */
 class XServer(@JvmField val screenInfo: ScreenInfo, surfaceFormat: SurfaceFormat?) {
     @JvmField val pointer = Pointer(this)
     @JvmField val keyboard = Keyboard(this)

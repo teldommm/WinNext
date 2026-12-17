@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-{ test -f app/native/platform/owned_descriptor.cpp || test -f app/src/main/cpp/platform/owned_descriptor.cpp; } && test -f docs/WinLite-3.0-Refactor.md && test -f gradlew ||
+{ test -f app/native/platform/owned_descriptor.cpp || test -f app/src/main/cpp/platform/owned_descriptor.cpp; } && test -f docs/WinNext-3.0-Refactor.md && test -f gradlew ||
     { echo 'Extract the complete overlay into the WinNext project first.' >&2; exit 1; }
 remove_original() {
     local file=$1 hash part

@@ -95,7 +95,7 @@ import com.winlite.core.WineThemeManager
 import com.winlite.midi.MidiManager
 import com.winlite.ui.settings.AudioDriverOptions
 import com.winlite.ui.settings.CpuSelectorRow
-import com.winlite.ui.shortcut.DriveLettersEditorV2
+import com.winlite.ui.shortcut.DriveLettersEditor
 import com.winlite.ui.settings.DDrawWrapperChoice
 import com.winlite.ui.settings.DriverOption
 import com.winlite.ui.settings.DxvkAsyncMode
@@ -153,7 +153,7 @@ import com.winlite.ui.theme.CategoryNavEntry
 import com.winlite.ui.theme.CategoryNavRow
 import com.winlite.ui.theme.TablerIcons
 
-private val containerComponentRowsV2 = listOf(
+private val containerComponentRows = listOf(
     "direct3d" to "Direct3D",
     "directsound" to "DirectSound",
     "directmusic" to "DirectMusic",
@@ -163,7 +163,7 @@ private val containerComponentRowsV2 = listOf(
     "vcrun2010" to uiStr(R.string.vcrun2010)
 )
 
-private class ContainerEditorStateV2(
+private class ContainerEditorState(
     context: Context,
     manager: ContainerManager,
     contents: ContentsManager,
@@ -284,7 +284,7 @@ private class ContainerEditorStateV2(
         editing?.let { LaunchEnvironment.configured(it, null).toString() } ?: Container.DEFAULT_ENV_VARS
     )
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseContainerComponentsV2(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
+        putAll(parseContainerComponents(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
     }
 
     fun graphics(key: String, value: String) {
@@ -334,12 +334,12 @@ private class ContainerEditorStateV2(
 }
 
 @Composable
-internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -> Unit) {
+internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> Unit) {
     val context = LocalContext.current
     val manager = remember { ContainerManager(context) }
     val contents = remember { ContentsManager(context).apply { syncContents() } }
     val editing = remember(editId) { editId?.let(manager::getContainerById) }
-    val state = remember(editing?.id) { ContainerEditorStateV2(context, manager, contents, editing) }
+    val state = remember(editing?.id) { ContainerEditorState(context, manager, contents, editing) }
     val scope = rememberCoroutineScope()
 
     var category by remember { mutableStateOf("General") }
@@ -384,7 +384,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
-    val soundFonts = remember(revision) { loadContainerSoundFontsV2(context) }
+    val soundFonts = remember(revision) { loadContainerSoundFonts(context) }
     val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
     val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
 
@@ -506,7 +506,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         state.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) container.putExtra(key, value) }
         container.putExtra(DirectAudioDriver.EXTRA_MIC, if (state.directAudioMic) "1" else "0")
         container.emulator = RuntimeSelection.storedEmulator(arm64, state.emulator)
-        container.winComponents = serializeContainerComponentsV2(state.components)
+        container.winComponents = serializeContainerComponents(state.components)
         container.isShowFPS = state.hudMode != 0
         container.displayMode = state.displayMode
         container.isExclusiveXInput = state.exclusive
@@ -521,7 +521,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         container.fexCoreVersion = state.fexVersion
         container.fexCorePreset = state.fexPreset
         container.isForceSsbs = state.forceSsbs
-        container.desktopTheme = containerDesktopThemeValueV2(state.desktopTheme, state.desktopBackground, state.wallpaperStamp)
+        container.desktopTheme = containerDesktopThemeValue(state.desktopTheme, state.desktopBackground, state.wallpaperStamp)
         container.midiSoundFont = state.soundFont
         container.lcAll = state.locale
         if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
@@ -576,7 +576,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 put("dxwrapperConfig", state.wrapperConfig)
                 put("audioDriver", state.audio)
                 put("emulator", RuntimeSelection.storedEmulator(arm64, state.emulator))
-                put("wincomponents", serializeContainerComponentsV2(state.components))
+                put("wincomponents", serializeContainerComponents(state.components))
                 put("drives", state.drives)
                 put("showFPS", state.hudMode != 0)
                 put("displayMode", state.displayMode)
@@ -591,7 +591,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 put("fexcoreVersion", state.fexVersion)
                 put("fexcorePreset", state.fexPreset)
                 put("forceSsbs", state.forceSsbs)
-                put("desktopTheme", containerDesktopThemeValueV2(state.desktopTheme, state.desktopBackground, state.wallpaperStamp))
+                put("desktopTheme", containerDesktopThemeValue(state.desktopTheme, state.desktopBackground, state.wallpaperStamp))
                 put("wineVersion", state.runtime)
                 put("midiSoundFont", state.soundFont)
                 put("lc_all", state.locale)
@@ -700,7 +700,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 ) {
                     item {
                         AnimatedCategoryContent(category, categories, vertical = true) { page ->
-                            ContainerCategoryV2(
+                            ContainerCategory(
                                 page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
                                 wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
                                 boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
@@ -720,7 +720,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                 ) {
                     item {
                         AnimatedCategoryContent(category, categories, vertical = false) { page ->
-                            ContainerCategoryV2(
+                            ContainerCategory(
                                 page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
                                 wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
                                 boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
@@ -748,9 +748,9 @@ private fun containerCategoryLabel(category: String): String = when (category) {
 
 @Suppress("LongParameterList")
 @Composable
-private fun ContainerCategoryV2(
+private fun ContainerCategory(
     category: String,
-    s: ContainerEditorStateV2,
+    s: ContainerEditorState,
     runtimes: List<WineRuntimeOption>,
     arm64: Boolean,
     screenEntries: List<String>,
@@ -816,7 +816,7 @@ private fun ContainerCategoryV2(
                 }
                 SettingsDivider()
                 val hudEntries = listOf(uiStr(R.string.ui_off), uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
-                SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.hudMode) { uiStr(R.string.ui_off) }, hudEntries) {
+                SettingChoice(uiStr(R.string.ui_winlite_hud), hudEntries.getOrElse(s.hudMode) { uiStr(R.string.ui_off) }, hudEntries) {
                     s.hudMode = hudEntries.indexOf(it).coerceAtLeast(0)
                 }
             }
@@ -1109,7 +1109,7 @@ private fun ContainerCategoryV2(
         }
 
         "Storage" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DriveLettersEditorV2(
+            DriveLettersEditor(
                 initialDrives = s.drives,
                 subtitle = uiStr(R.string.ui_changes_are_saved_with_this_container)
             ) { s.drives = it }
@@ -1148,11 +1148,11 @@ private fun ContainerCategoryV2(
                 CpuSelectorRow(uiStr(R.string.ui_processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
             }
             SettingsCard {
-                containerComponentRowsV2.forEachIndexed { index, (key, label) ->
+                containerComponentRows.forEachIndexed { index, (key, label) ->
                     val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
                     val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
                     SettingChoice(label, selected, entries) { s.components[key] = entries.indexOf(it).coerceAtLeast(0) }
-                    if (index != containerComponentRowsV2.lastIndex) SettingsDivider()
+                    if (index != containerComponentRows.lastIndex) SettingsDivider()
                 }
             }
             SettingsCard {
@@ -1162,27 +1162,27 @@ private fun ContainerCategoryV2(
     }
 }
 
-private fun loadContainerSoundFontsV2(context: Context): List<String> {
+private fun loadContainerSoundFonts(context: Context): List<String> {
     val result = linkedSetOf(uiStr(R.string.disabled), MidiManager.DEFAULT_SF2_FILE)
     NativeFileIndex.regular(MidiManager.getSoundFontDir(context))?.sortedBy { it.name.lowercase() }?.forEach { result.add(it.name) }
     return result.toList()
 }
 
-private fun parseContainerComponentsV2(raw: String): Map<String, Int> {
+private fun parseContainerComponents(raw: String): Map<String, Int> {
     val result = mutableMapOf<String, Int>()
     raw.split(',').forEach { token ->
         val split = token.indexOf('=')
         if (split > 0) result[token.substring(0, split)] = token.substring(split + 1).toIntOrNull()?.coerceIn(0, 1) ?: 0
     }
-    containerComponentRowsV2.forEach { (key, _) -> result.putIfAbsent(key, 0) }
+    containerComponentRows.forEach { (key, _) -> result.putIfAbsent(key, 0) }
     return result
 }
 
-private fun serializeContainerComponentsV2(values: Map<String, Int>): String = containerComponentRowsV2.joinToString(",") { (key, _) ->
+private fun serializeContainerComponents(values: Map<String, Int>): String = containerComponentRows.joinToString(",") { (key, _) ->
     "$key=${values[key] ?: 0}"
 }
 
-private fun containerDesktopThemeValueV2(theme: String, background: String, wallpaperStamp: Long): String {
+private fun containerDesktopThemeValue(theme: String, background: String, wallpaperStamp: Long): String {
     val themeId = if (theme.equals("Light", true)) WineThemeManager.Theme.LIGHT else WineThemeManager.Theme.DARK
     val backgroundId = if (background.equals("Solid Color", true)) WineThemeManager.BackgroundType.COLOR else WineThemeManager.BackgroundType.IMAGE
     return if (backgroundId == WineThemeManager.BackgroundType.IMAGE)

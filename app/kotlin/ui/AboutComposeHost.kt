@@ -153,7 +153,7 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
             ) {
                 Image(appIcon, null, Modifier.size(56.dp))
                 Spacer(Modifier.height(8.dp))
-                ThemedDialogTitle("Winlator CMOD", showDivider = false)
+                ThemedDialogTitle("WinLite", showDivider = false)
                 Text(linkText("winlator.org" to "https://www.winlator.org"))
                 Text(
                     "${stringResource(R.string.version)} $versionName",

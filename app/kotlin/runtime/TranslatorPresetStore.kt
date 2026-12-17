@@ -57,7 +57,7 @@ internal class TranslatorPresetStore(private val context: Context, private val p
         val entry = entries().firstOrNull { it[0] == id }
         val file = entry?.let { preset ->
             val uri = preferences.getString("winlator_path_uri", null)
-            val directory = if (uri == null) AppDefaults.DEFAULT_WINLATOR_PATH
+            val directory = if (uri == null) AppDefaults.DEFAULT_USER_DATA_PATH
                 else FileUtils.getFilePathFromUri(context, Uri.parse(uri))
             val target = File(directory, "Presets/${prefix}_${preset[1]}.wbp")
             target.parentFile?.mkdirs()

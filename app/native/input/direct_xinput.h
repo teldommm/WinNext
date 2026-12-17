@@ -1,7 +1,7 @@
 #pragma once
 #include "../native_handles.h"
 #include "platform/owned_descriptor.h"
-#include "../winlite-xinput/src/slot_layout.h"
+#include "../xinput/src/slot_layout.h"
 #include <array>
 #include <cstdint>
 #include <string>

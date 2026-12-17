@@ -86,8 +86,8 @@ class MainActivity : AppCompatActivity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
 
-        val winlatorDir = File(AppDefaults.DEFAULT_WINLATOR_PATH)
-        if (!winlatorDir.exists()) winlatorDir.mkdirs()
+        val userDataDir = File(AppDefaults.DEFAULT_USER_DATA_PATH)
+        if (!userDataDir.exists()) userDataDir.mkdirs()
         val containerManager = ContainerManager(this)
 
         val editInputControls = intent.getBooleanExtra("edit_input_controls", false)

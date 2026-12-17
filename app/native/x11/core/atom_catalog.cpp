@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 namespace {
 
 // X11 defines these IDs even before a client interns its first atom.
@@ -69,4 +69,4 @@ size_t AtomCatalog::Count() const {
     return firstDynamicId + names.size();
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

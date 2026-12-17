@@ -1,6 +1,6 @@
 package com.winlite.xserver
 
-/** Pointer position and button state exposed by Ludashi X11. */
+/** Pointer position and button state exposed by the X11 server. */
 class Pointer internal constructor(private val xServer: XServer) {
     enum class Button {
         BUTTON_LEFT,

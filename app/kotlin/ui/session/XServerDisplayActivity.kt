@@ -49,7 +49,7 @@ import com.winlite.core.PreloaderDialog
 import com.winlite.core.ProcessHelper
 import com.winlite.core.RuntimeSelection
 import com.winlite.core.WineRequestHandler
-import com.winlite.core.WinlatorLogcatLogger
+import com.winlite.core.WinLiteLogcatLogger
 import com.winlite.inputcontrols.ControlsProfile
 import com.winlite.inputcontrols.ExternalController
 import com.winlite.inputcontrols.InputControlsManager
@@ -93,7 +93,7 @@ import com.winlite.widget.MagnifierView
 import com.winlite.widget.NativeX11View
 import com.winlite.widget.TouchpadView
 import com.winlite.widget.UnbufferedInput
-import com.winlite.widget.WinlatorHUD
+import com.winlite.widget.WinLiteHUD
 import com.winlite.widget.XServerRendererView
 import com.winlite.winhandler.GamepadMode
 import com.winlite.winhandler.TaskManagerSidebar
@@ -142,7 +142,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var configChangedCallback: (() -> Unit)? = null
     private var touchpadView: TouchpadView? = null
     private var classicHud: FrameRating? = null
-    private var modernHud: WinlatorHUD? = null
+    private var modernHud: WinLiteHUD? = null
     private var magnifierView: MagnifierView? = null
     private var controlsEditor: ControlsEditorController? = null
     private var controlsEditorHost: FrameLayout? = null
@@ -151,7 +151,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var editorResultProfileId = -1
     private var shortcut: Shortcut? = null
     private var debugDialog: DebugDialog? = null
-    private var winlatorLogcatLogger: WinlatorLogcatLogger? = null
+    private var logcatLogger: WinLiteLogcatLogger? = null
     private var graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER
     private lateinit var graphicsDriverConfig: HashMap<String, String>
     private var taskAffinityMask: Short = 0
@@ -387,8 +387,8 @@ class XServerDisplayActivity : AppCompatActivity() {
             debugDialog = DebugDialog(this).also { ProcessHelper.addDebugCallback(it) }
         }
         if (captureLogcat) {
-            val logger = WinlatorLogcatLogger(DebugLogFile.getWinlatorLogFile(this))
-            winlatorLogcatLogger = logger
+            val logger = WinLiteLogcatLogger(DebugLogFile.getWinLiteLogFile(this))
+            logcatLogger = logger
             logger.start()
             ProcessHelper.addDebugCallback(logger)
         }
@@ -647,11 +647,11 @@ class XServerDisplayActivity : AppCompatActivity() {
             it.close()
         }
         debugDialog = null
-        winlatorLogcatLogger?.let {
+        logcatLogger?.let {
             ProcessHelper.removeDebugCallback(it)
             it.stop()
         }
-        winlatorLogcatLogger = null
+        logcatLogger = null
         taskManagerSidebar?.stop()
         sessionThreads.stopPlacement(release = true)
         gpuTurboWanted = false
@@ -777,7 +777,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 driverPath = drivers.getDriverPath(driverId)
                 libraryName = library
             } else {
-                Log.w("LudashiX11", "Using system Vulkan because renderer driver is unavailable: $driverId")
+                Log.w("WinLiteX11", "Using system Vulkan because renderer driver is unavailable: $driverId")
             }
         }
 
@@ -1075,8 +1075,8 @@ class XServerDisplayActivity : AppCompatActivity() {
             else -> resolveHudMode()
         }
         val state = HudPanelState(
-            currentMode != 0, currentMode == 2, WinlatorHUD.getSavedScalePercent(this),
-            WinlatorHUD.getSavedAlphaPercent(this), FrameRating.getSavedScalePercent(this),
+            currentMode != 0, currentMode == 2, WinLiteHUD.getSavedScalePercent(this),
+            WinLiteHUD.getSavedAlphaPercent(this), FrameRating.getSavedScalePercent(this),
             FrameRating.getSavedAlphaPercent(this), enableLogs
         )
         HudSidebarPanelHost.attach(sidebar, R.id.LLSubFPS, state, object : HudPanelCallbacks {
@@ -1116,8 +1116,8 @@ class XServerDisplayActivity : AppCompatActivity() {
                 when {
                     isModern && modern != null -> modern.resetLayout()
                     isModern -> {
-                        WinlatorHUD.resetSavedLayout(activity)
-                        WinlatorHUD.resetSavedMetrics(activity)
+                        WinLiteHUD.resetSavedLayout(activity)
+                        WinLiteHUD.resetSavedMetrics(activity)
                     }
                     classic != null -> classic.resetLayout()
                     else -> FrameRating.resetSavedLayout(activity)
@@ -1136,7 +1136,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val root = findViewById<FrameLayout>(R.id.FLXServerDisplay) ?: return
         val renderer = xServerView ?: return
         if (style == 2) {
-            val hud = modernHud ?: WinlatorHUD(this).also {
+            val hud = modernHud ?: WinLiteHUD(this).also {
                 modernHud = it
                 it.visibility = View.GONE
                 root.addView(it)
@@ -1441,7 +1441,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun finishMotionProfile() {
         val profile = motionProfile ?: return
-        Log.i("Winlator_NativeX11", profile.finish())
+        Log.i("WinLite_NativeX11", profile.finish())
         motionProfile = null
     }
 

@@ -4,7 +4,7 @@
 #include <vector>
 #include "base/native_types.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 struct WindowMetadata {
     u32 type;
@@ -14,4 +14,4 @@ struct WindowMetadata {
     std::span<const u8> GetData() const { return bytes; }
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

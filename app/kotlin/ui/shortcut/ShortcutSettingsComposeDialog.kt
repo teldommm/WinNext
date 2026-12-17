@@ -43,7 +43,7 @@ object ShortcutSettingsComposeDialog {
             WinZSystemBars.apply(this, WinZSystemBars.isPortrait(activity.resources.configuration))
         }
         dialog.setContentView(ComposeView(activity).apply {
-            setContent { WinZTheme { ApplySystemBarsPolicy(dialog.window); ShortcutEditorV2(activity, shortcut, { onShortcutsChanged.run() }, dialog::dismiss, onMoved) } }
+            setContent { WinZTheme { ApplySystemBarsPolicy(dialog.window); ShortcutEditor(activity, shortcut, { onShortcutsChanged.run() }, dialog::dismiss, onMoved) } }
         })
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }

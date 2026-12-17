@@ -555,8 +555,8 @@ private fun CompactArtworkCard(
             )
             Spacer(Modifier.width(13.dp))
             LibraryGameLabels(item, Modifier.weight(1f), listRow = true)
-            if (showPlay) PlayCompat(item, cb)
-            MenuButtonCompat(item, cb)
+            if (showPlay) LibraryPlayButton(item, cb)
+            LibraryMenuButton(item, cb)
         }
     }
 }
@@ -609,11 +609,11 @@ private fun GridArtworkCard(item: LibraryItem, cb: LibraryCallbacks, modifier: M
         Column(Modifier.padding(5.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(WinZShapes.Medium)) {
                 LibraryAvatar(item, cb, Modifier.fillMaxSize())
-                Box(Modifier.align(Alignment.TopEnd)) { MenuButtonCompat(item, cb, onArtwork = true) }
+                Box(Modifier.align(Alignment.TopEnd)) { LibraryMenuButton(item, cb, onArtwork = true) }
             }
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 5.dp, end = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 LibraryGameLabels(item, Modifier.weight(1f))
-                PlayCompat(item, cb)
+                LibraryPlayButton(item, cb)
             }
         }
     }
@@ -647,7 +647,7 @@ private fun LibraryPreviewCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PlayCompat(item, cb, showLabel = true)
+                        LibraryPlayButton(item, cb, showLabel = true)
                         Surface(
                             onClick = { cb.onOpen(item.shortcutPath) },
                             shape = WinZShapes.Small,
@@ -725,19 +725,19 @@ private fun LibraryGameLabels(
 
 @Composable
 private fun LibraryAvatar(item: LibraryItem, cb: LibraryCallbacks, modifier: Modifier) {
-    RequestArtworkCompat(item, cb)
-    ArtworkCompat(item.coverPath ?: item.bannerPath ?: item.iconPath, item.fallbackIcon, modifier)
+    RequestArtwork(item, cb)
+    LibraryArtwork(item.coverPath ?: item.bannerPath ?: item.iconPath, item.fallbackIcon, modifier)
 }
 
 @Composable
 private fun LibraryBanner(item: LibraryItem, cb: LibraryCallbacks, modifier: Modifier, offlineIconSize: Dp) {
-    RequestArtworkCompat(item, cb)
+    RequestArtwork(item, cb)
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (item.bannerPath != null || item.coverPath != null) {
             ArtBackdrop(item.bannerPath, item.coverPath, item.coverIsUser, Modifier.fillMaxSize(), animated = true)
         } else if (item.generatedCoverPath != null) {
             ArtBackdrop(null, item.generatedCoverPath, false, Modifier.fillMaxSize(), animated = true)
-            ArtworkCompat(
+            LibraryArtwork(
                 item.iconPath,
                 item.fallbackIcon,
                 Modifier.align(Alignment.Center).size(offlineIconSize).clip(WinZShapes.Small)
@@ -749,7 +749,7 @@ private fun LibraryBanner(item: LibraryItem, cb: LibraryCallbacks, modifier: Mod
 }
 
 @Composable
-private fun RequestArtworkCompat(item: LibraryItem, cb: LibraryCallbacks) {
+private fun RequestArtwork(item: LibraryItem, cb: LibraryCallbacks) {
     LaunchedEffect(item.id, item.coverPath, item.bannerPath) {
         if (item.coverPath == null) cb.onArtworkNeeded(item.shortcutPath, "cover")
         if (item.bannerPath == null) cb.onArtworkNeeded(item.shortcutPath, "banner")
@@ -757,7 +757,7 @@ private fun RequestArtworkCompat(item: LibraryItem, cb: LibraryCallbacks) {
 }
 
 @Composable
-private fun ArtworkCompat(path: String?, fallback: Bitmap?, modifier: Modifier) {
+private fun LibraryArtwork(path: String?, fallback: Bitmap?, modifier: Modifier) {
     // Start from the cached decode when there is one (see LibraryImageCache), so a tile that
     // comes back into view doesn't flash the fallback icon first.
     val key = remember(path) { LibraryImageCache.keyFor(path) }
@@ -781,7 +781,7 @@ private fun LibraryActionLabel(text: String) {
 }
 
 @Composable
-private fun PlayCompat(item: LibraryItem, cb: LibraryCallbacks, showLabel: Boolean = false) {
+private fun LibraryPlayButton(item: LibraryItem, cb: LibraryCallbacks, showLabel: Boolean = false) {
     val label = stringResource(R.string.ui_play)
     Surface(
         onClick = { cb.onRun(item.shortcutPath) },
@@ -805,7 +805,7 @@ private fun PlayCompat(item: LibraryItem, cb: LibraryCallbacks, showLabel: Boole
 }
 
 @Composable
-private fun MenuButtonCompat(item: LibraryItem, cb: LibraryCallbacks, onArtwork: Boolean = false) {
+private fun LibraryMenuButton(item: LibraryItem, cb: LibraryCallbacks, onArtwork: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) {
         Box(
@@ -820,7 +820,7 @@ private fun MenuButtonCompat(item: LibraryItem, cb: LibraryCallbacks, onArtwork:
             )
         }
     }
-    if (open) LibraryItemMenuCompat(item, cb) { open = false }
+    if (open) LibraryItemMenu(item, cb) { open = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -860,7 +860,7 @@ internal fun LibraryActionSheet(
 }
 
 @Composable
-internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, close: () -> Unit) {
+internal fun LibraryItemMenu(item: LibraryItem, cb: LibraryCallbacks, close: () -> Unit) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     LibraryActionSheet(close) {
         Text(
@@ -879,7 +879,7 @@ internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, clos
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            LibraryActionTileCompat(
+            LibraryActionTile(
                 if (item.favorite) TablerIcons.StarFilled else TablerIcons.Star,
                 favoriteLabel,
                 Modifier.weight(1f),
@@ -888,11 +888,11 @@ internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, clos
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_FAVORITE)
             }
-            LibraryActionTileCompat(TablerIcons.Settings, stringResource(R.string.ui_configure), Modifier.weight(1f), horizontal = landscape) {
+            LibraryActionTile(TablerIcons.Settings, stringResource(R.string.ui_configure), Modifier.weight(1f), horizontal = landscape) {
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS)
             }
-            LibraryActionTileCompat(TablerIcons.Photo, stringResource(R.string.ui_artwork), Modifier.weight(1f), horizontal = landscape) {
+            LibraryActionTile(TablerIcons.Photo, stringResource(R.string.ui_artwork), Modifier.weight(1f), horizontal = landscape) {
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_ICON)
             }
@@ -901,20 +901,20 @@ internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, clos
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            LibraryActionTileCompat(TablerIcons.Home, stringResource(R.string.ui_home_screen), Modifier.weight(1f), horizontal = landscape) {
+            LibraryActionTile(TablerIcons.Home, stringResource(R.string.ui_home_screen), Modifier.weight(1f), horizontal = landscape) {
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_HOME)
             }
-            LibraryActionTileCompat(TablerIcons.Copy, stringResource(R.string.ui_clone), Modifier.weight(1f), horizontal = landscape) {
+            LibraryActionTile(TablerIcons.Copy, stringResource(R.string.ui_clone), Modifier.weight(1f), horizontal = landscape) {
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_CLONE)
             }
-            LibraryActionTileCompat(TablerIcons.Upload, stringResource(R.string.ui_export), Modifier.weight(1f), horizontal = landscape) {
+            LibraryActionTile(TablerIcons.Upload, stringResource(R.string.ui_export), Modifier.weight(1f), horizontal = landscape) {
                 close()
                 cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_EXPORT)
             }
         }
-        LibraryActionTileCompat(
+        LibraryActionTile(
             TablerIcons.Trash,
             stringResource(R.string.ui_remove_from_library),
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -928,7 +928,7 @@ internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, clos
 }
 
 @Composable
-internal fun LibraryActionTileCompat(
+internal fun LibraryActionTile(
     icon: ImageVector,
     label: String,
     modifier: Modifier,

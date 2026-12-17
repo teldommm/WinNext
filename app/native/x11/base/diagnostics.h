@@ -4,7 +4,7 @@
 #include <utility>
 #include <fmt/format.h>
 
-namespace ludashi::diagnostics {
+namespace winlite::diagnostics {
 
 enum class Severity { Info, Warning, Error };
 
@@ -18,4 +18,4 @@ void Write(Severity severity, fmt::format_string<Args...> format, Args&&... args
     Emit(severity, message.data());
 }
 
-} // namespace ludashi::diagnostics
+} // namespace winlite::diagnostics

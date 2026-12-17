@@ -4,7 +4,7 @@ package com.winlite.core
 object ThreadAffinity {
     @JvmStatic
     fun load(): Boolean = try {
-        System.loadLibrary("ludashix11")
+        System.loadLibrary("winlite_x11")
         true
     } catch (_: UnsatisfiedLinkError) {
         false

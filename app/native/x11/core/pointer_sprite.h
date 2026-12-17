@@ -4,7 +4,7 @@
 #include <vector>
 #include "core/protocol_object.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 class NativeDrawable;
 class NativeScreen;
@@ -37,4 +37,4 @@ private:
     uint32_t background{};
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

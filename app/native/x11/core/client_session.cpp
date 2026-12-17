@@ -12,7 +12,7 @@
 #include "core/protocol_object.h"
 #include "core/display_runtime.h"
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 ClientSession::ClientSession(DisplayRuntime& server, winlite::OwnedDescriptor socket)
     : server(server), connection(std::move(socket)), requestStream(connection.Get()) {
@@ -338,4 +338,4 @@ bool ClientSession::CommandStreamReady() {
     return true;
 }
 
-} // namespace ludashi::x11
+} // namespace winlite::x11

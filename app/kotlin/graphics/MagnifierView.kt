@@ -161,7 +161,7 @@ private fun MagnifierPanel(
     onHide: () -> Unit,
     onDragEvent: (MotionEvent) -> Boolean
 ) {
-    val shape = MaterialTheme.shapes.large // 18dp, WinlatorShapes scale
+    val shape = MaterialTheme.shapes.large // 18dp, WinLiteShapes scale
     val colors = MaterialTheme.colorScheme
 
     Surface(

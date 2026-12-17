@@ -43,9 +43,9 @@ internal class GuestGraphicsPreparation(
     private fun installRuntime(firstBoot: Boolean) {
         val root = imageFs.rootDir
         val marker = File(root, "usr/lib/.winlator-graphics-runtime-$WRAPPER_BUILD_ID-25b50a11-v2")
-        File(root, "usr/lib/.winlator-graphics-wrapper-variant").delete()
+
         val reinstall = firstBoot || !marker.isFile
-        val wrapperInstalled = installArchive(reinstall, "graphics_driver/wrapper_wl.tzst",
+        val wrapperInstalled = installArchive(reinstall, "graphics_driver/wrapper.tzst",
             "usr/share/vulkan/icd.d/wrapper_icd.aarch64.json", "usr/lib/libvulkan_wrapper.so",
             "usr/lib/libgsl_alloc_hook.so", "usr/lib/libadrenotools.so", "usr/lib/libmain_hook.so",
             "usr/lib/libfile_redirect_hook.so", "usr/lib/libhook_impl.so")

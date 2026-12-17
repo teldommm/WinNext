@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace ludashi::x11 {
+namespace winlite::x11 {
 
 // The server uses the zero-base range. Client ranges start above these IDs.
 namespace ServerID {
@@ -71,4 +71,4 @@ private:
     uint32_t mask{};
 };
 
-} // namespace ludashi::x11
+} // namespace winlite::x11
