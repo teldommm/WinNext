@@ -1,6 +1,7 @@
 package com.winlite.ui.settings
 
 import com.winlite.R
+import com.winlite.ui.library.HomeShortcuts
 import com.winlite.ui.uiStr
 import android.content.Intent
 import android.widget.Toast
@@ -156,7 +157,7 @@ private fun confirmRemoval(
     val others = manager.containers.filter { it.id != container.id }
 
     fun doRemove(target: Container? = null) {
-        manager.removeContainerAsync(scope, container, target, shortcuts) { result, conflict ->
+        manager.removeContainerAsync(scope, container, target, shortcuts, HomeShortcuts::onRelocated) { result, conflict ->
             refresh()
             if (conflict) {
                 WinToast.show(activity, uiStr(R.string.ui_shortcut_move_conflict), Toast.LENGTH_LONG)

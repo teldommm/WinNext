@@ -408,7 +408,7 @@ std::vector<winlite::tasks::Window> captureTaskWindows(winlite::x11::DisplayRunt
 }
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlite_winhandler_TaskManagerSidebar_nativeIcons(
+extern "C" JNIEXPORT void JNICALL Java_com_winlite_bridge_ProcessIcons_nativeIcons(
         JNIEnv* env, jclass, jlong handle, jbyteArray records, jlongArray cached,
         jlongArray keys, jobjectArray icons) {
     using namespace winlite::tasks;

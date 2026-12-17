@@ -6,8 +6,6 @@ import com.winlite.core.MSLink
 import com.winlite.core.RuntimeSelection
 import com.winlite.core.WineInfo
 import com.winlite.directaudio.DirectAudioDriver
-import com.winlite.steam.SteamGames
-import com.winlite.ui.library.HomeShortcuts
 import java.io.File
 import java.io.IOException
 
@@ -46,14 +44,6 @@ object ShortcutRelocation {
         return shortcut.saveData()
     }
 
-    fun rebindSteam(shortcut: Shortcut, context: Context, target: Container) {
-        shortcut.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
-            context.getSharedPreferences("steam-settings", 0)
-                .edit().putInt("steam-container-$steamId", target.id).apply()
-            SteamGames.changed()
-        }
-    }
-
     /** Both containers stay leased until all copies have been prepared and the source is removed. */
     internal fun copyAll(from: Container, target: Container, context: Context, names: Set<String>): List<Shortcut> {
         val contents = ContentsManager(context).apply { syncContents() }
@@ -70,10 +60,5 @@ object ShortcutRelocation {
             if (!prepareMove(copy, target, wine)) throw IOException("Could not prepare $file")
             copy
         })
-    }
-
-    internal fun publish(shortcut: Shortcut, context: Context) {
-        rebindSteam(shortcut, context, shortcut.container)
-        HomeShortcuts.updatePinned(context, shortcut)
     }
 }

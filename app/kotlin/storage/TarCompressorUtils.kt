@@ -3,7 +3,6 @@ package com.winlite.core
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.winlite.contents.D7VKManager
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
@@ -107,9 +106,6 @@ object TarCompressorUtils {
         destination: File,
         listener: OnExtractFileListener? = null,
     ): Boolean {
-        if (type == Type.ZSTD && D7VKManager.isD7VKAssetRequest(assetFile)) {
-            return D7VKManager.applyInstalled(context, D7VKManager.selectionFromAssetRequest(assetFile), destination)
-        }
         return try {
             unpack(type, context.assets.open(assetFile), destination, listener, NativeArchive.BUNDLED_LINKS)
         } catch (_: IOException) {

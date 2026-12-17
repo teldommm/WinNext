@@ -10,10 +10,8 @@ import android.util.Log
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.annotation.Keep
 import androidx.preference.PreferenceManager
-import com.winlite.XServerDisplayActivity
 import com.winlite.xserver.Pointer
 import com.winlite.xserver.XServer
 import java.io.File
@@ -29,6 +27,9 @@ class NativeX11View(
     nativeLibDir: String?,
     presentMode: Int,
     swapRB: Boolean,
+    private val graphicsFallback: () -> String,
+    private val onWindowMapped: (Int, String?, Boolean) -> Unit,
+    private val onStartupError: (String) -> Unit,
 ) : XServerRendererView(context, inputProxy), SurfaceHolder.Callback {
     private var handle = 0L
     private var fullscreen = false
@@ -142,7 +143,7 @@ class NativeX11View(
                 hudRenderer = hudLabel(0)
                 hudGpu = hudLabel(257)
                 val rendererName = hudRenderer.ifEmpty {
-                    (context as? XServerDisplayActivity)?.hudGraphicsFallback ?: ""
+                    graphicsFallback()
                 }
                 modernHud?.onRendererDetected(rendererName)
                 modernHud?.setNativeGpuName(hudGpu)
@@ -180,7 +181,7 @@ class NativeX11View(
                 val error = nativeError(handle)
                 if (error.isNotEmpty()) {
                     Log.e("WinLiteX11", error)
-                    Toast.makeText(context, "Native X11: $error", Toast.LENGTH_LONG).show()
+                    onStartupError(error)
                     ready = true
                     readyCallback?.run()
                     return
@@ -218,7 +219,7 @@ class NativeX11View(
     private fun onNativeWindowMapped(pid: Int, className: String?, wow64: Boolean) {
         post {
             if (!destroyed) {
-                (context as? XServerDisplayActivity)?.assignNativeTaskAffinity(pid, className, wow64)
+                onWindowMapped(pid, className, wow64)
             }
         }
     }

@@ -1,29 +1,17 @@
 package com.winlite.winhandler
 
 import android.graphics.Bitmap
-import com.winlite.core.StringUtils
-import com.winlite.ui.session.sidebar.ProcessRowData
 import java.nio.ByteBuffer
 
-/** Immutable row retained for as long as its guest data and icon stay unchanged. */
+/** Decoded guest record retained for as long as its guest data and icon stay unchanged. */
 internal class ProcessInfo private constructor(
-    pid: Int,
-    private val name: String,
-    private val memory: Long,
-    private val affinity: Int,
-    private val wow64: Boolean,
-    private val icon: Bitmap?,
+    val pid: Int,
+    val name: String,
+    val memory: Long,
+    val affinity: Int,
+    val wow64: Boolean,
+    val icon: Bitmap?,
 ) {
-    val row = ProcessRowData(
-        pid,
-        name,
-        if (wow64) "$name *32" else name,
-        "PID: $pid",
-        if (memory < 0 || memory >= (1L shl 50)) "—" else StringUtils.formatBytes(memory),
-        affinity,
-        icon,
-    )
-
     companion object {
         const val SIZE = 58
 

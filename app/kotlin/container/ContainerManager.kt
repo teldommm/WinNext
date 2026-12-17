@@ -97,6 +97,7 @@ class ContainerManager(val context: Context) {
         container: Container,
         target: Container?,
         expected: Set<String>,
+        onRelocated: (Context, Shortcut) -> Unit,
         callback: (ChangeResult, Boolean) -> Unit,
     ) {
         changes.launch {
@@ -120,7 +121,7 @@ class ContainerManager(val context: Context) {
                         if (!removeContainer(container, root)) return@relocate false
                         for (copy in copies) {
                             try {
-                                ShortcutRelocation.publish(copy, context)
+                                onRelocated(context, copy)
                             } catch (error: Exception) {
                                 Log.w(TAG, "Could not refresh shortcut ${copy.name}", error)
                             }

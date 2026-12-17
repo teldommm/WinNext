@@ -6,7 +6,7 @@ import android.util.Log
 import com.winlite.R
 import com.winlite.container.Shortcut
 import com.winlite.core.GuestProcesses
-import com.winlite.contentdialog.GraphicsDriverConfig
+import com.winlite.core.GraphicsDriverConfig
 import com.winlite.core.AppDefaults
 import com.winlite.core.DefaultVersion
 import com.winlite.core.EnvVars

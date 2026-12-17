@@ -2,7 +2,8 @@ package com.winlite.contents
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.contentdialog.DriverRepo
+import com.winlite.core.readLimited
+import com.winlite.core.DriverRepo
 import com.winlite.core.Downloader
 import com.winlite.core.RemoteSources
 import com.winlite.core.Sha256Util
@@ -12,10 +13,8 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.text.ParseException
@@ -123,7 +122,8 @@ object RemoteDriverCatalog {
                     ?: throw Downloader.DownloadException(Downloader.Reason.BAD_RESPONSE, "The server sent an empty response")
                 if (body.contentLength() > LISTING_MAX_BYTES) throw tooLarge()
 
-                val text = readLimited(body.byteStream()).toString(Charsets.UTF_8)
+                val text = body.byteStream().readLimited(LISTING_MAX_BYTES)?.toString(Charsets.UTF_8)
+                    ?: throw tooLarge()
                 val releases = try {
                     JSONArray(text)
                 } catch (_: JSONException) {
@@ -153,18 +153,6 @@ object RemoteDriverCatalog {
     }
 
     private fun tooLarge() = Downloader.DownloadException(Downloader.Reason.TOO_LARGE, "The response is too large")
-
-    private fun readLimited(input: InputStream): ByteArray {
-        val output = ByteArrayOutputStream(16 * 1024)
-        val buffer = ByteArray(8192)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            if (output.size() + count > LISTING_MAX_BYTES) throw tooLarge()
-            output.write(buffer, 0, count)
-        }
-        return output.toByteArray()
-    }
 
     private fun readCachedArray(file: File): JSONArray? {
         val text = readText(file) ?: return null

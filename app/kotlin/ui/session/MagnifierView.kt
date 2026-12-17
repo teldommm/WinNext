@@ -1,4 +1,4 @@
-package com.winlite.widget
+package com.winlite.ui.session
 
 import android.annotation.SuppressLint
 import android.content.Context

@@ -3,15 +3,10 @@ package com.winlite.core
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import android.widget.Toast
 import androidx.preference.PreferenceManager
-import com.winlite.R
-import com.winlite.ui.UiStrings
-import com.winlite.ui.toast.WinToast
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.PrintWriter
 import java.util.regex.Pattern
 
 internal class TranslatorPresetStore(private val context: Context, private val prefix: String) {
@@ -53,28 +48,20 @@ internal class TranslatorPresetStore(private val context: Context, private val p
         }
     }
 
-    fun exportPreset(id: String) {
-        val entry = entries().firstOrNull { it[0] == id }
-        val file = entry?.let { preset ->
-            val uri = preferences.getString("winlator_path_uri", null)
-            val directory = if (uri == null) AppDefaults.DEFAULT_USER_DATA_PATH
-                else FileUtils.getFilePathFromUri(context, Uri.parse(uri))
-            val target = File(directory, "Presets/${prefix}_${preset[1]}.wbp")
+    fun exportPreset(id: String): File? {
+        val preset = entries().firstOrNull { it.size >= 3 && it[0] == id } ?: return null
+        val uri = preferences.getString("winlator_path_uri", null)
+        val directory = if (uri == null) AppDefaults.DEFAULT_USER_DATA_PATH
+            else FileUtils.getFilePathFromUri(context, Uri.parse(uri))
+        val target = File(directory, "Presets/${prefix}_${preset[1]}.wbp")
+        return try {
             target.parentFile?.mkdirs()
-            try {
-                PrintWriter(target.outputStream()).use { writer ->
-                    writer.write("ID:${preset[0]}\n")
-                    writer.write("Name:${preset[1]}\n")
-                    writer.write("EnvVars:${preset[2]}\n")
-                }
-            } catch (_: IOException) {
-            }
+            target.writeText("ID:${preset[0]}\nName:${preset[1]}\nEnvVars:${preset[2]}\n")
             target
-        }
-        if (file != null && file.exists()) {
-            WinToast.show(context, UiStrings.get(R.string.ui_preset_exported, file.name, file.parent), Toast.LENGTH_LONG)
-        } else {
-            WinToast.show(context, UiStrings.get(R.string.ui_failed_export_preset), Toast.LENGTH_SHORT)
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
     }
 

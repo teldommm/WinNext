@@ -2,11 +2,10 @@ package com.winlite.contents
 
 import android.content.Context
 import android.util.Log
-import com.winlite.XServerDisplayActivity
 import com.winlite.contents.ContentProfile.ContentType.CONTENT_TYPE_D7VK
 import com.winlite.core.FileUtils
 import com.winlite.core.NativeWindows
-import com.winlite.core.RuntimeSelection
+import com.winlite.core.WineInfo
 import com.winlite.core.TarCompressorUtils
 import java.io.File
 import java.util.Locale
@@ -67,16 +66,14 @@ object D7VKManager {
     private data class DllCopy(val source: File, val builtin: File, val directory: File)
 
     @JvmStatic
-    fun applyInstalled(context: Context, selection: String?, destination: File?): Boolean {
-        if (selection == null || !isD7VK(selection) || destination == null) return false
+    fun applyInstalled(
+        context: Context, manager: ContentsManager, wineInfo: WineInfo, selection: String, destination: File,
+    ): Boolean {
+        if (!isD7VK(selection)) return false
 
         var bundledDir: File? = null
         try {
-            val manager = ContentsManager(context)
-            manager.syncContents()
-            val container = (context as? XServerDisplayActivity)?.container
-            val wineInfo = container?.let { RuntimeSelection.wine(context, manager, it.wineVersion) }
-            val winePath = wineInfo?.path
+            val winePath = wineInfo.path
             if (winePath.isNullOrEmpty()) {
                 Log.e("D7VK", "Unable to resolve the selected Wine runtime")
                 return false

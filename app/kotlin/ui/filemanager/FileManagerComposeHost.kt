@@ -1,5 +1,6 @@
 package com.winlite.ui.filemanager
 
+import com.winlite.ui.formatBinarySize
 import com.winlite.core.NativeFileIndex
 import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.theme.WinZProgressBar
@@ -417,14 +418,8 @@ private fun entryDetails(entry: FileEntryUiModel): String {
         "Folder  •  $count" + (if (count == 1) " item" else " items") +
                 (if (dateText.isEmpty()) "" else "  •  $dateText")
     } else {
-        formatSize(entry.sizeBytes) + (if (dateText.isEmpty()) "" else "  •  $dateText")
+        formatBinarySize(entry.sizeBytes, Locale.getDefault()) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     }
-}
-
-private fun formatSize(size: Long): String {
-    if (size < 1024) return "$size B"
-    val z = (63 - java.lang.Long.numberOfLeadingZeros(size)) / 10
-    return String.format(Locale.getDefault(), "%.1f %sB", size / (1L shl (z * 10)).toDouble(), " KMGTPE"[z])
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

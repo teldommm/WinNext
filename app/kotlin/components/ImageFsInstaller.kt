@@ -2,23 +2,16 @@ package com.winlite.xenvironment
 
 import android.content.Context
 import android.os.SystemClock
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import com.winlite.MainActivity
 import com.winlite.R
 import com.winlite.container.ContainerManager
 import com.winlite.contents.AdrenotoolsManager
 import com.winlite.core.WineRuntimeGuard
 import com.winlite.core.AppDefaults
-import com.winlite.core.AppUtils
 import com.winlite.core.ApplicationTasks
-import com.winlite.core.DownloadProgressDialog
 import com.winlite.core.FileUtils
 import com.winlite.core.NativeFileIndex
 import com.winlite.core.OnExtractFileListener
 import com.winlite.core.TarCompressorUtils
-import com.winlite.ui.UiStrings
-import com.winlite.ui.toast.WinToast
 import com.winlite.xenvironment.components.ALSAComponent
 import java.io.File
 
@@ -28,14 +21,7 @@ object ImageFsInstaller {
     private const val COMPRESSION_RATIO = 22
     private val installations = ApplicationTasks(1)
 
-    fun interface onInstallationFinish {
-        fun call()
-    }
-
-    interface InstallationProgressListener {
-        fun onProgress(progress: Int)
-        fun onFinished(success: Boolean)
-    }
+    enum class Stage { SYSTEM, WINE, DRIVERS }
 
     @JvmStatic
     fun installWineArchive(context: Context, version: String, archiveFile: File?): Boolean {
@@ -49,127 +35,76 @@ object ImageFsInstaller {
     }
 
     @JvmStatic
-    fun installWineFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity): Boolean {
-        val versions = activity.resources.getStringArray(R.array.wine_entries)
-        val root = ImageFs.find(activity).rootDir
-        if (dialog != null) ApplicationTasks.post(activity) { dialog.setMessage(R.string.installing_wine_files) }
+    fun installWineFromAssets(context: Context, progress: ((Int) -> Unit)? = null): Boolean {
+        val versions = context.resources.getStringArray(R.array.wine_entries)
+        val root = ImageFs.find(context).rootDir
 
         for (version in versions) {
             val output = File(root, "opt/$version")
             output.mkdirs()
             val asset = "$version.tar.zst"
-            if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, asset, output,
-                    dialogProgress(dialog, activity, asset))) return false
+            if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, output,
+                    assetProgress(context, progress, asset))) return false
         }
-        return WineRuntimeGuard.isBundledMainInstalled(activity)
+        return WineRuntimeGuard.isBundledMainInstalled(context)
     }
 
-    private fun installDriversFromAssets(dialog: DownloadProgressDialog?, activity: AppCompatActivity): Boolean {
-        if (dialog != null) ApplicationTasks.post(activity) { dialog.setMessage(R.string.installing_drivers_files) }
-        val manager = AdrenotoolsManager(activity)
-        val drivers = activity.resources.getStringArray(R.array.wrapper_graphics_driver_version_entries)
+    private fun installDriversFromAssets(context: Context, progress: ((Int) -> Unit)? = null): Boolean {
+        val manager = AdrenotoolsManager(context)
+        val drivers = context.resources.getStringArray(R.array.wrapper_graphics_driver_version_entries)
         for (driver in drivers) {
             if (driver.equals("System", ignoreCase = true) || !manager.isFromResources(driver)) continue
             if (!manager.extractDriverFromResources(driver,
-                    dialogProgress(dialog, activity, manager.getAssetPath(driver)))) return false
+                    assetProgress(context, progress, manager.getAssetPath(driver)))) return false
         }
         return true
     }
 
-    @JvmStatic
-    fun installFromAssets(activity: MainActivity, callback: onInstallationFinish?) {
-        AppUtils.keepScreenOn(activity)
-        val imageFs = ImageFs.find(activity)
-        AppDefaults.resetEmulatorsVersion(activity)
-
-        val dialog = DownloadProgressDialog(activity)
-        dialog.show(R.string.installing_system_files)
+    /** Callbacks run on the installation worker. The caller owns lifecycle and presentation. */
+    fun install(
+        context: Context,
+        onProgress: (Stage, Int) -> Unit,
+        onFinished: (Boolean) -> Unit,
+    ) {
+        val app = context.applicationContext
+        AppDefaults.resetEmulatorsVersion(app)
         installations.launch {
-            clearRootDir(imageFs.rootDir)
-            val progress = dialogProgress(dialog, activity, IMAGE_ASSET)
-            val success = extractSystem(activity, imageFs, progress) &&
-                installWineFromAssets(dialog, activity) && installDriversFromAssets(dialog, activity) &&
-                finishInstallation(activity, imageFs)
-            if (success) {
-                ApplicationTasks.post(activity) {
-                    WinToast.show(activity, UiStrings.get(R.string.ui_system_files_installed), Toast.LENGTH_SHORT)
-                }
-            } else {
-                postInstallFailure(activity)
+            val success = try {
+                val imageFs = ImageFs.find(app)
+                clearRootDir(imageFs.rootDir)
+                val progress = assetProgress(app, { onProgress(Stage.SYSTEM, it) }, IMAGE_ASSET)
+                val extracted = TarCompressorUtils.extract(
+                    TarCompressorUtils.Type.ZSTD, app, IMAGE_ASSET, imageFs.rootDir, progress
+                ) && ALSAComponent.install(app, imageFs.rootDir)
+                extracted && installWineFromAssets(app) { onProgress(Stage.WINE, it) } &&
+                    installDriversFromAssets(app) { onProgress(Stage.DRIVERS, it) } &&
+                    finishInstallation(app, imageFs)
+            } catch (error: Exception) {
+                android.util.Log.e("ImageFsInstaller", "Installation failed", error)
+                false
             }
-
-            ApplicationTasks.post(activity) {
-                dialog.close()
-                callback?.call()
-            }
+            onFinished(success)
         }
     }
 
-    @JvmStatic
-    fun installFromAssetsSilently(activity: AppCompatActivity, listener: InstallationProgressListener?) {
-        AppUtils.keepScreenOn(activity)
-        val imageFs = ImageFs.find(activity)
-        AppDefaults.resetEmulatorsVersion(activity)
-
-        installations.launch {
-            clearRootDir(imageFs.rootDir)
-            val contentLength = expandedSize(activity, IMAGE_ASSET)
-            var totalSize = 0L
-            var lastDispatch = 0L
-            var previous = -1
-            val extracted = extractSystem(activity, imageFs) { file, size ->
-                if (size > 0 && contentLength > 0) {
-                    totalSize += size
-                    val progress = minOf(75, (totalSize.toFloat() / contentLength * 75).toInt())
-                    val now = SystemClock.uptimeMillis()
-                    if (progress > previous && (progress >= 75 || progress - previous >= 2) &&
-                        now - lastDispatch >= 120L
-                    ) {
-                        lastDispatch = now
-                        previous = progress
-                        if (listener != null) ApplicationTasks.post(activity) { listener.onProgress(progress) }
-                    }
-                }
-                file
-            }
-
-            val wineInstalled = extracted && installWineFromAssets(null, activity)
-            if (wineInstalled && listener != null) ApplicationTasks.post(activity) { listener.onProgress(88) }
-            val driversInstalled = wineInstalled && installDriversFromAssets(null, activity)
-            if (driversInstalled && listener != null) ApplicationTasks.post(activity) { listener.onProgress(96) }
-            val success = driversInstalled && finishInstallation(activity, imageFs)
-            if (!success) postInstallFailure(activity)
-
-            ApplicationTasks.post(activity) {
-                if (success) listener?.onProgress(100)
-                listener?.onFinished(success)
-            }
-        }
-    }
-
-    @JvmStatic
-    fun installIfNeeded(activity: MainActivity, callback: onInstallationFinish?): Boolean {
-        val imageFs = ImageFs.find(activity)
-        if (imageFs.isValid && imageFs.version >= LATEST_VERSION) return false
-        installFromAssets(activity, callback)
-        return true
-    }
-
-    private fun extractSystem(activity: AppCompatActivity, imageFs: ImageFs, progress: OnExtractFileListener): Boolean =
-        TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, IMAGE_ASSET, imageFs.rootDir, progress) &&
-            ALSAComponent.install(activity, imageFs.rootDir)
-
-    private fun expandedSize(context: Context, asset: String): Long =
-        (FileUtils.getSize(context, asset) * (100f / COMPRESSION_RATIO)).toLong()
-
-    private fun dialogProgress(dialog: DownloadProgressDialog?, activity: AppCompatActivity, asset: String): OnExtractFileListener {
-        val contentLength = expandedSize(activity, asset)
-        var totalSize = 0L
+    private fun assetProgress(context: Context, report: ((Int) -> Unit)?, asset: String): OnExtractFileListener? {
+        if (report == null) return null
+        report(0)
+        val estimate = (FileUtils.getSize(context, asset) * (100f / COMPRESSION_RATIO)).toLong()
+        if (estimate <= 0) return null
+        var total = 0L
+        var lastDispatch = 0L
+        var previous = 0
         return OnExtractFileListener { file, size ->
-            if (size > 0 && dialog != null) {
-                totalSize += size
-                val progress = (totalSize.toFloat() / contentLength * 100).toInt()
-                ApplicationTasks.post(activity) { dialog.setProgress(progress) }
+            if (size > 0) {
+                total += size
+                val progress = (total.toDouble() / estimate * 100).toInt().coerceAtMost(100)
+                val now = SystemClock.uptimeMillis()
+                if (progress > previous && (progress == 100 || now - lastDispatch >= 120L)) {
+                    previous = progress
+                    lastDispatch = now
+                    report(progress)
+                }
             }
             file
         }
@@ -182,12 +117,6 @@ object ImageFsInstaller {
             if (!container.saveData()) return false
         }
         return imageFs.createImgVersionFile(LATEST_VERSION.toInt())
-    }
-
-    private fun postInstallFailure(activity: AppCompatActivity) {
-        ApplicationTasks.post(activity) {
-            WinToast.show(activity, UiStrings.get(R.string.ui_unable_install_system_files), Toast.LENGTH_SHORT)
-        }
     }
 
     private fun clearRootDir(rootDir: File) {

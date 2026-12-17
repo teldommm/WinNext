@@ -260,8 +260,7 @@ internal fun ShortcutEditor(
             return
         }
         val relocated = Shortcut(target, moved)
-        HomeShortcuts.updatePinned(context, relocated)
-        ShortcutRelocation.rebindSteam(relocated, context, target)
+        HomeShortcuts.onRelocated(context, relocated)
         onShortcutsChanged()
         close()
         WinToast.show(context, uiStr(R.string.ui_moved_to, target.name), Toast.LENGTH_SHORT)

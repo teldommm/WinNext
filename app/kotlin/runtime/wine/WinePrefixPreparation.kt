@@ -4,6 +4,7 @@ import android.content.Context
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
 import com.winlite.contents.ContentsManager
+import com.winlite.contents.D7VKManager
 import com.winlite.xenvironment.ImageFs
 import com.winlite.xserver.ScreenInfo
 import java.io.File
@@ -123,7 +124,12 @@ internal class WinePrefixPreparation(
     }
 
     private fun extract(asset: String) {
-        if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, windows, extractFile)) {
+        val installed = if (D7VKManager.isD7VKAssetRequest(asset)) {
+            D7VKManager.applyInstalled(context, contents, wine, D7VKManager.selectionFromAssetRequest(asset), windows)
+        } else {
+            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, windows, extractFile)
+        }
+        if (!installed) {
             throw IOException("Cannot install Wine prefix asset $asset")
         }
     }

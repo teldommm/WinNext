@@ -8,7 +8,6 @@ import com.winlite.container.Container
 import com.winlite.container.SaveProfiles
 import com.winlite.container.SaveRegistry
 import com.winlite.container.Shortcut
-import com.winlite.contentdialog.DXVKConfig
 import com.winlite.contents.ContentsManager
 import com.winlite.directaudio.DirectAudioDriver
 import com.winlite.inputcontrols.DirectXInputSlots

@@ -1,6 +1,6 @@
 package com.winlite.ui.shortcut
 
-import com.winlite.contentdialog.DXVKConfig
+import com.winlite.core.DXVKConfig
 import com.winlite.directaudio.DirectAudioDriver
 import android.content.Context
 import android.os.Handler

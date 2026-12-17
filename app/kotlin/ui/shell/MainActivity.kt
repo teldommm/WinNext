@@ -1,8 +1,6 @@
 package com.winlite
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -34,7 +32,7 @@ import com.winlite.ui.shell.MainShellController
 import com.winlite.ui.shell.MainShellHost
 import com.winlite.ui.shell.ShellDetail
 import com.winlite.ui.theme.WinZSystemBars
-import com.winlite.xenvironment.ImageFsInstaller
+import com.winlite.ui.settings.SystemInstallation
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
@@ -44,12 +42,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sharedPreferences: SharedPreferences
     private var orientationLocked = false
     private var orientationMode: String? = ORIENTATION_MODE_AUTO
-
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(NOTIFICATION_CHANNEL_ID, "WinLite", NotificationManager.IMPORTANCE_LOW)
-        channel.description = "WinLite XServer Messages"
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
@@ -79,7 +71,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasNotificationPermission()) {
-            createNotificationChannel()
+            NotificationService.ensureChannel(this)
         }
 
         setContentView(R.layout.main_activity)
@@ -112,7 +104,7 @@ class MainActivity : AppCompatActivity() {
             ::navigateToMainDestination,
         )
 
-        if (!editInputControls && !ImageFsInstaller.installIfNeeded(this, ::requestAppPermissions)) {
+        if (!editInputControls && !SystemInstallation.installIfNeeded(this, ::requestAppPermissions)) {
             NotificationService.startLibrary(this)
         }
     }
@@ -158,7 +150,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!hasNotificationPermission()) {
-            createNotificationChannel()
+            NotificationService.ensureChannel(this)
             ActivityCompat.requestPermissions(
                 this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_POST_NOTIFICATIONS_REQUEST_CODE,
             )
@@ -252,8 +244,6 @@ class MainActivity : AppCompatActivity() {
         const val EDIT_INPUT_CONTROLS_REQUEST_CODE: Byte = 3
         const val OPEN_DIRECTORY_REQUEST_CODE: Byte = 4
         const val OPEN_IMAGE_REQUEST_CODE: Byte = 5
-        const val NOTIFICATION_CHANNEL_ID = "Winlator"
-        const val NOTIFICATION_ID = 100
 
         private const val ORIENTATION_MODE_AUTO = "auto"
         private const val ORIENTATION_MODE_VERTICAL = "vertical"

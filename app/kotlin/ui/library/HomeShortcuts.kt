@@ -12,6 +12,7 @@ import android.os.Build
 import com.winlite.R
 import com.winlite.XServerDisplayActivity
 import com.winlite.container.Shortcut
+import com.winlite.steam.SteamGames
 import com.winlite.core.FileUtils
 import com.winlite.steamgrid.ArtworkRepository
 import java.io.File
@@ -91,7 +92,12 @@ object HomeShortcuts {
     // After the shortcut moved (container switch): the pinned icon's intent still names the old
     // container and .desktop, so it is pointed at the new ones (same id). No-op when not pinned.
     @JvmStatic
-    fun updatePinned(context: Context, shortcut: Shortcut) {
+    fun onRelocated(context: Context, shortcut: Shortcut) {
+        SteamGames.rebind(context, shortcut)
+        updatePinned(context, shortcut)
+    }
+
+    private fun updatePinned(context: Context, shortcut: Shortcut) {
         if (!isPinned(context, shortcut)) return
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return
         try {

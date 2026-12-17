@@ -3,7 +3,7 @@
 package com.winlite.ui.container
 
 import com.winlite.ui.uiStr
-import com.winlite.contentdialog.DXVKConfig
+import com.winlite.core.DXVKConfig
 import com.winlite.directaudio.DirectAudioDriver
 import android.content.Context
 import androidx.compose.runtime.getValue

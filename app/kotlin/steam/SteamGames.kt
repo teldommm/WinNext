@@ -23,6 +23,14 @@ object SteamGames {
     }.getOrDefault(title)
     private data class CachedShortcut(val shortcut: Shortcut, val modified: Long, val length: Long, val containerModified: Long)
     private val shortcutCache = mutableMapOf<String, CachedShortcut>()
+    fun rebind(context: Context, shortcut: Shortcut) {
+        shortcut.getExtra("steamAppId").toIntOrNull()?.let { steamId ->
+            context.getSharedPreferences("steam-settings", 0)
+                .edit().putInt("steam-container-$steamId", shortcut.container.id).apply()
+            changed()
+        }
+    }
+
     @Synchronized fun changed() { shortcutCache.clear(); revision.intValue++ }
     fun info(context: Context, id: Int) = JSONObject(File(context.filesDir, "steam-library/$id.json").readText())
     fun directory(context: Context, id: Int): File = SteamStorage.directory(context, info(context, id))

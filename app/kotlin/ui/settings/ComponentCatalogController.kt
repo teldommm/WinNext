@@ -14,6 +14,7 @@ import com.winlite.components.ContentsSource
 import com.winlite.contents.AdrenotoolsManager
 import com.winlite.contents.ContentsManager
 import com.winlite.core.ProtonPackageManager
+import com.winlite.core.AppUtils
 import com.winlite.core.ScreenTasks
 import com.winlite.core.VersionOrder
 import com.winlite.core.WineInfo
@@ -130,15 +131,23 @@ class ComponentCatalogController(private val host: Host) {
     private fun startCoreInstallation() {
         if (installBusy || coreInstalling) return
         coreInstalling = true
-        ImageFsInstaller.installFromAssetsSilently(host.hostActivity(), object : ImageFsInstaller.InstallationProgressListener {
-            override fun onProgress(progress: Int) {
-                if (!io.isActive()) return
-                coreProgress = progress.coerceIn(0, 100)
-                composeController?.updateCore(isCoreReady, coreProgress)
+        coreProgress = 0
+        val activity = host.hostActivity()
+        AppUtils.keepScreenOn(activity)
+        ImageFsInstaller.install(activity, { stage, progress ->
+            val percent = when (stage) {
+                ImageFsInstaller.Stage.SYSTEM -> progress * 75 / 100
+                ImageFsInstaller.Stage.WINE -> 75 + progress * 13 / 100
+                ImageFsInstaller.Stage.DRIVERS -> 88 + progress * 8 / 100
             }
-
-            override fun onFinished(success: Boolean) {
-                if (!io.isActive()) return
+            io.post {
+                if (percent > coreProgress) {
+                    coreProgress = percent
+                    composeController?.updateCore(isCoreReady, coreProgress)
+                }
+            }
+        }) { success ->
+            io.post {
                 coreInstalling = false
                 isCoreReady = success
                 coreProgress = if (success) 100 else 0
@@ -153,7 +162,7 @@ class ComponentCatalogController(private val host: Host) {
                     )
                 }
             }
-        })
+        }
     }
 
     private fun bundledName(): String =
@@ -166,7 +175,7 @@ class ComponentCatalogController(private val host: Host) {
         beginInstall(BUNDLED_ID, "Installing $name", -1)
         io.launch {
             val installed = try {
-                ImageFsInstaller.installWineFromAssets(null, host.hostActivity())
+                ImageFsInstaller.installWineFromAssets(host.hostActivity())
             } catch (_: Exception) {
                 false
             }

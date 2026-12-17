@@ -1,5 +1,6 @@
 package com.winlite.ui.library
 
+import com.winlite.ui.formatBinarySize
 import com.winlite.core.NativeFileIndex
 import android.content.Context
 import android.os.Environment
@@ -115,17 +116,6 @@ object GameStatsLoader {
         val size = NativeFileIndex.measure(root, MAX_ENTRIES, MAX_SCAN_MS, null)
         return size.bytes to size.partial
     }
-}
-
-internal fun formatBinarySize(bytes: Long): String {
-    val units = arrayOf("B", "KB", "MB", "GB", "TB")
-    var value = bytes.toDouble()
-    var unit = 0
-    while (value >= 1024.0 && unit < units.size - 1) {
-        value /= 1024.0
-        unit++
-    }
-    return if (unit == 0) "$bytes B" else String.format(Locale.US, "%.1f %s", value, units[unit])
 }
 
 internal fun formatPlaytime(playtimeMillis: Long): String {

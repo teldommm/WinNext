@@ -1,4 +1,4 @@
-package com.winlite.contentdialog
+package com.winlite.core
 
 /** Codec for the graphics settings stored in containers and shortcuts. */
 object GraphicsDriverConfig {

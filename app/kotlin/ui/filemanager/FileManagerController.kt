@@ -10,6 +10,7 @@ import android.text.format.Formatter
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.winlite.ui.formatBinarySize
 import com.winlite.R
 import com.winlite.XServerDisplayActivity
 import com.winlite.container.Container
@@ -462,7 +463,8 @@ class FileManagerController(
                         { cancelledByUser.get() || cancelled.asBoolean },
                         { current, total ->
                             val percent = if (total > 0) ((current * 100) / total).toInt() else 0
-                            val status = "${formatSize(current)} / ${formatSize(total)}"
+                            val locale = Locale.getDefault()
+                            val status = "${formatBinarySize(current, locale)} / ${formatBinarySize(total, locale)}"
                             activeTasks.post {
                                 if (progressOverlay === overlay) ThemedProgressHost.update(overlay, percent, status)
                             }
@@ -661,12 +663,6 @@ class FileManagerController(
                 .replace(nonAlphanumeric, "")
                 .replace(repeatedSpaces, " ")
                 .trim()
-        }
-
-        private fun formatSize(size: Long): String {
-            if (size < 1024) return "$size B"
-            val unit = (63 - java.lang.Long.numberOfLeadingZeros(size)) / 10
-            return String.format(Locale.getDefault(), "%.1f %sB", size.toDouble() / (1L shl (unit * 10)), " KMGTPE"[unit])
         }
     }
 }

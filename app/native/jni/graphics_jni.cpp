@@ -172,7 +172,7 @@ Java_com_winlite_core_GpuSpoof_nativeFromConfig(JNIEnv* env, jclass, jstring con
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlite_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
+Java_com_winlite_core_DXVKConfig_nativeVkd3dFeatureLevel(
         JNIEnv* env, jclass, jstring level) {
     try {
         const auto result = winlite::graphics::normalizeVkd3dFeatureLevel(readString(env, level));
@@ -183,7 +183,7 @@ Java_com_winlite_contentdialog_DXVKConfig_nativeVkd3dFeatureLevel(
 }
 
 extern "C" JNIEXPORT jfloat JNICALL
-Java_com_winlite_contentdialog_DXVKConfig_nativeAutoLodBias(
+Java_com_winlite_core_DXVKConfig_nativeAutoLodBias(
         JNIEnv*, jclass, jint gameWidth, jint gameHeight, jint panelWidth, jint panelHeight) {
     return winlite::graphics::autoTextureLodBias(gameWidth, gameHeight, panelWidth, panelHeight);
 }

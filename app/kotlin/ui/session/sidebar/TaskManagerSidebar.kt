@@ -1,4 +1,4 @@
-package com.winlite.winhandler
+package com.winlite.ui.session.sidebar
 
 import android.app.ActivityManager
 import android.content.Context
@@ -6,8 +6,10 @@ import android.graphics.Bitmap
 import com.winlite.XServerDisplayActivity
 import com.winlite.core.CPUStatus
 import com.winlite.core.NativeMetrics
-import com.winlite.ui.session.sidebar.ProcessRowData
-import com.winlite.ui.session.sidebar.TaskManagerPanelState
+import com.winlite.bridge.ProcessIcons
+import com.winlite.core.StringUtils
+import com.winlite.winhandler.OnGetProcessInfoListener
+import com.winlite.winhandler.ProcessInfo
 import com.winlite.widget.NativeX11View
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -42,12 +44,14 @@ class TaskManagerSidebar(
         active?.let { activity.winHandler?.listProcesses(it) }
     }
 
+    private class CachedRow(val info: ProcessInfo, val row: ProcessRowData = info.toRow())
+
     // Only the serial metrics worker touches these caches. Each opening owns a separate listener.
     private inner class Run : OnGetProcessInfoListener {
         private val metrics = LongArray(NativeMetrics.COUNT)
         private var previousKeys = LongArray(0)
         private var icons = HashMap<LongBuffer, Bitmap>()
-        private var rows = HashMap<Int, ProcessInfo>()
+        private var rows = HashMap<Int, CachedRow>()
         private var previous: List<ProcessRowData>? = null
         private var lastCpu: String? = null
         private var lastMemory: String? = null
@@ -85,10 +89,10 @@ class TaskManagerSidebar(
             val keys = LongArray(4 * count)
             val images = arrayOfNulls<ByteArray>(count)
             val view = activity.xServerView as? NativeX11View
-            if (count > 0 && view != null) nativeIcons(view.nativeDisplayHandle(), records, previousKeys, keys, images)
+            if (count > 0 && view != null) ProcessIcons.nativeIcons(view.nativeDisplayHandle(), records, previousKeys, keys, images)
 
             val nextIcons = HashMap<LongBuffer, Bitmap>()
-            val nextRows = HashMap<Int, ProcessInfo>()
+            val nextRows = HashMap<Int, CachedRow>()
             val next = ArrayList<ProcessRowData>(count)
             for (index in 0 until count) {
                 val icon = if (keys[index * 4] != 0L) {
@@ -106,7 +110,9 @@ class TaskManagerSidebar(
                 }
                 val offset = index * ProcessInfo.SIZE
                 val pid = data.getInt(offset + 9)
-                val item = ProcessInfo.read(data, offset, pid, icon, rows[pid])
+                val old = rows[pid]
+                val info = ProcessInfo.read(data, offset, pid, icon, old?.info)
+                val item = if (old != null && old.info === info) old else CachedRow(info)
                 if (nextRows.put(pid, item) != null) return
                 next.add(item.row)
             }
@@ -136,15 +142,14 @@ class TaskManagerSidebar(
         manager.getMemoryInfo(memory)
         return formatMemoryPair(memory.totalMem - memory.availMem, memory.totalMem)
     }
-
-    companion object {
-        init {
-            System.loadLibrary("winlite_x11")
-        }
-
-        @JvmStatic
-        private external fun nativeIcons(
-            display: Long, records: ByteArray, previousKeys: LongArray, keys: LongArray, images: Array<ByteArray?>,
-        )
-    }
 }
+
+private fun ProcessInfo.toRow() = ProcessRowData(
+    pid,
+    name,
+    if (wow64) "$name *32" else name,
+    "PID: $pid",
+    if (memory < 0 || memory >= (1L shl 50)) "—" else StringUtils.formatBytes(memory),
+    affinity,
+    icon,
+)

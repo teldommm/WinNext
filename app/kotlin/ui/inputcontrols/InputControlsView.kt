@@ -41,6 +41,7 @@ import com.winlite.inputcontrols.ControlsProfile
 import com.winlite.inputcontrols.ExternalController
 import com.winlite.inputcontrols.ExternalControllerBinding
 import com.winlite.inputcontrols.GamepadState
+import com.winlite.inputcontrols.SessionInput
 import com.winlite.inputcontrols.updateGamepadBinding
 import com.winlite.math.Mathf
 import com.winlite.math.NativeInput
@@ -54,7 +55,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
-class InputControlsView(context: Context) : View(context) {
+class InputControlsView(context: Context) : View(context), SessionInput {
 
     interface EditorListener {
         fun onSelectionChanged(element: ControlElement?)
@@ -652,14 +653,24 @@ class InputControlsView(context: Context) : View(context) {
         pressed[index] = isPressed
     }
 
-    fun processExternalControllerMotion(controller: ExternalController) {
+    override val pointerSensitivity: Float get() = touchpadView?.sensitivity ?: 1f
+
+    override fun configuredController(deviceId: Int): ExternalController? = profile?.getController(deviceId)
+
+    override fun virtualGamepad(prepare: Boolean): GamepadState? {
+        val current = profile ?: return null
+        if (prepare) current.prepareGamepad()
+        return if (current.isVirtualGamepad && isShowTouchscreenControls) current.gamepadState else null
+    }
+
+    override fun processExternalControllerMotion(controller: ExternalController) {
         if (isEditMode || controller.controllerBindingCount == 0) return
         if (profile?.getController(controller.deviceId) !== controller) return
         processJoystickInput(controller)
     }
 
     /** Release digital bindings even if the device disappears before ACTION_UP. */
-    fun releaseExternalController(controller: ExternalController) {
+    override fun releaseExternalController(controller: ExternalController) {
         val held = heldBindings.remove(controller)
         if (held != null) {
             for (i in 0 until held.size()) handleInputEvent(controller, held.valueAt(i), false, 0f, false)
@@ -1032,7 +1043,7 @@ class InputControlsView(context: Context) : View(context) {
         }
     }
 
-    fun releaseSessionInput(activeControllers: Set<ExternalController>) {
+    override fun releaseSessionInput(activeControllers: Set<ExternalController>) {
         touchpadView?.resetInputState()
         resetTouchRouting()
         profile?.let { activeProfile ->

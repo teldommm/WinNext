@@ -31,9 +31,9 @@ import androidx.preference.PreferenceManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
 import com.winlite.container.Shortcut
-import com.winlite.contentdialog.DXVKConfig
+import com.winlite.core.DXVKConfig
 import com.winlite.contentdialog.DebugDialog
-import com.winlite.contentdialog.GraphicsDriverConfig
+import com.winlite.core.GraphicsDriverConfig
 import com.winlite.contentdialog.RendererOptions
 import com.winlite.contents.AdrenotoolsManager
 import com.winlite.contents.ContentsManager
@@ -85,13 +85,13 @@ import com.winlite.ui.session.SessionControlsEditor
 import com.winlite.ui.session.SessionHud
 import com.winlite.ui.toast.WinToast
 import com.winlite.widget.InputControlsView
-import com.winlite.widget.MagnifierView
+import com.winlite.ui.session.MagnifierView
 import com.winlite.widget.NativeX11View
 import com.winlite.widget.TouchpadView
 import com.winlite.widget.UnbufferedInput
 import com.winlite.widget.XServerRendererView
 import com.winlite.winhandler.GamepadMode
-import com.winlite.winhandler.TaskManagerSidebar
+import com.winlite.ui.session.sidebar.TaskManagerSidebar
 import com.winlite.winhandler.WinHandler
 import com.winlite.xenvironment.ImageFs
 import com.winlite.xenvironment.XEnvironment
@@ -222,7 +222,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             repeat(4) { File(devInputDir, "event$it").delete() }
         }
 
-        val inputHandler = WinHandler(this)
+        val inputHandler = WinHandler(this, { inputControlsView }) { enabled -> xServer?.isLocalInputEnabled = enabled }
         winHandler = inputHandler
         val requestHandler = WineRequestHandler(this)
         wineRequestHandler = requestHandler
@@ -776,7 +776,10 @@ class XServerDisplayActivity : AppCompatActivity() {
         val swapRedBlue = selectedShortcut?.getRendererSwapRB() ?: selectedContainer?.rendererSwapRB ?: false
         return NativeX11View(
             this, server, validationEnabled, driverPath, libraryName, AppUtils.getNativeLibDir(this),
-            RendererOptions.toVkPresentMode(presentMode), swapRedBlue
+            RendererOptions.toVkPresentMode(presentMode), swapRedBlue,
+            graphicsFallback = { hudGraphicsFallback },
+            onWindowMapped = ::assignNativeTaskAffinity,
+            onStartupError = { Toast.makeText(this, "Native X11: $it", Toast.LENGTH_LONG).show() },
         ).also { renderer ->
             renderer.setReadyCallback {
                 renderer.setCursorVisible(isDrawnCursorVisible())
@@ -1346,8 +1349,6 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     companion object {
-        @JvmField var NOTIFICATION_CHANNEL_ID = "Winlator"
-        @JvmField var NOTIFICATION_ID = -1
         private const val TAG = "XServerDisplayActivity"
         @Volatile private var current: XServerDisplayActivity? = null
 

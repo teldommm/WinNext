@@ -4,7 +4,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -115,25 +114,13 @@ object Downloader {
                 if (body.contentLength() > fetch.maxBytes) {
                     throw DownloadException(Reason.TOO_LARGE, "The response is too large")
                 }
-                return readLimited(body.byteStream(), fetch.maxBytes)
+                return body.byteStream().readLimited(fetch.maxBytes)
+                    ?: throw DownloadException(Reason.TOO_LARGE, "The response is too large")
             }
         } catch (e: DownloadException) {
             throw e
         } catch (e: IOException) {
             throw network(e)
-        }
-    }
-
-    private fun readLimited(input: InputStream, maxBytes: Int): ByteArray {
-        val output = ByteArrayOutputStream(minOf(maxBytes, 16 * 1024))
-        val buffer = ByteArray(8192)
-        while (true) {
-            val read = input.read(buffer)
-            if (read == -1) return output.toByteArray()
-            if (output.size() + read > maxBytes) {
-                throw DownloadException(Reason.TOO_LARGE, "The response is too large")
-            }
-            output.write(buffer, 0, read)
         }
     }
 

@@ -4,7 +4,7 @@ package com.winlite.ui.shortcut
 
 import com.winlite.ui.uiStr
 import com.winlite.ui.theme.RevealSection
-import com.winlite.contentdialog.DXVKConfig
+import com.winlite.ui.settings.graphics.WrapperChoices
 import com.winlite.ssbs.ForceSsbs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +68,7 @@ internal fun ShortcutCompatibilityPage(
                     }
                 }
                 SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_vkd3d_feature_level), s.vkd3dLevel, DXVKConfig.VKD3D_FEATURE_LEVELS) {
+                SettingChoice(uiStr(R.string.ui_vkd3d_feature_level), s.vkd3dLevel, WrapperChoices.VKD3D_FEATURE_LEVELS) {
                     s.vkd3dLevel = it
                     s.wrapperValue("vkd3dLevel", it)
                 }
@@ -77,12 +77,12 @@ internal fun ShortcutCompatibilityPage(
                 SettingsDivider()
                 SettingToggle(uiStr(R.string.ui_dxvk_max_frame_latency), s.maxFrameLatency) { s.maxFrameLatency = it; s.wrapperValue("maxFrameLatency", if (it) "1" else "0") }
                 SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_dxvk_anisotropic_filtering), DXVKConfig.ANISOTROPY_LABELS.getOrElse(DXVKConfig.ANISOTROPY_VALUES.indexOf(readConfig(s.wrapperConfig, "anisotropy", ','))) { DXVKConfig.ANISOTROPY_LABELS[0] }, DXVKConfig.ANISOTROPY_LABELS.toList()) {
-                    s.wrapperValue("anisotropy", DXVKConfig.ANISOTROPY_VALUES[DXVKConfig.ANISOTROPY_LABELS.indexOf(it).coerceAtLeast(0)])
+                SettingChoice(uiStr(R.string.ui_dxvk_anisotropic_filtering), WrapperChoices.ANISOTROPY_LABELS.getOrElse(WrapperChoices.ANISOTROPY_VALUES.indexOf(readConfig(s.wrapperConfig, "anisotropy", ','))) { WrapperChoices.ANISOTROPY_LABELS[0] }, WrapperChoices.ANISOTROPY_LABELS.toList()) {
+                    s.wrapperValue("anisotropy", WrapperChoices.ANISOTROPY_VALUES[WrapperChoices.ANISOTROPY_LABELS.indexOf(it).coerceAtLeast(0)])
                 }
                 SettingsDivider()
-                SettingChoice(uiStr(R.string.ui_dxvk_texture_sharpness), DXVKConfig.LOD_BIAS_LABELS.getOrElse(DXVKConfig.LOD_BIAS_VALUES.indexOf(readConfig(s.wrapperConfig, "lodBias", ','))) { DXVKConfig.LOD_BIAS_LABELS[0] }, DXVKConfig.LOD_BIAS_LABELS.toList()) {
-                    s.wrapperValue("lodBias", DXVKConfig.LOD_BIAS_VALUES[DXVKConfig.LOD_BIAS_LABELS.indexOf(it).coerceAtLeast(0)])
+                SettingChoice(uiStr(R.string.ui_dxvk_texture_sharpness), WrapperChoices.LOD_BIAS_LABELS.getOrElse(WrapperChoices.LOD_BIAS_VALUES.indexOf(readConfig(s.wrapperConfig, "lodBias", ','))) { WrapperChoices.LOD_BIAS_LABELS[0] }, WrapperChoices.LOD_BIAS_LABELS.toList()) {
+                    s.wrapperValue("lodBias", WrapperChoices.LOD_BIAS_VALUES[WrapperChoices.LOD_BIAS_LABELS.indexOf(it).coerceAtLeast(0)])
                 }
                 val asyncMode = dxvkAsyncMode(s.dxvkVersion)
                 RevealSection(visible = asyncMode != DxvkAsyncMode.NONE) {

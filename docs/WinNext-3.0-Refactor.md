@@ -108,7 +108,11 @@ Repository filenames and folder names use descriptive names without the WinLite 
 
 **Step 11 — UI Architecture: complete.** The in-game sidebar lives under `app/kotlin/ui/session/sidebar/`. Session HUD controls and the in-game controls editor manage their views separately from `XServerDisplayActivity`. The container and shortcut editors share category navigation, HUD and startup choices, and soundfont discovery. Their video and compatibility pages are separated from editor navigation and save flows. Settings and management screens delegate preset selection, Wine debug channels, artwork sources, container properties, and controller listings to feature-specific components.
 
-**Remaining work:** Steps 12–14. The next step is Dependency Cleanup.
+**Step 12 — Dependency Cleanup: implemented.** Wine preparation selects D7VK using the current runtime and catalog. Archive extraction no longer calls back into component installation. Session input, X11, shortcut relocation, notifications, preset export and system installation expose data or callbacks to their callers. Process rows, graphics choices, dialogs and messages belong to the UI. The app wires notification navigation and shutdown. The graphics codecs and repository model no longer depend on settings dialogs. Shared bounded reads and size formatting replace duplicate implementations. Removed unused direct dependencies and the unused Glide compiler.
+
+Run `bash tools/test-dependencies.sh` to check layer imports and JNI exports. With Kotlin on PATH, pass the Android API jar and JVM org.json jar as arguments for the host regressions. Android build and device verification remain part of the final audit.
+
+**Remaining work:** Steps 13–14. The next step is Build System.
 
 ### Applying the cumulative overlay
 

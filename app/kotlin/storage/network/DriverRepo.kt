@@ -1,4 +1,4 @@
-package com.winlite.contentdialog
+package com.winlite.core
 
 import org.json.JSONException
 import org.json.JSONObject

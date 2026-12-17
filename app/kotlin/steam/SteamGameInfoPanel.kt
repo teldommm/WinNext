@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.winlite.R
 import com.winlite.ui.library.GameStats
-import com.winlite.ui.library.formatBinarySize
+import com.winlite.ui.formatBinarySize
 import com.winlite.ui.library.formatLastPlayed
 import com.winlite.ui.library.formatPlaytime
 import com.winlite.ui.theme.dividerColor

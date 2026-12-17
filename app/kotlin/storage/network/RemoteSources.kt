@@ -3,7 +3,6 @@ package com.winlite.core
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
-import com.winlite.contentdialog.DriverRepo
 import org.json.JSONArray
 import java.util.regex.Pattern
 

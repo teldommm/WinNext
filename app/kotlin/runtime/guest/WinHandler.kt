@@ -11,14 +11,18 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.preference.PreferenceManager
-import com.winlite.XServerDisplayActivity
+import com.winlite.inputcontrols.SessionInput
 import com.winlite.inputcontrols.DirectXInputSlots
 import com.winlite.inputcontrols.ExternalController
 import com.winlite.inputcontrols.FakeInputWriter
 import com.winlite.widget.TouchHaptics
 import java.util.concurrent.ConcurrentHashMap
 
-class WinHandler(private val activity: XServerDisplayActivity) {
+class WinHandler(
+    private val context: Context,
+    private val inputControls: () -> SessionInput?,
+    private val setLocalInputEnabled: (Boolean) -> Unit,
+) {
     private var runtime = nativeCreate()
     private var started = false
     @Volatile private var stopped = false
@@ -41,7 +45,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
     private var fallbackSlot = -1
     private var mouseDisabled = false
 
-    private val inputManager = activity.getSystemService(Context.INPUT_SERVICE) as InputManager
+    private val inputManager = context.getSystemService(Context.INPUT_SERVICE) as InputManager
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = Unit
         override fun onInputDeviceChanged(deviceId: Int) = Unit
@@ -50,14 +54,14 @@ class WinHandler(private val activity: XServerDisplayActivity) {
             if (stopped) return
             // Release controller bindings before dropping the slot.
             findKnownController(deviceId)?.let { controller ->
-                activity.inputControlsView?.releaseExternalController(controller)
+                inputControls()?.releaseExternalController(controller)
                 controller.resetState()
             }
             releaseSlot(deviceId)
         }
     }
 
-    private val preferences = PreferenceManager.getDefaultSharedPreferences(activity.baseContext)
+    private val preferences = PreferenceManager.getDefaultSharedPreferences(context)
     private val vibrationEnabledSlots = BooleanArray(MAX_CONTROLLERS) { slot ->
         preferences.getBoolean("vibration_slot_$slot", true)
     }
@@ -127,12 +131,12 @@ class WinHandler(private val activity: XServerDisplayActivity) {
             paused = value
             if (runtime != 0L) nativeEnable(runtime, !paused && !mouseDisabled)
         }
-        activity.xServer?.isLocalInputEnabled = !value
+        setLocalInputEnabled(!value)
         if (!value) return
 
         val heldControllers = HashSet<ExternalController>()
         for (index in 0 until activeControllers.size()) heldControllers.add(activeControllers.valueAt(index))
-        val controls = activity.inputControlsView
+        val controls = inputControls()
         if (controls != null) controls.releaseSessionInput(heldControllers)
         else heldControllers.forEach { it.resetState() }
         activeControllers.clear()
@@ -140,7 +144,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
             writers[slot]?.reset()
             triggerVibration(0, 0, 0, slot)
         }
-        TouchHaptics.shared(activity).stopAllRumble()
+        TouchHaptics.shared(context).stopAllRumble()
     }
 
     fun stop() {
@@ -214,7 +218,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
     }
 
     private fun rumbleOnPhone(slot: Int, strong: Int, weak: Int, durationMs: Int) {
-        TouchHaptics.shared(activity).rumble(slot, strong, weak, durationMs)
+        TouchHaptics.shared(context).rumble(slot, strong, weak, durationMs)
     }
 
     private fun vibrateMotor(motor: Vibrator?, magnitude: Int, durationMs: Int) {
@@ -307,22 +311,15 @@ class WinHandler(private val activity: XServerDisplayActivity) {
 
     fun sendGamepadState() {
         if (paused || !gamepadsReady) return
-        val controls = activity.inputControlsView
-        val profile = controls?.profile
-        if (controls == null || profile == null) {
+        val state = inputControls()?.virtualGamepad(prepare = false)
+        if (state == null) {
             releaseSlot(OSC_DEVICE_ID)
             return
         }
-
-        val state = profile.gamepadState
-        if (profile.isVirtualGamepad && controls.isShowTouchscreenControls) {
-            // An idle on-screen pad leaves the first slot free for the pad being played.
-            if (!deviceToSlot.containsKey(OSC_DEVICE_ID) && state.isNeutral) return
-            val slot = assignSlot(OSC_DEVICE_ID)
-            if (slot >= 0) writers[slot]?.writeGamepadState(state)
-        } else {
-            releaseSlot(OSC_DEVICE_ID)
-        }
+        // An idle on-screen pad leaves the first slot free for the pad being played.
+        if (!deviceToSlot.containsKey(OSC_DEVICE_ID) && state.isNeutral) return
+        val slot = assignSlot(OSC_DEVICE_ID)
+        if (slot >= 0) writers[slot]?.writeGamepadState(state)
     }
 
     fun sendGamepadState(controller: ExternalController?) {
@@ -337,7 +334,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
         val slot = assignSlot(deviceId)
         if (slot >= 0) {
             val writer = writers[slot] ?: return
-            val speed = activity.inputControlsView?.touchpadView?.sensitivity ?: 1f
+            val speed = inputControls()?.pointerSensitivity ?: 1f
             writer.writeGamepadState(output, speed)
         }
     }
@@ -357,10 +354,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
             val device = InputDevice.getDevice(id)
             if (device != null && ExternalController.isGameController(device)) return true
         }
-        val controls = activity.inputControlsView ?: return false
-        val profile = controls.profile ?: return false
-        profile.prepareGamepad()
-        return profile.isVirtualGamepad && controls.isShowTouchscreenControls
+        return inputControls()?.virtualGamepad(prepare = true) != null
     }
 
     private fun reservePendingSlot() {
@@ -409,7 +403,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
         activeControllers.remove(deviceId)
         deviceToSlot[deviceId]?.let { triggerVibration(0, 0, 0, it) }
         val slot = deviceToSlot.remove(deviceId) ?: return
-        TouchHaptics.shared(activity).stopRumble(slot)
+        TouchHaptics.shared(context).stopRumble(slot)
         if (fallbackSlot == slot) fallbackSlot = -1
         writers[slot]?.destroy()
         writers[slot] = null
@@ -463,7 +457,7 @@ class WinHandler(private val activity: XServerDisplayActivity) {
 
     /** Use the active profile's controller so raw and remapped state share one owner. */
     private fun getController(deviceId: Int): ExternalController? {
-        val configured = activity.inputControlsView?.profile?.getController(deviceId)
+        val configured = inputControls()?.configuredController(deviceId)
         val controller = configured ?: controllers[deviceId] ?: ExternalController.getController(deviceId)?.also {
             controllers[deviceId] = it
         }
@@ -473,14 +467,14 @@ class WinHandler(private val activity: XServerDisplayActivity) {
 
     /** Lookup without creating a device that may already be gone. */
     private fun findKnownController(deviceId: Int): ExternalController? =
-        activity.inputControlsView?.profile?.getController(deviceId) ?: controllers[deviceId]
+        inputControls()?.configuredController(deviceId) ?: controllers[deviceId]
 
     fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (paused || stopped || !ExternalController.isJoystickDevice(event)) return false
         val controller = getController(event.deviceId) ?: return false
         if (!controller.updateStateFromMotionEvent(event)) return false
         // Bindings update remapped state and keys before the slot is written.
-        activity.inputControlsView?.processExternalControllerMotion(controller)
+        inputControls()?.processExternalControllerMotion(controller)
         sendGamepadState(controller)
         return true
     }

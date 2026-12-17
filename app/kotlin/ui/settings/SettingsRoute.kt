@@ -33,7 +33,6 @@ import com.winlite.midi.MidiManager
 import com.winlite.ui.ThemedAlertHost
 import com.winlite.ui.filemanager.FilePickerDialog
 import com.winlite.ui.theme.findActivity
-import com.winlite.xenvironment.ImageFsInstaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -312,7 +311,7 @@ internal class SettingsScreenState(
 
     override fun onReinstallImageFs() {
         val mainActivity = activity as? MainActivity ?: return
-        ImageFsInstaller.installFromAssets(mainActivity, null)
+        SystemInstallation.install(mainActivity)
     }
 
     override fun onPresetAction(kind: String, id: String, action: String) {
@@ -376,7 +375,12 @@ internal class SettingsScreenState(
                     WinToast.show(activity, uiStr(R.string.ui_cannot_export_this_preset), Toast.LENGTH_SHORT)
                     return
                 }
-                translator.store(activity).exportPreset(id)
+                val file = translator.store(activity).exportPreset(id)
+                if (file != null) {
+                    WinToast.show(activity, uiStr(R.string.ui_preset_exported, file.name, file.parent), Toast.LENGTH_LONG)
+                } else {
+                    WinToast.show(activity, uiStr(R.string.ui_failed_export_preset), Toast.LENGTH_SHORT)
+                }
             }
         }
     }
