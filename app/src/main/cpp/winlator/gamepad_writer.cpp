@@ -1,5 +1,5 @@
 #include "../native_handles.h"
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include "../files/io.h"
 #include <sys/time.h>
 #include <fcntl.h>
@@ -54,7 +54,7 @@ struct Writer {
     std::mutex mutex;
     bool closed = false;
     std::string path;
-    ludashi::x11::OwnedDescriptor fd;
+    winlite::OwnedDescriptor fd;
     State previous{};
     explicit Writer(std::string name) : path(std::move(name)) {}
 

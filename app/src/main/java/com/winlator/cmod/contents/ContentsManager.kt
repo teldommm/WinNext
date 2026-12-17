@@ -15,6 +15,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardCopyOption
 
 class ContentsManager(private val context: Context) {
@@ -242,16 +243,19 @@ class ContentsManager(private val context: Context) {
     fun getInstalledProfiles(type: ContentType?): List<ContentProfile> =
         getProfiles(type).orEmpty().filter { it.remoteUrl == null }
 
-    fun removeContent(profile: ContentProfile) {
-        if (profile.type == null || !isVersionName(profile.verName)) return
-        synchronized(installLock) {
+    fun removeContent(profile: ContentProfile): Boolean {
+        if (profile.type == null || !isVersionName(profile.verName)) return false
+        val removed = synchronized(installLock) {
             val folder = getInstallDir(context, profile)
-            val installed = readProfile(File(folder, PROFILE_NAME))
-            if (installed != null && getEntryName(installed) == getEntryName(profile) && FileUtils.delete(folder)) {
-                forgetRemoteInstalls(getEntryName(profile))
-            }
+            val installed = readProfile(File(folder, PROFILE_NAME)) ?: return@synchronized false
+            if (getEntryName(installed) != getEntryName(profile) || !FileUtils.delete(folder) ||
+                !Files.notExists(folder.toPath(), NOFOLLOW_LINKS)
+            ) return@synchronized false
+            forgetRemoteInstalls(getEntryName(profile))
+            true
         }
         syncContents()
+        return removed
     }
 
     fun getProfileByEntryName(entryName: String?): ContentProfile? {

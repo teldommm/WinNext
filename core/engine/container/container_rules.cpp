@@ -1,6 +1,8 @@
 #include "container_rules.h"
 
 #include <algorithm>
+#include <atomic>
+#include <unistd.h>
 #include <cerrno>
 #include <cstdlib>
 #include <filesystem>
@@ -94,8 +96,13 @@ ContainerAliasResult activateContainerAlias(std::string_view home, std::string_v
         !fs::is_directory(alias.parent_path() / containerName, error)) return ContainerAliasResult::LinkFailed;
 
     // Publish the replacement atomically. Preserve a legacy real home directory.
-    const auto staging = alias.parent_path() / (std::string(user) + ".pending");
-    fs::create_symlink(fs::path("./") / containerName, staging, error);
+    static std::atomic<unsigned> sequence{0};
+    const auto base = alias.string() + ".pending." + std::to_string(getpid()) + ".";
+    fs::path staging;
+    do {
+        staging = base + std::to_string(sequence.fetch_add(1, std::memory_order_relaxed));
+        fs::create_symlink(fs::path("./") / containerName, staging, error);
+    } while (error == std::errc::file_exists);
     if (error) return ContainerAliasResult::LinkFailed;
     const auto legacy = alias.parent_path() / (std::string(user) + ".legacy");
     const bool moveLegacy = status.type() != fs::file_type::not_found && !fs::is_symlink(status);

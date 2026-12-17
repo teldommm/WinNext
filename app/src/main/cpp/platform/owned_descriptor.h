@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ludashi::x11 {
+namespace winlite {
 
 class OwnedDescriptor {
 public:
@@ -27,4 +27,4 @@ private:
     int fd{-1};
 };
 
-} // namespace ludashi::x11
+} // namespace winlite

@@ -1,6 +1,6 @@
 #pragma once
 #include "../native_handles.h"
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include "../winlite-xinput/src/slot_layout.h"
 #include <array>
 #include <cstdint>
@@ -23,7 +23,7 @@ class Session {
         explicit TemporaryDirectory(const std::string& parent);
         ~TemporaryDirectory();
     } temporary;
-    ludashi::x11::OwnedDescriptor directory;
+    winlite::OwnedDescriptor directory;
     std::array<Slot,xinput::layout::Slots> slots{};
 public:
     explicit Session(const std::string& parent);

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+classes="$root/app/build/tmp/kotlin-classes/${1:-debug}"
+test -r "$classes/com/winlator/cmod/core/NativeArchive.class" || { echo "Compile the Android variant first"; exit 2; }
+jdk=${JAVA_HOME:-$(dirname "$(dirname "$(realpath "$(command -v javac)")")")}
+jni=${JNI_INCLUDE:-$jdk/include}
+ct="$root/app/src/main/cpp"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+
+tar -xf "$ct/files/vendor/libarchive.tar.gz" --strip-components=2 -C "$work" libarchive-3.8.5/libarchive/{archive,archive_entry}.h
+inc=(-I"$work" -std=c++20 -O1 -shared -fPIC -Wl,-z,defs -Icore/engine -I"$ct" -I"$ct/files" -I"$jni" -I"$jni/linux")
+link=("$ct/platform/owned_descriptor.cpp" -l:libarchive.so.13 -lz -pthread -ldl)
+c++ "${inc[@]}" "$ct/files/"{tar,shortcut,index}.cpp "${link[@]}" -o "$work/libwinlite_files.so"
+c++ "${inc[@]}" core/engine/save/*.cpp core/bridge/save*cpp "$ct/files/zip.cpp" \
+    core/bridge/game_session_jni.cpp core/engine/session/game_session.cpp core/engine/process/process_runtime.cpp \
+    "${link[@]}" -o "$work/libwinlite_core.so"
+
+# Reuse the compiler already resolved by the Android build. No additional Gradle module.
+cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+version=$(awk '/org.jetbrains.kotlin.android/ {gsub(/\047/,"",$4); print $4}' build.gradle)
+jar() {
+    local found
+    found=$(find "$cache/$1/$2/$3" -name "$2-$3.jar" -print -quit)
+    test -n "$found" || { echo "Missing $2 $3" >&2; exit 2; }
+    echo "$found"
+}
+stdlib=$(jar org.jetbrains.kotlin kotlin-stdlib "$version")
+compiler=$stdlib
+for module in kotlin-compiler-embeddable kotlin-script-runtime; do
+    compiler+=:$(jar org.jetbrains.kotlin "$module" "$version")
+done
+compiler+=:$(find "$cache/org.jetbrains.kotlin/kotlin-reflect" -name '*.jar' -print -quit)
+compiler+=:$(find "$cache/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm" -name '*.jar' -print -quit)
+compiler+=:$(find "$cache/org.jetbrains.intellij.deps/trove4j" -name '*.jar' -print -quit)
+compiler+=:$(find "$cache/org.jetbrains/annotations" -name '*.jar' -print -quit)
+"$jdk/bin/java" -cp "$compiler" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+    -classpath "$classes:$stdlib" -Xfriend-paths="$classes" core/tests/HostRegression.kt -d "$work"
+cd "$work"
+"$jdk/bin/java" -Djava.library.path=. -cp ".:$classes:$stdlib" HostRegressionKt "$root"/app/src/main/assets/fexcore/*.tzst

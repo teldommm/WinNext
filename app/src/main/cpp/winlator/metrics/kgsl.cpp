@@ -1,6 +1,6 @@
 #include "kgsl.h"
 #include "../gpu_busy_core.h"
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <atomic>
 #include <chrono>
 #include <fcntl.h>
@@ -27,7 +27,7 @@ int64_t clockMs() {
 // Only the serial metrics consumer owns sessions. The worker publishes each
 // sample as one atomic update so reads cannot split a busy/total pair.
 class KgslMonitor::Session {
-    ludashi::x11::OwnedDescriptor fd;
+    winlite::OwnedDescriptor fd;
     void* mapping{MAP_FAILED};
     size_t bytes{};
     int base{};

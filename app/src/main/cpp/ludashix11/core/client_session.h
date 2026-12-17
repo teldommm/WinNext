@@ -9,7 +9,7 @@
 #include <thread>
 #include <atomic>
 #include <android/hardware_buffer.h>
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <X11/Xproto.h>
 #include "core/request_error.h"
 #include "core/wire_packets.h"
@@ -28,7 +28,7 @@ class PaintState;
 
 class ClientSession {
 public:
-    explicit ClientSession(DisplayRuntime& server, OwnedDescriptor connection);
+    explicit ClientSession(DisplayRuntime& server, winlite::OwnedDescriptor connection);
 
     ~ClientSession();
 
@@ -85,7 +85,7 @@ private:
     void ProcDRI3();
     void FinishDRI3Import();
     struct BufferImport {
-        OwnedDescriptor transfer;
+        winlite::OwnedDescriptor transfer;
         std::thread worker;
         std::atomic<bool> done{false};
         AHardwareBuffer* buffer{};
@@ -108,7 +108,7 @@ private:
     bool batchReplies{};
     bool inputSuspended{};
     DisplayRuntime& server;
-    OwnedDescriptor connection;
+    winlite::OwnedDescriptor connection;
     bool is_dead{};
     bool established{};
     bool big_request{};

@@ -43,13 +43,11 @@ import com.winlator.cmod.core.DebugLogFile
 import com.winlator.cmod.core.GPUInformation
 import com.winlator.cmod.core.GameLaunchPreparation
 import com.winlator.cmod.core.GameSession
-import com.winlator.cmod.core.GameThreadHints
 import com.winlator.cmod.core.GpuTurbo
 import com.winlator.cmod.core.LaunchEnvironment
 import com.winlator.cmod.core.PreloaderDialog
 import com.winlator.cmod.core.ProcessHelper
 import com.winlator.cmod.core.RuntimeSelection
-import com.winlator.cmod.core.ThreadPlacementController
 import com.winlator.cmod.core.WineRequestHandler
 import com.winlator.cmod.core.WinlatorLogcatLogger
 import com.winlator.cmod.inputcontrols.ControlsProfile
@@ -181,8 +179,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var controlsEditorFroze = false
     private var gameInForeground = false
     private var threadHintsGuestStarted = false
-    private var threadPlacementController: ThreadPlacementController? = null
-    private var gameThreadHints: GameThreadHints? = null
+    private val sessionThreads = SessionThreads()
     private var profileMotion = false
     private var motionProfile: MotionAccumulator.Profile? = null
     private var gpuTurboWanted = false
@@ -423,7 +420,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         startMotionProfile()
         if (environment != null) {
             xServerView?.onResume()
-            startThreadPlacement()
+            sessionThreads.startPlacement(container, shortcut)
         }
         if (gpuTurboWanted) GpuTurbo.apply(true)
         if (backgroundSuspended && !isPaused) resumeGame()
@@ -439,9 +436,9 @@ class XServerDisplayActivity : AppCompatActivity() {
         gameInForeground = false
         syncGameInput()
         finishMotionProfile()
-        stopThreadHints()
+        sessionThreads.stopHints(xServerView as? NativeX11View)
         taskManagerSidebar?.stop()
-        stopThreadPlacement(release = false)
+        sessionThreads.stopPlacement(release = false)
         if (!isInPictureInPictureMode) GpuTurbo.revert()
         super.onPause()
 
@@ -465,7 +462,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun suspendGame() {
         if (exiting.get()) return
         winHandler?.setPaused(true)
-        stopThreadHints()
+        sessionThreads.stopHints(xServerView as? NativeX11View)
         environment?.setAudioSuspended(true)
         gameSession?.setPaused(true)
     }
@@ -542,7 +539,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val session = gameSession ?: return
         if (!exiting.compareAndSet(false, true)) return
         syncGameInput()
-        stopThreadHints()
+        sessionThreads.stopHints(xServerView as? NativeX11View)
         val shutdownOverlay = if (preferences.getBoolean("remove_loading_bar_when_booting_games", false)) {
             null
         } else {
@@ -586,7 +583,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun prepareSessionDrain() {
         stopSessionInput()
-        stopThreadPlacement(release = true)
+        sessionThreads.stopPlacement(release = true)
         gpuTurboWanted = false
         GpuTurbo.revert()
     }
@@ -642,7 +639,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         if (::preloaderDialog.isInitialized) preloaderDialog.close()
         stopSessionInput()
         finishMotionProfile()
-        stopThreadHints()
+        sessionThreads.stopHints(xServerView as? NativeX11View)
         releaseInGameControlsEditor()
         if (current === this) current = null
         debugDialog?.let {
@@ -656,7 +653,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         winlatorLogcatLogger = null
         taskManagerSidebar?.stop()
-        stopThreadPlacement(release = true)
+        sessionThreads.stopPlacement(release = true)
         gpuTurboWanted = false
         GpuTurbo.revert()
 
@@ -731,7 +728,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             handler.post {
                 if (!isDestroyed && !exiting.get()) {
                     threadHintsGuestStarted = true
-                    if (gameInForeground) startThreadPlacement()
+                    if (gameInForeground) sessionThreads.startPlacement(container, shortcut)
                     startThreadHints()
                 }
             }
@@ -1448,43 +1445,9 @@ class XServerDisplayActivity : AppCompatActivity() {
         motionProfile = null
     }
 
-    private fun startThreadPlacement() {
-        val fallback = container?.getExtra("threadPlacement", "0") ?: "0"
-        val enabled = shortcut?.getExtra("threadPlacement", fallback) ?: fallback
-        if (enabled != "1") return
-        if (threadPlacementController == null) threadPlacementController = ThreadPlacementController.create()
-        threadPlacementController?.start()
-    }
-
-    private fun stopThreadPlacement(release: Boolean) {
-        val controller = threadPlacementController ?: return
-        if (release) {
-            controller.release()
-            threadPlacementController = null
-        } else {
-            controller.stop()
-        }
-    }
-
     private fun startThreadHints() {
-        if (gameThreadHints != null || !gameInForeground || !threadHintsGuestStarted ||
-            isPaused || controlsEditorFroze || exiting.get() || !GameThreadHints.isSupported()
-        ) return
-        val fallback = container?.getExtra(GameThreadHints.EXTRA_ENABLED, "0")
-        if ((shortcut?.getExtra(GameThreadHints.EXTRA_ENABLED, fallback) ?: fallback) != "1") return
-        val view = xServerView as? NativeX11View ?: return
-        val controller = threadPlacementController ?: ThreadPlacementController.create()?.also {
-            threadPlacementController = it
-        } ?: return
-        gameThreadHints = GameThreadHints.create(this, controller, view.nativeDisplayHandle())
-        if (gameThreadHints != null) view.setThreadHintsFrameMeterEnabled(true)
-    }
-
-    private fun stopThreadHints() {
-        val hints = gameThreadHints ?: return
-        hints.close()
-        gameThreadHints = null
-        (xServerView as? NativeX11View)?.setThreadHintsFrameMeterEnabled(false)
+        if (!gameInForeground || !threadHintsGuestStarted || isPaused || controlsEditorFroze || exiting.get()) return
+        sessionThreads.startHints(container, shortcut, xServerView as? NativeX11View)
     }
 
     private fun initGpuTurbo() {

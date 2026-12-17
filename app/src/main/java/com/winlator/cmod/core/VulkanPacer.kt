@@ -62,7 +62,7 @@ object VulkanPacer {
             var dxvkLimit = positiveLimit(env[DXVK_FRAME_RATE])
             if (dxvkLimit == 0) {
                 while (rates.find()) {
-                    val rate = positiveLimit(rates.group(2))
+                    val rate = positiveLimit(rates.group(2).orEmpty())
                     if (rate > 0) dxvkLimit = if (dxvkLimit == 0) rate else minOf(dxvkLimit, rate)
                 }
             }

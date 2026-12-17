@@ -8,9 +8,4 @@ std::vector<ComponentKind> audioComponentKinds(std::string_view audioDriver) {
     return kinds;
 }
 
-MicAction directAudioMic(bool requested, bool permitted) {
-    if (!requested) return MicAction::None;
-    return permitted ? MicAction::Expose : MicAction::PermissionDenied;
-}
-
 } // namespace winlite::launch

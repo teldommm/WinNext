@@ -25,10 +25,10 @@ constexpr uint64_t Wake = 0, Listen = 1;
 constexpr uint8_t Allocate = 0, GetFd = 1, Delete = 2;
 static_assert(std::endian::native == std::endian::little);
 
-OwnedDescriptor AllocateMemory(uint32_t size) {
+winlite::OwnedDescriptor AllocateMemory(uint32_t size) {
     if (!size || uint64_t(size) > uint64_t(std::numeric_limits<off_t>::max())) return {};
 #ifdef __NR_memfd_create
-    OwnedDescriptor fd(static_cast<int>(syscall(__NR_memfd_create, "sysvshm",
+    winlite::OwnedDescriptor fd(static_cast<int>(syscall(__NR_memfd_create, "sysvshm",
                                                MFD_CLOEXEC | MFD_ALLOW_SEALING)));
     if (fd) {
         int result;
@@ -38,7 +38,7 @@ OwnedDescriptor AllocateMemory(uint32_t size) {
 #endif
 #ifdef __ANDROID__
     // Let Android select the available shared memory backend (including ashmem).
-    OwnedDescriptor region(ASharedMemory_create("sysvshm", size));
+    winlite::OwnedDescriptor region(ASharedMemory_create("sysvshm", size));
     if (region && fcntl(region.Get(), F_SETFD, FD_CLOEXEC) != -1) return region;
 #endif
     return {};
@@ -100,7 +100,7 @@ int SysvServer::Start() {
 
 void SysvServer::Accept() {
     for (int i = 0; i < 32; ++i) {
-        OwnedDescriptor fd(accept4(listener.Get(), nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK));
+        winlite::OwnedDescriptor fd(accept4(listener.Get(), nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK));
         if (!fd) {
             if (errno == EMFILE || errno == ENFILE) {
                 // A full descriptor table leaves the listener readable. Avoid a
@@ -129,7 +129,7 @@ uint32_t SysvServer::Create(uint32_t size) {
     if (!fd) return 0;
     try {
         do lastId = lastId == INT32_MAX ? 1 : lastId+1; while (segments.contains(lastId));
-        segments.emplace(lastId, std::make_shared<OwnedDescriptor>(std::move(fd)));
+        segments.emplace(lastId, std::make_shared<winlite::OwnedDescriptor>(std::move(fd)));
         return lastId;
     } catch (const std::bad_alloc&) {
         return 0;

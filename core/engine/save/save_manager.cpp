@@ -30,7 +30,7 @@ std::string readFile(const fs::path& path) {
 bool endsWithZip(std::string_view name) {
     if (name.size() < 4) return false;
     const auto suffix = name.substr(name.size() - 4);
-    return (suffix[0] == '.' || suffix[0] == '.') &&
+    return suffix[0] == '.' &&
            (suffix[1] == 'z' || suffix[1] == 'Z') &&
            (suffix[2] == 'i' || suffix[2] == 'I') &&
            (suffix[3] == 'p' || suffix[3] == 'P');

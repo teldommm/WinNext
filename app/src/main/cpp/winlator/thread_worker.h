@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
-#include "../ludashix11/base/joined_thread.h"
+#include "platform/joined_thread.h"
 
 struct APerformanceHintManager;
 struct APerformanceHintSession;

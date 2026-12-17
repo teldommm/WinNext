@@ -140,9 +140,9 @@ object RemoteSources {
     fun normalizeDriverRepoUrl(input: String?): String {
         val text = input.orEmpty().trim { it <= ' ' }
         val web = githubRepoUrl.matcher(text)
-        if (web.matches()) return apiReleases(web.group(1), web.group(2))
+        if (web.matches()) return apiReleases(web.group(1).orEmpty(), web.group(2).orEmpty())
         val short = ownerRepo.matcher(text)
-        return if (short.matches()) apiReleases(short.group(1), short.group(2)) else text
+        return if (short.matches()) apiReleases(short.group(1).orEmpty(), short.group(2).orEmpty()) else text
     }
 
     @JvmStatic

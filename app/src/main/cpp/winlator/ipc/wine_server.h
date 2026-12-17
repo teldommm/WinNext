@@ -1,5 +1,5 @@
 #pragma once
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <poll.h>
 #include <algorithm>
 #include <arpa/inet.h>
@@ -15,7 +15,7 @@
 #include <vector>
 
 namespace winlite::ipc {
-using ludashi::x11::OwnedDescriptor;
+using winlite::OwnedDescriptor;
 using Bytes = std::vector<uint8_t>;
 using Clock = std::chrono::steady_clock;
 constexpr size_t MaxText = 1024 * 1024, MaxUrl = 8192, MaxClients = 16;

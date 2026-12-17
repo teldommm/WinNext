@@ -96,26 +96,43 @@ class ContainerManager(val context: Context) {
         screen: CoroutineScope,
         container: Container,
         target: Container?,
-        callback: (ChangeResult, Pair<Int, Int>?) -> Unit,
+        expected: Set<String>,
+        callback: (ChangeResult, Boolean) -> Unit,
     ) {
         changes.launch {
-            var moved: Pair<Int, Int>? = null
+            var conflict = false
             var targetBusy = false
             val result = changeContainer(container) {
                 val root = container.rootDir ?: return@changeContainer false
                 if (!root.isDirectory) return@changeContainer false
+                if (ShortcutBatch.names(container.desktopDir) != expected) return@changeContainer false
                 if (target != null) {
+                    if (target.id == container.id) return@changeContainer false
                     val relocation = changeContainer(target) relocate@{
                         if (target.rootDir?.isDirectory != true) return@relocate false
-                        moved = ShortcutRelocation.moveAll(container, target, context)
-                        removeContainer(container, root)
+                        val copies = try {
+                            ShortcutRelocation.copyAll(container, target, context, expected)
+                        } catch (error: ShortcutBatch.Conflict) {
+                            conflict = true
+                            throw error
+                        }
+                        // A failed recursive delete may be partial. Retain all verified copies in that case.
+                        if (!removeContainer(container, root)) return@relocate false
+                        for (copy in copies) {
+                            try {
+                                ShortcutRelocation.publish(copy, context)
+                            } catch (error: Exception) {
+                                Log.w(TAG, "Could not refresh shortcut ${copy.name}", error)
+                            }
+                        }
+                        true
                     }
                     targetBusy = relocation == ChangeResult.BUSY
                     return@changeContainer relocation == ChangeResult.SUCCESS
                 }
                 removeContainer(container, root)
             }
-            ApplicationTasks.post(screen) { callback(if (targetBusy) ChangeResult.BUSY else result, moved) }
+            ApplicationTasks.post(screen) { callback(if (targetBusy) ChangeResult.BUSY else result, conflict) }
         }
     }
 

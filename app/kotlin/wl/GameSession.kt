@@ -57,15 +57,15 @@ class GameSession private constructor(private val token: Long) {
             for (step in SessionBridge.shutdown()) {
                 try {
                     when (step) {
-                        SHUTDOWN_BEFORE_DRAIN -> beforeDrain()
-                        SHUTDOWN_DRAIN -> drained = SessionBridge.drain(token)
-                        SHUTDOWN_STOP_COMPONENTS -> {
+                        ShutdownStep.BeforeDrain -> beforeDrain()
+                        ShutdownStep.Drain -> drained = SessionBridge.drain(token)
+                        ShutdownStep.StopComponents -> {
                             stopComponents.run()
                             stopped = true
                         }
-                        SHUTDOWN_SAVE_IF_STOPPED -> if (drained && stopped) save.run()
-                        SHUTDOWN_RELEASE -> check(SessionBridge.release(token)) { "Session release failed" }
-                        SHUTDOWN_COMPLETE -> complete.run()
+                        ShutdownStep.SaveIfStopped -> if (drained && stopped) save.run()
+                        ShutdownStep.Release -> check(SessionBridge.release(token)) { "Session release failed" }
+                        ShutdownStep.Complete -> complete.run()
                     }
                 } catch (error: Throwable) {
                     val previous = failure
@@ -79,13 +79,6 @@ class GameSession private constructor(private val token: Long) {
     }
 
     companion object {
-        private const val SHUTDOWN_BEFORE_DRAIN = 0
-        private const val SHUTDOWN_DRAIN = 1
-        private const val SHUTDOWN_STOP_COMPONENTS = 2
-        private const val SHUTDOWN_SAVE_IF_STOPPED = 3
-        private const val SHUTDOWN_RELEASE = 4
-        private const val SHUTDOWN_COMPLETE = 5
-
         @JvmStatic
         fun open(containerId: Int): GameSession? {
             val token = SessionBridge.open(containerId)

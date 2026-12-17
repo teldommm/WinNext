@@ -14,7 +14,7 @@ class MidiHandler {
     @Throws(IOException::class)
     fun start(context: Context, name: String?) {
         if (handle != 0L) return
-        if (!MidiManager.validName(name)) throw IOException("Invalid SoundFont filename")
+        if (name == null || !MidiManager.validName(name)) throw IOException("Invalid SoundFont filename")
         val bundled = MidiManager.DEFAULT_SF2_FILE == name
         val assets = if (bundled) context.assets else null
         val path = if (bundled) {

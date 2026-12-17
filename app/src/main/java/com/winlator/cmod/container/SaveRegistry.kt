@@ -70,7 +70,7 @@ object SaveRegistry {
                 if (count > 0) Log.i(TAG, "Saved $count registry keys to ${profile.name}")
             } catch (unavailable: IOException) {
                 // Freeze the delta before another game can change this container's user.reg.
-                val pending = pendingFile(checkNotNull(context), profile, json.optString("profileId", null))
+                val pending = pendingFile(checkNotNull(context), profile, json.takeUnless { it.isNull("profileId") }?.optString("profileId"))
                 sync(path(userReg), path(pending), true, started)
                 Log.w(TAG, "Registry changes staged locally for the next profile launch", unavailable)
             }

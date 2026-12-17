@@ -1,11 +1,11 @@
 #pragma once
 
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <array>
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include "base/joined_thread.h"
+#include "platform/joined_thread.h"
 #include <string>
 #include <sys/types.h>
 #include <unordered_map>
@@ -23,14 +23,14 @@ public:
 
 private:
     struct Client {
-        explicit Client(OwnedDescriptor&& fd) : socket(std::move(fd)) {}
-        OwnedDescriptor socket;
+        explicit Client(winlite::OwnedDescriptor&& fd) : socket(std::move(fd)) {}
+        winlite::OwnedDescriptor socket;
         std::array<uint8_t, 5> request{};
         size_t used = 0;
         uint32_t reply = 0;
         size_t offset = 0, length = 0;
         // Retain the requested descriptor across EAGAIN and concurrent DELETE.
-        std::shared_ptr<OwnedDescriptor> transfer;
+        std::shared_ptr<winlite::OwnedDescriptor> transfer;
     };
     bool Watch(int op, int fd, uint64_t key, uint32_t events);
     void Accept();
@@ -40,7 +40,7 @@ private:
     bool Flush(Client& client);
     uint32_t Create(uint32_t size);
     const std::string path;
-    OwnedDescriptor listener, wake, poller;
+    winlite::OwnedDescriptor listener, wake, poller;
     dev_t device{};
     ino_t inode{};
     bool bound = false;
@@ -49,6 +49,6 @@ private:
     uint64_t nextClient = 2;
     uint32_t lastId = 0;
     std::unordered_map<uint64_t, Client> clients;
-    std::unordered_map<uint32_t, std::shared_ptr<OwnedDescriptor>> segments;
+    std::unordered_map<uint32_t, std::shared_ptr<winlite::OwnedDescriptor>> segments;
 };
 }

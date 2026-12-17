@@ -53,7 +53,7 @@ object WineStartMenuCreator {
                 val options = MSLink.Options().apply {
                     targetPath = item.getString("path")
                     cmdArgs = item.optString("cmdArgs")
-                    iconLocation = item.optString("iconLocation", targetPath)
+                    iconLocation = item.optString("iconLocation", targetPath.orEmpty())
                     iconIndex = item.optInt("iconIndex", 0)
                     if (item.has("showCommand")) showCommand = parseShowCommand(item.getString("showCommand"))
                 }

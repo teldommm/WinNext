@@ -64,7 +64,7 @@ void SysvSegments::RemoveUnused(int systemId) {
 }
 
 std::shared_ptr<const MappedSegment> SysvSegments::Map(int systemId) {
-    OwnedDescriptor descriptor(RequestDescriptor(systemId));
+    winlite::OwnedDescriptor descriptor(RequestDescriptor(systemId));
     if (!descriptor) return {};
 
     struct stat attributes{};
@@ -95,7 +95,7 @@ bool SysvSegments::Connect() {
     if (path.empty() || path.size() >= sizeof(address.sun_path)) return false;
     address.sun_family = AF_UNIX;
     std::memcpy(address.sun_path, path.c_str(), path.size() + 1);
-    OwnedDescriptor connection(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0));
+    winlite::OwnedDescriptor connection(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0));
     if (!connection) return false;
     // Bound a stalled local service while the X11 thread owns its display lock.
     const timeval timeout{1, 0};
@@ -112,7 +112,7 @@ bool SysvSegments::Connect() {
     return true;
 }
 
-OwnedDescriptor SysvSegments::RequestDescriptor(int systemId) {
+winlite::OwnedDescriptor SysvSegments::RequestDescriptor(int systemId) {
     if (!Connect()) return {};
     std::array<uint8_t, 5> request{1};
     static_assert(sizeof(systemId) == 4);
@@ -143,7 +143,7 @@ OwnedDescriptor SysvSegments::RequestDescriptor(int systemId) {
         bytes = recvmsg(channel.Get(), &message, MSG_CMSG_CLOEXEC);
     } while (bytes < 0 && errno == EINTR);
 
-    OwnedDescriptor received;
+    winlite::OwnedDescriptor received;
     size_t descriptorCount = 0;
     for (auto* header = CMSG_FIRSTHDR(&message); header; header = CMSG_NXTHDR(&message, header)) {
         if (header->cmsg_level != SOL_SOCKET || header->cmsg_type != SCM_RIGHTS) continue;

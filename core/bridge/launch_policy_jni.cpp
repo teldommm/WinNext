@@ -37,9 +37,3 @@ Java_com_winlator_cmod_core_GameLaunchPreparation_nativeAudioComponentKinds(
     }
     return nullptr;
 }
-
-extern "C" JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_core_GameLaunchPreparation_nativeDirectAudioMic(
-        JNIEnv*, jclass, jboolean requested, jboolean permitted) {
-    return static_cast<jint>(winlite::launch::directAudioMic(requested, permitted));
-}

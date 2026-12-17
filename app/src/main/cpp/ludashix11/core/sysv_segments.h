@@ -6,7 +6,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 
 namespace ludashi::x11 {
 
@@ -33,12 +33,12 @@ public:
 
 private:
     bool Connect();
-    OwnedDescriptor RequestDescriptor(int systemId);
+    winlite::OwnedDescriptor RequestDescriptor(int systemId);
     std::shared_ptr<const MappedSegment> Map(int systemId);
     void RemoveUnused(int systemId);
 
     const std::string path;
-    OwnedDescriptor channel;
+    winlite::OwnedDescriptor channel;
     mutable std::mutex mutex;
     std::unordered_map<uint32_t, std::shared_ptr<const MappedSegment>> segments;
     std::unordered_map<int, std::weak_ptr<const MappedSegment>> mappings;

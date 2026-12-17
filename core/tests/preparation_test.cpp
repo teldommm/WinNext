@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <filesystem>
+#include <unistd.h>
 #include <string>
 #include <vector>
 
@@ -112,7 +114,34 @@ static void containerAccess() {
     releaseContainerEdit(container);
 }
 
+static void interruptedActivation() {
+    namespace fs = std::filesystem;
+    using namespace winlite::container;
+    char pattern[] = "/tmp/winlite-home-XXXXXX";
+    const auto dir = mkdtemp(pattern);
+    assert(dir);
+    const fs::path home(dir);
+    fs::create_directory(home / "xuser-1");
+    fs::create_directory(home / "xuser-2");
+    fs::create_directories(home / "xuser/data");
+    fs::create_symlink("./xuser-1", home / "xuser.pending");
+    const auto stale = home / ("xuser.pending." + std::to_string(getpid()) + ".0");
+    fs::create_directory(stale);
+    for (const auto name : {"xuser-2", "xuser-1", "xuser-2"}) {
+        assert(activateContainerAlias(dir, "xuser", name) == ContainerAliasResult::Activated);
+        assert(fs::equivalent(home / "xuser", home / name));
+        assert(fs::is_directory(home / "xuser.legacy/data"));
+        assert(fs::is_directory(stale) && fs::is_symlink(home / "xuser.pending"));
+    }
+    fs::remove(home / "xuser");
+    fs::create_directories(home / "xuser/new");
+    assert(activateContainerAlias(dir, "xuser", "xuser-1") == ContainerAliasResult::CleanupFailed);
+    assert(fs::is_directory(home / "xuser/new") && fs::is_directory(home / "xuser.legacy/data"));
+    fs::remove_all(home);
+}
+
 int main() {
+    interruptedActivation();
     winePreparation();
     registryPreparation();
     graphicsFallback();

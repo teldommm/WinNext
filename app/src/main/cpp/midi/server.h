@@ -1,5 +1,5 @@
 #pragma once
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include "synth.h"
 #include <sys/eventfd.h>
 #include <sys/socket.h>
@@ -10,7 +10,7 @@
 
 namespace winlite::midi {
 class Server {
-    using Fd=ludashi::x11::OwnedDescriptor;
+    using Fd=winlite::OwnedDescriptor;
     Fd udp{socket(AF_INET,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0)};
     Fd wake{eventfd(0,EFD_NONBLOCK|EFD_CLOEXEC)};
 public:

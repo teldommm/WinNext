@@ -28,7 +28,7 @@ object SteamLibrary {
         }
         val installed = linkedMapOf<Int, JSONObject>()
         NativeLibraryIndex.installed(context.filesDir, false) { id, data ->
-            val common = runCatching { JSONObject(data).optJSONObject("common") }.getOrNull()
+            val common = runCatching { JSONObject(checkNotNull(data)).optJSONObject("common") }.getOrNull()
             installed[id] = JSONObject().put("id", id)
                 .put("type", common?.optString("type").orEmpty().ifBlank { "game" })
                 .put("name", common?.optString("name").orEmpty().ifBlank { "Steam game" })

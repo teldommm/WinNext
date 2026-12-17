@@ -104,7 +104,7 @@ object GameStatsLoader {
         shortcut.container?.let { container ->
             container.rootDir?.let { broad.add(File(it, ".wine/drive_c")) }
             for (entry in container.drivesIterator()) {
-                if (entry != null && entry.size >= 2 && entry[1] != null) broad.add(File(entry[1]))
+                if (entry.size >= 2) broad.add(File(entry[1]))
             }
         }
         val target = runCatching { dir.canonicalPath }.getOrDefault(dir.path)

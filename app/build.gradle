@@ -152,11 +152,43 @@ def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
 }
 preBuild.dependsOn(buildWinLiteXInput)
 
+// The numeric session protocol has one source of truth in the engine headers.
+def sessionSources = layout.buildDirectory.dir("generated/source/session")
+def sessionHeaders = files(["launch/preparation_plan", "session/shutdown_sequence",
+        "session/game_session", "common/component_kind"].collect { rootProject.file("core/engine/${it}.h") })
+def generateSessionProtocol = tasks.register("generateSessionProtocol") {
+    inputs.files(sessionHeaders)
+    outputs.dir(sessionSources)
+    doLast {
+        def source = new StringBuilder("package com.winlator.cmod.core\n")
+        sessionHeaders.each { header ->
+            def declarations = header.getText("UTF-8") =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
+            declarations.each { declaration, name, body ->
+                def ids = [] as Set
+                source.append("\ninternal enum class ${name}(val id: Int) {\n")
+                body.split(",").collect { it.trim() }.findAll { it }.each { entry ->
+                    def field = entry =~ /(\w+)\s*=\s*(\d+)/
+                    if (!field.matches() || !ids.add(field.group(2).toInteger())) {
+                        throw new GradleException("Invalid or duplicate ${name} ID in ${entry}")
+                    }
+                    source.append("    ${field.group(1)}(${field.group(2)}),\n")
+                }
+                source.append("}\n")
+            }
+        }
+        def output = sessionSources.get().file("SessionProtocol.kt").asFile
+        output.parentFile.mkdirs()
+        output.setText(source.toString(), "UTF-8")
+    }
+}
+preBuild.dependsOn(generateSessionProtocol)
+
 android {
     namespace 'com.winlator.cmod'
     // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
     compileSdk 35
     buildToolsVersion "35.0.0"
+    sourceSets.main.java.srcDir(sessionSources)
     sourceSets.main.java.srcDir("kotlin/wl")
     sourceSets.main.java.srcDir(rootProject.file("core/bridge/kotlin"))
     sourceSets.main.assets.srcDir(winLiteXInputAssets)

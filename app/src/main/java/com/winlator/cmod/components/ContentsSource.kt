@@ -209,12 +209,11 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
         }
 
         override fun remove(context: Context) {
-            val current = findInstalledFor(profile) ?: return
+            val current = findInstalledFor(profile) ?: throw ComponentException("Cannot find $name")
             if (!WineRuntimeGuard.canRemove(context, current)) {
                 throw ComponentException("$name is in use and cannot be deleted")
             }
-            manager.removeContent(current)
-            manager.syncContents()
+            if (!manager.removeContent(current)) throw ComponentException("Could not delete $name")
         }
     }
 

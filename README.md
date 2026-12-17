@@ -6,6 +6,8 @@
 
 WinLite is ludashi fork, runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or optional WowBox64.
 
+See the [refactoring plan](docs/WinLite-3.0-Refactor.md) and [Core verification guide](docs/CORE-1.1.md).
+
 ## Features
 
 - **Vulkan graphics and frame generation.** The ludashi++ server feeds frames directly to the Vulkan renderer. LSFG Native offers 2×, 3×, 4× and adjustable target-FPS modes with four motion quality presets. Import your Lossless.dll from the row below Components in Settings, then enable LSFG Native in the in-game Graphics sidebar. Choose from FSR, SGSR, SGSR HQ and Lanczos 2 for upscaling, and set an FPS limit from the in-game sidebar.

@@ -2,6 +2,7 @@ package com.winlator.cmod.xenvironment
 
 import android.content.Context
 import android.util.Log
+import com.winlator.cmod.core.ComponentKind
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.SessionBridge
 import com.winlator.cmod.xenvironment.components.PulseAudioComponent
@@ -13,12 +14,12 @@ class XEnvironment(val context: Context, val imageFs: ImageFs) : Iterable<Enviro
     private var startClaimed = false
     @Volatile private var stopRequested = false
     private val components = ArrayList<EnvironmentComponent>()
-    private val componentTypes = ArrayList<ComponentType>()
+    private val componentTypes = ArrayList<ComponentKind>()
     private val started = ArrayList<Int>()
     // Audio suspend and resume can block in pactl and must run in order.
     private val audio = SessionAudioTasks()
 
-    fun addComponent(component: EnvironmentComponent, type: ComponentType) {
+    internal fun addComponent(component: EnvironmentComponent, type: ComponentKind) {
         synchronized(lifecycleLock) {
             check(!startClaimed && !stopRequested) { "Component registration is closed" }
             component.attach(this)

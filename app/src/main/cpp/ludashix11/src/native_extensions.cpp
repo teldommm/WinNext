@@ -1,6 +1,6 @@
 #include "base/diagnostics.h"
 #include "native_screen.h"
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include "core/wire_extensions.h"
 #include "core/offscreen_image.h"
 #include "core/window_node.h"
@@ -72,7 +72,7 @@ void ClientSession::ProcDRI3() {
             if (r->num_buffers != 1) throw BadMatchError();
             pixmap = r->pixmap; drawable = r->window; width = r->width; height = r->height; depth = r->depth;
         }
-        OwnedDescriptor transfer(ConsumeRequestFd());
+        winlite::OwnedDescriptor transfer(ConsumeRequestFd());
         if (!GetDrawable(drawable) && !ResolveGLXDrawable(drawable))
             throw BadDrawableError(drawable);
         CheckResourceID(pixmap);

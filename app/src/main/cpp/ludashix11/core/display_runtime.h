@@ -8,7 +8,7 @@
 #include <android/native_window.h>
 #include <sys/epoll.h>
 #include <sys/types.h>
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include "core/atom_catalog.h"
 #include "core/client_id_ranges.h"
 #include "core/display_dimensions.h"
@@ -88,7 +88,7 @@ private:
 
     void RunLoop();
 
-    void OnClientConnection(OwnedDescriptor socket);
+    void OnClientConnection(winlite::OwnedDescriptor socket);
 
     u64 GetSystemTime() const;
 
@@ -98,10 +98,10 @@ private:
     size_t syncWaiters{};
     bool localInput{true};
     std::recursive_mutex mutex;
-    OwnedDescriptor server_fd{};
-    OwnedDescriptor epoll_fd{};
-    OwnedDescriptor shutdown_fd{};
-    OwnedDescriptor completion_fd{};
+    winlite::OwnedDescriptor server_fd{};
+    winlite::OwnedDescriptor epoll_fd{};
+    winlite::OwnedDescriptor shutdown_fd{};
+    winlite::OwnedDescriptor completion_fd{};
     std::string bound_path;
     dev_t bound_device{};
     ino_t bound_inode{};

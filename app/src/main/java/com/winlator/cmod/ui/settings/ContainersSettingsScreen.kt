@@ -65,6 +65,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.winlator.cmod.XServerDisplayActivity
 import com.winlator.cmod.container.Container
 import com.winlator.cmod.container.ContainerManager
+import com.winlator.cmod.container.ShortcutBatch
 import com.winlator.cmod.core.GuestProcesses
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.StringUtils
@@ -158,17 +159,37 @@ private fun duplicateContainer(activity: AppCompatActivity, scope: CoroutineScop
 private fun removeContainer(activity: AppCompatActivity, scope: CoroutineScope, id: Int, refresh: () -> Unit) {
     val manager = ContainerManager(activity)
     val container = manager.getContainerById(id) ?: return
-    val shortcuts = manager.loadShortcuts().filter { it.container.id == id }
-    val others = manager.containers.filter { it.id != id }
+    scope.launch {
+        val names = try {
+            withContext(Dispatchers.IO) { ShortcutBatch.names(container.desktopDir) }
+        } catch (_: java.io.IOException) {
+            WinToast.show(activity, uiStr(R.string.ui_shortcuts_unreadable), Toast.LENGTH_LONG)
+            return@launch
+        }
+        confirmRemoval(activity, scope, manager, container, names, refresh)
+    }
+}
+
+private fun confirmRemoval(
+    activity: AppCompatActivity,
+    scope: CoroutineScope,
+    manager: ContainerManager,
+    container: Container,
+    shortcuts: Set<String>,
+    refresh: () -> Unit,
+) {
+    val others = manager.containers.filter { it.id != container.id }
 
     fun doRemove(target: Container? = null) {
-        manager.removeContainerAsync(scope, container, target) { result, relocation ->
+        manager.removeContainerAsync(scope, container, target, shortcuts) { result, conflict ->
             refresh()
-            if (relocation != null && target != null) {
-                val (moved, skipped) = relocation
-                val message = if (skipped == 0) uiStr(R.string.ui_games_moved_to, moved, target.name)
-                else uiStr(R.string.ui_games_moved_some_skipped, moved, skipped, target.name)
-                WinToast.show(activity, message, Toast.LENGTH_SHORT)
+            if (conflict) {
+                WinToast.show(activity, uiStr(R.string.ui_shortcut_move_conflict), Toast.LENGTH_LONG)
+                return@removeContainerAsync
+            }
+            if (result == ContainerManager.ChangeResult.SUCCESS && target != null) {
+                WinToast.show(activity, uiStr(R.string.ui_games_moved_to, shortcuts.size, target.name), Toast.LENGTH_SHORT)
+                return@removeContainerAsync
             }
             val message = when (result) {
                 ContainerManager.ChangeResult.SUCCESS -> R.string.ui_container_removed

@@ -140,7 +140,7 @@ object SaveProfiles {
         if (id.isEmpty()) return false
         try {
             for (other in ContainerManager(context).loadShortcuts()) {
-                if (other == null || other.file.path == shortcut.file.path) continue
+                if (other.file.path == shortcut.file.path) continue
                 if (isOwn(other) && id == other.getExtra(EXTRA_ID)) return true
             }
         } catch (e: Exception) {
@@ -251,8 +251,8 @@ object SaveProfiles {
         val liveIds = HashSet<String>()
         try {
             for (other in manager.loadShortcuts()) {
-                if (other == null || !isOwn(other)) continue
-                if (shortcut.file != null && other.file.path == shortcut.file.path) continue
+                if (!isOwn(other)) continue
+                if (other.file.path == shortcut.file.path) continue
                 val id = other.getExtra(EXTRA_ID)
                 if (id.isNotEmpty()) liveIds.add(id)
             }
@@ -295,7 +295,7 @@ object SaveProfiles {
     private fun findById(id: String): File? =
         NativeFileIndex.folders(getRoot())?.firstOrNull { it.name != COMMON_DIR && id == readMetaId(it) }
 
-    @JvmStatic fun readMetaId(dir: File): String? = readMeta(dir)?.optString("id", null)
+    @JvmStatic fun readMetaId(dir: File): String? = readMeta(dir)?.takeUnless { it.isNull("id") }?.optString("id")
 
     private fun readMeta(dir: File): JSONObject? {
         val meta = File(dir, META_FILE)

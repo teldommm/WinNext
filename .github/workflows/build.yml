@@ -34,9 +34,12 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y glslang-tools ninja-build zstd
+          sudo apt-get install -y glslang-tools ninja-build zstd libarchive-dev zlib1g-dev
 
-      - name: Set up Rust (X server core)
+      - name: Test Core and DirectXInput on Linux
+        run: bash tools/test-native.sh
+
+      - name: Set up Rust (Steam client)
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
@@ -93,6 +96,9 @@ jobs:
           WINLITE_KEY_ALIAS: ${{ secrets.WINLITE_KEY_ALIAS }}
           WINLITE_KEY_PASSWORD: ${{ secrets.WINLITE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease
+
+      - name: Test the compiled Kotlin and native bridges
+        run: bash tools/test-bridge.sh release
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

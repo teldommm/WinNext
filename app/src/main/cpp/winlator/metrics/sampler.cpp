@@ -1,4 +1,4 @@
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <memory>
 #include "sampler.h"
 #include "nodes.h"
@@ -16,7 +16,7 @@
 namespace winlite::metrics {
 namespace {
 template<size_t N> bool readText(const std::string& path, char (&buf)[N]) {
-    ludashi::x11::OwnedDescriptor fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
+    winlite::OwnedDescriptor fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
     if (!fd) return false;
     ssize_t n;
     do n = read(fd.Get(), buf, N-1); while (n < 0 && errno == EINTR);

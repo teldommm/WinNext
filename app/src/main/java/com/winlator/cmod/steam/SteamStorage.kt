@@ -44,7 +44,7 @@ object SteamStorage {
     internal fun inUse(context: Context, target: File, exclude: Int? = null): Boolean {
         var shared = false
         NativeLibraryIndex.installed(context.filesDir, true) { id, data ->
-            if (id != exclude && directory(context, JSONObject(data)) == target) shared = true
+            if (id != exclude && directory(context, JSONObject(checkNotNull(data))) == target) shared = true
         }
         return shared
     }

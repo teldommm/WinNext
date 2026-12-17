@@ -1,5 +1,5 @@
 #pragma once
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <atomic>
 #include <algorithm>
 #include <span>
@@ -14,7 +14,7 @@
 #include <unistd.h>
 
 namespace winlite::files {
-using Fd = ludashi::x11::OwnedDescriptor;
+using Fd = winlite::OwnedDescriptor;
 using std::string;
 using std::string_view;
 

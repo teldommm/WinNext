@@ -1,5 +1,5 @@
 #pragma once
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -16,7 +16,7 @@ namespace winlite::input {
 // fakeinput.cpp sends one little-endian record per abstract stream connection.
 // Only the input consumer accesses the listener and clients after setup.
 class RumbleServer {
-    using Fd = ludashi::x11::OwnedDescriptor;
+    using Fd = winlite::OwnedDescriptor;
     using Clock = std::chrono::steady_clock;
     struct Client {
         Fd socket;

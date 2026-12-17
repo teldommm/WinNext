@@ -1,15 +1,15 @@
 package com.winlator.cmod.container
 
-import com.winlator.cmod.core.NativeFileIndex
-import com.winlator.cmod.core.FileUtils
 import android.content.Context
 import com.winlator.cmod.contents.ContentsManager
+import com.winlator.cmod.core.MSLink
 import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.core.WineInfo
 import com.winlator.cmod.directaudio.DirectAudioDriver
 import com.winlator.cmod.steam.SteamGames
 import com.winlator.cmod.ui.library.HomeShortcuts
 import java.io.File
+import java.io.IOException
 
 /**
  * Shared logic for moving shortcuts between containers: the shortcut editor's container switch
@@ -54,34 +54,26 @@ object ShortcutRelocation {
         }
     }
 
-    /**
-     * Moves every shortcut of [from] into [target], called right before [from] is deleted.
-     * Returns moved/skipped counts; a shortcut is skipped when the target already has a
-     * .desktop with the same name (nothing to merge — the user is told how many were lost).
-     */
-    fun moveAll(from: Container, target: Container, context: Context): Pair<Int, Int> {
-        var moved = 0
-        var skipped = 0
+    /** Both containers stay leased until all copies have been prepared and the source is removed. */
+    internal fun copyAll(from: Container, target: Container, context: Context, names: Set<String>): List<Shortcut> {
         val contents = ContentsManager(context).apply { syncContents() }
         val wine = RuntimeSelection.wine(context, contents, target.wineVersion)
-        val files = NativeFileIndex.entries(from.desktopDir) ?: return 0 to 0
-        for (file in files) {
-            if (!file.name.endsWith(".desktop")) continue
-            val dst = File(target.desktopDir, file.name)
-            if (dst.exists()) { skipped++; continue }
-            val shortcut = Shortcut(from, file)
-            if (!shortcut.cloneToContainer(target) || !dst.isFile()) {
-                throw java.io.IOException("Could not copy ${file.name} to the target container")
+        return ShortcutBatch.copy(names, target.desktopDir, create = { name ->
+            val file = File(from.desktopDir, name)
+            if (!file.isFile) {
+                val link = File(from.desktopDir, file.nameWithoutExtension + ".lnk")
+                if (!MSLink.createDesktopFile(link, context, from)) throw IOException("Cannot convert $link")
             }
-            val movedShortcut = Shortcut(target, dst)
-            if (!prepareMove(movedShortcut, target, wine)) {
-                if (!FileUtils.delete(dst)) throw java.io.IOException("Could not discard ${dst.name}")
-                throw java.io.IOException("Could not prepare ${dst.name} in the target container")
-            }
-            rebindSteam(movedShortcut, context, target)
-            HomeShortcuts.updatePinned(context, movedShortcut)
-            moved++
-        }
-        return moved to skipped
+            Shortcut.readForMove(from, file).cloneToContainer(target)
+        }, prepare = { file ->
+            val copy = Shortcut.readForMove(target, file)
+            if (!prepareMove(copy, target, wine)) throw IOException("Could not prepare $file")
+            copy
+        })
+    }
+
+    internal fun publish(shortcut: Shortcut, context: Context) {
+        rebindSteam(shortcut, context, shortcut.container)
+        HomeShortcuts.updatePinned(context, shortcut)
     }
 }

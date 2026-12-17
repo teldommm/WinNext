@@ -138,6 +138,20 @@ class Shortcut internal constructor(
 
     internal fun hasPendingSettings(): Boolean = synchronized(Shortcut::class.java) { pendingExtras.isNotEmpty() }
 
+    internal fun saveOptions(vararg changes: Pair<String, String>): Boolean =
+        GuestProcesses.withContainerEdits(container.id) {
+            synchronized(Shortcut::class.java) {
+                val before = pendingExtras.toMap()
+                val options = changes.associate { it.first to getExtra(it.first, null) }
+                changes.forEach { (key, value) -> putExtra(key, value) }
+                if (saveSessionData()) return@synchronized true
+                options.forEach(::putExtra)
+                pendingExtras.clear()
+                pendingExtras.putAll(before)
+                false
+            }
+        } ?: false
+
     fun saveData(): Boolean =
         GuestProcesses.withContainerEdits(container.id) { saveSessionData() } ?: false
 
@@ -218,7 +232,7 @@ class Shortcut internal constructor(
         val destination = pipelineCacheDir(target, targetFile) ?: return
         if (!source.isDirectory) return
         try {
-            Files.createDirectories(destination.parentFile.toPath())
+            Files.createDirectories(destination.parentFile?.toPath() ?: return)
             Files.move(source.toPath(), destination.toPath())
         } catch (e: IOException) {
             Log.w(TAG, "Could not move wrapper pipeline cache $source", e)
@@ -273,9 +287,14 @@ class Shortcut internal constructor(
             // Keep the save profile ID in the copy so the game retains access to its saves.
             SaveProfiles.ensureId(this)
             val destination = File(newContainer.desktopDir, file.name)
-            if (destination.exists() || !exportTo(destination, newContainer.id)) return false
-            iconFile?.takeIf { it.isFile }?.let {
-                FileUtils.copy(it, File(newContainer.getIconsDir(64), it.name))
+            if (!Files.notExists(destination.toPath(), LinkOption.NOFOLLOW_LINKS) ||
+                !exportTo(destination, newContainer.id)
+            ) return false
+            iconFile?.takeIf { it.isFile }?.let { icon ->
+                val copy = File(newContainer.getIconsDir(64), icon.name)
+                if (Files.notExists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) && !FileUtils.copy(icon, copy)) {
+                    Log.w(TAG, "Could not copy shortcut icon $icon")
+                }
             }
             true
         } catch (e: Exception) {
@@ -361,6 +380,12 @@ class Shortcut internal constructor(
         internal fun renderExtras(text: String, extras: Map<String, String>): String =
             NativeShortcut.save(text, extras.flatMap { (key, value) -> listOf(key, value) }.toTypedArray())
 
+        internal fun readForMove(container: Container, file: File): Shortcut {
+            val text = readDesktop(file)
+            if (text.isBlank()) throw IOException("Empty shortcut $file")
+            return Shortcut(container, file, text)
+        }
+
         private fun readDesktop(file: File): String =
             String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
 
@@ -368,7 +393,7 @@ class Shortcut internal constructor(
             if (!shortcutFile.name.endsWith(".desktop")) return null
             return try {
                 val desktop = owner.desktopDir.canonicalFile
-                if (desktop != shortcutFile.absoluteFile.parentFile.canonicalFile) return null
+                if (desktop != shortcutFile.absoluteFile.parentFile?.canonicalFile) return null
                 val key = UUID.nameUUIDFromBytes(shortcutFile.name.toByteArray(Charsets.UTF_8)).toString()
                 owner.getWrapperPipelineCacheDir(key)
             } catch (e: IOException) {

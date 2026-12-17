@@ -14,7 +14,7 @@
 #include "task_manager/process_batch.h"
 #include "input/processing.h"
 #include "input/rumble_server.h"
-#include "base/owned_descriptor.h"
+#include "platform/owned_descriptor.h"
 
 namespace winlite::input {
 static_assert(std::endian::native == std::endian::little);
@@ -46,7 +46,7 @@ class Runtime {
     std::mutex lock;
     tasks::Batch processes;
     RumbleServer rumble;
-    ludashi::x11::OwnedDescriptor socketFd, wakeFd, pollFd;
+    winlite::OwnedDescriptor socketFd, wakeFd, pollFd;
     sockaddr_in guest{};
     int64_t display = 0;
     bool ready = false, stopped = false, enabled = true;

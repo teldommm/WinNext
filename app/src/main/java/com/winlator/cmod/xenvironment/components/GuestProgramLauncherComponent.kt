@@ -14,7 +14,6 @@ import com.winlator.cmod.core.EnvVars
 import com.winlator.cmod.core.FileUtils
 import com.winlator.cmod.core.GPUInformation
 import com.winlator.cmod.core.LaunchEnvironment
-import com.winlator.cmod.core.OnExtractFileListener
 import com.winlator.cmod.core.ProcessHelper
 import com.winlator.cmod.core.RuntimeSelection
 import com.winlator.cmod.core.TarCompressorUtils
@@ -79,30 +78,11 @@ class GuestProgramLauncherComponent(
         // Both destinations must be inside the native extractor's root.
         val root = environment.imageFs.rootDir
         return TarCompressorUtils.extract(
-            TarCompressorUtils.Type.ZSTD, environment.context, bundledAsset, root, fexcoreLayout(root, destination),
+            TarCompressorUtils.Type.ZSTD, environment.context, bundledAsset, root, BundledFex.layout(root, destination),
         )
     }
 
-    private fun fexcoreUnixLibDir(): File = File(environment.imageFs.rootDir, FEXCORE_UNIX_LIB_DIR)
-
-    /**
-     * Bundled FEXCore packages place system32 DLLs in the prefix and aarch64-unix libraries in ImageFs.
-     * Flat packages carry their DLLs at the archive root.
-     */
-    private fun fexcoreLayout(root: File, system32: File): OnExtractFileListener {
-        val base = root.toPath().toAbsolutePath().normalize()
-        val unixLibs = fexcoreUnixLibDir()
-        return OnExtractFileListener { file, _ ->
-            val path = file.toPath().toAbsolutePath().normalize()
-            if (!path.startsWith(base)) return@OnExtractFileListener null
-            val name = base.relativize(path).toString()
-            when {
-                name == "system32" || name == "aarch64-unix" -> null
-                name.startsWith("aarch64-unix/") -> File(unixLibs, name.removePrefix("aarch64-unix/"))
-                else -> File(system32, name.removePrefix("system32/"))
-            }?.also { it.parentFile?.mkdirs() }
-        }
-    }
+    private fun fexcoreUnixLibDir(): File = File(environment.imageFs.rootDir, BundledFex.UNIX_LIB_DIR)
 
     private fun prepareTranslatorFiles(prefix: File) {
         val root = environment.imageFs.rootDir
@@ -192,7 +172,8 @@ class GuestProgramLauncherComponent(
     fun prepareTranslators() {
         val prefix = File(envVars["WINEPREFIX"].ifEmpty { environment.imageFs.wineprefix })
         try {
-            prepareTranslatorFiles(prefix)
+            val home = container.rootDir ?: throw IOException("Missing container home")
+            prepareTranslatorFiles(BundledFex.physicalPrefix(environment.imageFs.rootDir, home, prefix))
         } catch (error: IOException) {
             throw TranslatorSetupException(error)
         } catch (error: UncheckedIOException) {
@@ -338,7 +319,6 @@ class GuestProgramLauncherComponent(
     private companion object {
         init { System.loadLibrary("winlite_core") }
         const val TAG = "GuestProgramLauncherComponent"
-        const val FEXCORE_UNIX_LIB_DIR = "usr/lib/wine/aarch64-unix"
         const val ARM64EC_TRANSLATOR_KEY = "Software\\Microsoft\\Wow64\\amd64"
         const val BOX64EC_DLL = "box64ec.dll"
         const val INSTALL_BOX = 1

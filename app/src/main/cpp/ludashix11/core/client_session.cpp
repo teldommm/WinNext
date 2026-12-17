@@ -14,7 +14,7 @@
 
 namespace ludashi::x11 {
 
-ClientSession::ClientSession(DisplayRuntime& server, OwnedDescriptor socket)
+ClientSession::ClientSession(DisplayRuntime& server, winlite::OwnedDescriptor socket)
     : server(server), connection(std::move(socket)), requestStream(connection.Get()) {
     reply_buffer.reserve(256);
     rid_base = server.GetResourceIDs().Acquire();
