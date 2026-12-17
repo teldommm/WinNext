@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
-#include "../../adrenotools/include/adrenotools/driver.h"
+#include <adrenotools/driver.h>
 
 inline void* openAdrenotoolsDriver(const char* driverPath, const char* libraryName,
                                    const char* nativeLibDir) {

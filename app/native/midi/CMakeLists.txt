@@ -1,4 +1,3 @@
-include(../owned_descriptor.cmake)
 add_library(winlite_midi SHARED android.cpp synth.cpp)
 target_compile_features(winlite_midi PRIVATE cxx_std_20)
 target_include_directories(winlite_midi PRIVATE ../third_party/tinysoundfont)

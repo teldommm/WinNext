@@ -19,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.winlite.R
@@ -197,7 +196,6 @@ object SteamCloud {
             android.util.Log.w("SteamCloud", "Graceful shutdown did not complete", it)
         }
     }
-    fun showStatus(fragment: Fragment, id: Int, shortcut: Shortcut) = showStatus(fragment.requireActivity(), id, shortcut)
     fun showStatus(activity: ComponentActivity, id: Int, shortcut: Shortcut) {
         panel(activity, "steam-cloud-status") { close ->
             SteamNativeCloudPanel(id, shortcut.container, close, onBackup = {
@@ -205,9 +203,6 @@ object SteamCloud {
                 GameSavesComposeDialog.show(activity, shortcut)
             })
         }
-    }
-    fun showNative(fragment: Fragment, id: Int, shortcut: Shortcut) {
-        panel(fragment.requireActivity(), "steam-native-cloud") { close -> SteamNativeCloudPanel(id, shortcut.container, close) }
     }
     private fun panel(activity: ComponentActivity, tag: String, content: @Composable (() -> Unit) -> Unit) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)

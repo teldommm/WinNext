@@ -112,11 +112,15 @@ Repository filenames and folder names use descriptive names without the WinLite 
 
 Run `bash tools/test-dependencies.sh` to check layer imports and JNI exports. With Kotlin on PATH, pass the Android API jar and JVM org.json jar as arguments for the host regressions. Android build and device verification remain part of the final audit.
 
-**Remaining work:** Steps 13–14. The next step is Build System.
+**Step 13 — Build System: implemented.** The Gradle catalog defines the Android plugin, Kotlin, toolchain and JVM dependency versions. ImageFS and Proton are checked and staged in the build directory. CMake keeps X11 sources and Vulkan shader generation in their respective directories. Rust shares the Android linker, API level and archiver selected by CMake and writes its outputs to the native build directory. GitHub Actions provisions the SDK packages, runs host checks and verifies the release APK before uploading it.
 
-### Applying the cumulative overlay
+**Step 14 — Final Audit: implemented.** Corrected stale Adrenotools header paths and removed unused Fragment forwarding methods, one-time UI migrations and 18 Steam and X11 JNI exports without app declarations. The release audit verifies the APK signature and application ID, the packaged AArch64 libraries and runtime assets, and the JNI exports used by the compiled Kotlin classes. Core is checked for dependencies on X11 and Steam.
 
-Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-files.sh` on Linux or `powershell -File tools/remove-obsolete-files.ps1` on Windows. The cleanup removes relocated originals that match the shipped versions and reports any locally edited copies for review.
+### Applying a cumulative update
+
+For a patch archive, apply the cumulative Git patch from the base commit listed with the ZIP. Check it with `git apply --check` first.
+
+For a source overlay, extract the ZIP into the repository root, then run `bash tools/remove-obsolete-files.sh` on Linux or `powershell -File tools/remove-obsolete-files.ps1` on Windows. The cleanup removes relocated originals that match the shipped versions and reports any locally edited copies for review.
 
 Порядок работ
 
@@ -162,7 +166,7 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
 WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
-WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–11 complete
+WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–14 implemented
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.

@@ -1,9 +1,10 @@
-name: Android CI Bionic
+name: WinNext Android CI
 
 on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
     inputs:
       bundle_validation_layer:
@@ -12,32 +13,56 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Set up JDK 17
+      - name: Read build tool versions
+        id: versions
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import tomllib
+          with open('gradle/libs.versions.toml', 'rb') as catalog:
+              versions = tomllib.load(catalog)['versions']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for name in ('java', 'compileSdk', 'buildTools', 'ndk', 'cmake'):
+                  print(f'{name}={versions[name]}', file=output)
+          PYTHON
+
+      - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: ${{ steps.versions.outputs.java }}
           distribution: 'temurin'
           cache: gradle
+
+      - name: Install Android SDK packages
+        env:
+          COMPILE_SDK: ${{ steps.versions.outputs.compileSdk }}
+          BUILD_TOOLS: ${{ steps.versions.outputs.buildTools }}
+          NDK: ${{ steps.versions.outputs.ndk }}
+          CMAKE: ${{ steps.versions.outputs.cmake }}
+        run: sdkmanager "platforms;android-$COMPILE_SDK" "build-tools;$BUILD_TOOLS" "ndk;$NDK" "cmake;$CMAKE"
 
       - name: Install native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y glslang-tools ninja-build zstd libarchive-dev zlib1g-dev
 
-      - name: Test Core and DirectXInput on Linux
-        run: bash tools/test-native.sh
+      - name: Test dependency boundaries, Core and Direct XInput
+        run: |
+          bash tools/test-dependencies.sh
+          bash tools/test-native.sh
 
       - name: Set up Rust (Steam client)
         run: |
@@ -55,9 +80,6 @@ jobs:
             ~/.cargo/git/db
           key: cargo-${{ runner.os }}-${{ hashFiles('app/native/steam-client/rust/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
 
       - name: Bundle Khronos Vulkan validation layer
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle_validation_layer }}
@@ -80,6 +102,7 @@ jobs:
           test -s app/libs/arm64-v8a/libVkLayer_khronos_validation.so
 
       - name: Prepare release signing key
+        if: github.event_name != 'pull_request'
         env:
           WINLITE_KEYSTORE_BASE64: ${{ secrets.WINLITE_KEYSTORE_BASE64 }}
         run: |
@@ -92,17 +115,20 @@ jobs:
 
       - name: Build with Gradle
         env:
-          WINLITE_KEYSTORE_PASSWORD: ${{ secrets.WINLITE_KEYSTORE_PASSWORD }}
-          WINLITE_KEY_ALIAS: ${{ secrets.WINLITE_KEY_ALIAS }}
-          WINLITE_KEY_PASSWORD: ${{ secrets.WINLITE_KEY_PASSWORD }}
+          WINLITE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEYSTORE_PASSWORD || '' }}
+          WINLITE_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_ALIAS || '' }}
+          WINLITE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_PASSWORD || '' }}
         run: ./gradlew assembleRelease
 
       - name: Test the compiled Kotlin and native bridges
         run: bash tools/test-bridge.sh release
 
-      - name: Upload APK Artifact
+      - name: Verify the release APK
+        run: python3 tools/test-apk.py app/build/outputs/apk/release/app-release.apk "$ANDROID_HOME"
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bionic-Build-${{ github.run_number }}
+          name: WinNext-${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error

@@ -1,8 +1,36 @@
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS core/*.cpp core/io/*.cpp core/cursor/*.cpp)
-include(../owned_descriptor.cmake)
 add_library(winlite_x11 SHARED
     ${CORE_SOURCES}
-    ${WINLITE_VULKAN_SOURCES}
+    ../renderer/vulkan/VulkanRendererContext.cpp
+    ../renderer/vulkan/VulkanRendererFilters.cpp
+    ../renderer/vulkan/VulkanRendererLsfg.cpp
+    ../renderer/vulkan/vk_dispatch.c
+    ../renderer/lsfg/lsfg_dll.cpp
+    ../renderer/lsfg/lsfg_jni.cpp
+    ../renderer/lsfg/lsfg_common.cpp
+    ../renderer/lsfg/lsfg_shaders.cpp
+    ../renderer/lsfg/lsfg_mipmaps.cpp
+    ../renderer/lsfg/lsfg_generate.cpp
+    ../renderer/lsfg/lsfg_alpha.cpp
+    ../renderer/lsfg/lsfg_beta.cpp
+    ../renderer/lsfg/lsfg_gamma.cpp
+    ../renderer/lsfg/lsfg_delta.cpp
+    ../renderer/lsfg/lsfg_chain.cpp
+    ../renderer/lsfg/lsfg_pacer.cpp
+    ../renderer/lsfg/vkr_lsfg.cpp
+    ../renderer/perf_hint.cpp
+    ../core/cpu/thread_affinity.cpp
+    ../core/cpu/thread_scanner.cpp
+    ../core/cpu/thread_placement.cpp
+    ../core/cpu/thread_hints.cpp
+    ../jni/thread_controller_jni.cpp
+    ../core/cpu/thread_worker.cpp
+    ../jni/input_runtime.cpp
+    ../jni/wine_jni.cpp
+    ../jni/input_jni.cpp
+    ../metrics/sampler.cpp
+    ../metrics/kgsl.cpp
+    ../jni/metrics_jni.cpp
     base/diagnostics.cpp
     src/native_compat.cpp
     src/native_drawable.cpp
@@ -21,7 +49,7 @@ target_compile_definitions(winlite_x11 PRIVATE FMT_HEADER_ONLY=1 WINLITE_NATIVE_
 target_include_directories(winlite_x11 PRIVATE
     . include ../third_party/xorg ../third_party/fmt/include
     .. ../renderer/vulkan
-    ${CMAKE_CURRENT_BINARY_DIR}/..
+    "${PROJECT_BINARY_DIR}/renderer/vulkan"
 )
 target_compile_options(winlite_x11 PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:-include;${CMAKE_CURRENT_SOURCE_DIR}/include/common.h>"

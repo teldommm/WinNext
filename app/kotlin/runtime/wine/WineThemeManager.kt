@@ -90,34 +90,10 @@ object WineThemeManager {
     }
 
     @JvmStatic
-    fun getUserWallpaperFile(context: Context): File = synchronized(this) {
+    fun getUserWallpaperFile(context: Context): File {
         val wallpaperDir = File(context.filesDir, "wallpaper")
         if (!wallpaperDir.isDirectory) wallpaperDir.mkdirs()
-        val target = File(wallpaperDir, "user-wallpaper.png")
-        migrateLegacyWallpaper(context, target)
-        target
-    }
-
-    private fun migrateLegacyWallpaper(context: Context, target: File) {
-        val rootDir = ImageFs.find(context).rootDir
-        val xuserAlias = File(rootDir, "home/${ImageFs.USER}")
-        val legacy = File(xuserAlias, ".config/user-wallpaper.png")
-        val aliasIsSymlink = FileUtils.isSymlink(xuserAlias)
-
-        if (!target.isFile && legacy.isFile) {
-            target.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
-            FileUtils.copy(legacy, target)
-            val migrated = BitmapFactory.decodeFile(target.path)
-            if (migrated == null) FileUtils.delete(target)
-            else migrated.recycle()
-        }
-
-        if (!aliasIsSymlink && legacy.isFile) {
-            FileUtils.delete(legacy)
-            val configDir = legacy.parentFile
-            if (configDir != null && configDir.isDirectory && FileUtils.isEmpty(configDir)) configDir.delete()
-            if (xuserAlias.isDirectory && FileUtils.isEmpty(xuserAlias)) xuserAlias.delete()
-        }
+        return File(wallpaperDir, "user-wallpaper.png")
     }
 
     private val lightColors: Map<String, String?> = mapOf(

@@ -260,36 +260,6 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeHasContent)(JNIEnv*, jclass
     return server->GetScreen().presentedCount.load() != 0;
 }
 
-namespace {
-uint64_t windowHandle(winlite::x11::WindowNode* w, std::uint32_t atom) {
-    for (; w; w = w->GetParent()) {
-        auto* property = w->GetProperty(atom);
-        if (!property) continue;
-        auto data = property->GetData(); uint64_t handle{};
-        if (data.size() >= 4) memcpy(&handle, data.data(), std::min(data.size(), sizeof(handle)));
-        if (handle) return handle;
-    }
-    return 0;
-}
-bool findHandle(winlite::x11::WindowNode* w, std::uint32_t atom, uint64_t handle) {
-    if (w->IsMapped() && windowHandle(w, atom) == handle) return true;
-    for (auto* child : w->GetChildren()) if (findHandle(child, atom, handle)) return true;
-    return false;
-}
-}
-extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeFocusHandle)(JNIEnv*, jclass, jlong handle) {
-    auto server = session(handle); if (!server) return 0;
-    auto lock = server->Lock();
-    const auto atom = server->Atoms().Find("_NET_WM_HWND");
-    return atom >= 0 ? windowHandle(server->Windows().FocusedWindow(), atom) : 0;
-}
-extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeHasWindow)(JNIEnv*, jclass, jlong sessionHandle, jlong hwnd) {
-    auto server = session(sessionHandle); if (!server || !hwnd) return false;
-    auto lock = server->Lock();
-    const auto atom = server->Atoms().Find("_NET_WM_HWND");
-    return atom >= 0 && findHandle(server->Windows().GetRootWindow(), atom, hwnd);
-}
-
 extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeStartupContent)(JNIEnv*, jclass, jlong handle) {
     auto server = session(handle); if (!server) return JNI_FALSE;
     return server->GetScreen().HasStartupContent() ? JNI_TRUE : JNI_FALSE;

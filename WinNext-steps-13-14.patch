@@ -1,0 +1,2575 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 67b1257a111ef08aed4571625e5a1c7378e34ef5..24c05d48b97a59fdb7abc810a12e589679ef3a36 100755
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -1,9 +1,10 @@
+-name: Android CI Bionic
++name: WinNext Android CI
+ 
+ on:
+   push:
+     branches:
+       - main
++  pull_request:
+   workflow_dispatch:
+     inputs:
+       bundle_validation_layer:
+@@ -12,32 +13,56 @@ on:
+         default: false
+ 
+ permissions:
+-  contents: write
++  contents: read
+ 
+ jobs:
+   build:
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
+ 
+     steps:
+       - name: Checkout repository
+         uses: actions/checkout@v4
+         with:
+-          fetch-depth: 0
++          persist-credentials: false
+ 
+-      - name: Set up JDK 17
++      - name: Read build tool versions
++        id: versions
++        run: |
++          python3 - <<'PYTHON'
++          import os
++          import tomllib
++          with open('gradle/libs.versions.toml', 'rb') as catalog:
++              versions = tomllib.load(catalog)['versions']
++          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
++              for name in ('java', 'compileSdk', 'buildTools', 'ndk', 'cmake'):
++                  print(f'{name}={versions[name]}', file=output)
++          PYTHON
++
++      - name: Set up JDK
+         uses: actions/setup-java@v4
+         with:
+-          java-version: '17'
++          java-version: ${{ steps.versions.outputs.java }}
+           distribution: 'temurin'
+           cache: gradle
+ 
++      - name: Install Android SDK packages
++        env:
++          COMPILE_SDK: ${{ steps.versions.outputs.compileSdk }}
++          BUILD_TOOLS: ${{ steps.versions.outputs.buildTools }}
++          NDK: ${{ steps.versions.outputs.ndk }}
++          CMAKE: ${{ steps.versions.outputs.cmake }}
++        run: sdkmanager "platforms;android-$COMPILE_SDK" "build-tools;$BUILD_TOOLS" "ndk;$NDK" "cmake;$CMAKE"
++
+       - name: Install native build dependencies
+         run: |
+           sudo apt-get update
+           sudo apt-get install -y glslang-tools ninja-build zstd libarchive-dev zlib1g-dev
+ 
+-      - name: Test Core and DirectXInput on Linux
+-        run: bash tools/test-native.sh
++      - name: Test dependency boundaries, Core and Direct XInput
++        run: |
++          bash tools/test-dependencies.sh
++          bash tools/test-native.sh
+ 
+       - name: Set up Rust (Steam client)
+         run: |
+@@ -56,9 +81,6 @@ jobs:
+           key: cargo-${{ runner.os }}-${{ hashFiles('app/native/steam-client/rust/Cargo.lock') }}
+           restore-keys: cargo-${{ runner.os }}-
+ 
+-      - name: Grant execute permission for gradlew
+-        run: chmod +x gradlew
+-
+       - name: Bundle Khronos Vulkan validation layer
+         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle_validation_layer }}
+         run: |
+@@ -80,6 +102,7 @@ jobs:
+           test -s app/libs/arm64-v8a/libVkLayer_khronos_validation.so
+ 
+       - name: Prepare release signing key
++        if: github.event_name != 'pull_request'
+         env:
+           WINLITE_KEYSTORE_BASE64: ${{ secrets.WINLITE_KEYSTORE_BASE64 }}
+         run: |
+@@ -92,17 +115,20 @@ jobs:
+ 
+       - name: Build with Gradle
+         env:
+-          WINLITE_KEYSTORE_PASSWORD: ${{ secrets.WINLITE_KEYSTORE_PASSWORD }}
+-          WINLITE_KEY_ALIAS: ${{ secrets.WINLITE_KEY_ALIAS }}
+-          WINLITE_KEY_PASSWORD: ${{ secrets.WINLITE_KEY_PASSWORD }}
++          WINLITE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEYSTORE_PASSWORD || '' }}
++          WINLITE_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_ALIAS || '' }}
++          WINLITE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_PASSWORD || '' }}
+         run: ./gradlew assembleRelease
+ 
+       - name: Test the compiled Kotlin and native bridges
+         run: bash tools/test-bridge.sh release
+ 
+-      - name: Upload APK Artifact
++      - name: Verify the release APK
++        run: python3 tools/test-apk.py app/build/outputs/apk/release/app-release.apk "$ANDROID_HOME"
++
++      - name: Upload APK artifact
+         uses: actions/upload-artifact@v4
+         with:
+-          name: Bionic-Build-${{ github.run_number }}
++          name: WinNext-${{ github.run_number }}
+           path: app/build/outputs/apk/release/*.apk
+           if-no-files-found: error
+diff --git a/README.md b/README.md
+index 61d6adb4009a66b8307a859be1864b1992046eae..e422f01dd6722b0239363cd534e4914405de383c 100755
+--- a/README.md
++++ b/README.md
+@@ -32,12 +32,11 @@ Requires an ARM64 device running Android 9 or later.
+ - **DXVK 2.4.1** is the recommended version when using the system Vulkan driver.
+ 
+ ## Building
+-JDK 17, Android SDK (compileSdk 35), NDK, Rust with the `aarch64-linux-android` target, `glslang-tools`, `ninja`, `zstd`. Exact steps are in `.github/workflows/build.yml`.
++The Android build uses the JDK, SDK, NDK and CMake versions in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Install Rust with the `aarch64-linux-android` target and the host tools `glslangValidator`, Ninja, Python 3 and Zstandard. See [the Android workflow](.github/workflows/build.yml) for Linux setup.
+ 
+ The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X. Their build script compiles the C++ DLLs with a pinned, checksum-verified llvm-mingw toolchain. Enable **Direct XInput** under **Input** in a container or shortcut.
+ 
+ ```bash
+-chmod +x gradlew
+ ./gradlew assembleRelease
+ ```
+ 
+@@ -45,12 +44,14 @@ chmod +x gradlew
+ 
+ See the [refactoring plan](docs/WinNext-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
+ 
+-Extract the latest cumulative ZIP into the repository root and allow it to overwrite matching files. Then run the cleanup script for your platform from the repository root:
++For a cumulative ZIP containing a Git patch, extract the patch and run `git apply --check path/to/changes.patch` followed by `git apply path/to/changes.patch` from the checkout at the base commit specified with the archive.
++
++For a source overlay ZIP, extract it into the repository root and run the cleanup script for your platform from that directory:
+ 
+ - Linux or Termux — `bash tools/remove-obsolete-files.sh`
+ - Windows — `powershell -NoProfile -ExecutionPolicy Bypass -File tools/remove-obsolete-files.ps1`
+ 
+-Each cumulative ZIP applies to the original source checkout and includes the changes and cleanup from earlier steps.
++Cumulative archives include changes and cleanup from earlier steps.
+ 
+ ## Credits
+ 
+diff --git a/app/build.gradle b/app/build.gradle
+index 34f8436cb8d55c4872a51a426b159e3b16cc17b9..7dce0a666b1bd47353119d116c6a8a91eb8ee4e4 100755
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -1,98 +1,64 @@
+-import java.net.URL
+ import java.nio.file.AtomicMoveNotSupportedException
+ import java.nio.file.Files
+ import java.nio.file.StandardCopyOption
+ import java.security.MessageDigest
+ 
+-buildscript {
+-    repositories {
+-        google()
+-        mavenCentral()
+-        gradlePluginPortal()
+-    }
+-    dependencies {
+-        // Adjust Gradle plugin versions if needed
+-        classpath 'com.android.tools.build:gradle:8.8.0'
+-    }
+-
+-}
+-
+ plugins {
+-    id 'com.android.application'
+-    id 'org.jetbrains.kotlin.android'
+-    id 'org.jetbrains.kotlin.plugin.compose'
++    alias(libs.plugins.android.application)
++    alias(libs.plugins.kotlin.android)
++    alias(libs.plugins.kotlin.compose)
+ }
+ 
+-// >>> build-time downloads
+-// The two archives the app ships with (ImageFS and the bundled Proton) are downloaded on the first
+-// build. Everything below can be overridden with -P<name>=... on the command line, in
+-// gradle.properties or in ~/.gradle/gradle.properties, e.g. to build from your own mirror:
+-//   -PimagefsUrl=https://host/path/imagefs.tar.zst
+-//   -PimagefsSha256=<hex>  -PimagefsSize=<bytes>           (empty sha256 = don't verify)
+-//   -PprotonUrl=https://host/proton-9.0-arm64ec.tar.zst  -PprotonSha256=<hex>  -PprotonSize=<bytes>
+-def sourceProp = { String name, String fallback ->
+-    def value = project.findProperty(name)
+-    return value != null ? value.toString().trim() : fallback
+-}
+-
+-// Release signing. The key comes from the environment (CI secrets) or from gradle properties
+-// (~/.gradle/gradle.properties), never from the repository. Without a key the release build
+-// falls back to the debug key, so forks and local builds keep working.
+-def signingValue = { String name ->
+-    def value = System.getenv(name) ?: project.findProperty(name)
+-    (value == null || value.toString().isEmpty()) ? null : value.toString()
+-}
+-def releaseKeystorePath = signingValue("WINLITE_KEYSTORE_FILE")
+-def hasReleaseKey = releaseKeystorePath != null && file(releaseKeystorePath).isFile() &&
+-        signingValue("WINLITE_KEYSTORE_PASSWORD") != null &&
+-        signingValue("WINLITE_KEY_ALIAS") != null &&
+-        signingValue("WINLITE_KEY_PASSWORD") != null
+-
+-def fileSHA256 = { File file ->
+-    MessageDigest digest = MessageDigest.getInstance("SHA-256")
+-    file.withInputStream { input ->
+-        byte[] buffer = new byte[64 * 1024]
+-        int read
+-        while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read)
+-    }
+-    digest.digest().collect { String.format("%02x", ((int) it) & 0xff) }.join()
+-}
+-
+-def downloadToFile = { String address, File target ->
+-    new URL(address).withInputStream { input ->
+-        target.withOutputStream { output -> output << input }
++// ImageFS and Proton are packaged from the build directory. Override the URL, SHA-256,
++// and size via -PimagefsUrl, -PimagefsSha256, -PimagefsSize or their proton equivalents.
++abstract class DownloadRuntimeAsset extends DefaultTask {
++    @Input abstract Property<String> getSourceUrl()
++    @Input abstract Property<String> getExpectedSha256()
++    @Input abstract Property<Long> getExpectedSize()
++    @Input abstract Property<String> getArchiveName()
++    @OutputDirectory abstract DirectoryProperty getAssetDirectory()
++
++    private boolean matches(File file) {
++        if (!file.isFile() || (expectedSize.get() > 0 && file.length() != expectedSize.get())) {
++            return false
++        }
++        if (expectedSha256.get().isEmpty()) {
++            return true
++        }
++        def digest = MessageDigest.getInstance('SHA-256')
++        file.withInputStream { input ->
++            byte[] buffer = new byte[64 * 1024]
++            int count
++            while ((count = input.read(buffer)) != -1) {
++                digest.update(buffer, 0, count)
++            }
++        }
++        return HexFormat.of().formatHex(digest.digest()).equalsIgnoreCase(expectedSha256.get())
+     }
+-}
+-
+-tasks.register("downloadImageFS") {
+-    File assetDir = file("assets")
+-    File imageFS = new File(assetDir, "imagefs.tar.zst")
+-    String imageFsUrl = sourceProp("imagefsUrl", "https://github.com/teldommm/WinLite/releases/download/Assest/imagefs.tar.zst")
+-    String expectedSha = sourceProp("imagefsSha256", "47cf3a47e63836e2dbd58543a1df1257831711532caad90bdc37457951cd3d73")
+-    long expectedSize = sourceProp("imagefsSize", "140714037") as long
+ 
+-    doLast {
+-        if (imageFS.isFile() && (expectedSize <= 0 || imageFS.length() == expectedSize) &&
+-                (!expectedSha || fileSHA256(imageFS).equalsIgnoreCase(expectedSha))) {
++    @TaskAction
++    void download() {
++        File output = assetDirectory.file(archiveName).get().asFile
++        if (matches(output)) {
+             return
+         }
+-
+-        logger.lifecycle("Downloading imagefs.tar.zst")
+-        Files.createDirectories(assetDir.toPath())
+-        def partial = Files.createTempFile(assetDir.toPath(), "imagefs-", ".download")
++        logger.lifecycle("Downloading ${output.name}")
++        def directory = Files.createDirectories(output.parentFile.toPath())
++        def partial = Files.createTempFile(directory, output.name, '.download')
+         try {
+-            downloadToFile(imageFsUrl, partial.toFile())
+-            long actualSize = Files.size(partial)
+-            if (expectedSize > 0 && actualSize != expectedSize) {
+-                throw new GradleException("ImageFS size mismatch: expected ${expectedSize} bytes, got ${actualSize}")
++            def connection = URI.create(sourceUrl.get()).toURL().openConnection()
++            connection.connectTimeout = 30_000
++            connection.readTimeout = 120_000
++            connection.inputStream.withCloseable { input ->
++                Files.copy(input, partial, StandardCopyOption.REPLACE_EXISTING)
+             }
+-            if (expectedSha && !fileSHA256(partial.toFile()).equalsIgnoreCase(expectedSha)) {
+-                throw new GradleException("ImageFS SHA-256 mismatch")
++            if (!matches(partial.toFile())) {
++                throw new GradleException("Downloaded ${output.name} failed size or SHA-256 validation")
+             }
+             try {
+-                Files.move(partial, imageFS.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
++                Files.move(partial, output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+             } catch (AtomicMoveNotSupportedException ignored) {
+-                Files.move(partial, imageFS.toPath(), StandardCopyOption.REPLACE_EXISTING)
++                Files.move(partial, output.toPath(), StandardCopyOption.REPLACE_EXISTING)
+             }
+         } finally {
+             Files.deleteIfExists(partial)
+@@ -100,43 +66,47 @@ tasks.register("downloadImageFS") {
+     }
+ }
+ 
+-tasks.register("downloadProton") {
+-    def assetDir = file("assets")
+-    File protonARM64EC = new File(assetDir, "proton-9.0-arm64ec.tar.zst")
+-    File staleProtonARM64EC = new File(assetDir, "proton-10.0-5-arm64ec.tar.zst")
+-    String protonURL = sourceProp("protonUrl", "https://github.com/teldommm/WinLite/releases/download/Assest/proton-9.0-arm64ec.tar.zst")
+-    String protonSHA256 = sourceProp("protonSha256", "2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b")
+-    long protonSize = sourceProp("protonSize", "65421756") as long
+-
+-    doLast {
+-        if (staleProtonARM64EC.exists()) staleProtonARM64EC.delete()
++abstract class GenerateSessionProtocol extends DefaultTask {
++    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
++    abstract ConfigurableFileCollection getHeaders()
++    @OutputFile abstract RegularFileProperty getKotlinSource()
+ 
+-        def isValid = { File file ->
+-            file.isFile() && (protonSize <= 0 || file.length() == protonSize) &&
+-                    (!protonSHA256 || fileSHA256(file).equalsIgnoreCase(protonSHA256))
+-        }
+-        boolean valid = isValid(protonARM64EC)
+-        if (!valid) {
+-            if (protonARM64EC.exists()) protonARM64EC.delete()
+-            println("Proton 9 ARM64EC was not present or failed validation, downloading...\n")
+-            File tmp = new File(assetDir, protonARM64EC.name + ".download")
+-            tmp.delete()
+-            try {
+-                downloadToFile(protonURL, tmp)
+-                if (!isValid(tmp) || !tmp.renameTo(protonARM64EC)) {
+-                    throw new GradleException("Downloaded Proton 9 ARM64EC archive failed size/SHA-256 validation")
++    @TaskAction
++    void generate() {
++        def source = new StringBuilder("package com.winlite.core\n")
++        headers.each { header ->
++            def declarations = header.getText('UTF-8') =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
++            declarations.each { declaration, name, body ->
++                def ids = [] as Set
++                source.append("\ninternal enum class ${name}(val id: Int) {\n")
++                body.split(',').collect { it.trim() }.findAll { it }.each { entry ->
++                    def field = entry =~ /(\w+)\s*=\s*(\d+)/
++                    if (!field.matches() || !ids.add(field.group(2).toInteger())) {
++                        throw new GradleException("Invalid or duplicate ${name} ID in ${entry}")
++                    }
++                    source.append("    ${field.group(1)}(${field.group(2)}),\n")
+                 }
+-            } finally {
+-                tmp.delete()
++                source.append("}\n")
+             }
+         }
++        File output = kotlinSource.get().asFile
++        Files.createDirectories(output.parentFile.toPath())
++        output.setText(source.toString(), 'UTF-8')
+     }
+ }
+-// <<< build-time downloads
+ 
+-tasks.register("prepareKotlinBuildScriptModel"){}
+-downloadProton.dependsOn(downloadImageFS)
+-preBuild.dependsOn(downloadProton)
++// Release signing. The key comes from the environment (CI secrets) or from gradle properties
++// (~/.gradle/gradle.properties), never from the repository. Without a key the release build
++// falls back to the debug key, so forks and local builds keep working.
++def signingValue = { String name ->
++    def value = System.getenv(name) ?: project.findProperty(name)
++    (value == null || value.toString().isEmpty()) ? null : value.toString()
++}
++def releaseKeystorePath = signingValue("WINLITE_KEYSTORE_FILE")
++def hasReleaseKey = releaseKeystorePath != null && file(releaseKeystorePath).isFile() &&
++        signingValue("WINLITE_KEYSTORE_PASSWORD") != null &&
++        signingValue("WINLITE_KEY_ALIAS") != null &&
++        signingValue("WINLITE_KEY_PASSWORD") != null
+ 
+ def winLiteXInputSource = file("native/xinput")
+ def winLiteXInputAssets = layout.buildDirectory.dir("generated/xinput/assets")
+@@ -151,44 +121,49 @@ def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
+     commandLine "bash", new File(winLiteXInputSource, "build.sh").absolutePath,
+             "dlls", winLiteXInputDlls.get().asFile.absolutePath
+ }
+-preBuild.dependsOn(buildWinLiteXInput)
++def runtimeDownloads = [
++    [task: 'downloadImageFS', property: 'imagefs', filename: 'imagefs.tar.zst', size: '140714037',
++     sha256: '47cf3a47e63836e2dbd58543a1df1257831711532caad90bdc37457951cd3d73'],
++    [task: 'downloadProton', property: 'proton', filename: 'proton-9.0-arm64ec.tar.zst', size: '65421756',
++     sha256: '2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b']
++].collect { asset ->
++    def filename = asset.filename
++    def prefix = asset.property
++    tasks.register(asset.task, DownloadRuntimeAsset) {
++        sourceUrl.set(providers.gradleProperty("${prefix}Url").map { it.trim() }.orElse(
++                "https://github.com/teldommm/WinLite/releases/download/Assest/${filename}".toString()))
++        expectedSha256.set(providers.gradleProperty("${prefix}Sha256").map { it.trim() }.orElse(asset.sha256))
++        expectedSize.set(providers.gradleProperty("${prefix}Size").map { it.trim() }.orElse(asset.size).map { it.toLong() })
++        archiveName.set(filename)
++        assetDirectory.set(layout.buildDirectory.dir("generated/runtime/${prefix}"))
++    }
++}
+ 
+-// The numeric session protocol has one source of truth in the engine headers.
+-def sessionSources = layout.buildDirectory.dir("generated/source/session")
+-def sessionHeaders = files(["launch/preparation_plan", "session/shutdown_sequence",
+-        "session/game_session", "common/component_kind"].collect { file("native/core/${it}.h") })
+-def generateSessionProtocol = tasks.register("generateSessionProtocol") {
+-    inputs.files(sessionHeaders)
+-    outputs.dir(sessionSources)
+-    doLast {
+-        def source = new StringBuilder("package com.winlite.core\n")
+-        sessionHeaders.each { header ->
+-            def declarations = header.getText("UTF-8") =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
+-            declarations.each { declaration, name, body ->
+-                def ids = [] as Set
+-                source.append("\ninternal enum class ${name}(val id: Int) {\n")
+-                body.split(",").collect { it.trim() }.findAll { it }.each { entry ->
+-                    def field = entry =~ /(\w+)\s*=\s*(\d+)/
+-                    if (!field.matches() || !ids.add(field.group(2).toInteger())) {
+-                        throw new GradleException("Invalid or duplicate ${name} ID in ${entry}")
+-                    }
+-                    source.append("    ${field.group(1)}(${field.group(2)}),\n")
+-                }
+-                source.append("}\n")
+-            }
++androidComponents {
++    onVariants(selector().all()) { variant ->
++        runtimeDownloads.each { download ->
++            variant.sources.assets.addGeneratedSourceDirectory(download) { it.assetDirectory }
+         }
+-        def output = sessionSources.get().file("SessionProtocol.kt").asFile
+-        output.parentFile.mkdirs()
+-        output.setText(source.toString(), "UTF-8")
+     }
+ }
+-preBuild.dependsOn(generateSessionProtocol)
++
++// The engine headers define the numeric session protocol shared by Kotlin and C++.
++def sessionSources = layout.buildDirectory.dir('generated/source/session')
++def generateSessionProtocol = tasks.register('generateSessionProtocol', GenerateSessionProtocol) {
++    headers.from(['launch/preparation_plan', 'session/shutdown_sequence', 'session/game_session',
++                  'common/component_kind'].collect { file("native/core/${it}.h") })
++    kotlinSource.set(sessionSources.map { it.file('SessionProtocol.kt') })
++}
++
++tasks.named('preBuild') {
++    dependsOn(buildWinLiteXInput, generateSessionProtocol)
++}
+ 
+ android {
+     namespace 'com.winlite'
+-    // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
+-    compileSdk 35
+-    buildToolsVersion "35.0.0"
++    compileSdk libs.versions.compileSdk.get().toInteger()
++    buildToolsVersion libs.versions.buildTools.get()
++    ndkVersion libs.versions.ndk.get()
+     sourceSets {
+         main {
+             manifest.srcFile("AndroidManifest.xml")
+@@ -205,35 +180,24 @@ android {
+ 
+     defaultConfig {
+         applicationId "com.winlite.bionic"
+-        minSdkVersion 28
+-        // We’re preserving Winlator’s request to keep targetSdkVersion at 28
+-        targetSdkVersion 28
++        minSdk 28
++        targetSdk 28
+ 
+         versionCode 20
+         versionName "2.2"
+ 
+-        // External native build from Winlator
+-        externalNativeBuild {
+-            cmake {
+-                cppFlags ''
+-            }
+-        }
+-
+-        // You originally only did arm64-v8a. If you want multi-ABI splits, see below.
+         ndk {
+             abiFilters 'arm64-v8a'
+         }
+     }
+ 
+-    // Java versions: Winlator uses Java 17, Termux-X11 used 1.9
+-    // Using 17 is typically fine (covers 1.9 features).
+     compileOptions {
+-        sourceCompatibility JavaVersion.VERSION_17
+-        targetCompatibility JavaVersion.VERSION_17
++        sourceCompatibility JavaVersion.toVersion(libs.versions.java.get())
++        targetCompatibility JavaVersion.toVersion(libs.versions.java.get())
+     }
+ 
+     kotlinOptions {
+-        jvmTarget = '17'
++        jvmTarget = libs.versions.java.get()
+         freeCompilerArgs += ['-opt-in=androidx.compose.material3.ExperimentalMaterial3Api']
+     }
+ 
+@@ -248,11 +212,7 @@ android {
+         }
+     }
+ 
+-    // Keep Winlator’s buildTypes
+     buildTypes {
+-        debug {
+-            minifyEnabled false
+-        }
+         release {
+             minifyEnabled false
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+@@ -261,16 +221,14 @@ android {
+         }
+     }
+ 
+-    ndkVersion '29.0.14206865'
+-
+     externalNativeBuild {
+         cmake {
+             path 'native/CMakeLists.txt'
++            version libs.versions.cmake.get()
+         }
+     }
+ 
+-    // If you want to be sure modern JNI packaging is used:
+-    packagingOptions {
++    packaging {
+         jniLibs {
+             useLegacyPackaging = true
+         }
+@@ -280,44 +238,30 @@ android {
+     }
+ 
+     buildFeatures {
+-        prefab = true
+         compose = true
+     }
+ }
+ 
+ dependencies {
+-    implementation platform('androidx.compose:compose-bom:2025.08.00')
+-    implementation 'androidx.activity:activity-compose:1.10.1'
+-    // LifecycleStartEffect etc. for screens hosted directly in MainShell. Already on the
+-    // classpath via compose-ui (api dependency); declared because we use it directly.
+-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.0'
+-    implementation 'androidx.compose.ui:ui'
+-    implementation 'androidx.compose.material3:material3'
+-    implementation 'androidx.compose.material:material-icons-extended'
+-    debugImplementation 'androidx.compose.ui:ui-tooling'
+-
+-    // Winlator’s dependencies
+-    implementation 'androidx.appcompat:appcompat:1.4.0'
+-    implementation 'androidx.preference:preference:1.2.1'
+-    implementation 'com.google.android.material:material:1.4.0'
+-    // Aligned with activity-compose above (Gradle already resolved activity to 1.10.1;
+-    // the old 1.4.0 pin was stale).
+-    implementation 'androidx.activity:activity-ktx:1.10.1'
+-    // The app no longer uses Fragments directly (MainActivity is a single Compose shell), but
+-    // appcompat pulls fragment in transitively (1.3.6 from appcompat 1.4.0); pinned to 1.8.9 so
+-    // it stays aligned with activity 1.10 / lifecycle 2.9 instead of the stale transitive one.
+-    implementation 'androidx.fragment:fragment-ktx:1.8.9'
+-    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
+-    implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
+-    implementation 'com.squareup.okhttp3:okhttp:4.9.3'
+-    implementation 'com.google.code.gson:gson:2.8.8'
+-    implementation 'com.google.zxing:core:3.5.3'
+-    implementation 'com.jakewharton.timber:timber:5.0.1'
+-    implementation 'androidx.core:core:1.0.1'
+-    implementation 'com.github.bumptech.glide:glide:4.11.0'
+-
+-    // JVM unit tests (./gradlew testDebugUnitTest). The android.jar used for unit tests has stub
+-    // org.json classes that throw, so the real implementation is added for the tests.
+-    testImplementation 'junit:junit:4.13.2'
+-    testImplementation 'org.json:json:20231013'
++    implementation platform(libs.compose.bom)
++    implementation libs.compose.ui
++    implementation libs.compose.material3
++    implementation libs.compose.icons
++    debugImplementation libs.compose.tooling
++    implementation libs.activity.compose
++    implementation libs.activity.ktx
++    implementation libs.lifecycle.compose
++    implementation libs.appcompat
++    implementation libs.preference
++    implementation libs.retrofit.core
++    implementation libs.retrofit.gson
++    implementation libs.okhttp
++    implementation libs.gson
++    implementation libs.zxing
++    implementation libs.timber
++    implementation libs.androidx.core
++    implementation libs.glide
++
++    testImplementation libs.junit
++    testImplementation libs.json
+ }
+diff --git a/app/kotlin/container/ContainerManager.kt b/app/kotlin/container/ContainerManager.kt
+index 266eea1eb1d2283b8d8da446081c376e45d83faa..51756619913ab3f8d965e6b5439669665244a643 100755
+--- a/app/kotlin/container/ContainerManager.kt
++++ b/app/kotlin/container/ContainerManager.kt
+@@ -13,7 +13,6 @@ import com.winlite.core.NativeLibraryIndex
+ import com.winlite.core.RuntimeSelection
+ import com.winlite.core.TarCompressorUtils
+ import com.winlite.core.WineInfo
+-import com.winlite.core.WineThemeManager
+ import com.winlite.xenvironment.ImageFs
+ import kotlinx.coroutines.CoroutineScope
+ import org.json.JSONException
+@@ -65,7 +64,6 @@ class ContainerManager(val context: Context) {
+     fun activateContainer(container: Container): Boolean {
+         val root = containerDirectory(container.id)
+         container.rootDir = root
+-        WineThemeManager.getUserWallpaperFile(context)
+         val status = nativeActivateContainerAlias(homeDir.path, ImageFs.USER, root.name)
+         if (status != ALIAS_ACTIVATED) Log.e(TAG, "Cannot activate container ${container.id} (status $status)")
+         return status == ALIAS_ACTIVATED
+diff --git a/app/kotlin/runtime/wine/WineThemeManager.kt b/app/kotlin/runtime/wine/WineThemeManager.kt
+index ebae3f2bc17c6d8be1ae66918020a19789f5ce2c..b2222079af8fa23d6ca6ae2164d7c302efc1a86b 100755
+--- a/app/kotlin/runtime/wine/WineThemeManager.kt
++++ b/app/kotlin/runtime/wine/WineThemeManager.kt
+@@ -90,34 +90,10 @@ object WineThemeManager {
+     }
+ 
+     @JvmStatic
+-    fun getUserWallpaperFile(context: Context): File = synchronized(this) {
++    fun getUserWallpaperFile(context: Context): File {
+         val wallpaperDir = File(context.filesDir, "wallpaper")
+         if (!wallpaperDir.isDirectory) wallpaperDir.mkdirs()
+-        val target = File(wallpaperDir, "user-wallpaper.png")
+-        migrateLegacyWallpaper(context, target)
+-        target
+-    }
+-
+-    private fun migrateLegacyWallpaper(context: Context, target: File) {
+-        val rootDir = ImageFs.find(context).rootDir
+-        val xuserAlias = File(rootDir, "home/${ImageFs.USER}")
+-        val legacy = File(xuserAlias, ".config/user-wallpaper.png")
+-        val aliasIsSymlink = FileUtils.isSymlink(xuserAlias)
+-
+-        if (!target.isFile && legacy.isFile) {
+-            target.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
+-            FileUtils.copy(legacy, target)
+-            val migrated = BitmapFactory.decodeFile(target.path)
+-            if (migrated == null) FileUtils.delete(target)
+-            else migrated.recycle()
+-        }
+-
+-        if (!aliasIsSymlink && legacy.isFile) {
+-            FileUtils.delete(legacy)
+-            val configDir = legacy.parentFile
+-            if (configDir != null && configDir.isDirectory && FileUtils.isEmpty(configDir)) configDir.delete()
+-            if (xuserAlias.isDirectory && FileUtils.isEmpty(xuserAlias)) xuserAlias.delete()
+-        }
++        return File(wallpaperDir, "user-wallpaper.png")
+     }
+ 
+     private val lightColors: Map<String, String?> = mapOf(
+diff --git a/app/kotlin/steam/SteamCloud.kt b/app/kotlin/steam/SteamCloud.kt
+index 1f8d74c24bbb41cd34a60ffa2ea432e3829986e2..cc9bf92ac333d9c19798a0bd6c009ff341c7c03c 100755
+--- a/app/kotlin/steam/SteamCloud.kt
++++ b/app/kotlin/steam/SteamCloud.kt
+@@ -19,7 +19,6 @@ import androidx.compose.material3.*
+ import androidx.compose.runtime.*
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.ViewCompositionStrategy
+-import androidx.fragment.app.Fragment
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.lifecycleScope
+ import com.winlite.R
+@@ -197,7 +196,6 @@ object SteamCloud {
+             android.util.Log.w("SteamCloud", "Graceful shutdown did not complete", it)
+         }
+     }
+-    fun showStatus(fragment: Fragment, id: Int, shortcut: Shortcut) = showStatus(fragment.requireActivity(), id, shortcut)
+     fun showStatus(activity: ComponentActivity, id: Int, shortcut: Shortcut) {
+         panel(activity, "steam-cloud-status") { close ->
+             SteamNativeCloudPanel(id, shortcut.container, close, onBackup = {
+@@ -206,9 +204,6 @@ object SteamCloud {
+             })
+         }
+     }
+-    fun showNative(fragment: Fragment, id: Int, shortcut: Shortcut) {
+-        panel(fragment.requireActivity(), "steam-native-cloud") { close -> SteamNativeCloudPanel(id, shortcut.container, close) }
+-    }
+     private fun panel(activity: ComponentActivity, tag: String, content: @Composable (() -> Unit) -> Unit) {
+         val root = activity.findViewById<ViewGroup>(android.R.id.content)
+         if (root.findViewWithTag<android.view.View>(tag) != null) return
+diff --git a/app/kotlin/ui/ConfirmActionDialog.kt b/app/kotlin/ui/ConfirmActionDialog.kt
+index 5f783ee1be40f4f04935605aa97ef8ae3fe0339b..dd8554c77c41dd4434daac4c7f8cef1fde5be751 100755
+--- a/app/kotlin/ui/ConfirmActionDialog.kt
++++ b/app/kotlin/ui/ConfirmActionDialog.kt
+@@ -17,7 +17,6 @@ import androidx.compose.material3.*
+ import androidx.compose.runtime.*
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.ViewCompositionStrategy
+-import androidx.fragment.app.Fragment
+ import com.winlite.R
+ import com.winlite.ui.theme.WinZTheme
+ import kotlinx.coroutines.Dispatchers
+@@ -26,9 +25,6 @@ import kotlinx.coroutines.withContext
+ 
+ /** Shared destructive action UI; filesystem work stays off the UI thread. */
+ object ConfirmActionDialog {
+-    @JvmStatic fun show(fragment: Fragment, title: String, message: String, confirm: String, action: Runnable, success: Runnable) =
+-        show(fragment.requireActivity(), title, message, confirm, action, success)
+-
+     @JvmStatic fun show(activity: android.app.Activity, title: String, message: String, confirm: String, action: Runnable, success: Runnable) {
+         val root = activity.findViewById<ViewGroup>(android.R.id.content)
+         val tag = "confirm-destructive-action"
+diff --git a/app/kotlin/ui/library/LibraryScreenController.kt b/app/kotlin/ui/library/LibraryScreenController.kt
+index 8a847d4a1d0c801e921110ba944eb2f63256fee3..30b9dc0a69f4902dd3b90954d518af85fe80f118 100755
+--- a/app/kotlin/ui/library/LibraryScreenController.kt
++++ b/app/kotlin/ui/library/LibraryScreenController.kt
+@@ -46,7 +46,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
+     private var shortcutForImagePick: Shortcut? = null
+     private var imagePickerLauncher: Runnable? = null
+ 
+-    val libraryController = LibraryComposeHost.createController(activity, initialGridView())
++    val libraryController = LibraryComposeHost.createController(activity, preferences.getBoolean(GRID_VIEW, false))
+     val callbacks: LibraryCallbacks = object : LibraryCallbacks {
+         override fun onOpen(shortcutPath: String) {
+             val shortcut = findShortcut(shortcutPath) ?: return
+@@ -83,14 +83,6 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
+         }
+     }
+ 
+-    private fun initialGridView(): Boolean {
+-        if (preferences.getBoolean("enhanced_library_migrated", false)) {
+-            return preferences.getBoolean(GRID_VIEW, false)
+-        }
+-        preferences.edit().putBoolean(GRID_VIEW, false).putBoolean("enhanced_library_migrated", true).apply()
+-        return false
+-    }
+-
+     fun setImagePickerLauncher(launcher: Runnable?) {
+         imagePickerLauncher = launcher
+     }
+diff --git a/app/native/CMakeLists.txt b/app/native/CMakeLists.txt
+index da5e203b41c1f128ed5cf28d1638411131929118..8940b1233cb00fb48f496aab1ad12ddd10ccc73d 100755
+--- a/app/native/CMakeLists.txt
++++ b/app/native/CMakeLists.txt
+@@ -1,6 +1,9 @@
+ cmake_minimum_required(VERSION 3.22.1)
+ 
+-project(WinNext)
++project(WinNext LANGUAGES C CXX)
++
++string(APPEND CMAKE_C_FLAGS " -O2")
++add_compile_options("$<$<COMPILE_LANGUAGE:C>:-Wno-unused-function;-Wimplicit-function-declaration>")
+ 
+ # Guest Vulkan layer, loaded by the Wine runtime's Vulkan loader.
+ add_library(VkLayer_vulkan_pacer SHARED vulkan_pacer/pacer_layer.cpp)
+@@ -9,15 +12,13 @@ target_compile_options(VkLayer_vulkan_pacer PRIVATE -Wall -Wextra -fvisibility=h
+ # Keep the loader entry points bound to this layer when libvulkan is already loaded.
+ target_link_options(VkLayer_vulkan_pacer PRIVATE -Wl,-Bsymbolic-functions -Wl,--exclude-libs,ALL)
+ 
+-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -Wno-unused-function -Wimplicit-function-declaration")
+-
+ # Vendored Android driver loader sources:
+ # https://github.com/Pipetto-crypto/libadrenotools/tree/8483dfdaa2abf97ee89ad0e5f337e7b508550c6b
+ # https://github.com/Pipetto-crypto/liblinkernsbypass/tree/b10d48548d608dfca38ffc449d0350335b2f3737
+-set_property(DIRECTORY APPEND PROPERTY COMPILE_OPTIONS
+-        -Wno-missing-designated-field-initializers -Wno-format-truncation)
+ add_subdirectory(third_party/adrenotools)
+-set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "")
++foreach(target adrenotools linkernsbypass hook_impl main_hook file_redirect_hook gsl_alloc_hook)
++    target_compile_options(${target} PRIVATE -Wno-missing-designated-field-initializers -Wno-format-truncation)
++endforeach()
+ 
+ include(owned_descriptor.cmake)
+ 
+@@ -72,94 +73,10 @@ target_link_libraries(ssbs
+         dl
+ )
+ 
+-# Vulkan shader and renderer sources for the WinLite X11 JNI library.
+-set(VULKAN_RENDERER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/renderer/vulkan)
+-
+-# Shaders live in their own folder and are compiled to SPIR-V headers at build time
+-# (glslangValidator); the renderer includes the generated <base>.h from the build directory.
+-set(VULKAN_SHADER_DIR ${VULKAN_RENDERER_DIR}/shaders)
+-set(VULKAN_SHADER_HEADERS "")
+-
+-# vulkan_shader(<source in shaders/> <base name> [USES_POSTFX] [EXTRA_ARGS <flags...>])
+-#   -> ${CMAKE_CURRENT_BINARY_DIR}/<base>.h defining the array <base>_code.
+-# USES_POSTFX: the shader #includes postfx_common.glsl, so it is rebuilt when that changes.
+-# EXTRA_ARGS: extra glslangValidator flags, e.g. -DBL_HALF to build the mediump
+-#   (fp16 RelaxedPrecision) variant of the same source next to the fp32 one.
+-function(vulkan_shader SOURCE BASE)
+-    cmake_parse_arguments(ARG "USES_POSTFX" "" "EXTRA_ARGS" ${ARGN})
+-    set(_src ${VULKAN_SHADER_DIR}/${SOURCE})
+-    set(_out ${CMAKE_CURRENT_BINARY_DIR}/${BASE}.h)
+-    set(_deps ${_src})
+-    if(ARG_USES_POSTFX)
+-        list(APPEND _deps ${VULKAN_SHADER_DIR}/postfx_common.glsl)
+-    endif()
+-    add_custom_command(
+-        OUTPUT ${_out}
+-        COMMAND glslangValidator -V ${ARG_EXTRA_ARGS} --vn ${BASE}_code -x -o ${_out} ${_src}
+-        DEPENDS ${_deps}
+-        COMMENT "Compiling ${SOURCE} -> ${BASE}.h"
+-        VERBATIM
+-    )
+-    set(VULKAN_SHADER_HEADERS ${VULKAN_SHADER_HEADERS} ${_out} PARENT_SCOPE)
+-endfunction()
+-
+-vulkan_shader(window.vert         window_vert)
+-vulkan_shader(window.frag         window_frag USES_POSTFX)
+-vulkan_shader(window_stretch.frag window_stretch_frag)
+-vulkan_shader(window_sgsr.frag    window_sgsr_frag    USES_POSTFX)
+-vulkan_shader(window_sgsr_hq.frag window_sgsr_hq_frag USES_POSTFX)
+-vulkan_shader(window_sgsr_plus.frag window_sgsr_plus_frag USES_POSTFX)
+-# Relaxed-precision variants preferred by the renderer on Qualcomm Adreno.
+-vulkan_shader(window_sgsr.frag window_sgsr_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
+-vulkan_shader(window_sgsr_plus.frag window_sgsr_plus_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
+-vulkan_shader(window_sgsr_hq.frag window_sgsr_hq_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
+-vulkan_shader(window_postfx.frag window_postfx_frag USES_POSTFX)
+-
+-include_directories(
+-        ${CMAKE_CURRENT_BINARY_DIR}
+-        ${VULKAN_RENDERER_DIR}
+-)
+-
+ # LSFG Native ported from Winlator-Ludashi (3c19563f7c2ed1674d1008f41f9ce7f754fc75be).
+ add_subdirectory(renderer/lsfg)
+-set(WINLITE_VULKAN_SOURCES
+-        renderer/vulkan/VulkanRendererContext.cpp
+-        renderer/vulkan/VulkanRendererFilters.cpp
+-        renderer/vulkan/VulkanRendererLsfg.cpp
+-        renderer/vulkan/vk_dispatch.c
+-        renderer/lsfg/lsfg_dll.cpp
+-        renderer/lsfg/lsfg_jni.cpp
+-        renderer/lsfg/lsfg_common.cpp
+-        renderer/lsfg/lsfg_shaders.cpp
+-        renderer/lsfg/lsfg_mipmaps.cpp
+-        renderer/lsfg/lsfg_generate.cpp
+-        renderer/lsfg/lsfg_alpha.cpp
+-        renderer/lsfg/lsfg_beta.cpp
+-        renderer/lsfg/lsfg_gamma.cpp
+-        renderer/lsfg/lsfg_delta.cpp
+-        renderer/lsfg/lsfg_chain.cpp
+-        renderer/lsfg/lsfg_pacer.cpp
+-        renderer/lsfg/vkr_lsfg.cpp
+-        renderer/perf_hint.cpp
+-)
+-list(TRANSFORM WINLITE_VULKAN_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+-add_custom_target(winlite_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
++add_subdirectory(renderer/vulkan)
+ add_subdirectory(x11)
+-# Keep the worker and the X11 source frame reader in one shared object.
+-target_sources(winlite_x11 PRIVATE
+-        core/cpu/thread_affinity.cpp
+-        core/cpu/thread_scanner.cpp
+-        core/cpu/thread_placement.cpp
+-        core/cpu/thread_hints.cpp
+-        jni/thread_controller_jni.cpp
+-        core/cpu/thread_worker.cpp
+-        jni/input_runtime.cpp
+-        jni/wine_jni.cpp
+-        jni/input_jni.cpp
+-        metrics/sampler.cpp
+-        metrics/kgsl.cpp
+-        jni/metrics_jni.cpp
+-)
+ 
+ # Optional Steam backend (Rust protocol client, libwinlite_steam.so). Packaged through a separate
+ # native target so the emulator core never loads Steam as a DT_NEEDED dependency when the
+@@ -167,7 +84,6 @@ target_sources(winlite_x11 PRIVATE
+ add_subdirectory(steam-client)
+ add_library(steam_optional SHARED steam_optional.c)
+ target_link_options(steam_optional PRIVATE "-Wl,--no-as-needed")
+-target_link_libraries(steam_optional winlite_steam)
+-add_dependencies(steam_optional winlite_steam_rust_build)
++target_link_libraries(steam_optional PRIVATE winlite_steam)
+ 
+ add_subdirectory(midi)
+diff --git a/app/native/files/CMakeLists.txt b/app/native/files/CMakeLists.txt
+index ac31f53db305b5bd887cfbc843dd7c775da9fdac..ee8840717130ed14668e2e1372fda0dc0bf8cda2 100755
+--- a/app/native/files/CMakeLists.txt
++++ b/app/native/files/CMakeLists.txt
+@@ -1,5 +1,8 @@
+-cmake_minimum_required(VERSION 3.22)
+-project(WinLiteFiles LANGUAGES C CXX)
++if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
++    cmake_minimum_required(VERSION 3.22.1)
++    project(WinLiteFiles LANGUAGES C CXX)
++    include(../owned_descriptor.cmake)
++endif()
+ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ set(CMAKE_C_VISIBILITY_PRESET hidden)
+ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+@@ -11,7 +14,6 @@ set(BUILD_TESTING OFF)
+ add_subdirectory(../third_party/archive archive-dependencies)
+ target_sources(liblzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/sha_bridge.c")
+ 
+-include(../owned_descriptor.cmake)
+ add_library(winlite_files SHARED
+     integrity.cpp download.cpp component.cpp steam_files.cpp steam_cloud.cpp
+     filesystem.cpp index.cpp library.cpp tar.cpp zip.cpp
+diff --git a/app/native/graphics/gpu_turbo.c b/app/native/graphics/gpu_turbo.c
+index 910708ac98e1b83833a343093532fc98bd85d4e1..f4593bc7f33f265661eee996d84aa56339662d5b 100755
+--- a/app/native/graphics/gpu_turbo.c
++++ b/app/native/graphics/gpu_turbo.c
+@@ -12,7 +12,7 @@
+  */
+ #include <jni.h>
+ 
+-#include "../adrenotools/include/adrenotools/driver.h"
++#include <adrenotools/driver.h>
+ 
+ JNIEXPORT void JNICALL
+ Java_com_winlite_core_GpuTurbo_nativeSetTurbo(JNIEnv *env, jclass clazz, jboolean on)
+diff --git a/app/native/graphics/vulkan_info.cpp b/app/native/graphics/vulkan_info.cpp
+index f61133a5fee84701938a5086a2d19bbfdec74d4a..0b90fb0bf63866dcffd49298d5e18fd1f05164e7 100755
+--- a/app/native/graphics/vulkan_info.cpp
++++ b/app/native/graphics/vulkan_info.cpp
+@@ -1,5 +1,5 @@
+ #include <vulkan/vulkan.h>
+-#include "../adrenotools/include/adrenotools/driver.h"
++#include <adrenotools/driver.h>
+ #include <jni.h>
+ #include <dlfcn.h>
+ #include <cstdio>
+diff --git a/app/native/jni/native_jni.cpp b/app/native/jni/native_jni.cpp
+index df6e265e27e517020b550d14da7b6e0be75307f2..034baa08ea27ff80e2ec40ef6ac38384f25eda9b 100755
+--- a/app/native/jni/native_jni.cpp
++++ b/app/native/jni/native_jni.cpp
+@@ -260,36 +260,6 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeHasContent)(JNIEnv*, jclass
+     return server->GetScreen().presentedCount.load() != 0;
+ }
+ 
+-namespace {
+-uint64_t windowHandle(winlite::x11::WindowNode* w, std::uint32_t atom) {
+-    for (; w; w = w->GetParent()) {
+-        auto* property = w->GetProperty(atom);
+-        if (!property) continue;
+-        auto data = property->GetData(); uint64_t handle{};
+-        if (data.size() >= 4) memcpy(&handle, data.data(), std::min(data.size(), sizeof(handle)));
+-        if (handle) return handle;
+-    }
+-    return 0;
+-}
+-bool findHandle(winlite::x11::WindowNode* w, std::uint32_t atom, uint64_t handle) {
+-    if (w->IsMapped() && windowHandle(w, atom) == handle) return true;
+-    for (auto* child : w->GetChildren()) if (findHandle(child, atom, handle)) return true;
+-    return false;
+-}
+-}
+-extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeFocusHandle)(JNIEnv*, jclass, jlong handle) {
+-    auto server = session(handle); if (!server) return 0;
+-    auto lock = server->Lock();
+-    const auto atom = server->Atoms().Find("_NET_WM_HWND");
+-    return atom >= 0 ? windowHandle(server->Windows().FocusedWindow(), atom) : 0;
+-}
+-extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeHasWindow)(JNIEnv*, jclass, jlong sessionHandle, jlong hwnd) {
+-    auto server = session(sessionHandle); if (!server || !hwnd) return false;
+-    auto lock = server->Lock();
+-    const auto atom = server->Atoms().Find("_NET_WM_HWND");
+-    return atom >= 0 && findHandle(server->Windows().GetRootWindow(), atom, hwnd);
+-}
+-
+ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeStartupContent)(JNIEnv*, jclass, jlong handle) {
+     auto server = session(handle); if (!server) return JNI_FALSE;
+     return server->GetScreen().HasStartupContent() ? JNI_TRUE : JNI_FALSE;
+diff --git a/app/native/midi/CMakeLists.txt b/app/native/midi/CMakeLists.txt
+index c286939246f2d5773e8b966496a743cdaca09961..4d0119cfa1f3b1b57922b7b38a550aa967c9cd71 100755
+--- a/app/native/midi/CMakeLists.txt
++++ b/app/native/midi/CMakeLists.txt
+@@ -1,4 +1,3 @@
+-include(../owned_descriptor.cmake)
+ add_library(winlite_midi SHARED android.cpp synth.cpp)
+ target_compile_features(winlite_midi PRIVATE cxx_std_20)
+ target_include_directories(winlite_midi PRIVATE ../third_party/tinysoundfont)
+diff --git a/app/native/renderer/vulkan/CMakeLists.txt b/app/native/renderer/vulkan/CMakeLists.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..6cc7d50903b79e52cf586530b889db3268ea6160
+--- /dev/null
++++ b/app/native/renderer/vulkan/CMakeLists.txt
+@@ -0,0 +1,43 @@
++find_program(GLSLANG_VALIDATOR glslangValidator REQUIRED)
++
++# Shaders live in their own folder and are compiled to SPIR-V headers at build time
++# (glslangValidator); the renderer includes the generated <base>.h from the build directory.
++set(VULKAN_SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
++set(VULKAN_SHADER_HEADERS "")
++
++# vulkan_shader(<source in shaders/> <base name> [USES_POSTFX] [EXTRA_ARGS <flags...>])
++#   -> ${CMAKE_CURRENT_BINARY_DIR}/<base>.h defining the array <base>_code.
++# USES_POSTFX: the shader #includes postfx_common.glsl, so it is rebuilt when that changes.
++# EXTRA_ARGS: extra glslangValidator flags, e.g. -DBL_HALF to build the mediump
++#   (fp16 RelaxedPrecision) variant of the same source next to the fp32 one.
++function(vulkan_shader SOURCE BASE)
++    cmake_parse_arguments(ARG "USES_POSTFX" "" "EXTRA_ARGS" ${ARGN})
++    set(_src ${VULKAN_SHADER_DIR}/${SOURCE})
++    set(_out ${CMAKE_CURRENT_BINARY_DIR}/${BASE}.h)
++    set(_deps ${_src})
++    if(ARG_USES_POSTFX)
++        list(APPEND _deps ${VULKAN_SHADER_DIR}/postfx_common.glsl)
++    endif()
++    add_custom_command(
++        OUTPUT ${_out}
++        COMMAND "${GLSLANG_VALIDATOR}" -V ${ARG_EXTRA_ARGS} --vn ${BASE}_code -x -o ${_out} ${_src}
++        DEPENDS ${_deps}
++        COMMENT "Compiling ${SOURCE} -> ${BASE}.h"
++        VERBATIM
++    )
++    set(VULKAN_SHADER_HEADERS ${VULKAN_SHADER_HEADERS} ${_out} PARENT_SCOPE)
++endfunction()
++
++vulkan_shader(window.vert         window_vert)
++vulkan_shader(window.frag         window_frag USES_POSTFX)
++vulkan_shader(window_stretch.frag window_stretch_frag)
++vulkan_shader(window_sgsr.frag    window_sgsr_frag    USES_POSTFX)
++vulkan_shader(window_sgsr_hq.frag window_sgsr_hq_frag USES_POSTFX)
++vulkan_shader(window_sgsr_plus.frag window_sgsr_plus_frag USES_POSTFX)
++# Relaxed-precision variants preferred by the renderer on Qualcomm Adreno.
++vulkan_shader(window_sgsr.frag window_sgsr_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
++vulkan_shader(window_sgsr_plus.frag window_sgsr_plus_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
++vulkan_shader(window_sgsr_hq.frag window_sgsr_hq_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
++vulkan_shader(window_postfx.frag window_postfx_frag USES_POSTFX)
++
++add_custom_target(winlite_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
+diff --git a/app/native/renderer/vulkan/VulkanDriver.h b/app/native/renderer/vulkan/VulkanDriver.h
+index f54df9300b3a4e0493e97f2cf550fb2724c27817..298cda89525cea45e1e119ba8712c68bd882a1a7 100755
+--- a/app/native/renderer/vulkan/VulkanDriver.h
++++ b/app/native/renderer/vulkan/VulkanDriver.h
+@@ -5,7 +5,7 @@
+ #include <unistd.h>
+ #include <cstdio>
+ #include <cstdlib>
+-#include "../../adrenotools/include/adrenotools/driver.h"
++#include <adrenotools/driver.h>
+ 
+ inline void* openAdrenotoolsDriver(const char* driverPath, const char* libraryName,
+                                    const char* nativeLibDir) {
+diff --git a/app/native/steam-client/CMakeLists.txt b/app/native/steam-client/CMakeLists.txt
+index 5806c7695a918004fefbd71dec7b93cd9ed8a5cb..6780aa89609e7dc6a6b2c7fdec9902d4e15a6c40 100755
+--- a/app/native/steam-client/CMakeLists.txt
++++ b/app/native/steam-client/CMakeLists.txt
+@@ -1,16 +1,3 @@
+-# ----------------------------------------------------------------------------
+-# winlite-steam-client
+-# Rust native Steam protocol client for WinLite.
+-# ----------------------------------------------------------------------------
+-
+-cmake_minimum_required(VERSION 3.22.1)
+-
+-set(WINLITE_STEAM_CLIENT_VERSION_MAJOR 0)
+-set(WINLITE_STEAM_CLIENT_VERSION_MINOR 1)
+-set(WINLITE_STEAM_CLIENT_VERSION_PATCH 0)
+-set(WINLITE_STEAM_CLIENT_VERSION_STRING
+-    "${WINLITE_STEAM_CLIENT_VERSION_MAJOR}.${WINLITE_STEAM_CLIENT_VERSION_MINOR}.${WINLITE_STEAM_CLIENT_VERSION_PATCH}")
+-
+ find_program(CARGO_EXECUTABLE cargo
+     HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin" "$ENV{USERPROFILE}/.cargo/bin"
+     REQUIRED)
+@@ -18,31 +5,16 @@ find_program(CARGO_EXECUTABLE cargo
+ if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+     message(FATAL_ERROR "Rust winlite_steam currently supports arm64-v8a; got ${CMAKE_ANDROID_ARCH_ABI}")
+ endif()
+-if(NOT DEFINED ANDROID_NDK)
+-    message(FATAL_ERROR "ANDROID_NDK not defined; Rust winlite_steam must be built via Android Gradle/CMake")
+-endif()
+-
+-set(WINLITE_STEAM_RUST_TARGET "aarch64-linux-android")
+-if(DEFINED ANDROID_PLATFORM)
+-    string(REGEX REPLACE "^android-" "" WINLITE_STEAM_ANDROID_API "${ANDROID_PLATFORM}")
+-elseif(DEFINED CMAKE_SYSTEM_VERSION)
+-    set(WINLITE_STEAM_ANDROID_API "${CMAKE_SYSTEM_VERSION}")
+-else()
+-    set(WINLITE_STEAM_ANDROID_API "26")
++set(WINLITE_STEAM_RUST_TARGET aarch64-linux-android)
++set(WINLITE_STEAM_ANDROID_API "${CMAKE_SYSTEM_VERSION}")
++if(DEFINED ANDROID_PLATFORM_LEVEL)
++    set(WINLITE_STEAM_ANDROID_API "${ANDROID_PLATFORM_LEVEL}")
+ endif()
+-
++get_filename_component(ndk_bin "${CMAKE_C_COMPILER}" DIRECTORY)
++set(WINLITE_STEAM_RUST_LINKER
++    "${ndk_bin}/${WINLITE_STEAM_RUST_TARGET}${WINLITE_STEAM_ANDROID_API}-clang")
+ if(CMAKE_HOST_WIN32)
+-    set(WINLITE_STEAM_NDK_HOST_TAG "windows-x86_64")
+-    set(WINLITE_STEAM_LINKER_SUFFIX ".cmd")
+-    set(WINLITE_STEAM_AR_SUFFIX ".exe")
+-elseif(CMAKE_HOST_APPLE)
+-    set(WINLITE_STEAM_NDK_HOST_TAG "darwin-x86_64")
+-    set(WINLITE_STEAM_LINKER_SUFFIX "")
+-    set(WINLITE_STEAM_AR_SUFFIX "")
+-else()
+-    set(WINLITE_STEAM_NDK_HOST_TAG "linux-x86_64")
+-    set(WINLITE_STEAM_LINKER_SUFFIX "")
+-    set(WINLITE_STEAM_AR_SUFFIX "")
++    string(APPEND WINLITE_STEAM_RUST_LINKER ".cmd")
+ endif()
+ 
+ set(WINLITE_STEAM_RUST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/rust")
+@@ -52,18 +24,18 @@ set(WINLITE_STEAM_RUST_BUILD_INPUTS
+     "${WINLITE_STEAM_RUST_DIR}/Cargo.toml"
+     "${WINLITE_STEAM_RUST_DIR}/Cargo.lock"
+     ${WINLITE_STEAM_RUST_SOURCES})
++set(WINLITE_STEAM_CARGO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+ set(WINLITE_STEAM_RUST_LIB
+-    "${WINLITE_STEAM_RUST_DIR}/target/${WINLITE_STEAM_RUST_TARGET}/release/libwinlite_steam.so")
++    "${WINLITE_STEAM_CARGO_TARGET_DIR}/${WINLITE_STEAM_RUST_TARGET}/release/libwinlite_steam.so")
+ set(WINLITE_STEAM_RUST_OUT "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libwinlite_steam.so")
+-set(WINLITE_STEAM_RUST_LINKER
+-    "${ANDROID_NDK}/toolchains/llvm/prebuilt/${WINLITE_STEAM_NDK_HOST_TAG}/bin/${WINLITE_STEAM_RUST_TARGET}${WINLITE_STEAM_ANDROID_API}-clang${WINLITE_STEAM_LINKER_SUFFIX}")
+ 
+ add_custom_command(
+     OUTPUT "${WINLITE_STEAM_RUST_OUT}"
+     COMMAND "${CMAKE_COMMAND}" -E env
++        "CARGO_TARGET_DIR=${WINLITE_STEAM_CARGO_TARGET_DIR}"
+         "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${WINLITE_STEAM_RUST_LINKER}"
+         "CC_aarch64_linux_android=${WINLITE_STEAM_RUST_LINKER}"
+-        "AR_aarch64_linux_android=${ANDROID_NDK}/toolchains/llvm/prebuilt/${WINLITE_STEAM_NDK_HOST_TAG}/bin/llvm-ar${WINLITE_STEAM_AR_SUFFIX}"
++        "AR_aarch64_linux_android=${CMAKE_AR}"
+         "${CARGO_EXECUTABLE}" rustc --locked --release --target "${WINLITE_STEAM_RUST_TARGET}" --lib --
+         -Clink-arg=-Wl,-soname,libwinlite_steam.so
+     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+diff --git a/app/native/steam-client/rust/src/jni.rs b/app/native/steam-client/rust/src/jni.rs
+index d4e5eb95ef159db217e63c0abbb4bdf6273f3af8..beec32f52ce9d4727f5e3cea70a4997915eaa9db 100755
+--- a/app/native/steam-client/rust/src/jni.rs
++++ b/app/native/steam-client/rust/src/jni.rs
+@@ -74,10 +74,6 @@ struct WinLiteSteamSessionHandle {
+     state_observer: Arc<Mutex<Option<GlobalRef>>>,
+     library_observer: Arc<Mutex<Option<GlobalRef>>>,
+     library_observer_installed: Mutex<bool>,
+-    /// Steam cell id sent with ContentServerDirectory.GetServersForSteamPipe (0 = let Steam pick
+-    /// by the connection's location) and the datacenter code whose CDN hosts are preferred
+-    /// (empty = directory order). Set from Kotlin (`nativeSetCdnPreference`).
+-    cdn_preference: Mutex<(u32, String)>,
+     /// Announce Online at logon (see `CMClientRuntime::set_auto_persona_online`). Applied to the
+     /// runtime when it is created and live-updated by `nativeSetAutoPersonaOnline`.
+     auto_persona_online: AtomicBool,
+@@ -98,18 +94,10 @@ impl WinLiteSteamSessionHandle {
+             state_observer: Arc::new(Mutex::new(None)),
+             library_observer: Arc::new(Mutex::new(None)),
+             library_observer_installed: Mutex::new(false),
+-            cdn_preference: Mutex::new((0, String::new())),
+             auto_persona_online: AtomicBool::new(true),
+         }
+     }
+ 
+-    fn cdn_preference(&self) -> (u32, String) {
+-        self.cdn_preference
+-            .lock()
+-            .map(|guard| guard.clone())
+-            .unwrap_or((0, String::new()))
+-    }
+-
+     fn enqueue_proto(&self, message: Option<OutboundProtoMessage>) -> bool {
+         let Some(message) = message else {
+             return false;
+@@ -350,7 +338,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     mut env: JNIEnv,
+     _class: JClass,
+ ) -> jstring {
+-    new_string_or_null(&mut env, version::version().string)
++    new_string_or_null(&mut env, version::VERSION)
+ }
+ 
+ pub fn empty_byte_array(env: JNIEnv) -> jbyteArray {
+@@ -1042,22 +1030,17 @@ fn request_app_ownership_ticket(
+     Some(response)
+ }
+ 
+-/// CDN pool for SteamPipe. `cell_id` 0 lets Steam pick by the connection's location; a non-zero
+-/// cell (the logon response's cell id) asks for that region's pool. `prefer_dc` reorders the pool
+-/// so `cache<N>-<dc>.steamcontent.com` hosts come first (see `prefer_cdn_servers_for_dc`).
++/// Ask SteamPipe for the CDN pool serving the connection's location.
+ fn request_cdn_servers(
+     runtime: &Arc<CMClientRuntime>,
+-    cell_id: u32,
+-    prefer_dc: &str,
+     timeout: Duration,
+ ) -> Option<Vec<crate::pb::ccontentserverdirectory::CContentServerDirectoryServerInfo>> {
+     let body = request_authed_service_body(runtime, timeout, |core, job_id| {
+-        core.build_get_cdn_servers_call(cell_id, job_id)
++        core.build_get_cdn_servers_call(0, job_id)
+     })?;
+     let servers =
+         crate::pb::ccontentserverdirectory::CContentServerDirectoryGetServersForSteamPipeResponse::deserialize(&body)
+             .map(|response| response.servers)?;
+-    let servers = crate::depot_downloader::prefer_cdn_servers_for_dc(servers, prefer_dc);
+     let preview = servers
+         .iter()
+         .take(4)
+@@ -1067,7 +1050,7 @@ fn request_cdn_servers(
+     android_log(
+         "WINLITE_STEAM_DL",
+         &format!(
+-            "cdn pool: {} server(s) cell={cell_id} prefer_dc='{prefer_dc}' first=[{preview}]",
++            "cdn pool: {} server(s) first=[{preview}]",
+             servers.len()
+         ),
+     );
+@@ -1102,7 +1085,7 @@ fn request_cdn_servers(
+     android_log(
+         "WINLITE_STEAM_DL",
+         &format!(
+-            "cdn pool detail: requested(cell={cell_id} max_servers={requested_max_servers}) \
++            "cdn pool detail: requested(max_servers={requested_max_servers}) \
+ entries={} distinct_host={distinct_host} distinct_vhost_key={distinct_vhost} usable={} \
+ dropped_china={dropped_china} dropped_no_host={dropped_no_host}",
+             servers.len(),
+@@ -2039,27 +2022,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     new_string_or_null(&mut env, &value)
+ }
+ 
+-/// Every known relationship as `[{"sid","rel"}]` (EFriendRelationship values) — the roster's
+-/// friend / incoming-invite / outgoing-invite buckets. Cheap: a cached map, no network.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendRelationships(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return new_string_or_null(&mut env, "[]");
+-    };
+-    let value = json!(handle
+-        .core
+-        .friend_relationships()
+-        .iter()
+-        .map(|(sid, rel)| json!({ "sid": *sid as i64, "rel": rel }))
+-        .collect::<Vec<_>>())
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+ #[no_mangle]
+ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSelfPersona(
+     mut env: JNIEnv,
+@@ -2267,201 +2229,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     new_string_or_null(&mut env, &url)
+ }
+ 
+-/// Blocking typing notification (`FriendMessages.SendMessage`, chat_entry_type 2).
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendTyping(
+-    _env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-) -> jboolean {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return JNI_FALSE;
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return JNI_FALSE;
+-    };
+-    let ok = request_authed_service_success(&runtime, Duration::from_secs(10), |core, job_id| {
+-        core.build_send_friend_message_typed(
+-            steam_id as u64,
+-            crate::pb::cfriendmessages::CHAT_ENTRY_TYPE_TYPING,
+-            "",
+-            false,
+-            job_id,
+-        )
+-    });
+-    if ok {
+-        JNI_TRUE
+-    } else {
+-        JNI_FALSE
+-    }
+-}
+-
+-/// Fire-and-forget `CMsgClientAddFriend` — by SteamID64 (`steam_id` != 0) or by account name /
+-/// e-mail. The verdict arrives as `CMsgClientAddFriendResponse` (EMsg 792) on the firehose.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeAddFriend(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-    account_name: JString,
+-) -> jboolean {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return JNI_FALSE;
+-    };
+-    let name = jstring_to_string(&mut env, &account_name).unwrap_or_default();
+-    if handle.enqueue_proto(handle.core.build_add_friend(steam_id as u64, &name)) {
+-        JNI_TRUE
+-    } else {
+-        JNI_FALSE
+-    }
+-}
+-
+-/// Fire-and-forget `CMsgClientRemoveFriend` (remove / decline / cancel an invite).
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRemoveFriend(
+-    _env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-) -> jboolean {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return JNI_FALSE;
+-    };
+-    if handle.enqueue_proto(handle.core.build_remove_friend(steam_id as u64)) {
+-        JNI_TRUE
+-    } else {
+-        JNI_FALSE
+-    }
+-}
+-
+-/// Blocking friend profile lookup (`CMsgClientFriendProfileInfo`); JSON or null.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendProfileInfo(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(body) = request_proto_body(&runtime, Duration::from_secs(15), |core, job_id| {
+-        core.build_friend_profile_info(steam_id as u64, job_id)
+-    }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(resp) =
+-        crate::pb::cmsg_client_friends_ops::CMsgClientFriendProfileInfoResponse::deserialize(&body)
+-    else {
+-        return ptr::null_mut();
+-    };
+-    let value = json!({
+-        "eresult": resp.eresult,
+-        "steamId": resp.steamid_friend as i64,
+-        "timeCreated": resp.time_created,
+-        "realName": resp.real_name,
+-        "cityName": resp.city_name,
+-        "stateName": resp.state_name,
+-        "countryName": resp.country_name,
+-        "headline": resp.headline,
+-        "summary": resp.summary,
+-    })
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+-/// Blocking `UserAccount.CreateFriendInviteToken#1`; the raw invite token or null.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreateFriendInviteToken(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(body) =
+-        request_authed_service_body(&runtime, Duration::from_secs(15), |core, job_id| {
+-            core.build_create_friend_invite_token_call(job_id)
+-        })
+-    else {
+-        return ptr::null_mut();
+-    };
+-    let Some(resp) =
+-        crate::pb::cuseraccount::CUserAccountCreateFriendInviteTokenResponse::deserialize(&body)
+-    else {
+-        return ptr::null_mut();
+-    };
+-    if resp.invite_token.is_empty() {
+-        return ptr::null_mut();
+-    }
+-    new_string_or_null(&mut env, &resp.invite_token)
+-}
+-
+-/// Blocking web-audience access token mint (`Authentication.GenerateAccessTokenForApp`, no
+-/// renewal) for the community `steamLoginSecure` cookie (chat image upload, user search). The
+-/// refresh token only travels to Steam; it is never logged.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGenerateWebAccessToken(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    refresh_token: JString,
+-    steam_id: jlong,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(refresh_token) = jstring_to_string(&mut env, &refresh_token) else {
+-        return ptr::null_mut();
+-    };
+-    let steam_id = if steam_id != 0 {
+-        steam_id as u64
+-    } else {
+-        handle.core.steam_id()
+-    };
+-    if refresh_token.is_empty() || steam_id == 0 {
+-        return ptr::null_mut();
+-    }
+-    let request = crate::pb::cauthentication::AccessTokenGenerateForAppRequest {
+-        refresh_token,
+-        steamid: steam_id,
+-        renewal_type: crate::pb::cauthentication::EAuthTokenRenewalType::None,
+-    }
+-    .serialize();
+-    let Some(token_body) =
+-        request_authed_service_body(&runtime, Duration::from_secs(15), move |core, job_id| {
+-            core.build_authed_service_call(
+-                "Authentication.GenerateAccessTokenForApp#1",
+-                job_id,
+-                request,
+-            )
+-        })
+-    else {
+-        return ptr::null_mut();
+-    };
+-    let access_token = crate::pb::cauthentication::AccessTokenGenerateForAppResponse::deserialize(
+-        &token_body,
+-    )
+-    .map(|r| r.access_token)
+-    .unwrap_or_default();
+-    if access_token.is_empty() {
+-        return ptr::null_mut();
+-    }
+-    new_string_or_null(&mut env, &access_token)
+-}
+-
+ #[no_mangle]
+ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaState(
+     _env: JNIEnv,
+@@ -2611,50 +2378,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     ));
+ }
+ 
+-/// Blocking `Player.SetRichPresence#1` for [app_id] with the key/values in [kv_json] (a JSON
+-/// object of strings; an empty object clears the presence). True when Steam acknowledged.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetRichPresence(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    app_id: jint,
+-    kv_json: JString,
+-) -> jboolean {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return JNI_FALSE;
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return JNI_FALSE;
+-    };
+-    let raw = jstring_to_string(&mut env, &kv_json).unwrap_or_default();
+-    let kv: Vec<(String, String)> = serde_json::from_str::<serde_json::Value>(&raw)
+-        .ok()
+-        .and_then(|v| v.as_object().cloned())
+-        .map(|obj| {
+-            obj.into_iter()
+-                .map(|(k, v)| {
+-                    let value = match v {
+-                        serde_json::Value::String(s) => s,
+-                        serde_json::Value::Null => String::new(),
+-                        other => other.to_string(),
+-                    };
+-                    (k, value)
+-                })
+-                .collect()
+-        })
+-        .unwrap_or_default();
+-    let app_id = if app_id < 0 { 0 } else { app_id as u32 };
+-    let ok = request_authed_service_success(&runtime, Duration::from_secs(10), |core, job_id| {
+-        core.build_rich_presence_call(app_id, kv, job_id)
+-    });
+-    if ok {
+-        JNI_TRUE
+-    } else {
+-        JNI_FALSE
+-    }
+-}
+-
+ #[no_mangle]
+ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeKickPlayingSession(
+     _env: JNIEnv,
+@@ -3464,7 +3187,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     let max_process_workers = decompress_workers.max(1) as u32;
+     handle.download_cancel.store(false, Ordering::Relaxed);
+     let download_cancel = Arc::clone(&handle.download_cancel);
+-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
+ 
+     thread::spawn(move || {
+         let timeout = Duration::from_secs(30);
+@@ -3475,8 +3197,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+             );
+             return;
+         }
+-        let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout)
+-        else {
++        let Some(servers) = request_cdn_servers(&runtime, timeout) else {
+             dispatch_download_complete(
+                 listener.clone(),
+                 crate::depot_downloader::DepotDownloadResult::fail(
+@@ -3688,164 +3409,6 @@ fn dispatch_download_progress(
+     clear_pending_exception(&mut env);
+ }
+ 
+-/// `ClientCheckAppBetaPassword` for a password-protected beta branch. Returns JSON
+-/// `{"eresult":n,"betas":{"<branch>":"<hex AES-256 key>"}}` (`eresult` 0 = no reply); the key
+-/// decrypts `depots/<id>/encryptedmanifests/<branch>/gid` (AES-256-ECB, PKCS7) into the manifest id.
+-/// The password itself is never logged.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCheckAppBetaPassword(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    app_id: jint,
+-    password: JString,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(password) = jstring_to_string(&mut env, &password) else {
+-        return ptr::null_mut();
+-    };
+-    let app_id = app_id.max(0) as u32;
+-    let Some((header_eresult, body)) =
+-        request_proto_response(&runtime, Duration::from_secs(30), |core, job_id| {
+-            core.build_check_app_beta_password(app_id, &password, job_id)
+-        })
+-    else {
+-        return ptr::null_mut();
+-    };
+-    let (eresult, betas) =
+-        match crate::pb::cmsg_client_check_app_beta_password::CMsgClientCheckAppBetaPasswordResponse::deserialize(&body) {
+-            Some(response) => {
+-                let mut map = serde_json::Map::new();
+-                for beta in response.betapasswords {
+-                    if !beta.betaname.is_empty() {
+-                        map.insert(beta.betaname, json!(beta.betapassword));
+-                    }
+-                }
+-                (response.eresult, serde_json::Value::Object(map))
+-            }
+-            None => (header_eresult, json!({})),
+-        };
+-    android_log(
+-        "WINLITE_STEAM_DL",
+-        &format!(
+-            "check beta password app={app_id}: eresult={eresult} branches={}",
+-            betas.as_object().map(|m| m.len()).unwrap_or(0)
+-        ),
+-    );
+-    let value = json!({ "eresult": eresult, "betas": betas }).to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+-/// Metadata-only manifest fetch for one depot (no chunk data, no depot key): the manifest's
+-/// declared totals + a block-rounded on-disk estimate over its regular files. Returns JSON
+-/// `{"uncompressed":u64,"compressed":u64,"disk":u64,"files":n}` or null (not logged on, request
+-/// code refused, CDN failure). Blocking; call off the main thread.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFetchManifestSizes(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    app_id: jint,
+-    depot_id: jint,
+-    manifest_id: jlong,
+-    branch: JString,
+-    ca_bundle_path: JString,
+-) -> jstring {
+-    const BLOCK_BYTES: u64 = 4096;
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let app_id = app_id.max(0) as u32;
+-    let depot_id = depot_id.max(0) as u32;
+-    let manifest_id = manifest_id as u64;
+-    if app_id == 0 || depot_id == 0 || manifest_id == 0 {
+-        return ptr::null_mut();
+-    }
+-    let branch = jstring_to_string(&mut env, &branch).unwrap_or_else(|| "public".to_string());
+-    let ca_bundle_path = jstring_to_string(&mut env, &ca_bundle_path).unwrap_or_default();
+-    let timeout = Duration::from_secs(30);
+-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
+-    let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout) else {
+-        return ptr::null_mut();
+-    };
+-    let servers = crate::depot_downloader::filter_usable_cdn_servers(servers);
+-    let cancel = AtomicBool::new(false);
+-    let request_code = match resolve_manifest_code_with_retry(
+-        &runtime, app_id, depot_id, manifest_id, &branch, timeout, &cancel,
+-    ) {
+-        CodeResolution::Code(code) => code,
+-        _ => return ptr::null_mut(),
+-    };
+-    let cdn = crate::cdn_client::CdnClient::new(ca_bundle_path);
+-    let fetched = crate::depot_downloader::fetch_manifest_with_retry(
+-        &cdn,
+-        &servers,
+-        depot_id,
+-        manifest_id,
+-        request_code,
+-        "",
+-        crate::cdn_client::CdnClient::default_timeout(),
+-    );
+-    if !fetched.ok() {
+-        android_log(
+-            "WINLITE_STEAM_DL",
+-            &format!("manifest sizes depot={depot_id}: fetch failed ({})", fetched.error),
+-        );
+-        return ptr::null_mut();
+-    }
+-    let Some(manifest) = crate::content_manifest::ContentManifest::parse(&fetched.raw_manifest)
+-    else {
+-        return ptr::null_mut();
+-    };
+-    // Same rule as the JavaSteam resolver: symlinks and empty entries occupy no data blocks;
+-    // degrade to the raw uncompressed total when the file list carries no sizes.
+-    let mut disk = 0u64;
+-    for file in &manifest.files {
+-        if !file.linktarget.is_empty() || file.size == 0 {
+-            continue;
+-        }
+-        disk += file.size.div_ceil(BLOCK_BYTES) * BLOCK_BYTES;
+-    }
+-    let uncompressed = manifest.metadata.cb_disk_original;
+-    if disk == 0 {
+-        disk = uncompressed;
+-    }
+-    let value = json!({
+-        "uncompressed": uncompressed,
+-        "compressed": manifest.metadata.cb_disk_compressed,
+-        "disk": disk,
+-        "files": manifest.files.len(),
+-    })
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCdnPreference(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    cell_id: jint,
+-    prefer_dc: JString,
+-) {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return;
+-    };
+-    let prefer_dc = jstring_to_string(&mut env, &prefer_dc).unwrap_or_default();
+-    let cell_id = cell_id.max(0) as u32;
+-    if let Ok(mut guard) = handle.cdn_preference.lock() {
+-        *guard = (cell_id, prefer_dc.trim().to_ascii_lowercase());
+-    }
+-}
+-
+ #[no_mangle]
+ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCancelDownload(
+     _env: JNIEnv,
+@@ -4191,8 +3754,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+     let app_id = app_id as u32;
+     let manifest_id = manifest_id as u64;
+     let timeout = Duration::from_secs(30);
+-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
+-    let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout) else {
++    let Some(servers) = request_cdn_servers(&runtime, timeout) else {
+         return -1;
+     };
+     let DepotKeyOutcome::Granted(depot_key) =
+@@ -4899,434 +4461,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
+ }
+ 
+ 
+-/// Steam's default profile language when the caller does not supply one.
+-const DEFAULT_PROFILE_LANGUAGE: &str = "english";
+-
+-/// Low 32 bits of a SteamID64 — the account id the CM level lookup addresses.
+-fn account_id_of(steam_id: u64) -> u32 {
+-    (steam_id & 0xffff_ffff) as u32
+-}
+-
+-/// `CMsgClientFSGetFriendsSteamLevels` (EMsg 7528) for a batch of SteamID64s; returns
+-/// `(accountid, level)` pairs. Accounts the CM declines to answer for are simply absent.
+-fn fetch_steam_levels(
+-    runtime: &Arc<CMClientRuntime>,
+-    steam_ids: &[u64],
+-    timeout: Duration,
+-) -> Option<Vec<(u32, u32)>> {
+-    let account_ids = steam_ids
+-        .iter()
+-        .copied()
+-        .filter(|sid| *sid != 0)
+-        .map(account_id_of)
+-        .collect::<Vec<_>>();
+-    if account_ids.is_empty() {
+-        return None;
+-    }
+-    let body = request_proto_body(runtime, timeout, |core, job_id| {
+-        core.build_friends_steam_levels(&account_ids, job_id)
+-    })?;
+-    let response =
+-        crate::pb::cmsg_client_fs_get_friends_steam_levels::CMsgClientFSGetFriendsSteamLevelsResponse::deserialize(&body)?;
+-    Some(
+-        response
+-            .friends
+-            .into_iter()
+-            .map(|friend| (friend.accountid, friend.level))
+-            .collect(),
+-    )
+-}
+-
+-/// `Player.GetProfileItemsEquipped#1` for one SteamID64.
+-fn fetch_equipped_profile_items(
+-    runtime: &Arc<CMClientRuntime>,
+-    steam_id: u64,
+-    language: &str,
+-    timeout: Duration,
+-) -> Option<crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse> {
+-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
+-        core.build_profile_items_equipped_call(steam_id, language, job_id)
+-    })?;
+-    crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse::deserialize(&body)
+-}
+-
+-/// `Player.GetFavoriteBadge#1` for one SteamID64.
+-fn fetch_favorite_badge(
+-    runtime: &Arc<CMClientRuntime>,
+-    steam_id: u64,
+-    timeout: Duration,
+-) -> Option<crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse> {
+-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
+-        core.build_favorite_badge_call(steam_id, job_id)
+-    })?;
+-    crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse::deserialize(&body)
+-}
+-
+-/// `Player.GetOwnedGames#1` for one SteamID64. Empty for a private "game details" profile.
+-fn fetch_owned_games(
+-    runtime: &Arc<CMClientRuntime>,
+-    steam_id: u64,
+-    timeout: Duration,
+-) -> Option<crate::pb::cplayer::CPlayerGetOwnedGamesResponse> {
+-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
+-        core.build_owned_games_call(steam_id, job_id)
+-    })?;
+-    crate::pb::cplayer::CPlayerGetOwnedGamesResponse::deserialize(&body)
+-}
+-
+-fn profile_item_json(item: Option<&crate::pb::cplayer::CPlayerProfileItem>) -> serde_json::Value {
+-    let Some(item) = item.filter(|item| !item.is_empty()) else {
+-        return serde_json::Value::Null;
+-    };
+-    json!({
+-        "communityItemId": item.communityitemid.to_string(),
+-        "imageSmall": item.image_small,
+-        "imageLarge": item.image_large,
+-        "name": item.name,
+-        "itemTitle": item.item_title,
+-        "itemDescription": item.item_description,
+-        "appId": item.appid,
+-        "itemType": item.item_type,
+-        "itemClass": item.item_class,
+-        "movieWebm": item.movie_webm,
+-        "movieMp4": item.movie_mp4,
+-        "movieWebmSmall": item.movie_webm_small,
+-        "movieMp4Small": item.movie_mp4_small,
+-        "equippedFlags": item.equipped_flags,
+-        "tiled": item.tiled,
+-        "profileColors": item
+-            .profile_colors
+-            .iter()
+-            .map(|color| json!({ "styleName": color.style_name, "color": color.color }))
+-            .collect::<Vec<_>>(),
+-    })
+-}
+-
+-fn equipped_items_json(
+-    response: &crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse,
+-) -> serde_json::Value {
+-    json!({
+-        "avatarFrame": profile_item_json(response.avatar_frame.as_ref()),
+-        "profileBackground": profile_item_json(response.profile_background.as_ref()),
+-        "miniProfileBackground": profile_item_json(response.mini_profile_background.as_ref()),
+-        "animatedAvatar": profile_item_json(response.animated_avatar.as_ref()),
+-        "profileModifier": profile_item_json(response.profile_modifier.as_ref()),
+-        "steamDeckKeyboardSkin": profile_item_json(response.steam_deck_keyboard_skin.as_ref()),
+-    })
+-}
+-
+-fn favorite_badge_json(
+-    badge: &crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse,
+-) -> serde_json::Value {
+-    if !badge.has_favorite_badge {
+-        return serde_json::Value::Null;
+-    }
+-    json!({
+-        "badgeId": badge.badgeid,
+-        "communityItemId": badge.communityitemid.to_string(),
+-        "itemType": badge.item_type,
+-        "borderColor": badge.border_color,
+-        "appId": badge.appid,
+-        "level": badge.level,
+-    })
+-}
+-
+-fn owned_game_json(game: &crate::pb::cplayer::CPlayerOwnedGame) -> serde_json::Value {
+-    json!({
+-        "appId": game.appid,
+-        "name": game.name,
+-        "playtimeTwoWeeks": game.playtime_2weeks,
+-        "playtimeForever": game.playtime_forever,
+-        "imgIconUrl": game.img_icon_url,
+-        "sortAs": game.sort_as,
+-        "rtimeLastPlayed": game.rtime_last_played,
+-    })
+-}
+-
+-fn recently_played_games(
+-    response: &crate::pb::cplayer::CPlayerGetOwnedGamesResponse,
+-    max_count: usize,
+-) -> Vec<&crate::pb::cplayer::CPlayerOwnedGame> {
+-    let mut recent = response
+-        .games
+-        .iter()
+-        .filter(|game| game.playtime_2weeks > 0)
+-        .collect::<Vec<_>>();
+-    if recent.is_empty() {
+-        recent = response
+-            .games
+-            .iter()
+-            .filter(|game| game.rtime_last_played > 0)
+-            .collect();
+-        recent.sort_by(|a, b| b.rtime_last_played.cmp(&a.rtime_last_played));
+-    } else {
+-        recent.sort_by(|a, b| {
+-            b.playtime_2weeks
+-                .cmp(&a.playtime_2weeks)
+-                .then_with(|| b.rtime_last_played.cmp(&a.rtime_last_played))
+-        });
+-    }
+-    recent.truncate(max_count);
+-    recent
+-}
+-
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSteamLevels(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_ids: JLongArray,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let len = env.get_array_length(&steam_ids).unwrap_or(0);
+-    if len <= 0 {
+-        return new_string_or_null(&mut env, "[]");
+-    }
+-    let mut ids = vec![0i64; len as usize];
+-    if env.get_long_array_region(&steam_ids, 0, &mut ids).is_err() {
+-        return ptr::null_mut();
+-    }
+-    let ids = ids.into_iter().map(|id| id as u64).collect::<Vec<_>>();
+-    let Some(levels) = fetch_steam_levels(&runtime, &ids, Duration::from_secs(15)) else {
+-        return ptr::null_mut();
+-    };
+-    // Map account ids back onto the SteamID64s the caller asked about.
+-    let value = json!(ids
+-        .iter()
+-        .filter_map(|sid| {
+-            let account_id = account_id_of(*sid);
+-            levels
+-                .iter()
+-                .find(|(id, _)| *id == account_id)
+-                .map(|(_, level)| json!({
+-                    "steamId": *sid as i64,
+-                    "accountId": account_id,
+-                    "level": level,
+-                }))
+-        })
+-        .collect::<Vec<_>>())
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+-/// Blocking `Player.GetProfileItemsEquipped#1` for any SteamID64; JSON or null.
+-///
+-/// Slots with nothing equipped come back as JSON null. Equipped items are public profile
+-/// decoration, so this resolves for friends as well as for the signed-in user.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetEquippedProfileItems(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-    language: JString,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let language = jstring_to_string(&mut env, &language)
+-        .filter(|value| !value.is_empty())
+-        .unwrap_or_else(|| DEFAULT_PROFILE_LANGUAGE.to_string());
+-    let Some(response) = fetch_equipped_profile_items(
+-        &runtime,
+-        steam_id as u64,
+-        &language,
+-        Duration::from_secs(15),
+-    ) else {
+-        return ptr::null_mut();
+-    };
+-    new_string_or_null(&mut env, &equipped_items_json(&response).to_string())
+-}
+-
+-/// Blocking `Player.GetFavoriteBadge#1` for any SteamID64; JSON, `null` when no badge is
+-/// showcased, or null when the request never landed.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFavoriteBadge(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(badge) = fetch_favorite_badge(&runtime, steam_id as u64, Duration::from_secs(15))
+-    else {
+-        return ptr::null_mut();
+-    };
+-    new_string_or_null(&mut env, &favorite_badge_json(&badge).to_string())
+-}
+-
+-/// Recently played games for any SteamID64, derived from `Player.GetOwnedGames#1`
+-/// (no extra round trip). JSON array of owned-game objects, newest/most-played first.
+-///
+-/// Empty for an account whose game details are private.
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentlyPlayedGames(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-    max_count: jint,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let Some(response) = fetch_owned_games(&runtime, steam_id as u64, Duration::from_secs(30))
+-    else {
+-        return ptr::null_mut();
+-    };
+-    let max_count = if max_count <= 0 {
+-        usize::MAX
+-    } else {
+-        max_count as usize
+-    };
+-    let value = json!(recently_played_games(&response, max_count)
+-        .into_iter()
+-        .map(owned_game_json)
+-        .collect::<Vec<_>>())
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+-#[no_mangle]
+-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPlayerProfile(
+-    mut env: JNIEnv,
+-    _class: JClass,
+-    handle: jlong,
+-    steam_id: jlong,
+-    language: JString,
+-    max_recent: jint,
+-) -> jstring {
+-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+-        return ptr::null_mut();
+-    };
+-    let Some(runtime) = handle.connected_runtime() else {
+-        return ptr::null_mut();
+-    };
+-    let steam_id = steam_id as u64;
+-    if steam_id == 0 {
+-        return ptr::null_mut();
+-    }
+-    let language = jstring_to_string(&mut env, &language)
+-        .filter(|value| !value.is_empty())
+-        .unwrap_or_else(|| DEFAULT_PROFILE_LANGUAGE.to_string());
+-    let max_recent = if max_recent <= 0 {
+-        usize::MAX
+-    } else {
+-        max_recent as usize
+-    };
+-    let timeout = Duration::from_secs(15);
+-
+-    let profile_info = request_proto_body(&runtime, timeout, |core, job_id| {
+-        core.build_friend_profile_info(steam_id, job_id)
+-    })
+-    .and_then(|body| {
+-        crate::pb::cmsg_client_friends_ops::CMsgClientFriendProfileInfoResponse::deserialize(&body)
+-    })
+-    .map(|resp| {
+-        json!({
+-            "eresult": resp.eresult,
+-            "timeCreated": resp.time_created,
+-            "realName": resp.real_name,
+-            "cityName": resp.city_name,
+-            "stateName": resp.state_name,
+-            "countryName": resp.country_name,
+-            "headline": resp.headline,
+-            "summary": resp.summary,
+-        })
+-    })
+-    .unwrap_or(serde_json::Value::Null);
+-
+-    let level = fetch_steam_levels(&runtime, &[steam_id], timeout)
+-        .and_then(|levels| {
+-            let account_id = account_id_of(steam_id);
+-            levels
+-                .into_iter()
+-                .find(|(id, _)| *id == account_id)
+-                .map(|(_, level)| level)
+-        })
+-        .map(serde_json::Value::from)
+-        .unwrap_or(serde_json::Value::Null);
+-
+-    let favorite_badge = fetch_favorite_badge(&runtime, steam_id, timeout)
+-        .map(|badge| favorite_badge_json(&badge))
+-        .unwrap_or(serde_json::Value::Null);
+-
+-    let equipped = fetch_equipped_profile_items(&runtime, steam_id, &language, timeout)
+-        .map(|response| equipped_items_json(&response))
+-        .unwrap_or(serde_json::Value::Null);
+-
+-    let owned = fetch_owned_games(&runtime, steam_id, Duration::from_secs(30));
+-    let games_public = owned
+-        .as_ref()
+-        .is_some_and(|response| response.game_count > 0 || !response.games.is_empty());
+-    let (owned_count, playtime_forever, playtime_two_weeks, recently_played) = match owned
+-        .as_ref()
+-        .filter(|_| games_public)
+-    {
+-        Some(response) => {
+-            let forever: i64 = response
+-                .games
+-                .iter()
+-                .map(|game| i64::from(game.playtime_forever))
+-                .sum();
+-            let two_weeks: i64 = response
+-                .games
+-                .iter()
+-                .map(|game| i64::from(game.playtime_2weeks))
+-                .sum();
+-            let recent = json!(recently_played_games(response, max_recent)
+-                .into_iter()
+-                .map(owned_game_json)
+-                .collect::<Vec<_>>());
+-            (
+-                serde_json::Value::from(response.game_count.max(response.games.len() as u32)),
+-                serde_json::Value::from(forever),
+-                serde_json::Value::from(two_weeks),
+-                recent,
+-            )
+-        }
+-        None => (
+-            serde_json::Value::Null,
+-            serde_json::Value::Null,
+-            serde_json::Value::Null,
+-            serde_json::Value::Null,
+-        ),
+-    };
+-
+-    let value = json!({
+-        "steamId": steam_id as i64,
+-        "accountId": account_id_of(steam_id),
+-        "isSelf": steam_id == handle.core.steam_id(),
+-        "level": level,
+-        "favoriteBadge": favorite_badge,
+-        "equipped": equipped,
+-        "profileInfo": profile_info,
+-        "gamesPublic": games_public,
+-        "ownedGameCount": owned_count,
+-        "playtimeForeverMinutes": playtime_forever,
+-        "playtimeTwoWeeksMinutes": playtime_two_weeks,
+-        "recentlyPlayed": recently_played,
+-    })
+-    .to_string();
+-    new_string_or_null(&mut env, &value)
+-}
+-
+ /// How long to wait for the CM's post-grant `CMsgClientLicenseList` push before reporting that
+ /// the new package is not visible yet. Steam pushes it unprompted within a second or so; there is
+ /// no client-initiated "re-send my licenses" request to fall back on.
+diff --git a/app/native/steam-client/rust/src/version.rs b/app/native/steam-client/rust/src/version.rs
+index bed4bbd7f380e8fb3971d8732e5287ff4b6264cd..9d8f5293c1b4dcc9636651af4c5486e169a2cf48 100755
+--- a/app/native/steam-client/rust/src/version.rs
++++ b/app/native/steam-client/rust/src/version.rs
+@@ -1,78 +1 @@
+-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-pub struct Version {
+-    pub major: i32,
+-    pub minor: i32,
+-    pub patch: i32,
+-    pub string: &'static str,
+-}
+-
+-pub const VERSION: Version = Version {
+-    major: parse_i32_or(option_env!("WINLITE_STEAM_CLIENT_VERSION_MAJOR"), 0),
+-    minor: parse_i32_or(option_env!("WINLITE_STEAM_CLIENT_VERSION_MINOR"), 1),
+-    patch: parse_i32_or(option_env!("WINLITE_STEAM_CLIENT_VERSION_PATCH"), 0),
+-    string: str_or(option_env!("WINLITE_STEAM_CLIENT_VERSION_STRING"), "0.1.0"),
+-};
+-
+-pub const fn version() -> Version {
+-    VERSION
+-}
+-
+-const fn parse_i32(s: &str) -> Option<i32> {
+-    let bytes = s.as_bytes();
+-    if bytes.is_empty() {
+-        return None;
+-    }
+-    let mut i = 0;
+-    let mut out: i32 = 0;
+-    while i < bytes.len() {
+-        let b = bytes[i];
+-        if b < b'0' || b > b'9' {
+-            return None;
+-        }
+-        out = match out.checked_mul(10) {
+-            Some(v) => v,
+-            None => return None,
+-        };
+-        out = match out.checked_add((b - b'0') as i32) {
+-            Some(v) => v,
+-            None => return None,
+-        };
+-        i += 1;
+-    }
+-    Some(out)
+-}
+-
+-const fn parse_i32_or(s: Option<&str>, default: i32) -> i32 {
+-    match s {
+-        Some(s) => match parse_i32(s) {
+-            Some(v) => v,
+-            None => default,
+-        },
+-        None => default,
+-    }
+-}
+-
+-const fn str_or(s: Option<&'static str>, default: &'static str) -> &'static str {
+-    match s {
+-        Some(s) => s,
+-        None => default,
+-    }
+-}
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-
+-    #[test]
+-    fn default_version_matches_cmake_defaults() {
+-        assert_eq!(
+-            version(),
+-            Version {
+-                major: 0,
+-                minor: 1,
+-                patch: 0,
+-                string: "0.1.0"
+-            }
+-        );
+-    }
+-}
++pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+diff --git a/app/native/x11/CMakeLists.txt b/app/native/x11/CMakeLists.txt
+index f2e2b34060e0762789b4f195f304db9986c49da2..55017aa9c1e35315534d131eefa2662d38d89517 100755
+--- a/app/native/x11/CMakeLists.txt
++++ b/app/native/x11/CMakeLists.txt
+@@ -1,8 +1,36 @@
+ file(GLOB CORE_SOURCES CONFIGURE_DEPENDS core/*.cpp core/io/*.cpp core/cursor/*.cpp)
+-include(../owned_descriptor.cmake)
+ add_library(winlite_x11 SHARED
+     ${CORE_SOURCES}
+-    ${WINLITE_VULKAN_SOURCES}
++    ../renderer/vulkan/VulkanRendererContext.cpp
++    ../renderer/vulkan/VulkanRendererFilters.cpp
++    ../renderer/vulkan/VulkanRendererLsfg.cpp
++    ../renderer/vulkan/vk_dispatch.c
++    ../renderer/lsfg/lsfg_dll.cpp
++    ../renderer/lsfg/lsfg_jni.cpp
++    ../renderer/lsfg/lsfg_common.cpp
++    ../renderer/lsfg/lsfg_shaders.cpp
++    ../renderer/lsfg/lsfg_mipmaps.cpp
++    ../renderer/lsfg/lsfg_generate.cpp
++    ../renderer/lsfg/lsfg_alpha.cpp
++    ../renderer/lsfg/lsfg_beta.cpp
++    ../renderer/lsfg/lsfg_gamma.cpp
++    ../renderer/lsfg/lsfg_delta.cpp
++    ../renderer/lsfg/lsfg_chain.cpp
++    ../renderer/lsfg/lsfg_pacer.cpp
++    ../renderer/lsfg/vkr_lsfg.cpp
++    ../renderer/perf_hint.cpp
++    ../core/cpu/thread_affinity.cpp
++    ../core/cpu/thread_scanner.cpp
++    ../core/cpu/thread_placement.cpp
++    ../core/cpu/thread_hints.cpp
++    ../jni/thread_controller_jni.cpp
++    ../core/cpu/thread_worker.cpp
++    ../jni/input_runtime.cpp
++    ../jni/wine_jni.cpp
++    ../jni/input_jni.cpp
++    ../metrics/sampler.cpp
++    ../metrics/kgsl.cpp
++    ../jni/metrics_jni.cpp
+     base/diagnostics.cpp
+     src/native_compat.cpp
+     src/native_drawable.cpp
+@@ -21,7 +49,7 @@ target_compile_definitions(winlite_x11 PRIVATE FMT_HEADER_ONLY=1 WINLITE_NATIVE_
+ target_include_directories(winlite_x11 PRIVATE
+     . include ../third_party/xorg ../third_party/fmt/include
+     .. ../renderer/vulkan
+-    ${CMAKE_CURRENT_BINARY_DIR}/..
++    "${PROJECT_BINARY_DIR}/renderer/vulkan"
+ )
+ target_compile_options(winlite_x11 PRIVATE
+     "$<$<COMPILE_LANGUAGE:CXX>:-include;${CMAKE_CURRENT_SOURCE_DIR}/include/common.h>"
+diff --git a/build.gradle b/build.gradle
+index b12eb04caf3c4ab9bc29717700d62b5e356744d9..9deb573e20ab714db3df8243650306bedaeda15a 100755
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,6 +1,5 @@
+-// Top-level build file where you can add configuration options common to all sub-projects/modules.
+ plugins {
+     alias(libs.plugins.android.application) apply false
+-    id 'org.jetbrains.kotlin.android' version '2.0.21' apply false
+-    id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21' apply false
++    alias(libs.plugins.kotlin.android) apply false
++    alias(libs.plugins.kotlin.compose) apply false
+ }
+diff --git a/docs/WinNext-3.0-Refactor.md b/docs/WinNext-3.0-Refactor.md
+index 3f7320a26c503f26f0edebff24d94960c575f991..5f660058f0739b8d21cda2915baeb98ae495d855 100755
+--- a/docs/WinNext-3.0-Refactor.md
++++ b/docs/WinNext-3.0-Refactor.md
+@@ -112,11 +112,15 @@ Repository filenames and folder names use descriptive names without the WinLite
+ 
+ Run `bash tools/test-dependencies.sh` to check layer imports and JNI exports. With Kotlin on PATH, pass the Android API jar and JVM org.json jar as arguments for the host regressions. Android build and device verification remain part of the final audit.
+ 
+-**Remaining work:** Steps 13–14. The next step is Build System.
++**Step 13 — Build System: implemented.** The Gradle catalog defines the Android plugin, Kotlin, toolchain and JVM dependency versions. ImageFS and Proton are checked and staged in the build directory. CMake keeps X11 sources and Vulkan shader generation in their respective directories. Rust shares the Android linker, API level and archiver selected by CMake and writes its outputs to the native build directory. GitHub Actions provisions the SDK packages, runs host checks and verifies the release APK before uploading it.
+ 
+-### Applying the cumulative overlay
++**Step 14 — Final Audit: implemented.** Corrected stale Adrenotools header paths and removed unused Fragment forwarding methods, one-time UI migrations and 18 Steam and X11 JNI exports without app declarations. The release audit verifies the APK signature and application ID, the packaged AArch64 libraries and runtime assets, and the JNI exports used by the compiled Kotlin classes. Core is checked for dependencies on X11 and Steam.
+ 
+-Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-files.sh` on Linux or `powershell -File tools/remove-obsolete-files.ps1` on Windows. The cleanup removes relocated originals that match the shipped versions and reports any locally edited copies for review.
++### Applying a cumulative update
++
++For a patch archive, apply the cumulative Git patch from the base commit listed with the ZIP. Check it with `git apply --check` first.
++
++For a source overlay, extract the ZIP into the repository root, then run `bash tools/remove-obsolete-files.sh` on Linux or `powershell -File tools/remove-obsolete-files.ps1` on Windows. The cleanup removes relocated originals that match the shipped versions and reports any locally edited copies for review.
+ 
+ Порядок работ
+ 
+@@ -162,7 +166,7 @@ Extract the ZIP into the repository root, then run `bash tools/remove-obsolete-f
+ WinLite 2.0 — Kotlin Migration	✅ Завершён
+ WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
+ WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
+-WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–11 complete
++WinNext 3.0 — Architecture & Repository Refactoring	Steps 1–14 implemented
+ 
+ 
+ Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.
+diff --git a/gradle.properties b/gradle.properties
+index 9206c6286c2be38eaca7b43453f2b7a83c140c96..820bb7dbe4391ff516720bf89105650a8e08a528 100755
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -1,24 +1,5 @@
+-# Project-wide Gradle settings.
+-# IDE (e.g. Android Studio) users:
+-# Gradle settings configured through the IDE *will override*
+-# any settings specified in this file.
+-# For more details on how to configure your build environment visit
+-# http://www.gradle.org/docs/current/userguide/build_environment.html
+-# Specifies the JVM arguments used for the daemon process.
+-# The setting is particularly useful for tweaking memory settings.
+-org.gradle.jvmargs=-Xmx8192m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+-# When configured, Gradle will run in incubating parallel mode.
+-# This option should only be used with decoupled projects. For more details, visit
+-# https://developer.android.com/r/tools/gradle-multi-project-decoupled-projects
+-# org.gradle.parallel=true
+-# AndroidX package structure to make it clearer which packages are bundled with the
+-# Android operating system, and which are packaged with your app's APK
+-# https://developer.android.com/topic/libraries/support-library/androidx-rn
+-android.useAndroidX=true
+-# Enables namespacing of each library's R class so that its R class includes only the
+-# resources declared in the library itself and none from the library's dependencies,
+-# thereby reducing the size of the R class for that library
+-android.nonTransitiveRClass=true
+-android.nonFinalResIds=false
+-org.gradle.configuration-cache=true
+-
++org.gradle.jvmargs=-Xmx8192m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
++org.gradle.configuration-cache=true
++android.useAndroidX=true
++android.nonTransitiveRClass=true
++android.nonFinalResIds=false
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 9200db06d5985db3a0c170bdb336909757531a73..66e0955c63a339914288d81cf1f0b050803816ab 100755
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -1,26 +1,49 @@
+-[versions]
+-agp = "8.8.0"
+-commonsCompress = "1.21"
+-junit = "4.13.2"
+-junitVersion = "1.2.1"
+-espressoCore = "3.6.1"
+-appcompat = "1.7.0"
+-material = "1.12.0"
+-preference = "1.2.1"
+-xz = "1.7"
+-zstdJni = "1.5.2-3"
+-
+-[libraries]
+-commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
+-junit = { group = "junit", name = "junit", version.ref = "junit" }
+-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+-preference = { module = "androidx.preference:preference", version.ref = "preference" }
+-xz = { module = "org.tukaani:xz", version.ref = "xz" }
+-zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstdJni" }
+-
+-[plugins]
+-android-application = { id = "com.android.application", version.ref = "agp" }
+-
++[versions]
++agp = "8.8.0"
++kotlin = "2.0.21"
++java = "17"
++compileSdk = "35"
++buildTools = "35.0.0"
++ndk = "29.0.14206865"
++cmake = "3.22.1"
++compose-bom = "2025.08.00"
++activity = "1.10.1"
++lifecycle = "2.9.0"
++appcompat = "1.4.0"
++preference = "1.2.1"
++retrofit = "2.9.0"
++okhttp = "4.9.3"
++gson = "2.8.8"
++zxing = "3.5.3"
++timber = "5.0.1"
++androidx-core = "1.0.1"
++glide = "4.11.0"
++junit = "4.13.2"
++json = "20231013"
++
++[libraries]
++compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
++compose-ui = { module = "androidx.compose.ui:ui" }
++compose-tooling = { module = "androidx.compose.ui:ui-tooling" }
++compose-material3 = { module = "androidx.compose.material3:material3" }
++compose-icons = { module = "androidx.compose.material:material-icons-extended" }
++activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
++activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
++lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
++appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
++preference = { module = "androidx.preference:preference", version.ref = "preference" }
++retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
++retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
++okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
++gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
++zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
++timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
++androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
++glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
++junit = { module = "junit:junit", version.ref = "junit" }
++json = { module = "org.json:json", version.ref = "json" }
++
++[plugins]
++android-application = { id = "com.android.application", version.ref = "agp" }
++kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
++kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index 5f070938058e68c6b3915fe3e6ebbcbfe356454b..7859569fd4fa79bc19c166ab084f4bce5de4f1c4 100755
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+-#Fri Jun 07 19:24:10 CST 2024
+-distributionBase=GRADLE_USER_HOME
+-distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-all.zip
+-zipStoreBase=GRADLE_USER_HOME
+-zipStorePath=wrapper/dists
++distributionBase=GRADLE_USER_HOME
++distributionPath=wrapper/dists
++distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-bin.zip
++distributionSha256Sum=31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26
++zipStoreBase=GRADLE_USER_HOME
++zipStorePath=wrapper/dists
+diff --git a/tools/test-apk.py b/tools/test-apk.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e707501e8c04b0c0ba8aa72606f3e8957975d31b
+--- /dev/null
++++ b/tools/test-apk.py
+@@ -0,0 +1,118 @@
++#!/usr/bin/env python3
++"""Check release assets, ARM64 libraries and JVM native method exports."""
++
++import argparse
++import re
++import subprocess
++import tempfile
++import tomllib
++from pathlib import Path
++from zipfile import ZipFile
++
++
++ROOT = Path(__file__).resolve().parents[1]
++LIBRARY_DIR = 'lib/arm64-v8a/'
++LIBRARIES = {
++    'libwinlite_core.so', 'libwinlite_files.so', 'libwinlite_midi.so',
++    'libwinlite_platform.so', 'libwinlite_steam.so', 'libwinlite_x11.so',
++    'libsteam_optional.so', 'libVkLayer_vulkan_pacer.so', 'liblsfg_dxbc.so',
++    'libfakeinput.so', 'libssbs.so', 'libhook_impl.so', 'libmain_hook.so',
++    'libfile_redirect_hook.so', 'libgsl_alloc_hook.so',
++}
++ASSETS = {
++    'assets/imagefs.tar.zst', 'assets/proton-9.0-arm64ec.tar.zst',
++    'assets/graphics_driver/wrapper.tzst', 'assets/xinput/SHA256SUMS',
++}
++ASSETS.update(
++    f'assets/xinput/{arch}/{dll}.dll'
++    for arch in ('x86_64', 'i386', 'arm64x')
++    for dll in ('xinput1_1', 'xinput1_2', 'xinput1_3', 'xinput1_4', 'xinput9_1_0', 'xinputuap')
++)
++
++
++def jni_name(value):
++    special = {'/': '_', '_': '_1', ';': '_2', '[': '_3'}
++    return ''.join(
++        char if char.isascii() and char.isalnum()
++        else special.get(char, f'_0{ord(char):04x}')
++        for char in value
++    )
++
++
++def native_methods(classes):
++    # javap reads the descriptors and JVM names emitted by Kotlin, including nested classes.
++    paths = sorted((classes / 'com/winlite').rglob('*.class'))
++    for offset in range(0, len(paths), 100):
++        output = subprocess.check_output(['javap', '-p', '-s', *paths[offset:offset + 100]], text=True)
++        method_name = None
++        for line in output.splitlines():
++            owner = re.match(r'^.*\b(?:class|interface) (com\.winlite\.[\w.$]+)', line)
++            if owner:
++                class_name = owner[1].replace('.', '/')
++            declaration = re.match(r'^  .+\bnative\b.+\s([^ (]+)\(', line)
++            if declaration:
++                method_name = declaration[1]
++            descriptor = re.match(r'^    descriptor: \((.*)\)', line)
++            if descriptor and method_name:
++                yield 'Java_' + jni_name(class_name + '/') + jni_name(method_name), jni_name(descriptor[1])
++            if line.startswith('    descriptor:') or owner:
++                method_name = None
++
++
++def apk_exports(apk):
++    with ZipFile(apk) as archive, tempfile.TemporaryDirectory() as temporary:
++        names = set(archive.namelist())
++        missing = ASSETS.union(LIBRARY_DIR + name for name in LIBRARIES) - names
++        if missing:
++            raise SystemExit('Missing APK entries: ' + ', '.join(sorted(missing)))
++        exports = set()
++        for name in sorted(names):
++            if not name.startswith('lib/') or not name.endswith('.so'):
++                continue
++            if not name.startswith(LIBRARY_DIR):
++                raise SystemExit(f'Unexpected APK ABI: {name}')
++            binary = Path(archive.extract(name, temporary))
++            with binary.open('rb') as library:
++                header = library.read(20)
++            if header[:6] != b'\x7fELF\x02\x01' or header[18:20] != b'\xb7\x00':
++                raise SystemExit(f'Expected an AArch64 ELF library: {name}')
++            symbols = subprocess.check_output(['readelf', '--dyn-syms', '--wide', binary], text=True)
++            exports.update(re.findall(r'\bDEFAULT\s+\d+\s+(Java_\w+)\b', symbols))
++            if binary.name == 'libwinlite_core.so':
++                dynamic = subprocess.check_output(['readelf', '-d', binary], text=True)
++                if 'libwinlite_x11.so' in dynamic or 'libwinlite_steam.so' in dynamic:
++                    raise SystemExit('Core links to X11 or Steam')
++        return exports
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('apk', type=Path)
++    parser.add_argument('sdk', type=Path)
++    parser.add_argument('--classes', type=Path, default=ROOT / 'app/build/tmp/kotlin-classes/release')
++    args = parser.parse_args()
++
++    with (ROOT / 'gradle/libs.versions.toml').open('rb') as catalog:
++        build_tools = args.sdk / 'build-tools' / tomllib.load(catalog)['versions']['buildTools']
++    subprocess.run([build_tools / 'apksigner', 'verify', args.apk], check=True)
++    info = subprocess.check_output([build_tools / 'aapt2', 'dump', 'badging', args.apk], text=True)
++    if not info.startswith("package: name='com.winlite.bionic'"):
++        raise SystemExit('Unexpected APK application ID')
++
++    exports = apk_exports(args.apk)
++    methods = set(native_methods(args.classes))
++    if not methods:
++        raise SystemExit(f'No native declarations found in {args.classes}')
++    expected = {name for short, signature in methods for name in (short, short + '__' + signature)}
++    missing = {short + '__' + signature for short, signature in methods
++               if short not in exports and short + '__' + signature not in exports}
++    if missing:
++        raise SystemExit('Missing JNI exports:\n' + '\n'.join(sorted(missing)))
++    unused = {symbol for symbol in exports - expected if symbol.startswith('Java_com_winlite_')}
++    if unused:
++        raise SystemExit('JNI exports without app declarations:\n' + '\n'.join(sorted(unused)))
++    print(f'APK signature, resources, ARM64 libraries and {len(methods)} JNI declarations verified')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/tools/test-bridge.sh b/tools/test-bridge.sh
+index f01a6372e4471b3fac92bf0d018c28c706bf5b45..4834abc97ecc39aba69cd727b234b14ecf191455 100755
+--- a/tools/test-bridge.sh
++++ b/tools/test-bridge.sh
+@@ -20,7 +20,12 @@ c++ "${inc[@]}" app/native/core/save/*.cpp app/native/jni/save*cpp "$ct/files/zi
+ 
+ # Reuse the compiler already resolved by the Android build. No additional Gradle module.
+ cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+-version=$(awk '/org.jetbrains.kotlin.android/ {gsub(/\047/,"",$4); print $4}' build.gradle)
++version=$(python3 - <<'PYTHON'
++import tomllib
++with open('gradle/libs.versions.toml', 'rb') as catalog:
++    print(tomllib.load(catalog)['versions']['kotlin'])
++PYTHON
++)
+ jar() {
+     local found
+     found=$(find "$cache/$1/$2/$3" -name "$2-$3.jar" -print -quit)

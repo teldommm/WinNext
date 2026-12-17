@@ -12,7 +12,7 @@
  */
 #include <jni.h>
 
-#include "../adrenotools/include/adrenotools/driver.h"
+#include <adrenotools/driver.h>
 
 JNIEXPORT void JNICALL
 Java_com_winlite_core_GpuTurbo_nativeSetTurbo(JNIEnv *env, jclass clazz, jboolean on)

@@ -13,7 +13,6 @@ import com.winlite.core.NativeLibraryIndex
 import com.winlite.core.RuntimeSelection
 import com.winlite.core.TarCompressorUtils
 import com.winlite.core.WineInfo
-import com.winlite.core.WineThemeManager
 import com.winlite.xenvironment.ImageFs
 import kotlinx.coroutines.CoroutineScope
 import org.json.JSONException
@@ -65,7 +64,6 @@ class ContainerManager(val context: Context) {
     fun activateContainer(container: Container): Boolean {
         val root = containerDirectory(container.id)
         container.rootDir = root
-        WineThemeManager.getUserWallpaperFile(context)
         val status = nativeActivateContainerAlias(homeDir.path, ImageFs.USER, root.name)
         if (status != ALIAS_ACTIVATED) Log.e(TAG, "Cannot activate container ${container.id} (status $status)")
         return status == ALIAS_ACTIVATED

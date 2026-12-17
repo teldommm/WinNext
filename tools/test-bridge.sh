@@ -20,7 +20,12 @@ c++ "${inc[@]}" app/native/core/save/*.cpp app/native/jni/save*cpp "$ct/files/zi
 
 # Reuse the compiler already resolved by the Android build. No additional Gradle module.
 cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
-version=$(awk '/org.jetbrains.kotlin.android/ {gsub(/\047/,"",$4); print $4}' build.gradle)
+version=$(python3 - <<'PYTHON'
+import tomllib
+with open('gradle/libs.versions.toml', 'rb') as catalog:
+    print(tomllib.load(catalog)['versions']['kotlin'])
+PYTHON
+)
 jar() {
     local found
     found=$(find "$cache/$1/$2/$3" -name "$2-$3.jar" -print -quit)

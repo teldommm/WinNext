@@ -46,7 +46,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     private var shortcutForImagePick: Shortcut? = null
     private var imagePickerLauncher: Runnable? = null
 
-    val libraryController = LibraryComposeHost.createController(activity, initialGridView())
+    val libraryController = LibraryComposeHost.createController(activity, preferences.getBoolean(GRID_VIEW, false))
     val callbacks: LibraryCallbacks = object : LibraryCallbacks {
         override fun onOpen(shortcutPath: String) {
             val shortcut = findShortcut(shortcutPath) ?: return
@@ -81,14 +81,6 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         override fun onOpenFileManager() {
             (activity as? MainActivity)?.navigateToMainDestination(R.id.main_menu_file_manager)
         }
-    }
-
-    private fun initialGridView(): Boolean {
-        if (preferences.getBoolean("enhanced_library_migrated", false)) {
-            return preferences.getBoolean(GRID_VIEW, false)
-        }
-        preferences.edit().putBoolean(GRID_VIEW, false).putBoolean("enhanced_library_migrated", true).apply()
-        return false
     }
 
     fun setImagePickerLauncher(launcher: Runnable?) {

@@ -17,7 +17,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
 import com.winlite.R
 import com.winlite.ui.theme.WinZTheme
 import kotlinx.coroutines.Dispatchers
@@ -26,9 +25,6 @@ import kotlinx.coroutines.withContext
 
 /** Shared destructive action UI; filesystem work stays off the UI thread. */
 object ConfirmActionDialog {
-    @JvmStatic fun show(fragment: Fragment, title: String, message: String, confirm: String, action: Runnable, success: Runnable) =
-        show(fragment.requireActivity(), title, message, confirm, action, success)
-
     @JvmStatic fun show(activity: android.app.Activity, title: String, message: String, confirm: String, action: Runnable, success: Runnable) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val tag = "confirm-destructive-action"

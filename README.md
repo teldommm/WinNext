@@ -32,12 +32,11 @@ Requires an ARM64 device running Android 9 or later.
 - **DXVK 2.4.1** is the recommended version when using the system Vulkan driver.
 
 ## Building
-JDK 17, Android SDK (compileSdk 35), NDK, Rust with the `aarch64-linux-android` target, `glslang-tools`, `ninja`, `zstd`. Exact steps are in `.github/workflows/build.yml`.
+The Android build uses the JDK, SDK, NDK and CMake versions in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Install Rust with the `aarch64-linux-android` target and the host tools `glslangValidator`, Ninja, Python 3 and Zstandard. See [the Android workflow](.github/workflows/build.yml) for Linux setup.
 
 The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X. Their build script compiles the C++ DLLs with a pinned, checksum-verified llvm-mingw toolchain. Enable **Direct XInput** under **Input** in a container or shortcut.
 
 ```bash
-chmod +x gradlew
 ./gradlew assembleRelease
 ```
 
@@ -45,12 +44,14 @@ chmod +x gradlew
 
 See the [refactoring plan](docs/WinNext-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
 
-Extract the latest cumulative ZIP into the repository root and allow it to overwrite matching files. Then run the cleanup script for your platform from the repository root:
+For a cumulative ZIP containing a Git patch, extract the patch and run `git apply --check path/to/changes.patch` followed by `git apply path/to/changes.patch` from the checkout at the base commit specified with the archive.
+
+For a source overlay ZIP, extract it into the repository root and run the cleanup script for your platform from that directory:
 
 - Linux or Termux — `bash tools/remove-obsolete-files.sh`
 - Windows — `powershell -NoProfile -ExecutionPolicy Bypass -File tools/remove-obsolete-files.ps1`
 
-Each cumulative ZIP applies to the original source checkout and includes the changes and cleanup from earlier steps.
+Cumulative archives include changes and cleanup from earlier steps.
 
 ## Credits
 

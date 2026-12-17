@@ -1,5 +1,5 @@
 #include <vulkan/vulkan.h>
-#include "../adrenotools/include/adrenotools/driver.h"
+#include <adrenotools/driver.h>
 #include <jni.h>
 #include <dlfcn.h>
 #include <cstdio>

@@ -1,5 +1,8 @@
-cmake_minimum_required(VERSION 3.22)
-project(WinLiteFiles LANGUAGES C CXX)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    cmake_minimum_required(VERSION 3.22.1)
+    project(WinLiteFiles LANGUAGES C CXX)
+    include(../owned_descriptor.cmake)
+endif()
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
@@ -11,7 +14,6 @@ set(BUILD_TESTING OFF)
 add_subdirectory(../third_party/archive archive-dependencies)
 target_sources(liblzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/sha_bridge.c")
 
-include(../owned_descriptor.cmake)
 add_library(winlite_files SHARED
     integrity.cpp download.cpp component.cpp steam_files.cpp steam_cloud.cpp
     filesystem.cpp index.cpp library.cpp tar.cpp zip.cpp

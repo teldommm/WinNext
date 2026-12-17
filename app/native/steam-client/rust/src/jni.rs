@@ -74,10 +74,6 @@ struct WinLiteSteamSessionHandle {
     state_observer: Arc<Mutex<Option<GlobalRef>>>,
     library_observer: Arc<Mutex<Option<GlobalRef>>>,
     library_observer_installed: Mutex<bool>,
-    /// Steam cell id sent with ContentServerDirectory.GetServersForSteamPipe (0 = let Steam pick
-    /// by the connection's location) and the datacenter code whose CDN hosts are preferred
-    /// (empty = directory order). Set from Kotlin (`nativeSetCdnPreference`).
-    cdn_preference: Mutex<(u32, String)>,
     /// Announce Online at logon (see `CMClientRuntime::set_auto_persona_online`). Applied to the
     /// runtime when it is created and live-updated by `nativeSetAutoPersonaOnline`.
     auto_persona_online: AtomicBool,
@@ -98,16 +94,8 @@ impl WinLiteSteamSessionHandle {
             state_observer: Arc::new(Mutex::new(None)),
             library_observer: Arc::new(Mutex::new(None)),
             library_observer_installed: Mutex::new(false),
-            cdn_preference: Mutex::new((0, String::new())),
             auto_persona_online: AtomicBool::new(true),
         }
-    }
-
-    fn cdn_preference(&self) -> (u32, String) {
-        self.cdn_preference
-            .lock()
-            .map(|guard| guard.clone())
-            .unwrap_or((0, String::new()))
     }
 
     fn enqueue_proto(&self, message: Option<OutboundProtoMessage>) -> bool {
@@ -350,7 +338,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     mut env: JNIEnv,
     _class: JClass,
 ) -> jstring {
-    new_string_or_null(&mut env, version::version().string)
+    new_string_or_null(&mut env, version::VERSION)
 }
 
 pub fn empty_byte_array(env: JNIEnv) -> jbyteArray {
@@ -1042,22 +1030,17 @@ fn request_app_ownership_ticket(
     Some(response)
 }
 
-/// CDN pool for SteamPipe. `cell_id` 0 lets Steam pick by the connection's location; a non-zero
-/// cell (the logon response's cell id) asks for that region's pool. `prefer_dc` reorders the pool
-/// so `cache<N>-<dc>.steamcontent.com` hosts come first (see `prefer_cdn_servers_for_dc`).
+/// Ask SteamPipe for the CDN pool serving the connection's location.
 fn request_cdn_servers(
     runtime: &Arc<CMClientRuntime>,
-    cell_id: u32,
-    prefer_dc: &str,
     timeout: Duration,
 ) -> Option<Vec<crate::pb::ccontentserverdirectory::CContentServerDirectoryServerInfo>> {
     let body = request_authed_service_body(runtime, timeout, |core, job_id| {
-        core.build_get_cdn_servers_call(cell_id, job_id)
+        core.build_get_cdn_servers_call(0, job_id)
     })?;
     let servers =
         crate::pb::ccontentserverdirectory::CContentServerDirectoryGetServersForSteamPipeResponse::deserialize(&body)
             .map(|response| response.servers)?;
-    let servers = crate::depot_downloader::prefer_cdn_servers_for_dc(servers, prefer_dc);
     let preview = servers
         .iter()
         .take(4)
@@ -1067,7 +1050,7 @@ fn request_cdn_servers(
     android_log(
         "WINLITE_STEAM_DL",
         &format!(
-            "cdn pool: {} server(s) cell={cell_id} prefer_dc='{prefer_dc}' first=[{preview}]",
+            "cdn pool: {} server(s) first=[{preview}]",
             servers.len()
         ),
     );
@@ -1102,7 +1085,7 @@ fn request_cdn_servers(
     android_log(
         "WINLITE_STEAM_DL",
         &format!(
-            "cdn pool detail: requested(cell={cell_id} max_servers={requested_max_servers}) \
+            "cdn pool detail: requested(max_servers={requested_max_servers}) \
 entries={} distinct_host={distinct_host} distinct_vhost_key={distinct_vhost} usable={} \
 dropped_china={dropped_china} dropped_no_host={dropped_no_host}",
             servers.len(),
@@ -2039,27 +2022,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     new_string_or_null(&mut env, &value)
 }
 
-/// Every known relationship as `[{"sid","rel"}]` (EFriendRelationship values) — the roster's
-/// friend / incoming-invite / outgoing-invite buckets. Cheap: a cached map, no network.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendRelationships(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return new_string_or_null(&mut env, "[]");
-    };
-    let value = json!(handle
-        .core
-        .friend_relationships()
-        .iter()
-        .map(|(sid, rel)| json!({ "sid": *sid as i64, "rel": rel }))
-        .collect::<Vec<_>>())
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
-
 #[no_mangle]
 pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSelfPersona(
     mut env: JNIEnv,
@@ -2267,201 +2229,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     new_string_or_null(&mut env, &url)
 }
 
-/// Blocking typing notification (`FriendMessages.SendMessage`, chat_entry_type 2).
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSendFriendTyping(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return JNI_FALSE;
-    };
-    let ok = request_authed_service_success(&runtime, Duration::from_secs(10), |core, job_id| {
-        core.build_send_friend_message_typed(
-            steam_id as u64,
-            crate::pb::cfriendmessages::CHAT_ENTRY_TYPE_TYPING,
-            "",
-            false,
-            job_id,
-        )
-    });
-    if ok {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
-}
-
-/// Fire-and-forget `CMsgClientAddFriend` — by SteamID64 (`steam_id` != 0) or by account name /
-/// e-mail. The verdict arrives as `CMsgClientAddFriendResponse` (EMsg 792) on the firehose.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeAddFriend(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-    account_name: JString,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    let name = jstring_to_string(&mut env, &account_name).unwrap_or_default();
-    if handle.enqueue_proto(handle.core.build_add_friend(steam_id as u64, &name)) {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
-}
-
-/// Fire-and-forget `CMsgClientRemoveFriend` (remove / decline / cancel an invite).
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeRemoveFriend(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    if handle.enqueue_proto(handle.core.build_remove_friend(steam_id as u64)) {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
-}
-
-/// Blocking friend profile lookup (`CMsgClientFriendProfileInfo`); JSON or null.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFriendProfileInfo(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(body) = request_proto_body(&runtime, Duration::from_secs(15), |core, job_id| {
-        core.build_friend_profile_info(steam_id as u64, job_id)
-    }) else {
-        return ptr::null_mut();
-    };
-    let Some(resp) =
-        crate::pb::cmsg_client_friends_ops::CMsgClientFriendProfileInfoResponse::deserialize(&body)
-    else {
-        return ptr::null_mut();
-    };
-    let value = json!({
-        "eresult": resp.eresult,
-        "steamId": resp.steamid_friend as i64,
-        "timeCreated": resp.time_created,
-        "realName": resp.real_name,
-        "cityName": resp.city_name,
-        "stateName": resp.state_name,
-        "countryName": resp.country_name,
-        "headline": resp.headline,
-        "summary": resp.summary,
-    })
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
-
-/// Blocking `UserAccount.CreateFriendInviteToken#1`; the raw invite token or null.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCreateFriendInviteToken(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(body) =
-        request_authed_service_body(&runtime, Duration::from_secs(15), |core, job_id| {
-            core.build_create_friend_invite_token_call(job_id)
-        })
-    else {
-        return ptr::null_mut();
-    };
-    let Some(resp) =
-        crate::pb::cuseraccount::CUserAccountCreateFriendInviteTokenResponse::deserialize(&body)
-    else {
-        return ptr::null_mut();
-    };
-    if resp.invite_token.is_empty() {
-        return ptr::null_mut();
-    }
-    new_string_or_null(&mut env, &resp.invite_token)
-}
-
-/// Blocking web-audience access token mint (`Authentication.GenerateAccessTokenForApp`, no
-/// renewal) for the community `steamLoginSecure` cookie (chat image upload, user search). The
-/// refresh token only travels to Steam; it is never logged.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGenerateWebAccessToken(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    refresh_token: JString,
-    steam_id: jlong,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(refresh_token) = jstring_to_string(&mut env, &refresh_token) else {
-        return ptr::null_mut();
-    };
-    let steam_id = if steam_id != 0 {
-        steam_id as u64
-    } else {
-        handle.core.steam_id()
-    };
-    if refresh_token.is_empty() || steam_id == 0 {
-        return ptr::null_mut();
-    }
-    let request = crate::pb::cauthentication::AccessTokenGenerateForAppRequest {
-        refresh_token,
-        steamid: steam_id,
-        renewal_type: crate::pb::cauthentication::EAuthTokenRenewalType::None,
-    }
-    .serialize();
-    let Some(token_body) =
-        request_authed_service_body(&runtime, Duration::from_secs(15), move |core, job_id| {
-            core.build_authed_service_call(
-                "Authentication.GenerateAccessTokenForApp#1",
-                job_id,
-                request,
-            )
-        })
-    else {
-        return ptr::null_mut();
-    };
-    let access_token = crate::pb::cauthentication::AccessTokenGenerateForAppResponse::deserialize(
-        &token_body,
-    )
-    .map(|r| r.access_token)
-    .unwrap_or_default();
-    if access_token.is_empty() {
-        return ptr::null_mut();
-    }
-    new_string_or_null(&mut env, &access_token)
-}
-
 #[no_mangle]
 pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetPersonaState(
     _env: JNIEnv,
@@ -2609,50 +2376,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     handle.enqueue_proto(handle.core.build_notify_games_played_full(
         game_id, &extras, &processes, os_type,
     ));
-}
-
-/// Blocking `Player.SetRichPresence#1` for [app_id] with the key/values in [kv_json] (a JSON
-/// object of strings; an empty object clears the presence). True when Steam acknowledged.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetRichPresence(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    app_id: jint,
-    kv_json: JString,
-) -> jboolean {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return JNI_FALSE;
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return JNI_FALSE;
-    };
-    let raw = jstring_to_string(&mut env, &kv_json).unwrap_or_default();
-    let kv: Vec<(String, String)> = serde_json::from_str::<serde_json::Value>(&raw)
-        .ok()
-        .and_then(|v| v.as_object().cloned())
-        .map(|obj| {
-            obj.into_iter()
-                .map(|(k, v)| {
-                    let value = match v {
-                        serde_json::Value::String(s) => s,
-                        serde_json::Value::Null => String::new(),
-                        other => other.to_string(),
-                    };
-                    (k, value)
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let app_id = if app_id < 0 { 0 } else { app_id as u32 };
-    let ok = request_authed_service_success(&runtime, Duration::from_secs(10), |core, job_id| {
-        core.build_rich_presence_call(app_id, kv, job_id)
-    });
-    if ok {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
-    }
 }
 
 #[no_mangle]
@@ -3464,7 +3187,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     let max_process_workers = decompress_workers.max(1) as u32;
     handle.download_cancel.store(false, Ordering::Relaxed);
     let download_cancel = Arc::clone(&handle.download_cancel);
-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
 
     thread::spawn(move || {
         let timeout = Duration::from_secs(30);
@@ -3475,8 +3197,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
             );
             return;
         }
-        let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout)
-        else {
+        let Some(servers) = request_cdn_servers(&runtime, timeout) else {
             dispatch_download_complete(
                 listener.clone(),
                 crate::depot_downloader::DepotDownloadResult::fail(
@@ -3686,164 +3407,6 @@ fn dispatch_download_progress(
         ],
     );
     clear_pending_exception(&mut env);
-}
-
-/// `ClientCheckAppBetaPassword` for a password-protected beta branch. Returns JSON
-/// `{"eresult":n,"betas":{"<branch>":"<hex AES-256 key>"}}` (`eresult` 0 = no reply); the key
-/// decrypts `depots/<id>/encryptedmanifests/<branch>/gid` (AES-256-ECB, PKCS7) into the manifest id.
-/// The password itself is never logged.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeCheckAppBetaPassword(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    app_id: jint,
-    password: JString,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(password) = jstring_to_string(&mut env, &password) else {
-        return ptr::null_mut();
-    };
-    let app_id = app_id.max(0) as u32;
-    let Some((header_eresult, body)) =
-        request_proto_response(&runtime, Duration::from_secs(30), |core, job_id| {
-            core.build_check_app_beta_password(app_id, &password, job_id)
-        })
-    else {
-        return ptr::null_mut();
-    };
-    let (eresult, betas) =
-        match crate::pb::cmsg_client_check_app_beta_password::CMsgClientCheckAppBetaPasswordResponse::deserialize(&body) {
-            Some(response) => {
-                let mut map = serde_json::Map::new();
-                for beta in response.betapasswords {
-                    if !beta.betaname.is_empty() {
-                        map.insert(beta.betaname, json!(beta.betapassword));
-                    }
-                }
-                (response.eresult, serde_json::Value::Object(map))
-            }
-            None => (header_eresult, json!({})),
-        };
-    android_log(
-        "WINLITE_STEAM_DL",
-        &format!(
-            "check beta password app={app_id}: eresult={eresult} branches={}",
-            betas.as_object().map(|m| m.len()).unwrap_or(0)
-        ),
-    );
-    let value = json!({ "eresult": eresult, "betas": betas }).to_string();
-    new_string_or_null(&mut env, &value)
-}
-
-/// Metadata-only manifest fetch for one depot (no chunk data, no depot key): the manifest's
-/// declared totals + a block-rounded on-disk estimate over its regular files. Returns JSON
-/// `{"uncompressed":u64,"compressed":u64,"disk":u64,"files":n}` or null (not logged on, request
-/// code refused, CDN failure). Blocking; call off the main thread.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeFetchManifestSizes(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    app_id: jint,
-    depot_id: jint,
-    manifest_id: jlong,
-    branch: JString,
-    ca_bundle_path: JString,
-) -> jstring {
-    const BLOCK_BYTES: u64 = 4096;
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let app_id = app_id.max(0) as u32;
-    let depot_id = depot_id.max(0) as u32;
-    let manifest_id = manifest_id as u64;
-    if app_id == 0 || depot_id == 0 || manifest_id == 0 {
-        return ptr::null_mut();
-    }
-    let branch = jstring_to_string(&mut env, &branch).unwrap_or_else(|| "public".to_string());
-    let ca_bundle_path = jstring_to_string(&mut env, &ca_bundle_path).unwrap_or_default();
-    let timeout = Duration::from_secs(30);
-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
-    let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout) else {
-        return ptr::null_mut();
-    };
-    let servers = crate::depot_downloader::filter_usable_cdn_servers(servers);
-    let cancel = AtomicBool::new(false);
-    let request_code = match resolve_manifest_code_with_retry(
-        &runtime, app_id, depot_id, manifest_id, &branch, timeout, &cancel,
-    ) {
-        CodeResolution::Code(code) => code,
-        _ => return ptr::null_mut(),
-    };
-    let cdn = crate::cdn_client::CdnClient::new(ca_bundle_path);
-    let fetched = crate::depot_downloader::fetch_manifest_with_retry(
-        &cdn,
-        &servers,
-        depot_id,
-        manifest_id,
-        request_code,
-        "",
-        crate::cdn_client::CdnClient::default_timeout(),
-    );
-    if !fetched.ok() {
-        android_log(
-            "WINLITE_STEAM_DL",
-            &format!("manifest sizes depot={depot_id}: fetch failed ({})", fetched.error),
-        );
-        return ptr::null_mut();
-    }
-    let Some(manifest) = crate::content_manifest::ContentManifest::parse(&fetched.raw_manifest)
-    else {
-        return ptr::null_mut();
-    };
-    // Same rule as the JavaSteam resolver: symlinks and empty entries occupy no data blocks;
-    // degrade to the raw uncompressed total when the file list carries no sizes.
-    let mut disk = 0u64;
-    for file in &manifest.files {
-        if !file.linktarget.is_empty() || file.size == 0 {
-            continue;
-        }
-        disk += file.size.div_ceil(BLOCK_BYTES) * BLOCK_BYTES;
-    }
-    let uncompressed = manifest.metadata.cb_disk_original;
-    if disk == 0 {
-        disk = uncompressed;
-    }
-    let value = json!({
-        "uncompressed": uncompressed,
-        "compressed": manifest.metadata.cb_disk_compressed,
-        "disk": disk,
-        "files": manifest.files.len(),
-    })
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeSetCdnPreference(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    cell_id: jint,
-    prefer_dc: JString,
-) {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return;
-    };
-    let prefer_dc = jstring_to_string(&mut env, &prefer_dc).unwrap_or_default();
-    let cell_id = cell_id.max(0) as u32;
-    if let Ok(mut guard) = handle.cdn_preference.lock() {
-        *guard = (cell_id, prefer_dc.trim().to_ascii_lowercase());
-    }
 }
 
 #[no_mangle]
@@ -4191,8 +3754,7 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     let app_id = app_id as u32;
     let manifest_id = manifest_id as u64;
     let timeout = Duration::from_secs(30);
-    let (cdn_cell_id, cdn_prefer_dc) = handle.cdn_preference();
-    let Some(servers) = request_cdn_servers(&runtime, cdn_cell_id, &cdn_prefer_dc, timeout) else {
+    let Some(servers) = request_cdn_servers(&runtime, timeout) else {
         return -1;
     };
     let DepotKeyOutcome::Granted(depot_key) =
@@ -4898,434 +4460,6 @@ pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLit
     new_string_or_null(&mut env, &value)
 }
 
-
-/// Steam's default profile language when the caller does not supply one.
-const DEFAULT_PROFILE_LANGUAGE: &str = "english";
-
-/// Low 32 bits of a SteamID64 — the account id the CM level lookup addresses.
-fn account_id_of(steam_id: u64) -> u32 {
-    (steam_id & 0xffff_ffff) as u32
-}
-
-/// `CMsgClientFSGetFriendsSteamLevels` (EMsg 7528) for a batch of SteamID64s; returns
-/// `(accountid, level)` pairs. Accounts the CM declines to answer for are simply absent.
-fn fetch_steam_levels(
-    runtime: &Arc<CMClientRuntime>,
-    steam_ids: &[u64],
-    timeout: Duration,
-) -> Option<Vec<(u32, u32)>> {
-    let account_ids = steam_ids
-        .iter()
-        .copied()
-        .filter(|sid| *sid != 0)
-        .map(account_id_of)
-        .collect::<Vec<_>>();
-    if account_ids.is_empty() {
-        return None;
-    }
-    let body = request_proto_body(runtime, timeout, |core, job_id| {
-        core.build_friends_steam_levels(&account_ids, job_id)
-    })?;
-    let response =
-        crate::pb::cmsg_client_fs_get_friends_steam_levels::CMsgClientFSGetFriendsSteamLevelsResponse::deserialize(&body)?;
-    Some(
-        response
-            .friends
-            .into_iter()
-            .map(|friend| (friend.accountid, friend.level))
-            .collect(),
-    )
-}
-
-/// `Player.GetProfileItemsEquipped#1` for one SteamID64.
-fn fetch_equipped_profile_items(
-    runtime: &Arc<CMClientRuntime>,
-    steam_id: u64,
-    language: &str,
-    timeout: Duration,
-) -> Option<crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse> {
-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
-        core.build_profile_items_equipped_call(steam_id, language, job_id)
-    })?;
-    crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse::deserialize(&body)
-}
-
-/// `Player.GetFavoriteBadge#1` for one SteamID64.
-fn fetch_favorite_badge(
-    runtime: &Arc<CMClientRuntime>,
-    steam_id: u64,
-    timeout: Duration,
-) -> Option<crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse> {
-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
-        core.build_favorite_badge_call(steam_id, job_id)
-    })?;
-    crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse::deserialize(&body)
-}
-
-/// `Player.GetOwnedGames#1` for one SteamID64. Empty for a private "game details" profile.
-fn fetch_owned_games(
-    runtime: &Arc<CMClientRuntime>,
-    steam_id: u64,
-    timeout: Duration,
-) -> Option<crate::pb::cplayer::CPlayerGetOwnedGamesResponse> {
-    let body = request_authed_service_body(runtime, timeout, |core, job_id| {
-        core.build_owned_games_call(steam_id, job_id)
-    })?;
-    crate::pb::cplayer::CPlayerGetOwnedGamesResponse::deserialize(&body)
-}
-
-fn profile_item_json(item: Option<&crate::pb::cplayer::CPlayerProfileItem>) -> serde_json::Value {
-    let Some(item) = item.filter(|item| !item.is_empty()) else {
-        return serde_json::Value::Null;
-    };
-    json!({
-        "communityItemId": item.communityitemid.to_string(),
-        "imageSmall": item.image_small,
-        "imageLarge": item.image_large,
-        "name": item.name,
-        "itemTitle": item.item_title,
-        "itemDescription": item.item_description,
-        "appId": item.appid,
-        "itemType": item.item_type,
-        "itemClass": item.item_class,
-        "movieWebm": item.movie_webm,
-        "movieMp4": item.movie_mp4,
-        "movieWebmSmall": item.movie_webm_small,
-        "movieMp4Small": item.movie_mp4_small,
-        "equippedFlags": item.equipped_flags,
-        "tiled": item.tiled,
-        "profileColors": item
-            .profile_colors
-            .iter()
-            .map(|color| json!({ "styleName": color.style_name, "color": color.color }))
-            .collect::<Vec<_>>(),
-    })
-}
-
-fn equipped_items_json(
-    response: &crate::pb::cplayer::CPlayerGetProfileItemsEquippedResponse,
-) -> serde_json::Value {
-    json!({
-        "avatarFrame": profile_item_json(response.avatar_frame.as_ref()),
-        "profileBackground": profile_item_json(response.profile_background.as_ref()),
-        "miniProfileBackground": profile_item_json(response.mini_profile_background.as_ref()),
-        "animatedAvatar": profile_item_json(response.animated_avatar.as_ref()),
-        "profileModifier": profile_item_json(response.profile_modifier.as_ref()),
-        "steamDeckKeyboardSkin": profile_item_json(response.steam_deck_keyboard_skin.as_ref()),
-    })
-}
-
-fn favorite_badge_json(
-    badge: &crate::pb::cplayer::CPlayerGetFavoriteBadgeResponse,
-) -> serde_json::Value {
-    if !badge.has_favorite_badge {
-        return serde_json::Value::Null;
-    }
-    json!({
-        "badgeId": badge.badgeid,
-        "communityItemId": badge.communityitemid.to_string(),
-        "itemType": badge.item_type,
-        "borderColor": badge.border_color,
-        "appId": badge.appid,
-        "level": badge.level,
-    })
-}
-
-fn owned_game_json(game: &crate::pb::cplayer::CPlayerOwnedGame) -> serde_json::Value {
-    json!({
-        "appId": game.appid,
-        "name": game.name,
-        "playtimeTwoWeeks": game.playtime_2weeks,
-        "playtimeForever": game.playtime_forever,
-        "imgIconUrl": game.img_icon_url,
-        "sortAs": game.sort_as,
-        "rtimeLastPlayed": game.rtime_last_played,
-    })
-}
-
-fn recently_played_games(
-    response: &crate::pb::cplayer::CPlayerGetOwnedGamesResponse,
-    max_count: usize,
-) -> Vec<&crate::pb::cplayer::CPlayerOwnedGame> {
-    let mut recent = response
-        .games
-        .iter()
-        .filter(|game| game.playtime_2weeks > 0)
-        .collect::<Vec<_>>();
-    if recent.is_empty() {
-        recent = response
-            .games
-            .iter()
-            .filter(|game| game.rtime_last_played > 0)
-            .collect();
-        recent.sort_by(|a, b| b.rtime_last_played.cmp(&a.rtime_last_played));
-    } else {
-        recent.sort_by(|a, b| {
-            b.playtime_2weeks
-                .cmp(&a.playtime_2weeks)
-                .then_with(|| b.rtime_last_played.cmp(&a.rtime_last_played))
-        });
-    }
-    recent.truncate(max_count);
-    recent
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetSteamLevels(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_ids: JLongArray,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let len = env.get_array_length(&steam_ids).unwrap_or(0);
-    if len <= 0 {
-        return new_string_or_null(&mut env, "[]");
-    }
-    let mut ids = vec![0i64; len as usize];
-    if env.get_long_array_region(&steam_ids, 0, &mut ids).is_err() {
-        return ptr::null_mut();
-    }
-    let ids = ids.into_iter().map(|id| id as u64).collect::<Vec<_>>();
-    let Some(levels) = fetch_steam_levels(&runtime, &ids, Duration::from_secs(15)) else {
-        return ptr::null_mut();
-    };
-    // Map account ids back onto the SteamID64s the caller asked about.
-    let value = json!(ids
-        .iter()
-        .filter_map(|sid| {
-            let account_id = account_id_of(*sid);
-            levels
-                .iter()
-                .find(|(id, _)| *id == account_id)
-                .map(|(_, level)| json!({
-                    "steamId": *sid as i64,
-                    "accountId": account_id,
-                    "level": level,
-                }))
-        })
-        .collect::<Vec<_>>())
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
-
-/// Blocking `Player.GetProfileItemsEquipped#1` for any SteamID64; JSON or null.
-///
-/// Slots with nothing equipped come back as JSON null. Equipped items are public profile
-/// decoration, so this resolves for friends as well as for the signed-in user.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetEquippedProfileItems(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-    language: JString,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let language = jstring_to_string(&mut env, &language)
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| DEFAULT_PROFILE_LANGUAGE.to_string());
-    let Some(response) = fetch_equipped_profile_items(
-        &runtime,
-        steam_id as u64,
-        &language,
-        Duration::from_secs(15),
-    ) else {
-        return ptr::null_mut();
-    };
-    new_string_or_null(&mut env, &equipped_items_json(&response).to_string())
-}
-
-/// Blocking `Player.GetFavoriteBadge#1` for any SteamID64; JSON, `null` when no badge is
-/// showcased, or null when the request never landed.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetFavoriteBadge(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(badge) = fetch_favorite_badge(&runtime, steam_id as u64, Duration::from_secs(15))
-    else {
-        return ptr::null_mut();
-    };
-    new_string_or_null(&mut env, &favorite_badge_json(&badge).to_string())
-}
-
-/// Recently played games for any SteamID64, derived from `Player.GetOwnedGames#1`
-/// (no extra round trip). JSON array of owned-game objects, newest/most-played first.
-///
-/// Empty for an account whose game details are private.
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetRecentlyPlayedGames(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-    max_count: jint,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let Some(response) = fetch_owned_games(&runtime, steam_id as u64, Duration::from_secs(30))
-    else {
-        return ptr::null_mut();
-    };
-    let max_count = if max_count <= 0 {
-        usize::MAX
-    } else {
-        max_count as usize
-    };
-    let value = json!(recently_played_games(&response, max_count)
-        .into_iter()
-        .map(owned_game_json)
-        .collect::<Vec<_>>())
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_winlite_feature_stores_steam_winlitesteam_WinLiteSteamSession_nativeGetPlayerProfile(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    steam_id: jlong,
-    language: JString,
-    max_recent: jint,
-) -> jstring {
-    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
-        return ptr::null_mut();
-    };
-    let Some(runtime) = handle.connected_runtime() else {
-        return ptr::null_mut();
-    };
-    let steam_id = steam_id as u64;
-    if steam_id == 0 {
-        return ptr::null_mut();
-    }
-    let language = jstring_to_string(&mut env, &language)
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| DEFAULT_PROFILE_LANGUAGE.to_string());
-    let max_recent = if max_recent <= 0 {
-        usize::MAX
-    } else {
-        max_recent as usize
-    };
-    let timeout = Duration::from_secs(15);
-
-    let profile_info = request_proto_body(&runtime, timeout, |core, job_id| {
-        core.build_friend_profile_info(steam_id, job_id)
-    })
-    .and_then(|body| {
-        crate::pb::cmsg_client_friends_ops::CMsgClientFriendProfileInfoResponse::deserialize(&body)
-    })
-    .map(|resp| {
-        json!({
-            "eresult": resp.eresult,
-            "timeCreated": resp.time_created,
-            "realName": resp.real_name,
-            "cityName": resp.city_name,
-            "stateName": resp.state_name,
-            "countryName": resp.country_name,
-            "headline": resp.headline,
-            "summary": resp.summary,
-        })
-    })
-    .unwrap_or(serde_json::Value::Null);
-
-    let level = fetch_steam_levels(&runtime, &[steam_id], timeout)
-        .and_then(|levels| {
-            let account_id = account_id_of(steam_id);
-            levels
-                .into_iter()
-                .find(|(id, _)| *id == account_id)
-                .map(|(_, level)| level)
-        })
-        .map(serde_json::Value::from)
-        .unwrap_or(serde_json::Value::Null);
-
-    let favorite_badge = fetch_favorite_badge(&runtime, steam_id, timeout)
-        .map(|badge| favorite_badge_json(&badge))
-        .unwrap_or(serde_json::Value::Null);
-
-    let equipped = fetch_equipped_profile_items(&runtime, steam_id, &language, timeout)
-        .map(|response| equipped_items_json(&response))
-        .unwrap_or(serde_json::Value::Null);
-
-    let owned = fetch_owned_games(&runtime, steam_id, Duration::from_secs(30));
-    let games_public = owned
-        .as_ref()
-        .is_some_and(|response| response.game_count > 0 || !response.games.is_empty());
-    let (owned_count, playtime_forever, playtime_two_weeks, recently_played) = match owned
-        .as_ref()
-        .filter(|_| games_public)
-    {
-        Some(response) => {
-            let forever: i64 = response
-                .games
-                .iter()
-                .map(|game| i64::from(game.playtime_forever))
-                .sum();
-            let two_weeks: i64 = response
-                .games
-                .iter()
-                .map(|game| i64::from(game.playtime_2weeks))
-                .sum();
-            let recent = json!(recently_played_games(response, max_recent)
-                .into_iter()
-                .map(owned_game_json)
-                .collect::<Vec<_>>());
-            (
-                serde_json::Value::from(response.game_count.max(response.games.len() as u32)),
-                serde_json::Value::from(forever),
-                serde_json::Value::from(two_weeks),
-                recent,
-            )
-        }
-        None => (
-            serde_json::Value::Null,
-            serde_json::Value::Null,
-            serde_json::Value::Null,
-            serde_json::Value::Null,
-        ),
-    };
-
-    let value = json!({
-        "steamId": steam_id as i64,
-        "accountId": account_id_of(steam_id),
-        "isSelf": steam_id == handle.core.steam_id(),
-        "level": level,
-        "favoriteBadge": favorite_badge,
-        "equipped": equipped,
-        "profileInfo": profile_info,
-        "gamesPublic": games_public,
-        "ownedGameCount": owned_count,
-        "playtimeForeverMinutes": playtime_forever,
-        "playtimeTwoWeeksMinutes": playtime_two_weeks,
-        "recentlyPlayed": recently_played,
-    })
-    .to_string();
-    new_string_or_null(&mut env, &value)
-}
 
 /// How long to wait for the CM's post-grant `CMsgClientLicenseList` push before reporting that
 /// the new package is not visible yet. Steam pushes it unprompted within a second or so; there is
