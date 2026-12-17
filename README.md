@@ -1,12 +1,10 @@
 <p align="center">
-  <img src="logo.png" alt="WinLite" width="600">
+  <img src="docs/logo.png" alt="WinLite" width="600">
 </p>
 
 # WinLite
 
 WinLite is ludashi fork, runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or optional WowBox64.
-
-See the [refactoring plan](docs/WinLite-3.0-Refactor.md) and [Core verification guide](docs/CORE-1.1.md).
 
 ## Features
 
@@ -42,6 +40,17 @@ The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X.
 chmod +x gradlew
 ./gradlew assembleRelease
 ```
+
+## WinNext 3.0
+
+See the [refactoring plan](docs/WinLite-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
+
+Extract the latest cumulative ZIP into the repository root and allow it to overwrite matching files. Then run the cleanup script for your platform from the repository root:
+
+- Linux or Termux — `bash tools/remove-obsolete-files.sh`
+- Windows — `powershell -NoProfile -ExecutionPolicy Bypass -File tools/remove-obsolete-files.ps1`
+
+Each cumulative ZIP applies to the original source checkout and includes the changes and cleanup from earlier steps.
 
 ## Credits
 

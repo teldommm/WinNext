@@ -1,11 +1,12 @@
 *.iml
 .gradle
-.kotlin/
-local.properties
+/local.properties
+/app/local.properties
 /.idea/
 .DS_Store
 /build
 /captures
+AGENTS.md.
 .externalNativeBuild
 .cxx
 app/src/main/assets/imagefs.txz

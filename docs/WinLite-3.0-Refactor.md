@@ -82,6 +82,12 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 Физическое расположение Kotlin-файлов не должно повторять полный namespace. Например, com.winlite.ui.settings размещается в app/kotlin/ui/settings/.
 
+## Progress
+
+**Step 1 — Repository Cleanup: complete.** Moved the refactoring plan, README artwork, and Android SysVSHM build notes into `docs/`. Removed the applied Direct XInput patch, Kotlin migration file list, module-local Gradle configuration, duplicate Gradle Wrapper, and stale submodule metadata. Added Linux and Windows cleanup scripts for cumulative ZIP overlays.
+
+**Remaining work:** Steps 2–14. The next step is Dead Code Cleanup.
+
 Порядок работ
 
 1. Repository Cleanup. Очистить корень репозитория от старых патчей, артефактов миграции, локальных конфигураций, дублирующих Gradle Wrapper и ненужных файлов. Перенести документацию в docs/.
@@ -123,19 +129,8 @@ applicationId = "com.winlite.bionic"	Сохранить
 
 WinLite 2.0 — Kotlin Migration	✅ Завершён
 WinLite Core 1.0 — Native Engine	✅ Базовая реализация завершена
-WinLite Core 1.1 — Finalization & JNI Cleanup	Исправления по аудиту внесены, проверка на Android открыта
+WinLite Core 1.1 — Finalization & JNI Cleanup	Следующий этап
 WinNext 3.0 — Architecture & Repository Refactoring	После Core 1.1
 
 
 Сначала доводим до ума логику и границы ответственности, затем окончательно упорядочиваем физическую структуру проекта.
-
-## Стабилизация после 76fa2ef
-
-- DirectXInput на C++ — запланированная часть проекта. Android публикует состояние контроллеров, гостевые DLL читают его и передают вибрацию. Rust остаётся в клиенте Steam.
-- Исправлены пути встроенного FEXCore, перезапуск активации контейнера, распознавание ошибок удаления компонентов и перенос ярлыков. Пути архивов сохранений передаются в стандартном UTF-8.
-- Определения команд, шагов и компонентов берутся из заголовков Core. Kotlin проверяет планы до открытия сессии. Разрешением на микрофон управляет Android.
-- Общие дескрипторы и потоки вынесены из X11. Состояние редактора ярлыков, привязки геймпада и управление потоками сессии отделены от экранов. Удалены дублирующий Gradle Wrapper, локальные настройки и применённый патч.
-- Проверки Linux включены в CI. Команды и оставшиеся сценарии приведены в [Core 1.1](CORE-1.1.md).
-- Основная перестройка каталогов, переименование namespace и библиотек, дальнейшее разделение UI и аудит внешних контрактов остаются в плане 3.0.
-
-История этапа — [план](FIRSTCORE.md) и [результаты на bfcafb1](FIRSTCORE-VERIFICATION.md).
