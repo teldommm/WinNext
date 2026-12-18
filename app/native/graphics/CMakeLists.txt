@@ -1,5 +1,3 @@
-add_subdirectory(pacer)
-
 target_sources(winlite_core PRIVATE
     graphics_config.cpp
     graphics_jni.cpp

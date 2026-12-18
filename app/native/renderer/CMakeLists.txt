@@ -43,12 +43,13 @@ vulkan_shader(window_postfx.frag window_postfx_frag USES_POSTFX)
 add_custom_target(winlite_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
 
 add_subdirectory(lsfg)
+add_subdirectory(pacer)
 
 target_sources(winlite_x11 PRIVATE
     VulkanRendererContext.cpp
     VulkanRendererFilters.cpp
     VulkanRendererLsfg.cpp
-    perf_hint.cpp
+    hint/perf_hint.cpp
 )
 add_dependencies(winlite_x11 winlite_vulkan_shaders)
 target_include_directories(winlite_x11 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")

@@ -10,7 +10,7 @@
 #include <android/native_window.h>
 #include "core/protocol_object.h"
 #include "native_drawable.h"
-#include "graphics/pacer/pacer_state.h"
+#include "renderer/pacer/pacer_state.h"
 
 namespace winlite::x11 {
 class ClientSession;
