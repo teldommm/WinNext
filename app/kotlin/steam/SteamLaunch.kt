@@ -39,13 +39,6 @@ object SteamLaunch {
     @JvmStatic fun gameArguments(shortcut: Shortcut): String =
         gameArguments(shortcut.getExtra("steamAppId").toIntOrNull(), shortcut.getExtra("execArgs"))
 
-    @JvmStatic fun launcherArguments(shortcut: Shortcut): String {
-        val appId = shortcut.getExtra("steamAppId").toIntOrNull()
-        return if (appId != null && shortcut.getExtra("steamLaunchMode", "RealSteam") == "RealSteam") {
-            specArgument(appId)
-        } else gameArguments(shortcut)
-    }
-
     private fun ensureLauncher(context: Context, steam: File) {
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         val stamp = File(steam, ".winlite-launcher")

@@ -42,18 +42,13 @@ The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X.
 ./gradlew assembleRelease
 ```
 
-## WinNext 3.0
+## Applying source updates
 
-See the [refactoring plan](docs/WinNext-3.0-Refactor.md) and the [Android SysVSHM build notes](docs/android-sysvshm.md).
+Start from the base commit specified with the update and keep local changes backed up.
 
-For a cumulative ZIP containing a Git patch, extract the patch and run `git apply --check path/to/changes.patch` followed by `git apply path/to/changes.patch` from the checkout at the base commit specified with the archive.
+For a Git patch, run `git apply --check path/to/changes.patch` and then `git apply path/to/changes.patch` from the repository root. Git applies file additions, modifications and deletions together.
 
-For a source overlay ZIP, extract it into the repository root and run the cleanup script for your platform from that directory:
-
-- Linux or Termux — `bash tools/remove-obsolete-files.sh`
-- Windows — `powershell -NoProfile -ExecutionPolicy Bypass -File tools/remove-obsolete-files.ps1`
-
-Cumulative archives include changes and cleanup from earlier steps.
+For a source overlay ZIP, extract it into the repository root and follow the deletion instructions supplied with that archive. Extraction alone cannot remove obsolete files. Only delete the paths explicitly listed for that update. A clean Git checkout does not require overlay cleanup.
 
 ## Credits
 

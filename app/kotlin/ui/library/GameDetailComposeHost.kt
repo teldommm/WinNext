@@ -34,12 +34,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -61,8 +59,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,7 +66,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
@@ -86,10 +81,8 @@ import ui.theme.OnArtwork
 import ui.theme.TablerIcons
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
-import ui.theme.destructiveColor
 import ui.theme.destructiveListColor
 import ui.theme.tabularNumbers
-import kotlin.math.roundToInt
 
 interface GameDetailCallbacks {
     fun onBack()
@@ -294,9 +287,6 @@ private fun LandscapeDetailMenu(items: List<DetailActionItem>, size: Dp) {
     }
 }
 
-// Steam landscape poster: clears the title block (two title lines + container).
-internal val POSTER_TOP = 132.dp
-
 // Round plate for a control that sits on the artwork (back, favorite). Same translucent look as the
 // selected All / Favorites / Recent chip, but always light-on-dark: the artwork under it is darkened
 // by a scrim in every theme, so the White theme's dark glyph would vanish.
@@ -323,58 +313,6 @@ internal fun FavoriteButton(favorite: Boolean, onToggle: () -> Unit, modifier: M
             tint = if (favorite) controlAccentColor() else LocalContentColor.current
         )
     }
-}
-
-// Square button for the landscape panel: icon over a short caption, light on the dark panel.
-@Composable
-internal fun DetailIconAction(item: DetailActionItem, modifier: Modifier, compactCaption: Boolean) {
-    val content = when {
-        item.destructive -> destructiveColor()
-        item.accent -> controlAccentColor()
-        else -> Color.White
-    }
-    Surface(
-        onClick = item.onClick,
-        modifier = modifier.height(70.dp),
-        shape = WinZShapes.Medium,
-        color = OnArtwork.PlateFill,
-        contentColor = content,
-        border = BorderStroke(1.dp, OnArtwork.PlateBorder)
-    ) {
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.height(4.dp))
-            // A narrow cell (small landscape phone) falls back to a smaller caption so "Configure" fits.
-            val base = if (compactCaption) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
-            Text(
-                item.label,
-                style = if (compactCaption) base.copy(fontSize = 10.sp) else base,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
-}
-
-// The user's own portrait cover as a poster, bottom-left, kept sharp above the scrims and clear of
-// the title (top padding) and of the action panel (it is on the right).
-@Composable
-internal fun DetailPoster(artwork: Bitmap, ratio: Float, modifier: Modifier) {
-    Image(
-        artwork.asImageBitmap(),
-        null,
-        modifier
-            .padding(start = 34.dp, top = POSTER_TOP, bottom = 24.dp)
-            .fillMaxHeight()
-            .aspectRatio(ratio)
-            .kenBurns(amplitude = 0.04f, periodMs = 18_000, pan = 0f, phase = 0.5f)
-            .clip(WinZShapes.Small),
-        contentScale = ContentScale.Crop
-    )
 }
 
 // A wide picture of the user's own is the background itself; anything else that is only a cover
@@ -746,92 +684,6 @@ internal fun rememberStatEntries(stats: GameStats, always: Boolean = false): Lis
             // from the start, with a dash until the value arrives, so it doesn't pop in.
             if (stats.sizeText != null) add(StatEntry(TablerIcons.Database, sizeLabel, stats.sizeText, SIZE_VALUE_MIN_WIDTH))
             else if (always) add(StatEntry(TablerIcons.Database, sizeLabel, "\u2014", SIZE_VALUE_MIN_WIDTH))
-        }
-    }
-}
-
-// Use a single row when it fits, or two equal columns if the chips would need to shrink below 80%.
-@Composable
-internal fun StatChipRow(entries: List<StatEntry>, modifier: Modifier = Modifier) {
-    if (entries.isEmpty()) return
-    SubcomposeLayout(modifier) { constraints ->
-        val gap = 8.dp.roundToPx()
-        val available = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
-        val natural = Constraints()
-        // The parent asks for the full width (fillMaxWidth). A layout that reports less is centred in
-        // it, which put a lone chip in the middle: report at least the asked width and place from 0.
-        fun layoutWidth(content: Int): Int = content.coerceIn(constraints.minWidth, available)
-
-        // Composing the chips under a smaller density shrinks every dp and sp in them together, and
-        // the measured sizes are the real ones (nothing is scaled after the fact).
-        fun measureRow(slot: String, scale: Float): List<Placeable> {
-            val scaled = Density(density * scale, fontScale)
-            return subcompose(slot) {
-                CompositionLocalProvider(LocalDensity provides scaled) {
-                    entries.forEach { StatChip(it, fill = false) }
-                }
-            }.map { it.measure(natural) }
-        }
-        fun rowWidth(items: List<Placeable>, gapPx: Int): Int = items.sumOf { it.width } + gapPx * (items.size - 1)
-
-        var scale = 1f
-        var gapPx = gap
-        var items = measureRow("row0", scale)
-        var attempt = 0
-        while (rowWidth(items, gapPx) > available && attempt < 3) {
-            attempt++
-            // A hair under the exact ratio: rounding of the pieces must not push it over again.
-            scale *= available.toFloat() / rowWidth(items, gapPx) * 0.99f
-            if (scale < 0.8f) break
-            gapPx = (gap * scale).roundToInt()
-            items = measureRow("row$attempt", scale)
-        }
-        if (scale >= 0.8f && rowWidth(items, gapPx) <= available) {
-            val height = items.maxOf { it.height }
-            return@SubcomposeLayout layout(layoutWidth(rowWidth(items, gapPx)), height) {
-                var x = 0
-                items.forEach {
-                    it.placeRelative(x, 0)
-                    x += it.width + gapPx
-                }
-            }
-        }
-
-        val column = (available - gap) / 2
-        val cells = subcompose("grid") { entries.forEach { StatChip(it, fill = true) } }
-            .map { it.measure(Constraints(minWidth = column, maxWidth = column)) }
-        val rows = cells.chunked(2)
-        val rowHeights = rows.map { row -> row.maxOf { it.height } }
-        val height = rowHeights.sum() + gap * (rows.size - 1)
-        val width = if (cells.size == 1) column else column * 2 + gap
-        layout(layoutWidth(width), height) {
-            var y = 0
-            rows.forEachIndexed { index, row ->
-                row.forEachIndexed { col, cell -> cell.placeRelative(col * (column + gap), y) }
-                y += rowHeights[index] + gap
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatChip(entry: StatEntry, fill: Boolean) {
-    Surface(
-        modifier = if (fill) Modifier.fillMaxWidth() else Modifier,
-        shape = WinZShapes.Small,
-        color = OnArtwork.PanelFill,
-        border = BorderStroke(1.dp, OnArtwork.PlateBorder)
-    ) {
-        Row(
-            (if (fill) Modifier.fillMaxWidth() else Modifier).padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Icon(entry.icon, null, Modifier.size(16.dp), tint = OnArtwork.InfoIcon)
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(entry.label.uppercase(), color = OnArtwork.TextTertiary, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 12.sp), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(entry.value, modifier = Modifier.widthIn(min = entry.minValueWidth, max = 150.dp), color = OnArtwork.Text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.tabularNumbers())
-            }
         }
     }
 }

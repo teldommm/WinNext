@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import platform.AppUtils
 import ui.applyAppFullscreen
-import ui.theme.DialogSystemBarsPolicy
 
 /**
  * Base of the Steam screens. They follow WinLite's own system-bar policy (WinZSystemBars): portrait keeps the
@@ -32,7 +31,3 @@ open class ImmersiveSteamActivity : AppCompatActivity() {
         applyAppFullscreen(this)
     }
 }
-
-/** Puts a sheet / dialog window of a Steam screen on the same system-bar policy as the activity. */
-@androidx.compose.runtime.Composable
-internal fun SteamDialogFullscreen() = DialogSystemBarsPolicy()

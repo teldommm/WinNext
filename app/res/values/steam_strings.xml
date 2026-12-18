@@ -10,10 +10,6 @@
     <string name="steam_ui_slow">Slow</string>
     <string name="steam_ui_fast">Automatic (Recommended)</string>
     <string name="steam_ui_blazing">Extreme</string>
-    <string name="steam_ui_slow_help">Lower network and CPU usage</string>
-    <string name="steam_ui_fast_help">Adaptive • recommended</string>
-    <string name="steam_ui_blazing_help">Maximum concurrency • higher CPU and memory usage</string>
-    <string name="steam_ui_speed_help">Applies to the next download. Actual speed depends on your network and storage.</string>
     <string name="steam_ui_components">OPTIONAL COMPONENTS</string>
     <string name="steam_ui_offline_help">Offline Steam API replacement for compatible games</string>
     <string name="steam_ui_verifying">Downloading and verifying…</string>

@@ -2,8 +2,10 @@ package steam
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.mutableIntStateOf
 import com.bumptech.glide.Glide
-import container.Shortcut
 import org.json.JSONObject
 import platform.ApplicationTasks
 import storage.FileUtils
@@ -12,13 +14,13 @@ import storage.NativeLibraryIndex
 import ui.library.LibraryItem
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 object SteamLibrary {
-    private val artworkRevision = androidx.compose.runtime.mutableIntStateOf(0)
+    private val artworkRevision = mutableIntStateOf(0)
     val artworkVersion get() = artworkRevision.intValue
-    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val main by lazy { Handler(Looper.getMainLooper()) }
     private val invalidateArtwork = Runnable { artworkRevision.intValue++ }
-    @JvmStatic fun shortcutAppId(shortcut: Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
     private val images = ApplicationTasks(2)
     private val requested = ConcurrentHashMap.newKeySet<String>()
     fun appId(path: String): Int? = path.removePrefix("steam://").takeIf { path.startsWith("steam://") }?.toIntOrNull()
@@ -63,17 +65,13 @@ object SteamLibrary {
                 val image = if (type == "cover") "library_600x900_2x.jpg" else "header.jpg"
                 val request = Glide.with(app).downloadOnly().load("https://shared.steamstatic.com/store_item_assets/steam/apps/$id/$image").submit()
                 try {
-                    val file = request.get(25, java.util.concurrent.TimeUnit.SECONDS)
+                    val file = request.get(25, TimeUnit.SECONDS)
                     target.parentFile?.mkdirs(); check(FileUtils.copy(file, target)) { "Cannot save Steam artwork" }
                     main.removeCallbacks(invalidateArtwork); main.postDelayed(invalidateArtwork, 500)
                 } finally { Glide.with(app).clear(request) }
             } catch (_: Exception) { requested.remove("$id-$type") }
         }
     }
-    @JvmStatic fun showMenu(context: Context) {
-        context.startActivity(Intent(context, SteamActivity::class.java))
-    }
-
     fun open(context: Context, path: String) {
         val id = appId(path)
         if (id != null && File(context.filesDir, "steam-library/$id.json").isFile) {

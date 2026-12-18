@@ -274,23 +274,6 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
 /** Choice-list item of WinLite's menus: selected = accent semibold text with a trailing accent check. */
 @Composable internal fun SteamChoiceItem(label: String, selected: Boolean, onClick: () -> Unit) = SidebarChoiceItem(label, selected, onClick)
 
-/** Tile of a sheet's action row: the same fill and outline as the tiles of WinLite's game menu. */
-@Composable internal fun SteamActionTile(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, enabled = enabled, modifier = modifier, shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f), border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(icon, null, Modifier.size(23.dp), tint = tint)
-            Spacer(Modifier.width(9.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
 /** Compact search field of WinLite's Library header (44dp, surface fill, hairline outline, clear button). */
 @Composable internal fun SteamSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }

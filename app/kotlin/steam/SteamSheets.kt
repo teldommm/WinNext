@@ -33,14 +33,6 @@ import ui.uiStr
 import java.io.File
 
 object SteamSheets {
-    @Composable fun MenuEntries(context: Context, dismiss: () -> Unit) {
-        listOf(uiStr(R.string.steam_ui_manage_games) to TablerIcons.DeviceGamepad2, uiStr(R.string.steam_ui_manage_downloads) to TablerIcons.Download).forEachIndexed { index, (title, icon) ->
-            DropdownMenuItem(text = { Text(title) }, leadingIcon = { Icon(icon, null) }, onClick = {
-                dismiss(); context.startActivity(Intent(context, SteamActivity::class.java).putExtra("steam_tab", index))
-            })
-        }
-    }
-
     fun game(context: Context, id: Int) {
         val activity = context as? AppCompatActivity ?: return
         if (!SteamSettings.enabled(activity)) return

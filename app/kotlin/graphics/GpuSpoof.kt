@@ -59,10 +59,6 @@ data class GpuSpoof(
             System.loadLibrary("winlite_core")
         }
 
-        /** VK_MAX_PHYSICAL_DEVICE_NAME_SIZE / VK_MAX_DRIVER_NAME_SIZE / VK_MAX_DRIVER_INFO_SIZE
-         *  minus the terminator. */
-        const val MAX_TEXT_LENGTH = 255
-
         /** Empty, or a decimal / 0x hexadecimal number that fits in 32 bits. */
         @JvmStatic
         fun isValidId(value: String): Boolean = nativeIsValidId(value)

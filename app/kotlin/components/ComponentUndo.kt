@@ -39,19 +39,6 @@ object ComponentUndo {
     fun installedNames(root: File): List<String> = all(root).sortedByDescending { it.optLong("seq") }
         .map { it.getString("name") }
 
-    /** Undo the latest changes first. */
-    @Synchronized
-    fun revertAll(root: File, onRemoved: (String) -> Unit = {}, onProgress: (Float) -> Unit = {}): List<String> {
-        val names = installedNames(root)
-        val notes = ArrayList<String>()
-        names.forEachIndexed { index, name ->
-            notes += revert(root, name) { part -> onProgress((index + part) / names.size) }
-            onRemoved(name)
-            onProgress((index + 1f) / names.size)
-        }
-        return notes
-    }
-
     /** Starts [name]'s journal in the container at [root]. [Journal.close] saves it. */
     fun open(root: File, name: String): Journal = Journal(root, name)
 

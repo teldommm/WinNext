@@ -65,16 +65,6 @@ class ContentsManager(private val context: Context) {
         if (keys.isNotEmpty()) preferences.edit().apply { keys.forEach(::remove) }.apply()
     }
 
-    fun setRemoteProfiles(json: String) {
-        val catalog = try {
-            JSONArray(json)
-        } catch (error: JSONException) {
-            Log.w(TAG, "Invalid component catalog", error)
-            return
-        }
-        publishCatalog(catalog)
-    }
-
     @Synchronized
     private fun publishCatalog(catalog: JSONArray) {
         remoteProfiles = (0 until catalog.length()).mapNotNull { index ->
