@@ -1,9 +1,8 @@
 package runtime.wine
 
-import app.resources.BuildConfig
 import android.os.Parcel
-import app.resources.BuildConfig
 import android.os.Parcelable
+import app.resources.BuildConfig
 
 class WineInfo(
     @JvmField val type: String,
