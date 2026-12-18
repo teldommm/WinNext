@@ -28,6 +28,10 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.resources.R
 import audio.midi.MidiHandler
 import components.ImageFs
@@ -208,8 +212,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         cursorLock = preferences.getBoolean("cursor_lock", true)
         handler = Handler(Looper.getMainLooper())
 
-        val contentsManager = ContentsManager(this)
-        contentsManager.syncContents()
         val drawer = findViewById<DrawerLayout>(R.id.DrawerLayout)
         drawerLayout = drawer
         configureDrawer(drawer)
@@ -285,75 +287,89 @@ class XServerDisplayActivity : AppCompatActivity() {
         val affinity = LaunchEnvironment.cpuAffinity(selectedContainer, selectedShortcut)
         taskAffinityMask = affinity.nativeMask
         taskAffinityMaskWoW64 = affinity.wow64Mask
-        val wineInfo = RuntimeSelection.wine(this, contentsManager, selectedContainer.wineVersion)
-        if (wineInfo.path.isNullOrEmpty()) {
-            failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed))
-            return
-        }
-        imageFs.winePath = wineInfo.path
-        configureLogging(enableLogs)
-
-        val graphics = RuntimeSelection.graphics(wineInfo.isArm64EC, selectedContainer, selectedShortcut)
-        graphicsDriver = graphics.driver
-        graphicsDriverConfig = GraphicsDriverConfig.parseGraphicsDriverConfig(graphics.driverConfig)
-        val gamepadMode = GamepadMode.resolve(selectedContainer, selectedShortcut)
-        inputHandler.setGamepadEnabled(gamepadMode != GamepadMode.NONE)
-
-        Log.d(TAG, "Intent Extras: ${intent.extras}")
-        if (selectedShortcut != null) {
-            selectedShortcut.putExtra("lastRunAt", System.currentTimeMillis().toString())
-            if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
-            simulateTouchScreen = selectedShortcut.getExtra("simTouchScreen") == "1"
-            isRelativeMouseMovement = selectedShortcut.getExtra("enableRelativeMouse") == "1"
-            isMouseDisabled = selectedShortcut.getExtra("disableMouse") == "1"
-            isTapToClickEnabled = selectedShortcut.getExtra("tapToClick") != "0"
-            hideCursor = selectedShortcut.getExtra("hideCursor") == "1"
-        }
-
         if (!preferences.getBoolean("remove_loading_bar_when_booting_games", false)) {
             preloaderDialog.show(R.string.starting_up)
         }
-        inputControlsManager = InputControlsManager(this)
-        val screenSize = selectedShortcut?.getExtra("screenSize", selectedContainer.screenSize)
-            ?: selectedContainer.screenSize
-        val server = XServer(
-            ScreenInfo(screenSize), selectedShortcut?.getSurfaceFormat() ?: selectedContainer.getSurfaceFormat()
-        )
-        xServer = server
-        server.winHandler = inputHandler
-        server.isRelativeMouseMovement = isRelativeMouseMovement
-        server.isMouseDisabled = isMouseDisabled
-        syncGameInput()
-
-        val midiSoundFont = selectedShortcut?.getExtra("midiSoundFont", selectedContainer.midiSoundFont)
-            ?: selectedContainer.midiSoundFont
-        if (midiSoundFont.isNotEmpty()) {
-            val midi = MidiHandler()
-            midiHandler = midi
-            try {
-                midi.start(this, midiSoundFont)
-            } catch (error: IOException) {
-                Log.e(TAG, "Cannot start MIDI", error)
+        lifecycleScope.launch {
+            val (contentsManager, wineInfo) = try {
+                withContext(Dispatchers.IO) {
+                    val contents = ContentsManager(this@XServerDisplayActivity).apply { syncContents() }
+                    contents to RuntimeSelection.wine(this@XServerDisplayActivity, contents, selectedContainer.wineVersion)
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                Log.e(TAG, "Cannot load runtime profiles", error)
+                failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed))
+                return@launch
             }
-        }
+            if (exiting.get() || isFinishing) return@launch
+            if (wineInfo.path.isNullOrEmpty()) {
+                failStartup(getString(R.string.ui_selected_wine_proton_is_not_installed))
+                return@launch
+            }
+            imageFs.winePath = wineInfo.path
+            configureLogging(enableLogs)
 
-        NotificationService.startSession(this)
-        val preparation = GameLaunchPreparation(
-            this, preferences, imageFs, contentsManager, selectedContainer, selectedShortcut, wineInfo,
-            graphics, graphicsDriverConfig, gamepadMode, affinity.topology
-        )
-        val launch = {
-            val renderer = setupGameViews(server, drawer, inputHandler)
-            if (selectedShortcut?.getExtra("controlsProfile").isNullOrEmpty()) restoreDefaultInputControls()
-            setupSidebarInputControls()
-            val lodBias = autoTextureLodBias(server)
-            session.prepare { startGame(preparation, lodBias, session, server, renderer, inputHandler, requestHandler) }
-        }
-        if (server.screenInfo.height > server.screenInfo.width) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            configChangedCallback = launch
-        } else {
-            launch()
+            val graphics = RuntimeSelection.graphics(wineInfo.isArm64EC, selectedContainer, selectedShortcut)
+            graphicsDriver = graphics.driver
+            graphicsDriverConfig = GraphicsDriverConfig.parseGraphicsDriverConfig(graphics.driverConfig)
+            val gamepadMode = GamepadMode.resolve(selectedContainer, selectedShortcut)
+            inputHandler.setGamepadEnabled(gamepadMode != GamepadMode.NONE)
+
+            Log.d(TAG, "Intent Extras: ${intent.extras}")
+            if (selectedShortcut != null) {
+                selectedShortcut.putExtra("lastRunAt", System.currentTimeMillis().toString())
+                if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
+                simulateTouchScreen = selectedShortcut.getExtra("simTouchScreen") == "1"
+                isRelativeMouseMovement = selectedShortcut.getExtra("enableRelativeMouse") == "1"
+                isMouseDisabled = selectedShortcut.getExtra("disableMouse") == "1"
+                isTapToClickEnabled = selectedShortcut.getExtra("tapToClick") != "0"
+                hideCursor = selectedShortcut.getExtra("hideCursor") == "1"
+            }
+
+            inputControlsManager = InputControlsManager(this@XServerDisplayActivity)
+            val screenSize = selectedShortcut?.getExtra("screenSize", selectedContainer.screenSize)
+                ?: selectedContainer.screenSize
+            val server = XServer(
+                ScreenInfo(screenSize), selectedShortcut?.getSurfaceFormat() ?: selectedContainer.getSurfaceFormat()
+            )
+            xServer = server
+            server.winHandler = inputHandler
+            server.isRelativeMouseMovement = isRelativeMouseMovement
+            server.isMouseDisabled = isMouseDisabled
+            syncGameInput()
+
+            val midiSoundFont = selectedShortcut?.getExtra("midiSoundFont", selectedContainer.midiSoundFont)
+                ?: selectedContainer.midiSoundFont
+            if (midiSoundFont.isNotEmpty()) {
+                val midi = MidiHandler()
+                midiHandler = midi
+                try {
+                    midi.start(this@XServerDisplayActivity, midiSoundFont)
+                } catch (error: IOException) {
+                    Log.e(TAG, "Cannot start MIDI", error)
+                }
+            }
+
+            NotificationService.startSession(this@XServerDisplayActivity)
+            val preparation = GameLaunchPreparation(
+                this@XServerDisplayActivity, preferences, imageFs, contentsManager, selectedContainer, selectedShortcut, wineInfo,
+                graphics, graphicsDriverConfig, gamepadMode, affinity.topology
+            )
+            val launch = {
+                val renderer = setupGameViews(server, drawer, inputHandler)
+                if (selectedShortcut?.getExtra("controlsProfile").isNullOrEmpty()) restoreDefaultInputControls()
+                setupSidebarInputControls()
+                val lodBias = autoTextureLodBias(server)
+                session.prepare { startGame(preparation, lodBias, session, server, renderer, inputHandler, requestHandler) }
+            }
+            if (server.screenInfo.height > server.screenInfo.width) {
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                configChangedCallback = launch
+            } else {
+                launch()
+            }
         }
     }
 

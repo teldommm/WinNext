@@ -1,7 +1,6 @@
 package runtime
 
 import android.content.Context
-import app.resources.R
 import components.ProtonPackageManager
 import components.content.ContentProfile
 import components.content.ContentsManager
@@ -64,7 +63,7 @@ internal object RuntimeSelection {
         val installedCandidates = if (profile == null) emptyArray<String>() else contents.getInstalledProfiles(profile.type)
             .map { ContentsManager.getEntryName(it) + "\t" + ContentsManager.getInstallDir(context, it).path }
             .toTypedArray()
-        val wineEntries = context.resources.getStringArray(R.array.wine_entries)
+        val wineEntries = arrayOf(ProtonPackageManager.DEFAULT_IDENTIFIER)
         val protonInstalled = identifier.isNotEmpty() && ProtonPackageManager.isInstalled(context, identifier)
         val result = nativeSelectWine(
             runtimeId, mainId, main.type, main.version, main.arch, bundledPath,

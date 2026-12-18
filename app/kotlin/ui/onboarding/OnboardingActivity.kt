@@ -15,6 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import app.resources.R
 import components.ContentsSource
 import components.ProtonPackageManager
@@ -151,60 +155,63 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
             return
         }
         completingOnboarding = true
-        contentsManager.syncContents()
-        val manager = ContainerManager(this)
-        if (manager.containers.isNotEmpty()) {
-            enterMainApp()
-            return
-        }
-
-        val runtime = resolveSelectedRuntime()
-        if (runtime == null) {
-            completingOnboarding = false
-            WinToast.show(this, UiStrings.get(R.string.ui_install_select_wine_first), Toast.LENGTH_LONG)
-            return
-        }
-
-        val wineInfo = RuntimeSelection.wine(this, contentsManager, runtime)
-        if (wineInfo.path.isNullOrEmpty()) {
-            completingOnboarding = false
-            WinToast.show(this, UiStrings.get(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
-            return
-        }
-
-        try {
-            val data = JSONObject().apply {
-                put("name", "Container-${manager.nextContainerId}")
-                put("screenSize", Container.defaultScreenSizeFor(this@OnboardingActivity))
-                put("envVars", Container.DEFAULT_ENV_VARS)
-                put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER)
-                put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG)
-                put("rendererPresentMode", "fifo")
-                put("dxwrapper", Container.DEFAULT_DXWRAPPER)
-                put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG)
-                put("audioDriver", Container.DEFAULT_AUDIO_DRIVER)
-                put("emulator", if (wineInfo.isArm64EC) "FEXCore" else "Box64")
-                put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
-                put("drives", Container.DEFAULT_DRIVES)
-                put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
-                put("box64Preset", TranslatorPresets.COMPATIBILITY)
-                put("fexcoreVersion", DefaultVersion.FEXCORE)
-                put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
-                put("wineVersion", runtime)
-            }
-            OpenGLDriverDefaults.initialize(this, data)
-
-            manager.createContainerAsync(lifecycleScope, data, contentsManager) { created ->
-                if (created == null) {
-                    completingOnboarding = false
-                    WinToast.show(this, UiStrings.get(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
-                } else {
-                    enterMainApp()
+        lifecycleScope.launch {
+            try {
+                val (manager, runtime, wineInfo) = withContext(Dispatchers.IO) {
+                    contentsManager.syncContents()
+                    val manager = ContainerManager(this@OnboardingActivity)
+                    val runtime = if (manager.containers.isEmpty()) resolveSelectedRuntime() else null
+                    Triple(manager, runtime, runtime?.let { RuntimeSelection.wine(this@OnboardingActivity, contentsManager, it) })
                 }
+                if (manager.containers.isNotEmpty()) {
+                    enterMainApp()
+                    return@launch
+                }
+                if (runtime == null) {
+                    completingOnboarding = false
+                    WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_install_select_wine_first), Toast.LENGTH_LONG)
+                    return@launch
+                }
+                if (wineInfo == null || wineInfo.path.isNullOrEmpty()) {
+                    completingOnboarding = false
+                    WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
+                    return@launch
+                }
+                val data = JSONObject().apply {
+                    put("name", "Container-${manager.nextContainerId}")
+                    put("screenSize", Container.defaultScreenSizeFor(this@OnboardingActivity))
+                    put("envVars", Container.DEFAULT_ENV_VARS)
+                    put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER)
+                    put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG)
+                    put("rendererPresentMode", "fifo")
+                    put("dxwrapper", Container.DEFAULT_DXWRAPPER)
+                    put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG)
+                    put("audioDriver", Container.DEFAULT_AUDIO_DRIVER)
+                    put("emulator", if (wineInfo.isArm64EC) "FEXCore" else "Box64")
+                    put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
+                    put("drives", Container.DEFAULT_DRIVES)
+                    put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
+                    put("box64Preset", TranslatorPresets.COMPATIBILITY)
+                    put("fexcoreVersion", DefaultVersion.FEXCORE)
+                    put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
+                    put("wineVersion", runtime)
+                }
+                withContext(Dispatchers.IO) { OpenGLDriverDefaults.initialize(this@OnboardingActivity, data) }
+
+                manager.createContainerAsync(lifecycleScope, data, contentsManager) { created ->
+                    if (created == null) {
+                        completingOnboarding = false
+                        WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
+                    } else {
+                        enterMainApp()
+                    }
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                completingOnboarding = false
+                WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
             }
-        } catch (_: Exception) {
-            completingOnboarding = false
-            WinToast.show(this, UiStrings.get(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
         }
     }
 

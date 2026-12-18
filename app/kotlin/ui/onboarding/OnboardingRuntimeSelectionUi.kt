@@ -48,8 +48,7 @@ import ui.theme.hairlineColor
 import ui.uiStr
 
 private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIER}"
-private val bundledRuntimeName = ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER)?.title
-    ?: "Proton 10.0-5 arm64ec"
+private val bundledRuntimeName = ProtonPackageManager.TITLE
 
 @Composable
 internal fun OnboardingRuntimeSelectionScreen(

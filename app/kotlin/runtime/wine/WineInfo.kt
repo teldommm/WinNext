@@ -1,6 +1,8 @@
 package runtime.wine
 
+import app.resources.BuildConfig
 import android.os.Parcel
+import app.resources.BuildConfig
 import android.os.Parcelable
 
 class WineInfo(
@@ -40,7 +42,7 @@ class WineInfo(
     }
 
     companion object {
-        @JvmField val MAIN_WINE_VERSION = WineInfo("proton", "9.0", "arm64ec")
+        @JvmField val MAIN_WINE_VERSION = WineInfo(BuildConfig.BUNDLED_PROTON_TYPE, BuildConfig.BUNDLED_PROTON_VERSION, BuildConfig.BUNDLED_PROTON_ARCH)
 
         @JvmField
         val CREATOR: Parcelable.Creator<WineInfo> = object : Parcelable.Creator<WineInfo> {

@@ -168,10 +168,11 @@ private fun GameDetailLoaded(
                 GameSavesComposeDialog.show(activity, shortcut)
             }
 
-            override fun onFavorite(favorite: Boolean) {
-                shortcut.putExtra("favorite", if (favorite) "1" else "0")
-                if (shortcut.saveData()) onLibraryChanged()
+            override fun onFavorite(favorite: Boolean): Boolean {
+                val saved = shortcut.saveOptions("favorite" to if (favorite) "1" else "0")
+                if (saved) onLibraryChanged()
                 else WinToast.show(activity, R.string.ui_shortcut_save_failed)
+                return saved
             }
 
             // Same clean-up as the Library tile's Remove: the shortcut file and its .lnk/.bat, the

@@ -97,7 +97,7 @@ interface GameDetailCallbacks {
     fun onConfigure()
     fun onArguments()
     fun onSaves()
-    fun onFavorite(favorite: Boolean)
+    fun onFavorite(favorite: Boolean): Boolean
     // Both removals ask for confirmation themselves (ThemedAlertHost, like every other dialog).
     fun onRemove()
     // Home-screen icon: pin it (the launcher asks), or switch the pinned one off.
@@ -141,8 +141,8 @@ internal fun GameDetailScreen(
     }
     var favorite by remember(initialFavorite) { mutableStateOf(initialFavorite) }
     val toggle = {
-        favorite = !favorite
-        callbacks.onFavorite(favorite)
+        val next = !favorite
+        if (callbacks.onFavorite(next)) favorite = next
     }
     val configureLabel = stringResource(R.string.ui_configure)
     val configure = DetailActionItem(TablerIcons.Settings, configureLabel, configureLabel, callbacks::onConfigure)

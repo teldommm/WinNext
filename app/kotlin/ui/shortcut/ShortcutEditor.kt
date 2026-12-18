@@ -6,10 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -17,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,6 +43,8 @@ import container.Shortcut
 import container.ShortcutRelocation
 import graphics.OpenGLDriverDefaults
 import input.controls.InputControlsManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import platform.ApplicationTasks
 import runtime.RuntimeSelection
@@ -83,19 +89,31 @@ internal fun ShortcutEditor(
 ) {
     val context: android.content.Context = activity
     val dialogView = LocalView.current
-    val contents = remember(context) { ContentsManager(context).apply { syncContents() } }
-    val state = remember(shortcut.file.path, contents) {
-        if (!OpenGLDriverDefaults.initialize(context, shortcut.container)) {
-            WinToast.show(context, R.string.ui_container_save_failed)
+    var loaded by remember(shortcut.file.path) { mutableStateOf<Triple<ContentsManager, ShortcutEditorState, Boolean>?>(null) }
+    LaunchedEffect(shortcut.file.path) {
+        loaded = withContext(Dispatchers.IO) {
+            val contents = ContentsManager(context).apply { syncContents() }
+            val initialized = OpenGLDriverDefaults.initialize(context, shortcut.container)
+            Triple(contents, ShortcutEditorState(context, shortcut, contents), initialized)
         }
-        ShortcutEditorState(context, shortcut, contents)
+    }
+    if (loaded == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val (contents, state, initialized) = loaded ?: return
+    LaunchedEffect(initialized) {
+        if (!initialized) WinToast.show(context, R.string.ui_container_save_failed)
     }
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
         onDispose { state.flushEnvironmentSave() }
     }
-    val manager = remember { ContainerManager(context) }
-    val containers = remember { manager.containers.toList() }
+    val containers by produceState(emptyList<Container>(), context) {
+        value = withContext(Dispatchers.IO) { ContainerManager(context).containers.toList() }
+    }
 
     val runtimeOptions by produceState(cachedWineRuntimeOptions()) {
         value = loadWineRuntimeOptions(context)
@@ -111,22 +129,28 @@ internal fun ShortcutEditor(
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
-    val soundFonts = remember { loadEditorSoundFonts(context) }
-    val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
-    val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
-    val profiles = remember {
-        linkedMapOf("0" to uiStr(R.string.ui_none)).apply {
-            InputControlsManager(context).getProfiles(true).forEach { put(it.id.toString(), it.name) }
+    val soundFonts by produceState(emptyList<String>()) {
+        value = withContext(Dispatchers.IO) { loadEditorSoundFonts(context) }
+    }
+    val fexPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
+    }
+    val boxPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
+    }
+    val profiles by produceState(mapOf("0" to uiStr(R.string.ui_none)), context) {
+        value = withContext(Dispatchers.IO) {
+            linkedMapOf("0" to uiStr(R.string.ui_none)).apply {
+                InputControlsManager(context).getProfiles(true).forEach { put(it.id.toString(), it.name) }
+            }
         }
     }
     // Starts from the cached/local catalog so rows don't pop in (see initialSettingsCatalog).
-    val initialCatalog = remember(state.arm64) {
-        initialSettingsCatalog(
+    val catalog by produceState<SettingsCatalog?>(null, state.arm64, state.revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
+        value = withContext(Dispatchers.IO) { initialSettingsCatalog(
             context, state.arm64, state.dxvkVersion, state.vkd3dVersion,
             state.fexVersion, state.boxVersion, state.driverVersion
-        )
-    }
-    val catalog by produceState<SettingsCatalog?>(initialCatalog, state.arm64, state.revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
+        ) }
         value = loadSettingsCatalog(
             context, state.arm64, state.dxvkVersion, state.vkd3dVersion,
             state.fexVersion, state.boxVersion, state.driverVersion
@@ -143,6 +167,7 @@ internal fun ShortcutEditor(
             state.installing = state.installing - key
             if (installed == null) WinToast.show(context, outcome.failureText(uiStr(R.string.ui_unable_to_install, version)), Toast.LENGTH_SHORT, dialogView)
             else {
+                withContext(Dispatchers.IO) { contents.syncContents() }
                 done(installed)
                 state.revision++
                 WinToast.show(context, uiStr(R.string.ui_installed, version), Toast.LENGTH_SHORT, dialogView)

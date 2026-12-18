@@ -143,8 +143,6 @@ class Container @JvmOverloads constructor(
         putExtra("perfHint", if (enabled) "1" else "0")
     }
 
-    fun isFullscreenStretched(): Boolean = displayMode == DISPLAY_MODE_FULLSCREEN
-
     fun getCPUList(allowFallback: Boolean): String? =
         cpuList ?: if (allowFallback) getFallbackCPUList() else null
 
@@ -246,7 +244,6 @@ class Container @JvmOverloads constructor(
         put("wincomponents", winComponents)
         put("drives", drives)
         put("showFPS", isShowFPS)
-        put("fullscreenStretched", isFullscreenStretched())
         put("displayMode", displayMode)
         put("inputType", inputType)
         put("startupSelection", startupSelection.toInt())
@@ -326,13 +323,8 @@ class Container @JvmOverloads constructor(
         loadedConfiguration = if (persisted) JSONObject(data.toString()) else null
         wineVersion = WineInfo.MAIN_WINE_VERSION.identifier()
         wrapperConfig = ""
-        checkObsoleteOrMissingProperties(data)
-        val legacyDisplayMode = if (data.optBoolean("fullscreenStretched", false)) {
-            DISPLAY_MODE_FULLSCREEN
-        } else {
-            DISPLAY_MODE_ASPECT_FIT
-        }
-        displayMode = data.optInt("displayMode", legacyDisplayMode)
+        normalizeWinComponents(data)
+        displayMode = data.optInt("displayMode", DISPLAY_MODE_ASPECT_FIT)
 
         for (key in data.keys()) {
             when (key) {
@@ -460,19 +452,8 @@ class Container @JvmOverloads constructor(
         @JvmStatic private external fun nativeParseDrives(drives: String): Array<String>
 
         @JvmStatic
-        fun checkObsoleteOrMissingProperties(data: JSONObject) {
+        fun normalizeWinComponents(data: JSONObject) {
             try {
-                if (data.has("dxcomponents")) {
-                    data.put("wincomponents", data.getString("dxcomponents"))
-                    data.remove("dxcomponents")
-                }
-                if (data.optString("dxwrapper") == "original-wined3d") {
-                    data.put("dxwrapper", DEFAULT_DXWRAPPER)
-                }
-                when (data.optString("graphicsDriver")) {
-                    "turnip-zink", "turnip", "llvmpipe" -> data.put("graphicsDriver", DEFAULT_GRAPHICS_DRIVER)
-                }
-
                 val stored = KeyValueSet(data.getString("wincomponents"))
                 val components = KeyValueSet(DEFAULT_WINCOMPONENTS).joinToString(",") { (name, defaultValue) ->
                     "$name=${stored.get(name, defaultValue)}"

@@ -116,7 +116,8 @@ internal data class SettingsCatalog(
     val box: VersionCatalog,
     val wow: VersionCatalog,
     val drivers: List<DriverOption>,
-    val rendererDrivers: Map<String, String>
+    val rendererDrivers: Map<String, String>,
+    val ddrawEntries: Map<String, String> = emptyMap()
 )
 
 // Last loaded runtime list, process-wide. Screens start from it (produceState initial value) so a
@@ -156,16 +157,8 @@ private suspend fun loadWineRuntimeOptionsUncached(context: Context): List<WineR
     }
 
     val mainId = WineInfo.MAIN_WINE_VERSION.identifier()
-    if (out[mainId] == null) {
-        val mainInstalled = WineRuntimeGuard.isBundledMainInstalled(context)
-        val mainPackage = ProtonPackageManager.getPackage(mainId)
-        if (mainPackage != null) {
-            // Listed even when removed, so it can be downloaded again from the picker.
-            out[mainId] = WineRuntimeOption(mainId, mainPackage.title, protonType, mainPackage.title, mainInstalled)
-        } else if (mainInstalled) {
-            out[mainId] = WineRuntimeOption(mainId, mainId, protonType, WineInfo.MAIN_WINE_VERSION.fullVersion(), true)
-        }
-    }
+    val mainInstalled = WineRuntimeGuard.isBundledMainInstalled(context)
+    out[mainId] = WineRuntimeOption(mainId, ProtonPackageManager.TITLE, protonType, ProtonPackageManager.TITLE, mainInstalled)
 
     out.values.sortedWith(
         compareByDescending<WineRuntimeOption> { it.id == WineInfo.MAIN_WINE_VERSION.identifier() }
@@ -278,6 +271,8 @@ private suspend fun loadSettingsCatalogUncached(
     val catalog = ComponentCatalog(context)
     catalog.refreshQuietly(true)
     val rows = catalog.entries()
+    val ddrawEntries = components.content.D7VKManager.getWrapperEntries(catalog.contentsManager())
+        .associateWith(components.content.D7VKManager::getWrapperLabel)
 
     fun versions(
         type: ContentProfile.ContentType,
@@ -351,7 +346,8 @@ private suspend fun loadSettingsCatalogUncached(
             BundledComponents.names(context, "WOWBox64"), selectedBox, false
         ),
         drivers = driverOptions.values.toList(),
-        rendererDrivers = rendererDrivers
+        rendererDrivers = rendererDrivers,
+        ddrawEntries = ddrawEntries
     )
 }
 

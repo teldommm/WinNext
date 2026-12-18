@@ -327,6 +327,7 @@ impl LibraryStore {
             "owned_apps": owned.iter().map(|a| json!({
                 "id": a.app_id,
                 "change_number": a.change_number,
+                "pics_fetched": a.pics_fetched,
                 "name": a.name,
                 "type": a.app_type,
                 "sort_as": a.sort_as,

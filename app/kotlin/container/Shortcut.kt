@@ -44,7 +44,7 @@ class Shortcut internal constructor(
             putExtra(fields[index], fields[index + 1])
         }
         coverArt = loadCoverArt()
-        Container.checkObsoleteOrMissingProperties(extraData)
+        Container.normalizeWinComponents(extraData)
         pendingExtras.clear()
     }
 
@@ -176,7 +176,7 @@ class Shortcut internal constructor(
             val keys = extraData.keys().asSequence().toList()
             keys.forEach(extraData::remove)
             extras.forEach { (key, value) -> extraData.put(key, value) }
-            Container.checkObsoleteOrMissingProperties(extraData)
+            Container.normalizeWinComponents(extraData)
             persistedExtras = extras
             pendingExtras.clear()
             true
@@ -331,16 +331,11 @@ class Shortcut internal constructor(
         if (mode != null && mode in Container.DISPLAY_MODE_ASPECT_FIT..Container.DISPLAY_MODE_INTEGER_SCALING) {
             return mode
         }
-        return when (getExtra("fullscreenStretched")) {
-            "1" -> Container.DISPLAY_MODE_FULLSCREEN
-            "0" -> Container.DISPLAY_MODE_ASPECT_FIT
-            else -> container.displayMode
-        }
+        return container.displayMode
     }
 
     fun setDisplayMode(value: Int) {
         putExtra("displayMode", value.toString())
-        putExtra("fullscreenStretched", if (value == Container.DISPLAY_MODE_FULLSCREEN) "1" else "0")
     }
 
     fun getRendererPresentMode(): String =

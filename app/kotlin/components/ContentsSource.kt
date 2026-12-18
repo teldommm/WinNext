@@ -23,19 +23,19 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
         try {
             manager.loadRemoteProfiles(RemoteSources.contentsUrl(context))
         } catch (failure: Downloader.DownloadException) {
+            manager.syncContents() // Local entries are still available offline.
             throw ComponentException(failure.userMessage(), failure)
-        } finally {
-            manager.syncContents()
         }
     }
 
     override fun entries(context: Context): List<ComponentEntry> {
         val claimed = HashSet<String>()
         val installedFor = IdentityHashMap<ContentProfile, ContentProfile>()
+        val local = ContentType.entries.associateWith { LocalIndex(manager.getInstalledProfiles(it)) }
         for (type in ContentType.entries) {
             for (profile in manager.getProfiles(type).orEmpty()) {
                 if (profile.remoteUrl == null) continue
-                val installed = findInstalledFor(profile) ?: continue
+                val installed = findInstalledFor(profile, local.getValue(type)) ?: continue
                 if (claimed.add(ContentsManager.getEntryName(installed))) installedFor[profile] = installed
             }
         }
@@ -73,7 +73,7 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
         for (type in ContentType.entries) {
             val typeName = displayType(type)
             if (typeName.isEmpty()) continue
-            for (profile in manager.getInstalledProfiles(type)) {
+            for (profile in local.getValue(type).profiles) {
                 if (ContentsManager.getEntryName(profile) in claimed) continue
                 val name = profile.verName?.takeIf(String::isNotEmpty) ?: continue
                 val entry = ContentEntry(typeName, name, profile, profile, builtIn = false)
@@ -95,18 +95,23 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
         return rows
     }
 
-    /** Resolves exact matches, then remembered aliases, then the newest same-name installation. */
-    private fun findInstalledFor(candidate: ContentProfile): ContentProfile? {
-        val installed = manager.getInstalledProfiles(candidate.type)
-        val exact = installed.firstOrNull { it.verCode == candidate.verCode && it.verName == candidate.verName }
-        if (exact != null || candidate.remoteUrl == null) return exact
+    private class LocalIndex(val profiles: List<ContentProfile>) {
+        val exact = profiles.groupBy { it.verName to it.verCode }
+        val byEntry = profiles.groupBy(ContentsManager::getEntryName)
+        val newest = profiles.groupBy { it.verName }.mapValues { (_, rows) -> rows.maxByOrNull { it.verCode } }
+    }
 
+    /** Resolves exact matches, then remembered aliases, then the newest same-name installation. */
+    private fun findInstalledFor(
+        candidate: ContentProfile,
+        local: LocalIndex = LocalIndex(manager.getInstalledProfiles(candidate.type)),
+    ): ContentProfile? {
+        val exact = local.exact[candidate.verName to candidate.verCode]?.firstOrNull()
+        if (exact != null || candidate.remoteUrl == null) return exact
         manager.getRememberedInstall(candidate)?.let { remembered ->
-            installed.firstOrNull { ContentsManager.getEntryName(it) == remembered }?.let { return it }
+            local.byEntry[remembered]?.firstOrNull()?.let { return it }
         }
-        return installed.asSequence()
-            .filter { it.verName == candidate.verName }
-            .maxByOrNull { it.verCode }
+        return local.newest[candidate.verName]
     }
 
     fun findRemote(type: ContentType, verName: String): ContentProfile? =

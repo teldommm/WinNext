@@ -127,8 +127,9 @@ import java.io.File
         } else {
             val snapshot = if (currentTab == 4) demosRead else appsRead
             val sourceApps = snapshot?.items.orEmpty()
-            val libraryReady = snapshot != null && snapshot.source == state.library && snapshot.gamesRevision == gamesRevision &&
-                !state.restoring && !state.libraryLoading && state.libraryError.isEmpty()
+            val cardsReady = snapshot != null && snapshot.source == state.library && snapshot.gamesRevision == gamesRevision
+            val remoteReady = state.signedIn && !state.restoring && !state.libraryLoading && state.libraryError.isEmpty()
+            val libraryReady = cardsReady && (currentTab == 2 || remoteReady)
             val filtered = remember(sourceApps, query, currentTab) { sourceApps.filter { it.name.contains(query, true) && (currentTab != 2 || it.containerName == "Steam · Installed") } }
             val visible = remember(filtered, owned, sort) { sortSteamLibrary(filtered, owned, sort) }
             val catalogFade = if (currentTab == 4) demosFade else gamesFade

@@ -34,3 +34,24 @@ installation and recovery under real storage and process failures. Unverified,
 incomplete and modified Steam files are deliberately retained rather than
 recursively removing an installation directory. The ImageFS transaction replaces
 system entries only; it retains `home`, `opt`, `storage` and other top-level data.
+
+## Stage 8: complete Steam cache
+
+Run the host cache test against the actual native atomic file writer (Kotlin
+compiler, JDK, C++20 and an org.json JVM JAR required). Use an unprivileged user
+so the read-only-directory fault injection works.
+
+```sh
+c++ -std=c++20 -shared -fPIC -Iapp/native -I"$JAVA_HOME/include" \
+    -I"$JAVA_HOME/include/linux" app/native/storage/files/filesystem.cpp \
+    app/native/platform/owned_descriptor.cpp -o /tmp/libwinlite_files_test.so
+kotlinc -cp "$JSON_JAR" tests/cleanup5/steam/*.kt \
+    app/kotlin/steam/SteamLibraryCache.kt app/kotlin/steam/SteamLibrarySync.kt \
+    -include-runtime -d /tmp/winnext-steam-cache-test.jar
+java -Djava.library.path=/tmp -cp "/tmp/winnext-steam-cache-test.jar:$JSON_JAR" steam.SteamCacheTestKt
+```
+
+Stages 5–8 also require device checks: offline Proton restore, shared-DLL
+journal rollback and clone, settings conflicts and display modes, catalog
+ordering with installed/remote versions, lifecycle cancellation and StrictMode,
+and CA trust store replacement. No live Steam account is used by this test.

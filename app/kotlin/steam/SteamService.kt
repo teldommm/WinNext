@@ -56,8 +56,6 @@ class SteamService : Service() {
 }
 
 object SteamSession {
-    /** How long a finished library sync keeps answering new sessions before PICS is asked again. */
-    private const val LIBRARY_CACHE_TTL_MS = 6L * 60 * 60 * 1000
     private val worker = ApplicationTasks(1)
     private val main = Handler(Looper.getMainLooper())
     @Volatile var session: ClientSession? = null
@@ -150,24 +148,16 @@ object SteamSession {
         sync.cacheUsable = { fingerprint -> app?.let { libraryCacheUsable(it, fingerprint) } == true }
     }
     @Volatile private var forceFullLibrary = false
-    @Volatile private var libraryMarkerWritten = false
+    private var libraryPublished = false
     private fun libraryCacheUsable(context: Context, fingerprint: String): Boolean {
         if (forceFullLibrary) { forceFullLibrary = false; return false }
-        return runCatching {
-            val account = SteamCredentials.load(context)?.optLong("id") ?: return false
-            val marker = JSONObject(File(context.filesDir, "steam-library-sync.json").readText())
-            marker.optLong("account") == account && marker.optString("fingerprint") == fingerprint &&
-                System.currentTimeMillis() - marker.optLong("at") in 0 until LIBRARY_CACHE_TTL_MS &&
-                SteamCatalog.packageMetadataReady(JSONObject(library)) &&
-                SteamLibrary.items(context, library).isNotEmpty()
-        }.getOrDefault(false)
-    }
-    private fun writeLibraryMarker(context: Context, fingerprint: String) {
-        val account = SteamCredentials.load(context)?.optLong("id") ?: return
-        runCatching {
-            File(context.filesDir, "steam-library-sync.json").writeText(
-                JSONObject().put("account", account).put("fingerprint", fingerprint).put("at", System.currentTimeMillis()).toString())
-        }.onFailure { android.util.Log.w("SteamService", "Cannot store library sync marker", it) }
+        val account = session?.steamId() ?: return false
+        if (account <= 0 || SteamCredentials.load(context)?.optLong("id") != account) return false
+        val cached = SteamLibraryCache.read(File(context.filesDir, SteamLibraryCache.FILE_NAME), account)
+            ?: return false
+        if (!cached.matches(account, fingerprint, System.currentTimeMillis())) return false
+        library = cached.snapshot
+        return true
     }
     private val polling = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var licensesReceived = false
@@ -214,24 +204,44 @@ object SteamSession {
                                 return ids.mapNotNull { id -> tokens.optString(id.toString()).toULongOrNull()?.toLong()?.let { id to it } }.toMap()
                             }
                         }, licensesReceived, SystemClock.elapsedRealtime())
-                        if (!downloading) status = librarySync.message
                         val snapshot = active.getLibrarySnapshotJson()
-                        entitlementLibrary = validatedEntitlements(snapshot)
-                        // A cached pass never touches the stored library: the live PICS store is empty on purpose.
-                        if (!librarySync.fromCache) {
-                            if (snapshot != library && (SteamLibrary.items(app ?: return@work, snapshot).isNotEmpty() || (!librarySync.loading && librarySync.error.isEmpty()))) {
-                                library = snapshot
-                                app?.let { File(it.filesDir, "steam-library-cache.json").writeText(snapshot) }
+                        // A cached pass never overwrites the snapshot with the live, intentionally empty PICS store.
+                        val finished = !librarySync.loading && librarySync.error.isEmpty()
+                        if (finished && !libraryPublished) {
+                            val context = app ?: return@work
+                            val account = active.steamId()
+                            val matchingAccount = account > 0 && SteamCredentials.load(context)?.optLong("id") == account
+                            if (closing || session !== active) return@work
+                            if (SteamLibrarySync.licenseFingerprint(JSONObject(snapshot)) != librarySync.fingerprint) {
+                                refreshLibrary()
+                                return@work
                             }
-                            if (!librarySync.loading && librarySync.error.isEmpty() && !libraryMarkerWritten && librarySync.fingerprint.isNotEmpty()) {
-                                libraryMarkerWritten = true
-                                app?.let { writeLibraryMarker(it, librarySync.fingerprint) }
+                            if (!matchingAccount) {
+                                library = "{}"
+                                entitlementLibrary = "{}"
+                                libraryError = "Steam account changed during library sync. Reload the library."
+                                libraryLoading = false
+                                if (!downloading) status = libraryError
+                                return@work
                             }
+                            if (!librarySync.fromCache && !SteamLibraryCache.publish(
+                                    File(context.filesDir, SteamLibraryCache.FILE_NAME), account,
+                                    librarySync.fingerprint, snapshot, System.currentTimeMillis())) {
+                                entitlementLibrary = "{}"
+                                libraryProgress = 99
+                                libraryError = "Could not save complete Steam library. Reload to try again."
+                                libraryLoading = false
+                                if (!downloading) status = libraryError
+                                return@work
+                            }
+                            if (!librarySync.fromCache) library = snapshot
+                            libraryPublished = true
                         }
-                        // Publish readiness after the library data it describes is available.
+                        entitlementLibrary = validatedEntitlements(snapshot)
                         libraryProgress = librarySync.progress
                         libraryError = librarySync.error
                         libraryLoading = librarySync.loading
+                        if (!downloading) status = librarySync.message
                     }
                 } finally { polling.set(false) }
             }
@@ -273,9 +283,11 @@ object SteamSession {
         previous?.let { it.cancelDownload(); it.cancelLogin(); it.disconnect(); it.close() }
         if (downloading) status = "Pausing download after session loss…"
         entitlementLibrary = "{}"
-        librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""; libraryMarkerWritten = false
+        librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""; libraryPublished = false
         restoreStage = "Finding a Steam server"
-        if (saved != null && library == "{}") library = runCatching { File(context.filesDir, "steam-library-cache.json").readText() }.getOrDefault("{}")
+        library = saved?.optLong("id")?.let { account ->
+            SteamLibraryCache.read(File(context.filesDir, SteamLibraryCache.FILE_NAME), account)?.snapshot
+        } ?: "{}"
         ca = CaBundleExtractor.ensureBundle(context)
         check(ca.isNotEmpty()) { "No trusted CA bundle available" }
         val s = ClientSession()
@@ -308,7 +320,7 @@ object SteamSession {
                     val repeated = licensesReceived
                     licensesReceived = true
                     if (repeated) work {
-                        if (session === s && librarySync.fingerprint.isNotEmpty() &&
+                        if (session === s && librarySync.fingerprinted &&
                             SteamLibrarySync.licenseFingerprint(JSONObject(s.getLibrarySnapshotJson())) != librarySync.fingerprint) {
                             refreshLibrary()
                         }
@@ -378,6 +390,7 @@ object SteamSession {
                             try {
                                 check(result.steamId > 0 && result.accountName.isNotBlank()) { "Steam returned incomplete account details" }
                                 SteamCredentials.save(context, result.accountName, result.refreshToken, result.steamId)
+                                library = SteamLibraryCache.read(File(context.filesDir, SteamLibraryCache.FILE_NAME), result.steamId)?.snapshot ?: "{}"
                                 guard.cancel(); savedAccount = true; restoring = true
                                 restoreStage = "Authenticating Steam account"; startRestoreDeadline()
                                 recovery.reset(); recovery.began(SystemClock.elapsedRealtime())
@@ -416,7 +429,7 @@ object SteamSession {
     }
     private fun refreshLibrary() {
         entitlementLibrary = "{}"
-        forceFullLibrary = true; libraryMarkerWritten = false
+        forceFullLibrary = true; libraryPublished = false
         librarySync.reset(); libraryLoading = true; libraryProgress = 0; libraryError = ""
         status = "Reloading Steam library…"
     }
@@ -440,7 +453,7 @@ object SteamSession {
         if (!licensesReceived) return "{}"
         val live = JSONObject(snapshot)
         if (SteamCatalog.packageMetadataReady(live)) return snapshot
-        if (librarySync.fromCache && SteamLibrarySync.licenseFingerprint(live) == librarySync.fingerprint) {
+        if (libraryPublished && librarySync.fromCache && SteamLibrarySync.licenseFingerprint(live) == librarySync.fingerprint) {
             return library
         }
         return "{}"

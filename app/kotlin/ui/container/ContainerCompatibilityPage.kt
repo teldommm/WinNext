@@ -98,7 +98,7 @@ internal fun ContainerCompatibilityPage(
                     SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                 }
                 SettingsDivider()
-                DDrawWrapperChoice(s.ddrawWrapper) {
+                DDrawWrapperChoice(s.ddrawWrapper, catalog) {
                     s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it)
                 }
             }

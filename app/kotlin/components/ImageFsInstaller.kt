@@ -133,20 +133,6 @@ object ImageFsInstaller {
     }
 
     @JvmStatic
-    fun installWineArchive(context: Context, version: String, archiveFile: File?): Boolean = runtimeOperation {
-        if (archiveFile?.isFile != true) return@runtimeOperation false
-        publishRuntime(context, version) { staged ->
-            if (TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, archiveFile, staged)) true
-            else {
-                // A failed attempt may have emitted files. Never mix the two codecs.
-                remove(staged)
-                ensureDirectory(staged)
-                TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, archiveFile, staged)
-            }
-        }
-    }
-
-    @JvmStatic
     fun deleteRuntime(context: Context, version: String): Boolean = runtimeOperation {
         if (WineRuntimeGuard.isInUse(context, version)) return@runtimeOperation false
         val output = runtimeDir(context, version)
@@ -162,18 +148,16 @@ object ImageFsInstaller {
     }
 
     private fun installBundledRuntimes(context: Context, progress: ((Int) -> Unit)?): Boolean {
-        for (version in context.resources.getStringArray(R.array.wine_entries)) {
-            val output = runtimeDir(context, version)
-            recoverRuntime(output, File(output.parentFile, ".install-$version"),
-                File(output.parentFile, ".previous-$version"), version)
-            if (isRuntimeInstalled(context, version)) continue
-            val asset = "$version.tar.zst"
-            if (!publishRuntime(context, version) { staged ->
-                TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, staged,
-                    assetProgress(context, progress, asset))
-            }) return false
-        }
-        return WineRuntimeGuard.isBundledMainInstalled(context)
+        val version = ProtonPackageManager.DEFAULT_IDENTIFIER
+        val output = runtimeDir(context, version)
+        recoverRuntime(output, File(output.parentFile, ".install-$version"),
+            File(output.parentFile, ".previous-$version"), version)
+        if (isRuntimeInstalled(context, version)) return true
+        val asset = ProtonPackageManager.ASSET
+        return publishRuntime(context, version) { staged ->
+            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, staged,
+                assetProgress(context, progress, asset))
+        } && WineRuntimeGuard.isBundledMainInstalled(context)
     }
 
     private fun installDriversFromAssets(context: Context, progress: ((Int) -> Unit)? = null): Boolean {
@@ -253,7 +237,8 @@ object ImageFsInstaller {
         ensureDirectory(root)
         ensureDirectory(imageFs.configDir)
         recoverCore(imageFs)
-        for (version in context.resources.getStringArray(R.array.wine_entries)) {
+        run {
+            val version = ProtonPackageManager.DEFAULT_IDENTIFIER
             val output = runtimeDir(context, version)
             recoverRuntime(output, File(output.parentFile, ".install-$version"),
                 File(output.parentFile, ".previous-$version"), version)

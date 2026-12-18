@@ -199,7 +199,7 @@ class SteamActivity : ImmersiveSteamActivity() {
     private fun signOut() {
         if (SteamSession.downloading) { WinToast.show(this, uiStr(R.string.steam_ui_pause_logout)); return }
         SteamCredentials.clear(this)
-        File(filesDir, "steam-library-cache.json").delete()
+        File(filesDir, SteamLibraryCache.FILE_NAME).delete()
         SteamService.shutdown(this); finish()
     }
 }

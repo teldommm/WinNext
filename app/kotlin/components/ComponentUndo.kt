@@ -1,6 +1,5 @@
 package components
 
-import android.util.Log
 import components.offline.PrefixPlacer
 import components.offline.RegValue
 import components.offline.WineRegistryFile
@@ -23,7 +22,6 @@ import java.util.Locale
  * no installer-session snapshots.
  */
 object ComponentUndo {
-    private const val TAG = "ComponentUndo"
     private const val DIR = ".winlite-component-undo"
     private const val JOURNAL = "journal.json"
 
@@ -376,16 +374,62 @@ object ComponentUndo {
 
     private fun contains(a: JSONArray, s: String): Boolean = (0 until a.length()).any { a.optString(it) == s }
 
-    private fun read(dir: File): JSONObject? = try {
-        val f = File(dir, JOURNAL)
-        if (f.isFile) JSONObject(f.readText()) else null
-    } catch (e: Exception) {
-        Log.w(TAG, "read $dir", e)
-        null
+    private fun read(dir: File): JSONObject? {
+        if (Files.notExists(dir.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return null
+        try {
+            check(dir.isDirectory && !Files.isSymbolicLink(dir.toPath()))
+            val f = File(dir, JOURNAL)
+            check(f.isFile && !Files.isSymbolicLink(f.toPath()))
+            val json = JSONObject(f.readText())
+            check(json.getInt("version") == 1 && safe(json.getString("name")) == dir.name &&
+                json.getLong("seq") > 0)
+            fun relative(path: String) = path.split('/').none { it.isEmpty() || it == "." || it == ".." }
+            for (key in listOf("files", "registry")) {
+                if (!json.has(key)) continue
+                val entries = json.getJSONObject(key)
+                for (id in entries.keys()) {
+                    val entry = entries.getJSONObject(id)
+                    if (key == "files") {
+                        check(relative(id))
+                        if (entry.has("backup")) {
+                            val backup = entry.getString("backup")
+                            check(backup.isNotEmpty() && backup.all { it in '0'..'9' })
+                            val file = File(dir, "backup/$backup")
+                            check(file.isFile && !Files.isSymbolicLink(file.toPath()))
+                        }
+                        if (entry.has("link")) entry.getString("link")
+                    } else {
+                        check(entry.getString("hive") in listOf("HKCU", "HKLM"))
+                        check(id == ident(entry.getString("hive"), entry.getString("key"), entry.getString("name")))
+                        check(entry.has("prev") && entry.has("set"))
+                    }
+                }
+            }
+            if (json.has("dirs")) {
+                val dirs = json.getJSONArray("dirs")
+                for (index in 0 until dirs.length()) check(relative(dirs.getString(index)))
+            }
+            if (json.has("keys")) {
+                val keys = json.getJSONArray("keys")
+                for (index in 0 until keys.length()) {
+                    val key = keys.getJSONObject(index)
+                    check(key.getString("hive") in listOf("HKCU", "HKLM"))
+                    key.getString("key")
+                }
+            }
+            return json
+        } catch (e: Exception) {
+            throw java.io.IOException("Damaged component journal: ${dir.name}", e)
+        }
     }
 
-    private fun all(root: File): List<JSONObject> =
-        NativeFileIndex.folders(File(root, DIR)).orEmpty().mapNotNull { read(it) }
+    private fun all(root: File): List<JSONObject> {
+        val directory = File(root, DIR)
+        if (Files.notExists(directory.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return emptyList()
+        check(directory.isDirectory && !Files.isSymbolicLink(directory.toPath())) { "Damaged component journal directory" }
+        val dirs = NativeFileIndex.entries(directory) ?: error("Cannot read component journals")
+        return dirs.map { checkNotNull(read(it)) { "Missing component journal: ${it.name}" } }
+    }
 
     private fun write(file: File, text: String) {
         if (!FileUtils.writeString(file, text))

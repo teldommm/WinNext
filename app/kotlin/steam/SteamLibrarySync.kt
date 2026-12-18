@@ -26,7 +26,8 @@ class SteamLibrarySync {
         private set
     /** Owner hook: does a finished, recent sync with this exact licence set exist in the cache? */
     var cacheUsable: ((String) -> Boolean)? = null
-    private var fingerprinted = false
+    var fingerprinted = false
+        private set
     private var started: Long? = null
     private val packagesDone = mutableSetOf<Int>()
     private val appsDone = mutableSetOf<Int>()
@@ -37,10 +38,22 @@ class SteamLibrarySync {
     }
     companion object {
         fun licenseFingerprint(snapshot: JSONObject): String {
-            val packages = snapshot.optJSONArray("packages")
-            return (0 until (packages?.length() ?: 0)).map { packages!!.getJSONObject(it) }
+            val packages = snapshot.getJSONArray("packages")
+            return (0 until packages.length()).map { packages.getJSONObject(it) }
                 .map { "${it.getInt("id")}:${it.optInt("flags")}" }.sorted().joinToString(",")
         }
+        fun complete(snapshot: JSONObject, fingerprint: String): Boolean = runCatching {
+            val packages = snapshot.getJSONArray("packages")
+            val apps = snapshot.getJSONArray("owned_apps")
+            licenseFingerprint(snapshot) == fingerprint &&
+                (0 until packages.length()).all {
+                    val pkg = packages.getJSONObject(it)
+                    pkg.getInt("id") != 0 && pkg.getBoolean("pics_fetched") && pkg.getJSONArray("depot_ids") != null
+                } && (0 until apps.length()).all {
+                    val app = apps.getJSONObject(it)
+                    app.getInt("id") != 0 && app.getBoolean("pics_fetched")
+                }
+        }.getOrDefault(false)
     }
 
     fun step(gateway: Gateway, licensesReceived: Boolean, now: Long) {
@@ -64,6 +77,7 @@ class SteamLibrarySync {
                     return
                 }
             }
+            check(licenseFingerprint(snapshot) == fingerprint) { "Steam licenses changed. Reload the library." }
             val pendingPackages = (0 until (packages?.length() ?: 0)).map { packages!!.getJSONObject(it) }
                 .filter { it.getInt("id") !in packagesDone }.take(100)
             if (pendingPackages.isNotEmpty()) {
@@ -92,6 +106,7 @@ class SteamLibrarySync {
                 message = "Loading Steam library… $progress%"
                 return
             }
+            check(complete(snapshot, fingerprint)) { "Steam returned incomplete library metadata. Try loading the library again." }
             loading = false; progress = 100
             message = "Steam library is up to date"
         } catch (e: Exception) {

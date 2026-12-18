@@ -15,19 +15,12 @@ import java.nio.file.Files
  */
 object ComponentInstaller {
     private const val TAG = "ComponentInstaller"
-    private const val PREFS = "winlite_components"
     private const val DLL_OVERRIDES = "Software\\Wine\\DllOverrides"
     private const val TYPE_NATIVE = "native,builtin"
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private fun prefKey(container: Container) = "c${container.id}"
-
-    /** Installed component ids: the journals are the source of truth; prefs cache them per container. */
-    fun installedIds(context: Context, container: Container): Set<String> {
-        val journals = container.rootDir?.let { ComponentUndo.installedNames(it).toSet() }.orEmpty()
-        if (journals.isNotEmpty()) return journals
-        return prefs(context).getStringSet(prefKey(container), emptySet()).orEmpty()
+    fun installedIds(container: Container): Result<Set<String>> = runCatching {
+        val root = container.rootDir ?: error("Container is not saved")
+        ComponentUndo.installedNames(root).toSet()
     }
 
     /**
@@ -44,6 +37,7 @@ object ComponentInstaller {
         if (!GuestProcesses.acquireContainerEdit(container.id)) return "session"
         var staging: File? = null
         try {
+            ComponentUndo.installedNames(root) // Refuse to mutate a prefix with damaged rollback data.
             if (!LocalComponents.ensureReady(context)) return "bundle"
             val entry = LocalComponents.list(context).firstOrNull { it.id == component.id }
                 ?: return "missing:${component.id}"
@@ -78,7 +72,6 @@ object ComponentInstaller {
                 throw e
             }
             onProgress(1f)
-            prefs(context).edit().putStringSet(prefKey(container), installedIds(context, container) + component.id).apply()
             Log.i(TAG, "${component.id}: installed")
             return null
         } catch (e: Exception) {
@@ -98,7 +91,7 @@ object ComponentInstaller {
      * journal recorded. Returns null on success, else why it failed.
      */
     fun remove(
-        context: Context, container: Container, componentId: String,
+        container: Container, componentId: String,
         onProgress: (Float) -> Unit = {},
     ): String? {
         val root = container.rootDir ?: return "noprefix"
@@ -106,9 +99,9 @@ object ComponentInstaller {
         if (!wine.isDirectory) return "noprefix"
         if (!GuestProcesses.acquireContainerEdit(container.id)) return "session"
         try {
+            ComponentUndo.installedNames(root)
             if (ComponentUndo.journalsFor(root, componentId).isEmpty()) return "nojournal"
             ComponentUndo.revert(root, componentId, onProgress)
-            prefs(context).edit().putStringSet(prefKey(container), installedIds(context, container) - componentId).apply()
             Log.i(TAG, "$componentId: removed")
             return null
         } catch (e: Exception) {

@@ -83,8 +83,7 @@ import ui.theme.slidingPillTarget
 import ui.uiStr
 
 private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIER}"
-private val bundledRuntimeName = ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER)?.title
-    ?: "Proton 10.0-5 arm64ec"
+private val bundledRuntimeName = ProtonPackageManager.TITLE
 
 private val componentCategories = listOf(
     "Recommended", "Wine & Proton", "DXVK", "VKD3D", "FEXCore", "Box64", "WOWBox64", "AdrenoTools"

@@ -73,8 +73,6 @@ class ComponentCatalog(
             InstallOutcome.failed(failure.message)
         } catch (_: RuntimeException) {
             InstallOutcome.failed("Unable to install $version")
-        } finally {
-            contentsManager.syncContents()
         }
     }
 

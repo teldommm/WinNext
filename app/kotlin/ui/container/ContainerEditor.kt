@@ -3,6 +3,7 @@
 package ui.container
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +30,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,6 +48,8 @@ import graphics.GpuTurbo
 import graphics.OpenGLDriverDefaults
 import graphics.VulkanPacer
 import input.xinput.DirectXInput
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import platform.DefaultVersion
@@ -81,10 +86,23 @@ import java.io.File
 @Composable
 internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> Unit) {
     val context = LocalContext.current
-    val manager = remember { ContainerManager(context) }
-    val contents = remember { ContentsManager(context).apply { syncContents() } }
-    val editing = remember(editId) { editId?.let(manager::getContainerById) }
-    val state = remember(editing?.id) { ContainerEditorState(context, manager, contents, editing) }
+    var loaded by remember(context, editId) { mutableStateOf<Triple<ContainerManager, ContentsManager, ContainerEditorState>?>(null) }
+    LaunchedEffect(context, editId) {
+        loaded = withContext(Dispatchers.IO) {
+            val manager = ContainerManager(context)
+            val contents = ContentsManager(context).apply { syncContents() }
+            val editing = editId?.let(manager::getContainerById)
+            Triple(manager, contents, ContainerEditorState(context, manager, contents, editing))
+        }
+    }
+    if (loaded == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val (manager, contents, state) = loaded ?: return
+    val editing = state.editing
     val scope = rememberCoroutineScope()
 
     var category by remember { mutableStateOf("General") }
@@ -107,13 +125,16 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         }
     }
 
-    val selectedWine = remember(state.runtime, revision) {
-        state.runtime.takeIf { it.isNotBlank() }?.let { RuntimeSelection.wine(context, contents, it) }
+    val selectedWine by produceState<runtime.wine.WineInfo?>(null, state.runtime, revision) {
+        val id = state.runtime
+        value = withContext(Dispatchers.IO) {
+            id.takeIf { it.isNotBlank() }?.let { RuntimeSelection.wine(context, contents, it) }
+        }
     }
     val arm64 = selectedWine?.isArm64EC == true
 
-    LaunchedEffect(arm64, editing?.id) {
-        if (editing == null) {
+    LaunchedEffect(selectedWine, editing?.id) {
+        if (editing == null && selectedWine != null) {
             if (arm64) {
                 if (state.emulator != "FEXCore" && state.emulator != "WOWBox64") state.emulator = "FEXCore"
                 if (state.boxVersion == DefaultVersion.BOX64) state.boxVersion = DefaultVersion.WOWBOX64
@@ -129,19 +150,22 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     val wrapperEntries = remember { context.resources.getStringArray(R.array.dxwrapper_entries).toList() }
     val audioEntries = remember { context.resources.getStringArray(R.array.audio_driver_entries).toList() }
     val localeEntries = remember { listOf("Default") + context.resources.getStringArray(R.array.some_lc_all).toList() }
-    val soundFonts = remember(revision) { loadEditorSoundFonts(context) }
-    val fexPresets = remember { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
-    val boxPresets = remember { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
+    val soundFonts by produceState(emptyList<String>(), revision) {
+        value = withContext(Dispatchers.IO) { loadEditorSoundFonts(context) }
+    }
+    val fexPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
+    }
+    val boxPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
+    }
 
-    // Never null: starts from the cached/local catalog so the Compatibility and Video rows are
-    // there from the first frame (see initialSettingsCatalog); the full load then refines it.
-    val initialCatalog = remember(arm64) {
-        initialSettingsCatalog(
+    // The local catalog is read first on IO; the network refresh then refines it.
+    val catalog by produceState<SettingsCatalog?>(null, arm64, revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
+        value = withContext(Dispatchers.IO) { initialSettingsCatalog(
             context, arm64, state.dxvkVersion, state.vkd3dVersion,
             state.fexVersion, state.boxVersion, state.driverVersion
-        )
-    }
-    val catalog by produceState<SettingsCatalog?>(initialCatalog, arm64, revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
+        ) }
         value = loadSettingsCatalog(
             context, arm64, state.dxvkVersion, state.vkd3dVersion,
             state.fexVersion, state.boxVersion, state.driverVersion
@@ -158,6 +182,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
             installing = installing - key
             if (installed == null) WinToast.show(context, outcome.failureText(uiStr(R.string.ui_unable_to_install, version)), Toast.LENGTH_SHORT)
             else {
+                withContext(Dispatchers.IO) { contents.syncContents() }
                 done(installed)
                 revision++
                 WinToast.show(context, uiStr(R.string.ui_installed, version), Toast.LENGTH_SHORT)
@@ -176,7 +201,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
             if (installedId == null) WinToast.show(context, outcome.failureText(uiStr(R.string.ui_unable_to_install, option.label)), Toast.LENGTH_LONG)
             else {
                 state.runtime = installedId
-                contents.syncContents()
+                withContext(Dispatchers.IO) { contents.syncContents() }
                 revision++
                 WinToast.show(context, uiStr(R.string.ui_installed, option.label), Toast.LENGTH_SHORT)
             }

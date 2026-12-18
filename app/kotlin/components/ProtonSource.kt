@@ -2,10 +2,7 @@ package components
 
 import android.content.Context
 import app.resources.R
-import components.ProtonPackageManager.PackageInfo
 import runtime.wine.WineRuntimeGuard
-import storage.network.Downloader
-import java.io.File
 
 /** The bundled Proton package and installed packages absent from the catalog. */
 class ProtonSource : ComponentSource {
@@ -17,9 +14,8 @@ class ProtonSource : ComponentSource {
         ProtonPackageManager.getInstalledUnlisted(context).map(::unlistedEntry)
 
     fun entryFor(context: Context, identifier: String): ComponentEntry? {
-        val info = ProtonPackageManager.getPackage(identifier)
-        if (info != null) {
-            return ProtonEntry(info).apply {
+        if (ProtonPackageManager.isKnownPackage(identifier)) {
+            return ProtonEntry(identifier, ProtonPackageManager.TITLE).apply {
                 installed = ProtonPackageManager.isInstalled(context, identifier)
             }
         }
@@ -29,40 +25,30 @@ class ProtonSource : ComponentSource {
     }
 
     private fun unlistedEntry(identifier: String): ProtonEntry =
-        ProtonEntry(PackageInfo(identifier, identifier, identifier, longArrayOf())).apply {
+        ProtonEntry(identifier, identifier).apply {
             installed = true
         }
 
-    private class ProtonEntry(private val info: PackageInfo) :
-        ComponentEntry("release-proton:${info.identifier}", "Proton", info.title, 0) {
+    private class ProtonEntry(private val identifier: String, title: String) :
+        ComponentEntry("release-proton:${identifier}", "Proton", title, 0) {
 
-        override fun runtimeName(): String? = if (installed) info.identifier else null
-        override fun runtimeId(): String = info.identifier
-        override fun downloadUrl(): String? = info.directUrl
-        override fun sha256(): String? = info.sha256
+        override fun runtimeName(): String? = if (installed) identifier else null
+        override fun runtimeId(): String = identifier
 
         override fun install(context: Context, sink: InstallSink) {
-            sink.progress("Preparing $name", 0)
-            val archive = File(context.cacheDir, "${info.identifier}-${System.nanoTime()}")
-            try {
-                try {
-                    ProtonPackageManager.downloadPackageOrThrow(info, archive) { percent ->
-                        sink.progress("Downloading $name", minOf(70, percent * 70 / 100))
-                    }
-                } catch (failure: Downloader.DownloadException) {
-                    throw ComponentException("Unable to install $name: ${failure.userMessage()}", failure)
-                }
-                sink.progress("Installing $name", 72)
-                if (!ProtonPackageManager.installPackage(context, info.identifier, archive)) {
-                    throw ComponentException("Unable to install $name: the package could not be unpacked")
-                }
-            } finally {
-                archive.delete()
+            if (!ProtonPackageManager.isKnownPackage(identifier)) {
+                if (ProtonPackageManager.isInstalled(context, identifier)) return
+                throw ComponentException("No installation package for $name")
+            }
+            if (!ImageFsInstaller.installWineFromAssets(context) { percent ->
+                    sink.progress("Installing $name", percent)
+                }) {
+                throw ComponentException("Unable to restore $name from the bundled asset")
             }
         }
 
         override fun planRemoval(context: Context): RemovePlan {
-            val using = WineRuntimeGuard.getContainerUsing(context, info.identifier)
+            val using = WineRuntimeGuard.getContainerUsing(context, identifier)
             if (using != null) {
                 return RemovePlan.blocked("Runtime is in use", "$name cannot be deleted because it is used by $using.")
             }
@@ -73,10 +59,10 @@ class ProtonSource : ComponentSource {
         }
 
         override fun remove(context: Context) {
-            if (WineRuntimeGuard.getContainerUsing(context, info.identifier) != null) {
+            if (WineRuntimeGuard.getContainerUsing(context, identifier) != null) {
                 throw ComponentException("$name is in use and cannot be deleted")
             }
-            if (!ProtonPackageManager.deletePackage(context, info.identifier)) {
+            if (!ProtonPackageManager.deletePackage(context, identifier)) {
                 throw ComponentException("Unable to remove $name")
             }
         }

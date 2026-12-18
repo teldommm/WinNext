@@ -32,6 +32,10 @@ import container.Container
 import container.ContainerManager
 import graphics.GPUInformation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import platform.DefaultVersion
 import runtime.RuntimeSelection
@@ -188,69 +192,74 @@ private fun prepareInitialContainer(
 ) {
     if (preparing.value || ready.value || runtimeIdentifier.isBlank()) return
 
-    val manager = ContainerManager(activity)
-    if (manager.containers.isNotEmpty()) {
-        ready.value = true
-        return
-    }
-
-    val contents = ContentsManager(activity).apply { syncContents() }
-    val wineInfo = RuntimeSelection.wine(activity, contents, runtimeIdentifier)
-    if (wineInfo.path.isNullOrBlank()) {
-        WinToast.show(activity, uiStr(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
-        return
-    }
-
     preparing.value = true
     ready.value = false
-    try {
-        val defaultDriver = if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, activity)) {
-            DefaultVersion.WRAPPER_ADRENO
-        } else {
-            DefaultVersion.WRAPPER
-        }
-        val graphicsConfig = Container.DEFAULT_GRAPHICSDRIVERCONFIG.replace(
-            ";version=;",
-            ";version=$defaultDriver;"
-        )
-        val data = JSONObject().apply {
-            put("name", "Container-${manager.nextContainerId}")
-            put("screenSize", Container.defaultScreenSizeFor(activity))
-            put("envVars", Container.DEFAULT_ENV_VARS)
-            put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER)
-            put("graphicsDriverConfig", graphicsConfig)
-            put("rendererPresentMode", "fifo")
-            put("dxwrapper", Container.DEFAULT_DXWRAPPER)
-            put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG)
-            put("audioDriver", Container.DEFAULT_AUDIO_DRIVER)
-            put("emulator", if (wineInfo.isArm64EC) "FEXCore" else "Box64")
-            put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
-            put("drives", Container.DEFAULT_DRIVES)
-            put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
-            put("box64Preset", TranslatorPresets.COMPATIBILITY)
-            put("fexcoreVersion", DefaultVersion.FEXCORE)
-            put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
-            put("wineVersion", runtimeIdentifier)
-        }
-
-        manager.createContainerAsync(scope, data, contents) { created ->
-            if (created == null) {
-                preparing.value = false
-                ready.value = false
-                WinToast.show(activity, uiStr(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
-            } else {
-                // `preparing` deliberately stays true on success: OnboardingFlow moves on to the
-                // permissions page in an effect, one frame later. Clearing it here showed the
-                // Runtime page's idle state (card gone, buttons back, list shifted up) for that
-                // frame, which read as a micro-jump before the page changed. The flow clears it
-                // when the Runtime page is shown again (Back from permissions).
-                ready.value = true
+    scope.launch {
+        try {
+            val (manager, contents, wineInfo) = withContext(Dispatchers.IO) {
+                val manager = ContainerManager(activity)
+                val contents = ContentsManager(activity).apply { syncContents() }
+                Triple(manager, contents, RuntimeSelection.wine(activity, contents, runtimeIdentifier))
             }
+            if (manager.containers.isNotEmpty()) {
+                ready.value = true
+                return@launch
+            }
+            if (wineInfo.path.isNullOrBlank()) {
+                preparing.value = false
+                WinToast.show(activity, uiStr(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
+                return@launch
+            }
+            val defaultDriver = withContext(Dispatchers.IO) {
+                if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, activity)) {
+                    DefaultVersion.WRAPPER_ADRENO
+                } else DefaultVersion.WRAPPER
+            }
+            val graphicsConfig = Container.DEFAULT_GRAPHICSDRIVERCONFIG.replace(
+                ";version=;",
+                ";version=$defaultDriver;"
+            )
+            val data = JSONObject().apply {
+                put("name", "Container-${manager.nextContainerId}")
+                put("screenSize", Container.defaultScreenSizeFor(activity))
+                put("envVars", Container.DEFAULT_ENV_VARS)
+                put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER)
+                put("graphicsDriverConfig", graphicsConfig)
+                put("rendererPresentMode", "fifo")
+                put("dxwrapper", Container.DEFAULT_DXWRAPPER)
+                put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG)
+                put("audioDriver", Container.DEFAULT_AUDIO_DRIVER)
+                put("emulator", if (wineInfo.isArm64EC) "FEXCore" else "Box64")
+                put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
+                put("drives", Container.DEFAULT_DRIVES)
+                put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
+                put("box64Preset", TranslatorPresets.COMPATIBILITY)
+                put("fexcoreVersion", DefaultVersion.FEXCORE)
+                put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
+                put("wineVersion", runtimeIdentifier)
+            }
+
+            manager.createContainerAsync(scope, data, contents) { created ->
+                if (created == null) {
+                    preparing.value = false
+                    ready.value = false
+                    WinToast.show(activity, uiStr(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
+                } else {
+                    // `preparing` deliberately stays true on success: OnboardingFlow moves on to the
+                    // permissions page in an effect, one frame later. Clearing it here showed the
+                    // Runtime page's idle state (card gone, buttons back, list shifted up) for that
+                    // frame, which read as a micro-jump before the page changed. The flow clears it
+                    // when the Runtime page is shown again (Back from permissions).
+                    ready.value = true
+                }
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            preparing.value = false
+            ready.value = false
+            WinToast.show(activity, uiStr(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
         }
-    } catch (_: Exception) {
-        preparing.value = false
-        ready.value = false
-        WinToast.show(activity, uiStr(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
     }
 }
 

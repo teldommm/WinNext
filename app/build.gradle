@@ -122,11 +122,18 @@ def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
     commandLine "bash", new File(winLiteXInputSource, "build.sh").absolutePath,
             "dlls", winLiteXInputDlls.get().asFile.absolutePath
 }
+def bundledProton = [
+    type: 'proton', version: '9.0', arch: 'arm64ec',
+    task: 'downloadProton', property: 'proton', size: '65421756',
+    sha256: '2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b'
+]
+bundledProton.identifier = "${bundledProton.type}-${bundledProton.version}-${bundledProton.arch}".toString()
+bundledProton.filename = "${bundledProton.identifier}.tar.zst".toString()
+bundledProton.title = "Proton ${bundledProton.version.replaceFirst(/\.0$/, '')} ${bundledProton.arch}".toString()
 def runtimeDownloads = [
     [task: 'downloadImageFS', property: 'imagefs', filename: 'imagefs.tar.zst', size: '140714037',
      sha256: '47cf3a47e63836e2dbd58543a1df1257831711532caad90bdc37457951cd3d73'],
-    [task: 'downloadProton', property: 'proton', filename: 'proton-9.0-arm64ec.tar.zst', size: '65421756',
-     sha256: '2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b']
+    bundledProton
 ].collect { asset ->
     def filename = asset.filename
     def prefix = asset.property
@@ -179,7 +186,14 @@ android {
         disable 'ExpiredTargetSdkVersion'
     }
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
+        bundledProton.subMap(['type', 'version', 'arch', 'identifier', 'filename', 'title']).each { key, value ->
+            buildConfigField 'String', "BUNDLED_PROTON_${key.toUpperCase(Locale.ROOT)}", groovy.json.JsonOutput.toJson(value)
+        }
         applicationId "com.winlite.bionic"
         minSdk 28
         targetSdk 28

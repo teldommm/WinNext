@@ -24,11 +24,9 @@ object D7VKManager {
             selection.startsWith(CUSTOM_PREFIX, ignoreCase = true))
 
     @JvmStatic
-    fun getWrapperEntries(context: Context): List<String> {
+    fun getWrapperEntries(manager: ContentsManager? = null): List<String> {
         val entries = arrayListOf("none", "wined3d", "cnc-ddraw", "dd7to9", BUNDLED_SELECTION)
-        val manager = ContentsManager(context)
-        manager.syncContents()
-        for (profile in manager.getInstalledProfiles(CONTENT_TYPE_D7VK)) {
+        for (profile in manager?.getInstalledProfiles(CONTENT_TYPE_D7VK).orEmpty()) {
             entries.add(ContentsManager.getEntryName(profile))
         }
         return entries

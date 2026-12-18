@@ -1,44 +1,17 @@
 package components
 
 import android.content.Context
-import platform.Callback
+import app.resources.BuildConfig
 import storage.NativeFileIndex
-import storage.network.Downloader
 import java.io.File
 
 object ProtonPackageManager {
-    const val DEFAULT_IDENTIFIER = "proton-9.0-arm64ec"
-    // Source of the runtime bundled by the Gradle downloadProton task.
-    private const val BUNDLED_URL = "https://github.com/teldommm/WinLite/releases/download/Assest/proton-9.0-arm64ec.tar.zst"
-
-    class PackageInfo @JvmOverloads constructor(
-        @JvmField val identifier: String,
-        @JvmField val title: String,
-        @JvmField val fileName: String,
-        @JvmField val partSizes: LongArray?,
-        @JvmField val directUrl: String? = null,
-        @JvmField val sha256: String? = null,
-    )
-
-    private val packages = listOf(
-        PackageInfo(
-            DEFAULT_IDENTIFIER,
-            "Proton 9 arm64ec",
-            "proton-9.0-arm64ec.tar.zst",
-            longArrayOf(65421756L),
-            BUNDLED_URL,
-            "2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b",
-        )
-    )
+    const val DEFAULT_IDENTIFIER = BuildConfig.BUNDLED_PROTON_IDENTIFIER
+    const val TITLE = BuildConfig.BUNDLED_PROTON_TITLE
+    const val ASSET = BuildConfig.BUNDLED_PROTON_FILENAME
 
     @JvmStatic
-    fun getPackages(): List<PackageInfo> = ArrayList(packages)
-
-    @JvmStatic
-    fun getPackage(identifier: String?): PackageInfo? = packages.firstOrNull { it.identifier == identifier }
-
-    @JvmStatic
-    fun isKnownPackage(identifier: String?): Boolean = getPackage(identifier) != null
+    fun isKnownPackage(identifier: String?): Boolean = identifier == DEFAULT_IDENTIFIER
 
     @JvmStatic
     fun getInstallDir(context: Context, identifier: String?): File = File(ImageFs.find(context).rootDir, "opt/$identifier")
@@ -49,9 +22,7 @@ object ProtonPackageManager {
 
     @JvmStatic
     fun getInstalledIdentifiers(context: Context): List<String> = ArrayList<String>().apply {
-        for (info in packages) {
-            if (isInstalled(context, info.identifier)) add(info.identifier)
-        }
+        if (isInstalled(context, DEFAULT_IDENTIFIER)) add(DEFAULT_IDENTIFIER)
         addAll(getInstalledUnlisted(context))
     }
 
@@ -60,26 +31,6 @@ object ProtonPackageManager {
     fun getInstalledUnlisted(context: Context): List<String> {
         val opt = File(ImageFs.find(context).rootDir, "opt")
         return NativeFileIndex.runtimes(opt, "proton-").filterNot(::isKnownPackage).sorted().toMutableList()
-    }
-
-    @JvmStatic
-    @Throws(Downloader.DownloadException::class)
-    fun downloadPackageOrThrow(packageInfo: PackageInfo?, output: File?, progressCallback: Callback<Int>?) {
-        val url = packageInfo?.directUrl
-        if (url == null || output == null) {
-            throw Downloader.DownloadException(Downloader.Reason.INVALID_URL, "This package has no download address")
-        }
-        val size = packageInfo.partSizes?.firstOrNull() ?: 0L
-        val options = Downloader.Options().expectedSize(size).sha256(packageInfo.sha256)
-        if (progressCallback != null) {
-            options.progress { percent -> if (percent >= 0) progressCallback.call(percent) }
-        }
-        Downloader.downloadToFile(url, output, options)
-    }
-
-    @JvmStatic
-    fun installPackage(context: Context, identifier: String, archiveFile: File?): Boolean {
-        return ImageFsInstaller.installWineArchive(context, identifier, archiveFile)
     }
 
     @JvmStatic

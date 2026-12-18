@@ -166,8 +166,7 @@ class ComponentCatalogController(private val host: Host) {
     }
 
     private fun bundledName(): String =
-        ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER)?.title
-            ?: ProtonPackageManager.DEFAULT_IDENTIFIER
+        ProtonPackageManager.TITLE
 
     private fun installBundledRuntime() {
         if (installBusy || !isCoreReady) return

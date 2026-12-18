@@ -73,12 +73,12 @@ import ui.uiStr
 @Composable
 fun WindowsComponentsRow(container: Container?) {
     val context = LocalContext.current
-    var installedCount by remember(container?.id) { mutableStateOf<Int?>(null) }
+    var installedCount by remember(container?.id) { mutableStateOf<Result<Set<String>>?>(null) }
     var showDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(container?.id) {
         installedCount = container?.let {
-            withContext(Dispatchers.IO) { ComponentInstaller.installedIds(context, it).size }
+            withContext(Dispatchers.IO) { ComponentInstaller.installedIds(it) }
         }
     }
 
@@ -98,7 +98,8 @@ fun WindowsComponentsRow(container: Container?) {
                 when {
                     container == null -> uiStr(R.string.ui_save_first)
                     installedCount == null -> uiStr(R.string.ui_windows_components_manage)
-                    else -> uiStr(R.string.ui_components_installed_count, installedCount ?: 0)
+                    installedCount?.isFailure == true -> "Component journal damaged or unreadable"
+                    else -> uiStr(R.string.ui_components_installed_count, installedCount?.getOrNull()?.size ?: 0)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium
@@ -117,7 +118,7 @@ fun WindowsComponentsRow(container: Container?) {
 
 /** Exactly the same dialog shell and immediate dismissal path as Vulkan Extensions. */
 @Composable
-private fun WindowsComponentsDialog(container: Container, onChanged: (Int) -> Unit, onClose: () -> Unit) {
+private fun WindowsComponentsDialog(container: Container, onChanged: (Result<Set<String>>) -> Unit, onClose: () -> Unit) {
     var operationRunning by remember { mutableStateOf(false) }
     val dismiss: () -> Unit = { if (!operationRunning) onClose() }
 
@@ -143,7 +144,7 @@ private fun matchesComponentQuery(component: LocalComponent, query: String): Boo
 @Composable
 private fun ColumnScope.WindowsComponentsContent(
     container: Container,
-    onChanged: (Int) -> Unit,
+    onChanged: (Result<Set<String>>) -> Unit,
     onClose: () -> Unit,
     onOperationRunningChanged: (Boolean) -> Unit,
 ) {
@@ -153,14 +154,15 @@ private fun ColumnScope.WindowsComponentsContent(
     val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     var components by remember { mutableStateOf<List<LocalComponent>>(emptyList()) }
-    var installed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var journalState by remember { mutableStateOf<Result<Set<String>>?>(null) }
+    val installed = journalState?.getOrNull().orEmpty()
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var query by remember { mutableStateOf("") }
 
     suspend fun refresh() {
-        installed = withContext(Dispatchers.IO) { ComponentInstaller.installedIds(context, container) }
+        journalState = withContext(Dispatchers.IO) { ComponentInstaller.installedIds(container) }
     }
 
     // Catalog and installed set are read together and published in the same frame. Before, the
@@ -168,22 +170,23 @@ private fun ColumnScope.WindowsComponentsContent(
     // re-sorted it and animateItem() slid the rows over each other right after the dialog opened.
     LaunchedEffect(Unit) {
         val (list, ids) = withContext(Dispatchers.IO) {
-            LocalComponents.list(context) to ComponentInstaller.installedIds(context, container)
+            LocalComponents.list(context) to ComponentInstaller.installedIds(container)
         }
         components = list
-        installed = ids
+        journalState = ids
+        onChanged(ids)
         loading = false
     }
 
     fun operate(component: LocalComponent, remove: Boolean) {
-        if (busy != null) return
+        if (busy != null || journalState?.isSuccess != true) return
         busy = component.id
         progress = 0f
         onOperationRunningChanged(true)
         scope.launch {
             try {
                 val error = withContext(Dispatchers.IO) {
-                    if (remove) ComponentInstaller.remove(context, container, component.id) { p ->
+                    if (remove) ComponentInstaller.remove(container, component.id) { p ->
                         progress = p.coerceIn(0f, 1f)
                     } else ComponentInstaller.install(context, container, component,
                         onProgress = { p -> progress = p.coerceIn(0f, 1f) })
@@ -198,7 +201,7 @@ private fun ColumnScope.WindowsComponentsContent(
                     else -> error.removePrefix("missing:")
                 }
                 refresh()
-                onChanged(installed.size)
+                journalState?.let(onChanged)
                 WinToast.show(
                     context,
                     message,
@@ -235,7 +238,8 @@ private fun ColumnScope.WindowsComponentsContent(
             .sortedWith(compareBy<LocalComponent> { it.id !in installed }.thenBy { it.title })
     }
     Text(
-        if (query.isBlank()) uiStr(R.string.ui_components_shown, installed.size, components.size)
+        if (journalState?.isFailure == true) "Component journal damaged or unreadable. Changes are disabled."
+        else if (query.isBlank()) uiStr(R.string.ui_components_shown, installed.size, components.size)
         else uiStr(R.string.ui_found, shown.size.toString()),
         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
         style = MaterialTheme.typography.labelMedium,
@@ -294,7 +298,7 @@ private fun ColumnScope.WindowsComponentsContent(
                             )
                             OutlinedButton(
                                 onClick = { operate(component, true) },
-                                enabled = busy == null,
+                                enabled = busy == null && journalState?.isSuccess == true,
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -303,14 +307,14 @@ private fun ColumnScope.WindowsComponentsContent(
                             ) { Text(uiStr(R.string.ui_components_remove)) }
                             Button(
                                 onClick = { operate(component, false) },
-                                enabled = busy == null,
+                                enabled = busy == null && journalState?.isSuccess == true,
                                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
                             ) { Text(uiStr(R.string.ui_components_reinstall)) }
                         } else {
                             Spacer(Modifier.weight(1f))
                             Button(
                                 onClick = { operate(component, false) },
-                                enabled = busy == null,
+                                enabled = busy == null && journalState?.isSuccess == true,
                                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
                             ) { Text(uiStr(R.string.ui_components_install)) }
                         }

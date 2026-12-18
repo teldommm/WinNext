@@ -449,8 +449,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         when (action) {
             LibraryComposeHost.ACTION_FAVORITE -> {
                 val favorite = shortcut.getExtra("favorite", "0") == "1"
-                shortcut.putExtra("favorite", if (favorite) "0" else "1")
-                if (shortcut.saveData()) loadShortcutsList()
+                if (shortcut.saveOptions("favorite" to if (favorite) "0" else "1")) loadShortcutsList()
                 else toastResource(R.string.ui_shortcut_save_failed)
             }
             LibraryComposeHost.ACTION_SETTINGS -> ShortcutSettingsComposeDialog.show(activity, shortcut, ::loadShortcutsList)
