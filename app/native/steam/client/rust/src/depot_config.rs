@@ -206,19 +206,15 @@ fn get_u32(buf: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(buf.get(..4)?.try_into().ok()?))
 }
 
-fn atomic_write_synced(final_path: &Path, bytes: &[u8]) -> bool {
+pub(crate) fn atomic_write_synced(final_path: &Path, bytes: &[u8]) -> bool {
     let Some(parent) = final_path.parent() else {
         return false;
     };
     if fs::create_dir_all(parent).is_err() {
         return false;
     }
-    let tmp_path =
-        final_path.with_extension(match final_path.extension().and_then(|s| s.to_str()) {
-            Some(ext) => format!("{ext}.tmp"),
-            None => "tmp".to_string(),
-        });
-    let mut file = match File::create(&tmp_path) {
+    let tmp_path = parent.join(format!(".winlite-{:016x}.tmp", rand::random::<u64>()));
+    let mut file = match fs::OpenOptions::new().write(true).create_new(true).open(&tmp_path) {
         Ok(file) => file,
         Err(_) => return false,
     };

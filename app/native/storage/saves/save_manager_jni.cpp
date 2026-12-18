@@ -64,6 +64,7 @@ Java_storage_saves_GameSaveManager_nativeBackup(
                 std::to_string(result.fileCount),
                 result.wholeProfile ? "1" : "0",
                 result.error,
+                result.noData ? "1" : "0",
         });
     } catch (const std::bad_alloc&) {
         outOfMemory(env);

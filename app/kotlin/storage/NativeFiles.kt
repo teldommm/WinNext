@@ -45,6 +45,10 @@ class NativeFiles private constructor(private val callback: Callback<File>) {
 
         @JvmStatic
         @Throws(IOException::class)
+        external fun renameNoReplace(from: ByteArray, to: ByteArray)
+
+        @JvmStatic
+        @Throws(IOException::class)
         external fun remove(file: ByteArray, clear: Boolean)
 
         @JvmStatic

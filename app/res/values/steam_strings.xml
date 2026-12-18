@@ -117,7 +117,7 @@
     <string name="steam_ui_uninstall_game">Uninstall Steam game</string>
     <string name="steam_ui_configure_first">Configure before playing</string>
     <string name="steam_ui_uninstall_title">Uninstall Steam game?</string>
-    <string name="steam_ui_uninstall_confirm">Remove %1$s and its downloaded files from this device? The game remains in your Steam account.</string>
+    <string name="steam_ui_uninstall_confirm">Remove %1$s and its verified, unchanged downloaded files? Modified and unverified files will be kept. The game remains in your Steam account.</string>
     <string name="steam_ui_cancel">Cancel</string>
     <string name="steam_ui_uninstall">Uninstall</string>
     <string name="steam_ui_configure_game_first">Configure the game first</string>

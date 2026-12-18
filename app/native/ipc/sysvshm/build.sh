@@ -1,15 +1,14 @@
 #!/bin/bash
+set -euo pipefail
 
-rm -r build64
-mkdir build64
-cd build64
-cmake .. -DCMAKE_TOOLCHAIN_FILE=../cross-arm64.cmake
-make -j8
+source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
-cd ..
-
-rm -r build
-mkdir build
-cd build
-cmake .. -DCMAKE_TOOLCHAIN_FILE=../cross-armhf.cmake
-make -j8
+for abi in arm64 armhf; do
+    if [[ "$abi" == arm64 ]]; then
+        build_dir="$source_dir/build64"
+    else
+        build_dir="$source_dir/build"
+    fi
+    cmake -S "$source_dir" -B "$build_dir" -DCMAKE_TOOLCHAIN_FILE="$source_dir/cross-$abi.cmake"
+    cmake --build "$build_dir" --parallel 8
+done

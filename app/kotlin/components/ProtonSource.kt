@@ -76,7 +76,9 @@ class ProtonSource : ComponentSource {
             if (WineRuntimeGuard.getContainerUsing(context, info.identifier) != null) {
                 throw ComponentException("$name is in use and cannot be deleted")
             }
-            ProtonPackageManager.deletePackage(context, info.identifier)
+            if (!ProtonPackageManager.deletePackage(context, info.identifier)) {
+                throw ComponentException("Unable to remove $name")
+            }
         }
     }
 }

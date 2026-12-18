@@ -30,6 +30,7 @@ struct BackupResult {
     std::string path;
     int fileCount = 0;
     bool wholeProfile = false;
+    bool noData = false;
     std::string error;
 };
 

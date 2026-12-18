@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <dirent.h>
 #include <memory>
+#include <sys/syscall.h>
+#include <linux/fs.h>
 
 namespace files {
 namespace {
@@ -217,6 +219,15 @@ extern "C" JNIEXPORT void JNICALL FS(copyTree)(JNIEnv* e,jclass,jbyteArray a,jby
         Copy task{e,cb,method,mode_t(mode&0777),std::move(target),{},progress,report};
         task.run(src.parent.Get(),src.name.c_str(),dst.parent.Get(),dst.name);
         task.tick(true);
+    } IO_ERROR()
+}
+extern "C" JNIEXPORT void JNICALL FS(renameNoReplace)(JNIEnv* e,jclass,jbyteArray a,jbyteArray b) {
+    try {
+        Entry source(path(e,a)), target(path(e,b));
+        // Fail closed on filesystems/kernels without no-replace rename support.
+        check(!syscall(SYS_renameat2,source.parent.Get(),source.name.c_str(),
+                       target.parent.Get(),target.name.c_str(),RENAME_NOREPLACE),
+              "Cannot rename without replacing destination");
     } IO_ERROR()
 }
 extern "C" JNIEXPORT void JNICALL FS(remove)(JNIEnv* e,jclass,jbyteArray a,jboolean clear) {

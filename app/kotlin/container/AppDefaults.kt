@@ -11,11 +11,10 @@ object AppDefaults {
 
     // Re-extract the emulators on the next launch after an ImageFs installation.
     @JvmStatic
-    fun resetEmulatorsVersion(context: Context) {
+    fun resetEmulatorsVersion(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).edit()
             .remove("current_box64_version")
             .remove("current_wowbox64_version")
             .remove("current_fexcore_version")
-            .apply()
-    }
+            .commit()
 }

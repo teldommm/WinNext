@@ -320,7 +320,7 @@ std::vector<std::string> discoverRoots(std::string_view profile, std::string_vie
 }
 
 std::optional<std::vector<std::string>> scopedRoots(const BackupRequest& request) {
-    if (request.ownProfile) return std::nullopt;
+    if (request.ownProfile || request.kind == BackupKind::BeforeRestore) return std::nullopt;
     auto roots = getSaveRoots(request.backupDirectory, request.profile, request.game,
                               request.executable, request.wmClass);
     return scopeRoots(false, roots, request.profile);
@@ -415,13 +415,15 @@ BackupResult backupImpl(const BackupRequest& request) {
     try {
         const bool skipUnchanged = request.kind == BackupKind::Automatic &&
                                    !listBackups(request.backupDirectory).empty();
-        const int count = archive::backupSave(request.profile, roots, output.string(), skipUnchanged);
+        const int count = archive::backupSave(request.profile, roots, output.string(), skipUnchanged,
+                                              request.kind != BackupKind::BeforeRestore);
         if (count < 0) {
             result.error = "No changes since the last backup";
             return result;
         }
         if (count == 0) {
             result.wholeProfile = wholeProfile;
+            result.noData = true;
             result.error = "No save files to back up";
             return result;
         }

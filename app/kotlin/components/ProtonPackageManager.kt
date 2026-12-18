@@ -2,7 +2,6 @@ package components
 
 import android.content.Context
 import platform.Callback
-import storage.FileUtils
 import storage.NativeFileIndex
 import storage.network.Downloader
 import java.io.File
@@ -45,7 +44,8 @@ object ProtonPackageManager {
     fun getInstallDir(context: Context, identifier: String?): File = File(ImageFs.find(context).rootDir, "opt/$identifier")
 
     @JvmStatic
-    fun isInstalled(context: Context, identifier: String?): Boolean = NativeFileIndex.populated(getInstallDir(context, identifier))
+    fun isInstalled(context: Context, identifier: String?): Boolean =
+        identifier != null && ImageFsInstaller.isRuntimeInstalled(context, identifier)
 
     @JvmStatic
     fun getInstalledIdentifiers(context: Context): List<String> = ArrayList<String>().apply {
@@ -79,15 +79,10 @@ object ProtonPackageManager {
 
     @JvmStatic
     fun installPackage(context: Context, identifier: String, archiveFile: File?): Boolean {
-        if (ImageFsInstaller.installWineArchive(context, identifier, archiveFile) && isInstalled(context, identifier)) {
-            return true
-        }
-        deletePackage(context, identifier)
-        return false
+        return ImageFsInstaller.installWineArchive(context, identifier, archiveFile)
     }
 
     @JvmStatic
-    fun deletePackage(context: Context, identifier: String?) {
-        FileUtils.delete(getInstallDir(context, identifier))
-    }
+    fun deletePackage(context: Context, identifier: String?): Boolean =
+        identifier != null && ImageFsInstaller.deleteRuntime(context, identifier)
 }

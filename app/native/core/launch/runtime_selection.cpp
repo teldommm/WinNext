@@ -211,7 +211,7 @@ WineSelection selectWine(std::string_view runtimeId, std::string_view mainId,
                          bool hasProfile, bool profileRemote, std::string_view profileEntryName,
                          std::string_view profilePath,
                          const std::vector<std::string>& installedCandidates,
-                         const std::vector<std::string>& wineEntries,
+                         const std::vector<std::string>& /*wineEntries*/,
                          bool protonInstalled, std::string_view protonPath,
                          const std::vector<std::string>* parsed) {
     if (!parsed || parsed->size() < 4) {
@@ -238,14 +238,7 @@ WineSelection selectWine(std::string_view runtimeId, std::string_view mainId,
     if (installed) {
         path = installedPath;
     } else {
-        bool listed = false;
-        for (const auto& entry : wineEntries) {
-            if (entry.find(identifier) != std::string::npos) {
-                listed = true;
-                break;
-            }
-        }
-        path = (listed || protonInstalled) ? std::string(protonPath) : std::string{};
+        path = protonInstalled ? std::string(protonPath) : std::string{};
     }
     return {(*parsed)[0], (*parsed)[1], (*parsed)[2], (*parsed)[3], path};
 }

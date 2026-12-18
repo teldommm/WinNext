@@ -1,4 +1,5 @@
 #include "install_io.h"
+#include "steam_sha1.h"
 #include <set>
 #include <strings.h>
 
@@ -73,3 +74,40 @@ extern "C" JNIEXPORT void JNICALL STEAM(prepareApi)(
     writeAll(out.get(),value.data(),value.size());
     out.commit("steam_appid.txt",0600,false);
 } catch (const std::exception& ex) { fail(e,ex.what()); }
+
+// The private installation record selects the ownership ledger. Recheck identity
+// and content on an open descriptor before unlinking, never recursively delete.
+extern "C" JNIEXPORT jboolean JNICALL Java_steam_SteamStorage_removeUnchangedFile(
+        JNIEnv* e,jclass,jbyteArray target,jstring digest) try {
+    Entry file(path(e,target),false,nullptr,true);
+    if (!file.parent) return false;
+    struct stat initial{};
+    if (fstatat(file.parent.Get(),file.name.c_str(),&initial,AT_SYMLINK_NOFOLLOW)) {
+        check(errno==ENOENT,"Cannot inspect Steam file");
+        return false;
+    }
+    if (!S_ISREG(initial.st_mode)) return false;
+    Fd fd(openat(file.parent.Get(),file.name.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC));
+    struct stat before{},after{};
+    check(fd && !fstat(fd.Get(),&before) && same(initial,before) && S_ISREG(before.st_mode),
+          "Cannot read Steam file");
+    files::cloud::SteamSha1 sha;
+    std::vector<char> buffer(Block);
+    for (;;) {
+        auto n=readBlock(fd.Get(),buffer.data(),buffer.size());
+        if (!n) break;
+        sha.update(string_view(buffer.data(),n));
+    }
+    const char* expected=e->GetStringUTFChars(digest,nullptr);
+    check(expected,"Missing Steam file digest");
+    const bool match=sha.finish()==expected;
+    e->ReleaseStringUTFChars(digest,expected);
+    if (!match) return false;
+    check(!fstatat(file.parent.Get(),file.name.c_str(),&after,AT_SYMLINK_NOFOLLOW),
+          "Steam file changed during deletion");
+    if (!same(before,after) || before.st_size!=after.st_size ||
+        before.st_mtim.tv_sec!=after.st_mtim.tv_sec || before.st_mtim.tv_nsec!=after.st_mtim.tv_nsec ||
+        before.st_ctim.tv_sec!=after.st_ctim.tv_sec || before.st_ctim.tv_nsec!=after.st_ctim.tv_nsec) return false;
+    check(!unlinkat(file.parent.Get(),file.name.c_str(),0),"Cannot remove Steam file");
+    return true;
+} catch (const std::exception& ex) { fail(e,ex.what()); return false; }

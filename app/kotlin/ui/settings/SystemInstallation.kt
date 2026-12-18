@@ -16,11 +16,11 @@ internal object SystemInstallation {
     fun installIfNeeded(activity: AppCompatActivity, finished: () -> Unit): Boolean {
         val imageFs = ImageFs.find(activity)
         if (imageFs.isValid && imageFs.version >= ImageFsInstaller.LATEST_VERSION) return false
-        install(activity, finished)
+        install(activity, finished, force = false)
         return true
     }
 
-    fun install(activity: AppCompatActivity, finished: (() -> Unit)? = null) {
+    fun install(activity: AppCompatActivity, finished: (() -> Unit)? = null, force: Boolean = true) {
         AppUtils.keepScreenOn(activity)
         val dialog = DownloadProgressDialog(activity)
         dialog.show(R.string.installing_system_files)
@@ -37,12 +37,12 @@ internal object SystemInstallation {
                 }
                 dialog.setProgress(progress)
             }
-        }) { success ->
+        }, force = force) { success ->
             ApplicationTasks.post(activity) {
                 val message = if (success) R.string.ui_system_files_installed else R.string.ui_unable_install_system_files
                 WinToast.show(activity, uiStr(message), Toast.LENGTH_SHORT)
                 dialog.close()
-                finished?.invoke()
+                if (success) finished?.invoke()
             }
         }
     }

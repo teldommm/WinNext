@@ -64,6 +64,22 @@ bool noise(string_view name) {
                  "code cache","webcache","dxcache"}) if (leaf==n) return true;
     return false;
 }
+bool excludedSaveFile(string_view key) {
+    return key==Meta || key.ends_with(".log") ||
+           (key.starts_with("desktop/") && (key.ends_with(".lnk") || key.ends_with(".url") ||
+                                            key.ends_with(".desktop")));
+}
+bool excludedSavePath(const string& path) {
+    if (excludedSaveFile(path)) return true;
+    auto prefix=string_view(path);
+    while (!prefix.empty()) {
+        if (noise(prefix)) return true;
+        auto slash=prefix.rfind('/');
+        if (slash==prefix.npos) break;
+        prefix=prefix.substr(0,slash);
+    }
+    return false;
+}
 struct Saves {
     Fd root;
     Set files;
@@ -84,9 +100,7 @@ struct Saves {
                 return true;
             });
         } else if (S_ISREG(st.st_mode)) {
-            if (key==Meta || key.ends_with(".log") ||
-                (key.starts_with("desktop/") && (key.ends_with(".lnk") || key.ends_with(".url") ||
-                                                key.ends_with(".desktop")))) return;
+            if (excludedSaveFile(key)) return;
             files.insert(rel);
             check(files.size()<=MaxFiles,"Too many save files");
         }
@@ -173,7 +187,7 @@ void remember(int dir,const string& index) {
         unlinkat(dir,Fingerprint,0);
     }
 }
-int backup(Saves& saves,const fs::path& target,bool automatic) {
+int backup(Saves& saves,const fs::path& target,bool automatic,bool rememberFingerprint) {
     if (saves.files.empty()) return 0;
     Fd dir(open(target.parent_path().c_str(),directory));
     check(bool(dir),"Cannot open backup directory");
@@ -190,7 +204,7 @@ int backup(Saves& saves,const fs::path& target,bool automatic) {
     auto index=saves.scan(a);
     check(archive_write_close(a)==ARCHIVE_OK && !fsync(output.get()),"Cannot finish backup");
     output.commit(target.filename().native(),0600,false);
-    remember(dir.Get(),index);
+    if (rememberFingerprint) remember(dir.Get(),index);
     return int(saves.files.size());
 }
 
@@ -334,7 +348,7 @@ int extract(int input,int root,bool saves,const Strings& required) {
         uint64_t size=archive_entry_size(entry);
         check(size<=(saves ? 8*GiB : GiB/2) && (total+=size)<=(saves ? 32*GiB : GiB),
               "ZIP extraction limits exceeded");
-        if ((saves && lower(path)==Meta) || (audio && !wanted.erase(path))) continue;
+        if ((saves && excludedSavePath(lower(path))) || (audio && !wanted.erase(path))) continue;
         Fd fd(batch.create(path));
         check(bool(fd),"Cannot stage ZIP file");
         reader.read(size,[&](const char* data,size_t n){ writeAll(fd.Get(),data,n); });
@@ -400,11 +414,11 @@ namespace files::zip {
 
 WINLITE_SAVE_ARCHIVE_API int backupSave(std::string_view profile,
                                        const std::vector<std::string>& roots,
-                                       std::string_view output, bool skipUnchanged) {
+                                       std::string_view output, bool skipUnchanged, bool rememberFingerprint) {
     Locale locale;
     Saves saves{fs::canonical(fs::path(profile)).string()};
     saves.collect(roots);
-    return backup(saves, fs::path(std::string(output)), skipUnchanged);
+    return backup(saves, fs::path(std::string(output)), skipUnchanged, rememberFingerprint);
 }
 
 WINLITE_SAVE_ARCHIVE_API int restoreSave(std::string_view profile,

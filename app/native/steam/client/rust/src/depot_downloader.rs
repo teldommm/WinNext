@@ -356,6 +356,9 @@ pub fn download_resolved_depots_with_cancel_progress(
         return DepotDownloadResult::fail(format!("download: mkdir install dir: {error}"));
     }
     let config_dir = config_dir_path(install_dir);
+    if fs::symlink_metadata(&config_dir).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        return DepotDownloadResult::fail("download: unsafe config directory");
+    }
     if let Err(error) = fs::create_dir_all(&config_dir) {
         return DepotDownloadResult::fail(format!("download: mkdir config dir: {error}"));
     }
@@ -465,6 +468,10 @@ pub fn download_resolved_depots_with_cancel_progress(
             ));
         }
 
+        if let Err(error) = prepare_owned_files(Path::new(install_dir), &manifest) {
+            return DepotDownloadResult::fail(format!("download: {error}"));
+        }
+
         let depot_id = depot.depot_id;
         let depots_done = depot_index as u32;
         let chunk_progress = |done: u64, total: u64, verifying: bool| {
@@ -522,6 +529,95 @@ pub fn download_resolved_depots_with_cancel_progress(
     result
 }
 
+// Record only files that were absent before the first write, or whose prior
+// recorded content still matches. Never claim imported or modified files.
+fn prepare_owned_files(root: &Path, manifest: &ContentManifest) -> std::io::Result<()> {
+    use sha1::{Digest, Sha1};
+    use std::io::{Error, ErrorKind, Read};
+    use serde_json::{Map, Value};
+
+    let config = config_dir_path(root);
+    let id_path = config.join("ownership-id");
+    let id = match fs::symlink_metadata(&id_path) {
+        Ok(meta) if meta.is_file() => fs::read_to_string(&id_path)?,
+        Ok(_) => return Err(Error::new(ErrorKind::InvalidData, "Unsafe ownership ID")),
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    if id.len() != 36 || !id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid ownership ID"));
+    }
+    let path = config.join(format!("owned-{id}.json"));
+    if fs::symlink_metadata(&path).is_ok_and(|meta| !meta.is_file()) {
+        return Err(Error::new(ErrorKind::InvalidData, "Unsafe ownership ledger"));
+    }
+    let mut owned: Map<String, Value> = match fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| Error::new(ErrorKind::InvalidData, e))?,
+        Err(e) if e.kind() == ErrorKind::NotFound => Map::new(),
+        Err(e) => return Err(e),
+    };
+    for file in &manifest.files {
+        use crate::depot_writer::{path_is_safe, DEPOT_FILE_FLAG_DIRECTORY};
+        let rel = &file.filename;
+        if !path_is_safe(rel) || rel.split('/').any(|p| p.is_empty() || p == "." || p == "..") ||
+            rel.contains('\\') || rel.split('/').next() == Some(CONFIG_DIR_NAME) {
+            return Err(Error::new(ErrorKind::InvalidData, "Unsafe ownership path"));
+        }
+        let target = root.join(rel);
+        // Reject links in every existing ancestor; the writer must not escape the installation.
+        let mut current = root.to_path_buf();
+        for part in Path::new(rel).components() {
+            current.push(part);
+            match fs::symlink_metadata(&current) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    if current == target && !file.linktarget.is_empty() &&
+                        fs::read_link(&current)? == Path::new(&file.linktarget) {
+                        break;
+                    }
+                    return Err(Error::new(ErrorKind::InvalidData, "Symlink in Steam destination"));
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == ErrorKind::NotFound => break,
+                Err(e) => return Err(e),
+            }
+        }
+        if file.flags & DEPOT_FILE_FLAG_DIRECTORY != 0 || !file.linktarget.is_empty() || file.sha_content.len() != 20 {
+            owned.remove(rel);
+            continue;
+        }
+        let expected = file.sha_content.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let previous = owned.get(rel).and_then(Value::as_str);
+        let claim = match fs::symlink_metadata(&target) {
+            Err(e) if e.kind() == ErrorKind::NotFound => true,
+            Err(e) => return Err(e),
+            Ok(meta) if meta.is_file() => {
+                if previous == Some(expected.as_str()) {
+                    // A paused write may still be incomplete. Deletion always verifies its hash.
+                    true
+                } else if let Some(previous) = previous {
+                    let mut reader = fs::File::open(&target)?;
+                    let mut hash = Sha1::new();
+                    let mut buffer = [0u8; 65536];
+                    loop {
+                        let n = reader.read(&mut buffer)?;
+                        if n == 0 { break; }
+                        hash.update(&buffer[..n]);
+                    }
+                    format!("{:x}", hash.finalize()) == previous
+                } else { false }
+            }
+            Ok(_) => false,
+        };
+        if claim { owned.insert(rel.clone(), Value::String(expected)); }
+        else { owned.remove(rel); }
+    }
+    let bytes = serde_json::to_vec(&owned).map_err(|e| Error::new(ErrorKind::InvalidData, e))?;
+    if !crate::depot_config::atomic_write_synced(&path, &bytes) {
+        return Err(Error::new(ErrorKind::Other, "Cannot persist Steam file ownership"));
+    }
+    Ok(())
+}
+
 fn read_cached_manifest(path: &Path) -> Option<Vec<u8>> {
     let bytes = fs::read(path).ok()?;
     (!bytes.is_empty()).then_some(bytes)
@@ -543,6 +639,36 @@ mod tests {
     use crate::content_manifest::{END_OF_MANIFEST_MAGIC, METADATA_MAGIC, PAYLOAD_MAGIC};
     use crate::proto_wire::Writer;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn ownership_does_not_claim_existing_or_modified_files() {
+        use crate::content_manifest::FileMapping;
+        let dir = temp_dir("owned_files");
+        let config = config_dir_path(&dir);
+        fs::create_dir_all(&config).unwrap();
+        let id = "12345678-1234-1234-1234-123456789abc";
+        fs::write(config.join("ownership-id"), id).unwrap();
+        fs::write(dir.join("mod.txt"), b"user").unwrap();
+        let manifest = ContentManifest {
+            files: vec![
+                FileMapping { filename: "game.dat".into(), sha_content: crate::crypto::sha1(b"game").to_vec(), ..Default::default() },
+                FileMapping { filename: "mod.txt".into(), sha_content: crate::crypto::sha1(b"game").to_vec(), ..Default::default() },
+            ],
+            ..Default::default()
+        };
+        let ledger = config.join(format!("owned-{id}.json"));
+        prepare_owned_files(&dir, &manifest).unwrap();
+        let owned: serde_json::Value = serde_json::from_slice(&fs::read(&ledger).unwrap()).unwrap();
+        assert!(owned["game.dat"].is_string());
+        assert!(owned.get("mod.txt").is_none());
+        fs::write(dir.join("game.dat"), b"user changed").unwrap();
+        let mut update = manifest;
+        update.files[0].sha_content = crate::crypto::sha1(b"updated").to_vec();
+        prepare_owned_files(&dir, &update).unwrap();
+        let owned: serde_json::Value = serde_json::from_slice(&fs::read(&ledger).unwrap()).unwrap();
+        assert!(owned.get("game.dat").is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn marker_names_match_cpp_format() {

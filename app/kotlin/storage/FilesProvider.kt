@@ -38,32 +38,18 @@ class FilesProvider : DocumentsProvider() {
         sourceParentDocumentId: String,
         targetParentDocumentId: String,
     ): String {
-        val source = File(sourceDocumentId)
-        val sourceParent = File(sourceParentDocumentId)
-        val targetParent = File(targetParentDocumentId)
-        if (!sourceParent.exists()) throw FileNotFoundException("Source parent is not found: $sourceParentDocumentId")
-        if (!source.exists()) throw FileNotFoundException("Source file not found: $sourceDocumentId")
-        if (source.parentFile != sourceParent) {
-            throw FileNotFoundException("Source has wrong parent: $sourceDocumentId $sourceParentDocumentId")
-        }
-        if (!targetParent.exists()) throw FileNotFoundException("Target file not found: $targetParentDocumentId")
-        if (!targetParent.isDirectory) {
-            throw FileNotFoundException("Target parent is not directory: $targetParentDocumentId")
-        }
-
+        val source = fileForDocument(sourceDocumentId)
+        val sourceParent = directoryForDocument(sourceParentDocumentId)
+        val targetParent = directoryForDocument(targetParentDocumentId)
+        requireParent(source, sourceParent)
         val target = File(targetParent, source.name)
-        if (target.exists()) throw FileNotFoundException("Target already exists: ${target.absolutePath}")
-        if (!source.renameTo(target)) throw FileNotFoundException("Failed to move: $sourceDocumentId")
-        return target.absolutePath
+        return moveWithoutReplacement(source, target)
     }
 
     @Throws(FileNotFoundException::class)
     override fun removeDocument(documentId: String, parentDocumentId: String) {
-        val parent = File(parentDocumentId)
-        val target = File(documentId)
-        if (!parent.exists()) throw FileNotFoundException("Parent does not exist: $parentDocumentId")
-        if (!parent.isDirectory) throw FileNotFoundException("Parent is not directory: $parentDocumentId")
-        if (!target.exists()) throw FileNotFoundException("File not found: $documentId")
+        val target = fileForDocument(documentId)
+        requireParent(target, directoryForDocument(parentDocumentId))
         if (!target.delete()) throw FileNotFoundException("Failed to delete file: $documentId")
     }
 
@@ -98,7 +84,9 @@ class FilesProvider : DocumentsProvider() {
     ): Cursor {
         val result = MatrixCursor(projection ?: DOCUMENT_PROJECTION)
         val parent = fileForDocument(parentDocumentId)
-        NativeFileIndex.entries(parent)?.forEach { includeFile(result, it) }
+        NativeFileIndex.entries(parent)?.forEach { file ->
+            if (runCatching { fileForDocument(file.absolutePath) }.isSuccess) includeFile(result, file)
+        }
         return result
     }
 
@@ -119,13 +107,8 @@ class FilesProvider : DocumentsProvider() {
 
     @Throws(FileNotFoundException::class)
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
-        val parent = File(parentDocumentId)
-        var file = File(parent, displayName)
-        var suffix = 2
-        while (file.exists()) {
-            file = File(parent, "$displayName (${suffix++})")
-        }
-
+        val parent = directoryForDocument(parentDocumentId)
+        val file = child(parent, displayName)
         val message = "Failed to create document with id ${file.path}"
         val created = try {
             if (mimeType == Document.MIME_TYPE_DIR) file.mkdir() else file.createNewFile()
@@ -138,7 +121,8 @@ class FilesProvider : DocumentsProvider() {
 
     @Throws(FileNotFoundException::class)
     override fun deleteDocument(documentId: String) {
-        if (!fileForDocument(documentId).delete()) {
+        val file = fileForDocument(documentId)
+        if (file.canonicalFile == baseDir.canonicalFile || !file.delete()) {
             throw FileNotFoundException("Failed to delete document with id $documentId")
         }
     }
@@ -162,15 +146,49 @@ class FilesProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
-        documentId.startsWith(parentDocumentId)
+        runCatching {
+            val parent = directoryForDocument(parentDocumentId).canonicalFile.toPath()
+            val child = fileForDocument(documentId).canonicalFile.toPath()
+            child != parent && child.startsWith(parent)
+        }.getOrDefault(false)
 
     @Throws(FileNotFoundException::class)
     override fun renameDocument(documentId: String, displayName: String): String {
-        val file = File(documentId)
-        if (!file.exists()) throw FileNotFoundException("File not found: $documentId")
-        val renamed = File(file.parentFile, displayName)
-        if (!file.renameTo(renamed)) throw FileNotFoundException("Failed to rename document with id $documentId")
-        return renamed.absolutePath
+        val file = fileForDocument(documentId)
+        val parent = directoryForDocument(requireNotNull(file.parent))
+        return moveWithoutReplacement(file, child(parent, displayName))
+    }
+
+    private fun directoryForDocument(id: String): File = fileForDocument(id).also {
+        if (!it.isDirectory) {
+            throw FileNotFoundException("Not a document directory: $id")
+        }
+    }
+
+    private fun requireParent(file: File, parent: File) {
+        if (file.canonicalFile == baseDir.canonicalFile || file.parentFile?.canonicalFile != parent.canonicalFile) {
+            throw FileNotFoundException("Document has wrong parent: $file")
+        }
+    }
+
+    private fun child(parent: File, name: String): File {
+        if (name.isBlank() || name == "." || name == ".." || name.contains('/') || name.contains('\u0000')) {
+            throw FileNotFoundException("Invalid document name")
+        }
+        return File(parent, name)
+    }
+
+    private fun moveWithoutReplacement(source: File, target: File): String {
+        if (source.name == target.name && source.parentFile?.canonicalFile == target.parentFile?.canonicalFile) return source.absolutePath
+        try {
+            NativeFiles.renameNoReplace(
+                NativeFiles.path(File(source.parentFile!!.canonicalFile, source.name)),
+                NativeFiles.path(File(target.parentFile!!.canonicalFile, target.name)),
+            )
+        } catch (error: IOException) {
+            throw FileNotFoundException("Could not move document: ${error.message}")
+        }
+        return target.absolutePath
     }
 
     private fun includeFile(result: MatrixCursor, file: File, documentId: String = file.absolutePath) {
@@ -196,6 +214,17 @@ class FilesProvider : DocumentsProvider() {
         row.add(Document.COLUMN_ICON, R.mipmap.ic_launcher)
     }
 
+    private fun fileForDocument(documentId: String): File {
+        val file = File(documentId)
+        val root = baseDir.canonicalFile.toPath()
+        val path = file.canonicalFile.toPath()
+        if (!enabled || !file.isAbsolute || !path.startsWith(root) ||
+            !java.nio.file.Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            throw FileNotFoundException("$documentId not found")
+        }
+        return file
+    }
+
     companion object {
         private val ROOT_PROJECTION = arrayOf(
             Root.COLUMN_ROOT_ID,
@@ -215,12 +244,6 @@ class FilesProvider : DocumentsProvider() {
             Document.COLUMN_FLAGS,
             Document.COLUMN_SIZE,
         )
-
-        private fun fileForDocument(documentId: String): File {
-            val file = File(documentId)
-            if (!file.exists()) throw FileNotFoundException("${file.absolutePath} not found")
-            return file
-        }
 
         private fun mimeType(file: File): String {
             if (file.isDirectory) return Document.MIME_TYPE_DIR

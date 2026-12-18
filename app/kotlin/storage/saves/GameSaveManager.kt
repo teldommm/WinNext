@@ -38,6 +38,7 @@ object GameSaveManager {
         @JvmField val fileCount: Int,
         @JvmField val wholeProfile: Boolean,
         @JvmField val error: String?,
+        internal val noData: Boolean = false,
     )
 
     class RestoreResult internal constructor(
@@ -124,10 +125,10 @@ object GameSaveManager {
     fun backup(shortcut: Shortcut, automatic: Boolean): BackupResult =
         backup(shortcut, if (automatic) BACKUP_KIND_AUTO else BACKUP_KIND_MANUAL, null)
 
-    private fun backup(shortcut: Shortcut, kind: Int, protect: File?): BackupResult {
+    private fun backup(shortcut: Shortcut, kind: Int, protect: File?, profile: File? = profileDir(shortcut, false)): BackupResult {
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val values = nativeBackup(
-            profileDir(shortcut, false)?.path.orEmpty().utf8(),
+            profile?.path.orEmpty().utf8(),
             getGameDir(shortcut).path.utf8(),
             SaveProfiles.isOwn(shortcut),
             kind,
@@ -143,6 +144,7 @@ object GameSaveManager {
             values[2].toIntOrNull() ?: 0,
             values[3] == "1",
             values[4].takeIf { it.isNotEmpty() },
+            values[5] == "1",
         )
     }
 
@@ -155,13 +157,14 @@ object GameSaveManager {
 
     private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
         if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
-        val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive)
-        if (!safety.ok) Log.i(TAG, "No before-restore backup: ${safety.error}")
-
         try {
             val profile = profileDir(shortcut, true)
             if (profile == null || (!profile.exists() && !profile.mkdirs())) {
                 return RestoreResult(false, 0, "Could not create Wine profile")
+            }
+            val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive, profile)
+            if (!safety.ok && !safety.noData) {
+                return RestoreResult(false, 0, "Could not back up current saves: ${safety.error}")
             }
             val values = nativeRestore(
                 profile.path.utf8(),

@@ -82,6 +82,7 @@ object SteamSession {
     @Volatile var downloadName = ""
         private set
     @Volatile private var activeDownload: Any? = null
+    internal val hasActiveDownload get() = activeDownload != null
     @Volatile internal var downloadFinalizing = false
         private set
     @Volatile internal var downloadPending = false
@@ -242,6 +243,13 @@ object SteamSession {
     fun open(context: Context) {
         if (!SteamSettings.enabled(context) || gameActive) return
         app = context.applicationContext
+        if (!downloading && !downloadPending) {
+            runCatching { SteamStorage.activePending(context) }.onFailure { status = it.message ?: "Cannot read paused download" }.getOrNull()?.let { (id, name) ->
+                downloadId = id
+                downloadName = name
+                downloadPending = true
+            }
+        }
         if (session != null && !closing) { ensurePolling(); return }
         closing = false
         val current = ++generation
@@ -546,10 +554,11 @@ object SteamSession {
                                         ?.readLines()?.mapNotNull { it.toIntOrNull() }.orEmpty().toSet()
                                     val installed = depots.filter { it.id !in denied && actual[it.id] == it.manifest }
                                     check(installed.any { it.dlcAppId == 0 }) { "No base game depots were installed" }
-                                    val record = SteamStorage.record(info, dir, branch, language)
+                                    val record = SteamStorage.record(context, id, info, dir, branch, language)
                                     record.put("winliteInstalledDepots", SteamCatalog.installedManifestList(previous, depots, installed, actual))
                                     SteamInstallRecord.write(context.filesDir, id, record)
                                     SteamGoldberg.clearBackups(dir)
+                                    SteamStorage.finishPending(context, id)
                                     if (depots.any { it.dlcAppId != 0 && it !in installed }) {
                                         installError = uiStr(R.string.steam_dlc_incomplete)
                                     }
@@ -584,15 +593,16 @@ object SteamSession {
     fun discardPaused(id: Int) = work {
         check(!downloading && installRequestId == 0 && !gameActive) { "Pause the download and close the game first" }
         check(downloadId == id && downloadName.isNotBlank()) { "No paused download to remove" }
+        check(activeDownload == null) { "Wait for the downloader to stop" }
         val context = app ?: error("Steam is not connected")
-        SteamStorage.removePending(context, id, downloadName)
+        SteamStorage.removePending(context, id)
         downloadId = 0
         downloadPending = false
         downloadName = ""
         downloadDone = 0
         downloadTotal = 0
         downloadMeter = null
-        status = "Paused download removed"
+        status = "Paused download removed; unverified files were kept"
         main.post { SteamGames.changed() }
     }
     /** All ordinary runtimes, including the container desktop, suspend app Steam work. */

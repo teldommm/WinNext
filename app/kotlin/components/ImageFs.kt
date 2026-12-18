@@ -13,7 +13,7 @@ class ImageFs private constructor(val rootDir: File) {
     @JvmField val wineprefix = "$rootDir$WINEPREFIX"
 
     val isValid: Boolean
-        get() = rootDir.isDirectory && version > 0
+        get() = rootDir.isDirectory && version > 0 && !ImageFsInstaller.hasCoreTransaction(this)
 
     val version: Int
         get() = FileUtils.readString(imgVersionFile).trim().toIntOrNull() ?: 0

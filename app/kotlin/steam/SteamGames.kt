@@ -74,23 +74,17 @@ object SteamGames {
         return Shortcut(container, file)
     }
     fun uninstall(context: Context, id: Int) {
-        check(!SteamSession.gameActive && !SteamSession.downloading && SteamSession.installRequestId == 0) { "Close Steam games and pause downloads before uninstalling" }
-        val shortcuts = ContainerManager(context).loadShortcuts().filter { it.getExtra("steamAppId") == id.toString() }
-        val locked = mutableListOf<Int>()
+        check(!SteamSession.gameActive && !SteamSession.downloading && !SteamSession.hasActiveDownload && SteamSession.installRequestId == 0) { "Close Steam games and pause downloads before uninstalling" }
+        check(GuestProcesses.acquireContainerEdit(GuestProcesses.SHARED_RUNTIME)) { "Close the running container before uninstalling" }
         try {
-            for (container in shortcuts.map { it.container }.distinctBy { it.id }) {
-                check(GuestProcesses.acquireContainerEdit(container.id)) { "Exit the container before uninstalling" }
-                locked.add(container.id)
-            }
+            val shortcuts = ContainerManager(context).loadShortcuts().filter { it.getExtra("steamAppId") == id.toString() }
             val dir = directory(context, id)
             val shared = SteamStorage.inUse(context, dir, id)
             check(!shared) { "Another installed Steam game shares this directory; uninstall the shared installation manually" }
-            val root = SteamStorage.installationRoot(context, info(context, id)).toPath()
-            check(dir.toPath().startsWith(root) && dir.toPath() != root) { "Invalid Steam installation directory" }
-            if (dir.exists()) check(FileUtils.delete(dir)) { "Could not remove Steam installation" }
-            check(FileUtils.delete(File(context.filesDir, "steam-library/$id.json"))) { "Could not remove Steam installation record" }
-            context.getSharedPreferences("steam-settings", 0).edit().remove("pending-root-$id").apply()
+            SteamStorage.removeInstalled(context, id, info(context, id))
             shortcuts.forEach { check(it.deleteFileAndPipelineCache()) { "Could not remove game shortcut" } }
-        } finally { locked.forEach(GuestProcesses::releaseContainerEdit) }
+            SteamStorage.finishPending(context, id)
+            check(FileUtils.delete(File(context.filesDir, "steam-library/$id.json"))) { "Could not remove Steam installation record" }
+        } finally { GuestProcesses.releaseContainerEdit(GuestProcesses.SHARED_RUNTIME) }
     }
 }

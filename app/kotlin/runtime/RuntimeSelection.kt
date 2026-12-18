@@ -52,7 +52,8 @@ internal object RuntimeSelection {
     fun wine(context: Context, contents: ContentsManager, runtimeId: String): WineInfo {
         val main = WineInfo.MAIN_WINE_VERSION
         val mainId = main.identifier()
-        val bundledPath = ProtonPackageManager.getInstallDir(context, mainId).path
+        val bundledPath = if (ProtonPackageManager.isInstalled(context, mainId))
+            ProtonPackageManager.getInstallDir(context, mainId).path else ""
         val profile = contents.getProfileByEntryName(runtimeId)?.takeIf {
             it.type == ContentProfile.ContentType.CONTENT_TYPE_WINE ||
                 it.type == ContentProfile.ContentType.CONTENT_TYPE_PROTON

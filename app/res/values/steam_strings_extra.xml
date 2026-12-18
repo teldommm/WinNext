@@ -32,7 +32,7 @@
     <string name="steam_cloud_transfer_done">Transfer completed</string>
     <string name="steam_cloud_upload_action">Upload local save</string>
     <string name="steam_cloud_use_remote">Use Steam Cloud</string>
-    <string name="steam_download_cancel_confirm">Delete all partially downloaded game files? This cannot be undone.</string>
+    <string name="steam_download_cancel_confirm">Remove the paused download? Verified, unchanged files will be deleted. Incomplete, modified and unverified files will be kept.</string>
     <string name="steam_download_cancel_delete">Cancel and delete</string>
     <string name="steam_download_estimating">Estimating…</string>
     <string name="steam_download_timing">%1$s MiB/s · Remaining: %2$s</string>

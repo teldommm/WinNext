@@ -1,13 +1,10 @@
 package runtime.wine
 
 import android.content.Context
-import components.ImageFs
+import components.ProtonPackageManager
 import components.content.ContentProfile
 import components.content.ContentsManager
 import container.ContainerManager
-import storage.FileUtils
-import storage.NativeFileIndex
-import java.io.File
 
 object WineRuntimeGuard {
     @JvmStatic
@@ -28,15 +25,14 @@ object WineRuntimeGuard {
     @JvmStatic
     fun isBundledMainInstalled(context: Context): Boolean {
         val identifier = WineInfo.MAIN_WINE_VERSION.identifier()
-        return NativeFileIndex.populated(File(ImageFs.find(context).rootDir, "opt/$identifier"))
+        return ProtonPackageManager.isInstalled(context, identifier)
     }
 
     @JvmStatic
     fun removeBundledMain(context: Context): Boolean {
         val identifier = WineInfo.MAIN_WINE_VERSION.identifier()
         if (isInUse(context, identifier)) return false
-        val runtime = File(ImageFs.find(context).rootDir, "opt/$identifier")
-        return !runtime.exists() || FileUtils.delete(runtime)
+        return ProtonPackageManager.deletePackage(context, identifier)
     }
 
     @JvmStatic
