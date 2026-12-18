@@ -46,6 +46,9 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+
       - name: Install Android SDK packages
         env:
           COMPILE_SDK: ${{ steps.versions.outputs.compileSdk }}
