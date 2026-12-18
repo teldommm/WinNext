@@ -2,7 +2,7 @@ package runtime.guest
 
 internal object GuestProcesses {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     @JvmStatic external fun daemon(pid: Int, executable: ByteArray, stop: Boolean): Boolean

@@ -29,15 +29,15 @@
 #endif
 
 #ifdef __i386__
-#define WINLITE_THISCALL __thiscall
+#define STEAM_THISCALL __thiscall
 #else
-#define WINLITE_THISCALL
+#define STEAM_THISCALL
 #endif
 
 #ifdef __i386__
-#define WINLITE_AGENT_ARCH "x86"
+#define STEAM_AGENT_ARCH "x86"
 #else
-#define WINLITE_AGENT_ARCH "x86_64"
+#define STEAM_AGENT_ARCH "x86_64"
 #endif
 
 #ifdef __i386__
@@ -232,7 +232,7 @@ static void seed_active_process_registry(uint32_t our_pid, uint32_t steam_accoun
     RegSetValueExA(h, "ActiveUser",       0, REG_DWORD, (const BYTE*) &active_user, sizeof(active_user));
     RegCloseKey(h);
 
-    const char* appIdStr = getenv("WINLITE_STEAM_APPID");
+    const char* appIdStr = getenv("STEAM_BRIDGE_APPID");
     if (appIdStr && *appIdStr) {
         char keyPath[256];
         snprintf(keyPath, sizeof(keyPath),
@@ -442,16 +442,16 @@ static void stage_app_manifest(uint32_t appId, const char* gameExe) {
     snprintf(acf, sizeof(acf),
              "C:\\Program Files (x86)\\Steam\\steamapps\\appmanifest_%u.acf",
              appId);
-    const char* owner = getenv("WINLITE_STEAM_STEAMID");
-    const char* depotsEnv = getenv("WINLITE_STEAM_DEPOTS");
-    const char* sharedEnv = getenv("WINLITE_STEAM_SHARED_DEPOTS");
-    const char* appName = getenv("WINLITE_STEAM_APP_NAME");
-    const char* installScriptsEnv = getenv("WINLITE_STEAM_INSTALL_SCRIPTS");
-    const char* language = getenv("WINLITE_STEAM_LANGUAGE");
-    const char* buildIdStr = getenv("WINLITE_STEAM_BUILD_ID");
-    const char* sizeOnDiskStr = getenv("WINLITE_STEAM_SIZE_ON_DISK");
-    const char* bytesToDownloadStr = getenv("WINLITE_STEAM_BYTES_TO_DOWNLOAD");
-    const char* bytesToStageStr = getenv("WINLITE_STEAM_BYTES_TO_STAGE");
+    const char* owner = getenv("STEAM_BRIDGE_STEAMID");
+    const char* depotsEnv = getenv("STEAM_BRIDGE_DEPOTS");
+    const char* sharedEnv = getenv("STEAM_BRIDGE_SHARED_DEPOTS");
+    const char* appName = getenv("STEAM_BRIDGE_APP_NAME");
+    const char* installScriptsEnv = getenv("STEAM_BRIDGE_INSTALL_SCRIPTS");
+    const char* language = getenv("STEAM_BRIDGE_LANGUAGE");
+    const char* buildIdStr = getenv("STEAM_BRIDGE_BUILD_ID");
+    const char* sizeOnDiskStr = getenv("STEAM_BRIDGE_SIZE_ON_DISK");
+    const char* bytesToDownloadStr = getenv("STEAM_BRIDGE_BYTES_TO_DOWNLOAD");
+    const char* bytesToStageStr = getenv("STEAM_BRIDGE_BYTES_TO_STAGE");
     if (!appName || !*appName) appName = installdir;
     if (!language || !*language) language = "english";
     unsigned long long buildId = (buildIdStr && *buildIdStr) ? strtoull(buildIdStr, NULL, 10) : 0ULL;
@@ -524,7 +524,7 @@ static void stage_app_manifest(uint32_t appId, const char* gameExe) {
             (owner && *owner) ? owner : "0",
             bytesToDownload, bytesToDownload,
             bytesToStage, bytesToStage, buildId);
-    // Write InstalledDepots with depot data from WINLITE_STEAM_DEPOTS env var.
+    // Write InstalledDepots with depot data from STEAM_BRIDGE_DEPOTS env var.
     // Format: depotId:manifestGid:size[:dlcAppId],...
     if (depotsEnv && *depotsEnv) {
         fprintf(f, "\t\"InstalledDepots\"\n\t{\n");
@@ -567,7 +567,7 @@ static void stage_app_manifest(uint32_t appId, const char* gameExe) {
     } else {
         fprintf(f, "\t\"InstalledDepots\"\n\t{\n\t}\n");
     }
-    // Write InstallScripts from WINLITE_STEAM_INSTALL_SCRIPTS env var.
+    // Write InstallScripts from STEAM_BRIDGE_INSTALL_SCRIPTS env var.
     // Format: depotId:scriptFilename,...
     if (installScriptsEnv && *installScriptsEnv) {
         fprintf(f, "\t\"InstallScripts\"\n\t{\n");
@@ -584,7 +584,7 @@ static void stage_app_manifest(uint32_t appId, const char* gameExe) {
         }
         fprintf(f, "\t}\n");
     }
-    // Write SharedDepots from WINLITE_STEAM_SHARED_DEPOTS env var.
+    // Write SharedDepots from STEAM_BRIDGE_SHARED_DEPOTS env var.
     // Format: sourceDepotId:targetAppId,...
     if (sharedEnv && *sharedEnv) {
         fprintf(f, "\t\"SharedDepots\"\n\t{\n");
@@ -827,7 +827,7 @@ static void query_running_game_quiet(void* user, int* countOut) {
     void** vt = *(void***) user;
     void* numP = vt[kVtUser_NumGamesRunning];
     if (!is_exec_ptr(numP)) return;
-    typedef int (WINLITE_THISCALL *NumGamesRunningFn2)(void* self);
+    typedef int (STEAM_THISCALL *NumGamesRunningFn2)(void* self);
     int n = ((NumGamesRunningFn2) numP)(user);
     if (countOut) *countOut = n;
 }
@@ -843,8 +843,8 @@ static uint32_t query_running_game(void* user, uint32_t* pidOut, int* countOut) 
         log_line("[winlite-launcher] blocked-check: running-game slots not executable");
         return 0;
     }
-    typedef int (WINLITE_THISCALL *NumGamesRunningFn)(void* self);
-    typedef uint64_t* (WINLITE_THISCALL *GetRunningGameIDFn)(void* self, uint64_t* out, int index);
+    typedef int (STEAM_THISCALL *NumGamesRunningFn)(void* self);
+    typedef uint64_t* (STEAM_THISCALL *GetRunningGameIDFn)(void* self, uint64_t* out, int index);
     int n = ((NumGamesRunningFn) numP)(user);
     if (countOut) *countOut = n;
     if (n <= 0) return 0;
@@ -854,7 +854,7 @@ static uint32_t query_running_game(void* user, uint32_t* pidOut, int* countOut) 
     uint32_t pid = 0;
     void* pidP = vt[kVtUser_GetRunningGamePID];
     if (is_exec_ptr(pidP)) {
-        typedef int (WINLITE_THISCALL *GetRunningGamePIDFn)(void* self, int index);
+        typedef int (STEAM_THISCALL *GetRunningGamePIDFn)(void* self, int index);
         int rc = ((GetRunningGamePIDFn) pidP)(user, 0);
         if (rc > 0) pid = (uint32_t) rc;
     }
@@ -870,7 +870,7 @@ static bool query_other_session(void* user, uint32_t* appIdOut) {
     void** vt = *(void***) user;
     void* p = vt[kVtUser_BIsOtherSessionPlaying];
     if (!is_exec_ptr(p)) return false;
-    typedef bool (WINLITE_THISCALL *BIsOtherSessionPlayingFn)(void* self, uint32_t* out);
+    typedef bool (STEAM_THISCALL *BIsOtherSessionPlayingFn)(void* self, uint32_t* out);
     uint32_t appId = 0;
     bool blocked = ((BIsOtherSessionPlayingFn) p)(user, &appId);
     if (appIdOut) *appIdOut = appId;
@@ -930,7 +930,7 @@ static bool clear_running_game(void* engine, void* user, void* appMgr, uint32_t 
         void** amVt = *(void***) appMgr;
         void* shutdownP = amVt[kVtAppMgr_ShutdownApp];
         if (is_exec_ptr(shutdownP)) {
-            typedef void (WINLITE_THISCALL *ShutdownAppFn)(void* self, uint32_t appId, bool bForce);
+            typedef void (STEAM_THISCALL *ShutdownAppFn)(void* self, uint32_t appId, bool bForce);
             ((ShutdownAppFn) shutdownP)(appMgr, blockingAppId, true);
             log_line("[winlite-launcher] BLOCKED: IClientAppManager.ShutdownApp(%u, force) dispatched",
                      blockingAppId);
@@ -964,7 +964,7 @@ static bool clear_other_session(void* user, Steam_BGetCallback_fn bGetCallback,
         log_line("[winlite-launcher] BLOCKED: BKickOtherPlayingSession slot not executable");
         return false;
     }
-    typedef bool (WINLITE_THISCALL *BKickOtherPlayingSessionFn)(void* self);
+    typedef bool (STEAM_THISCALL *BKickOtherPlayingSessionFn)(void* self);
     bool rc = ((BKickOtherPlayingSessionFn) p)(user);
     log_line("[winlite-launcher] BLOCKED: BKickOtherPlayingSession() -> %d", rc ? 1 : 0);
     for (int waited = 0; waited < 15000; waited += 200) {
@@ -1042,7 +1042,7 @@ static void sync_app_ownership(void* engine, int hUser, int pipe, uint32_t appId
     log_line("[winlite-launcher] ownership: entry appId=%u hUser=%d pipe=%d", appId, hUser, pipe);
 
     void** engine_vt = *(void***) engine;
-    typedef void* (WINLITE_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
+    typedef void* (STEAM_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
     void* getUserP = engine_vt[kVtEngine_GetIClientUser];
     if (!is_exec_ptr(getUserP)) {
         log_line("[winlite-launcher] ownership: GetIClientUser slot not executable — skipping license wait");
@@ -1083,14 +1083,14 @@ static void sync_app_ownership(void* engine, int hUser, int pipe, uint32_t appId
                  "(slot-unavailable) — proceeding without the license wait", appId);
         return;
     }
-    typedef bool (WINLITE_THISCALL *BIsSubscribedAppFn)(void* self, uint32_t app);
+    typedef bool (STEAM_THISCALL *BIsSubscribedAppFn)(void* self, uint32_t app);
     BIsSubscribedAppFn isSubscribed = (BIsSubscribedAppFn) subscribedP;
 
     bool owned = isSubscribed(iuser, appId);
     log_line("[winlite-launcher] ownership: BIsSubscribedApp(appId=%u) initial -> %d "
              "(0=no 1=yes)", appId, owned ? 1 : 0);
 
-    const int waitMs = env_int("WINLITE_STEAM_OWNERSHIP_WAIT_MS", kOwnershipWaitMsDefault);
+    const int waitMs = env_int("STEAM_BRIDGE_OWNERSHIP_WAIT_MS", kOwnershipWaitMsDefault);
     int waited = 0;
     while (!owned && waited < waitMs) {
         if (bGetCallback && freeLastCallback) {
@@ -1108,7 +1108,7 @@ static void sync_app_ownership(void* engine, int hUser, int pipe, uint32_t appId
 
     void* tokensP = user_vt[kVtUser_BGameConnectTokensAvailable];
     if (is_exec_ptr(tokensP)) {
-        typedef bool (WINLITE_THISCALL *BGameConnectTokensAvailableFn)(void* self);
+        typedef bool (STEAM_THISCALL *BGameConnectTokensAvailableFn)(void* self);
         bool tokens = ((BGameConnectTokensAvailableFn) tokensP)(iuser);
         log_line("[winlite-launcher] ownership: BGameConnectTokensAvailable -> %d — %s",
                  tokens ? 1 : 0,
@@ -1123,13 +1123,13 @@ static void sync_app_ownership(void* engine, int hUser, int pipe, uint32_t appId
     }
 
     const long ticketSlot =
-        env_int("WINLITE_STEAM_OWNERSHIP_SLOT",
+        env_int("STEAM_BRIDGE_OWNERSHIP_SLOT",
                 kVtUser_BUpdateAppOwnershipTicket * (int) sizeof(void*));
     void* lengthP = user_vt[kVtUser_GetAppOwnershipTicketLength];
     void* ticketP = (ticketSlot > 0 && (ticketSlot % (long) sizeof(void*)) == 0)
         ? user_vt[ticketSlot / (long) sizeof(void*)] : NULL;
-    typedef uint32_t (WINLITE_THISCALL *GetTicketLengthFn)(void* self, uint32_t app);
-    typedef bool (WINLITE_THISCALL *UpdateOwnershipTicketFn)(void* self, uint32_t app,
+    typedef uint32_t (STEAM_THISCALL *GetTicketLengthFn)(void* self, uint32_t app);
+    typedef bool (STEAM_THISCALL *UpdateOwnershipTicketFn)(void* self, uint32_t app,
                                                         bool onlyIfStale);
 
     if (!is_exec_ptr(lengthP)) {
@@ -1153,7 +1153,7 @@ static void sync_app_ownership(void* engine, int hUser, int pipe, uint32_t appId
     log_line("[winlite-launcher] ownership: BUpdateAppOwnershipTicket[slot 0x%lx](appId=%u) -> %d",
              ticketSlot, appId, rc ? 1 : 0);
 
-    const int ticketWaitMs = env_int("WINLITE_STEAM_TICKET_WAIT_MS", kTicketWaitMsDefault);
+    const int ticketWaitMs = env_int("STEAM_BRIDGE_TICKET_WAIT_MS", kTicketWaitMsDefault);
     int ticketWaited = 0;
     uint32_t after = ticketLength(iuser, appId);
     while (after == 0 && ticketWaited < ticketWaitMs) {
@@ -1176,12 +1176,12 @@ static void prewarm_encrypted_app_ticket(void* engine, int hUser, int pipe, uint
                                          Steam_BGetCallback_fn bGetCallback,
                                          Steam_FreeLastCallback_fn freeLastCallback) {
     if (!engine || appId == 0) return;
-    if (env_int("WINLITE_STEAM_APPTICKET_PREWARM", 0) == 0) {
+    if (env_int("STEAM_BRIDGE_APPTICKET_PREWARM", 0) == 0) {
         return;
     }
 
     void** engine_vt = *(void***) engine;
-    typedef void* (WINLITE_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
+    typedef void* (STEAM_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
     void* getUserP = engine_vt[kVtEngine_GetIClientUser];
     if (!is_exec_ptr(getUserP)) return;
     void* iuser = ((GetIClientUserFn) getUserP)(engine, hUser, pipe);
@@ -1200,8 +1200,8 @@ static void prewarm_encrypted_app_ticket(void* engine, int hUser, int pipe, uint
         return;
     }
 
-    typedef uint64_t (WINLITE_THISCALL *RequestEncFn)(void* self, void* data, int cbData);
-    typedef bool (WINLITE_THISCALL *GetEncFn)(void* self, void* ticket, int cbMax, uint32_t* pcb);
+    typedef uint64_t (STEAM_THISCALL *RequestEncFn)(void* self, void* data, int cbData);
+    typedef bool (STEAM_THISCALL *GetEncFn)(void* self, void* ticket, int cbMax, uint32_t* pcb);
 
     static unsigned char ticket[4096];
     uint32_t cb = 0;
@@ -1213,9 +1213,9 @@ static void prewarm_encrypted_app_ticket(void* engine, int hUser, int pipe, uint
         return;
     }
 
-    typedef void* (WINLITE_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
-    typedef uint32_t (WINLITE_THISCALL *GetAppIDFn)(void* self);
-    typedef void (WINLITE_THISCALL *SetAppIDForCurrentPipeFn)(void* self, uint32_t app, bool track);
+    typedef void* (STEAM_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
+    typedef uint32_t (STEAM_THISCALL *GetAppIDFn)(void* self);
+    typedef void (STEAM_THISCALL *SetAppIDForCurrentPipeFn)(void* self, uint32_t app, bool track);
     void* utils = NULL;
     uint32_t priorApp = 0;
     bool contextSet = false;
@@ -1244,7 +1244,7 @@ static void prewarm_encrypted_app_ticket(void* engine, int hUser, int pipe, uint
     log_line("[winlite-launcher] appticket: RequestEncryptedAppTicket -> HSteamAPICall=0x%llx",
              (unsigned long long) call);
 
-    const int waitMs = env_int("WINLITE_STEAM_APPTICKET_WAIT_MS", 5000);
+    const int waitMs = env_int("STEAM_BRIDGE_APPTICKET_WAIT_MS", 5000);
     int waited = 0;
     while (waited < waitMs) {
         if (bGetCallback && freeLastCallback) {
@@ -1315,7 +1315,7 @@ static void log_offline_readiness(void* engine, int hUser, int pipe, const char*
     }
     if (!engine || !account || !*account) return;
     void** engine_vt = *(void***) engine;
-    typedef void* (WINLITE_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
+    typedef void* (STEAM_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
     void* getUserP = engine_vt[kVtEngine_GetIClientUser];
     if (!is_exec_ptr(getUserP)) return;
     void* iuser = ((GetIClientUserFn) getUserP)(engine, hUser, pipe);
@@ -1324,13 +1324,13 @@ static void log_offline_readiness(void* engine, int hUser, int pipe, const char*
     int ticketRc = -1;
     void* validP = iuser_vt[kVtUser_ValidateOfflineLogonTicket];
     if (is_exec_ptr(validP)) {
-        typedef int (WINLITE_THISCALL *ValidateOfflineTicketFn)(void* self, const char* account);
+        typedef int (STEAM_THISCALL *ValidateOfflineTicketFn)(void* self, const char* account);
         ticketRc = ((ValidateOfflineTicketFn) validP)(iuser, account);
     }
     int canRc = -1;
     void* canP = iuser_vt[kVtUser_CanLogonOffline];
     if (is_exec_ptr(canP)) {
-        typedef int (WINLITE_THISCALL *CanLogonOfflineFn)(void* self);
+        typedef int (STEAM_THISCALL *CanLogonOfflineFn)(void* self);
         canRc = ((CanLogonOfflineFn) canP)(iuser);
     }
     log_line("[winlite-launcher] offline-readiness: ValidateOfflineLogonTicket=%d CanLogonOffline=%d "
@@ -1512,7 +1512,7 @@ static bool create_process_game(const char* gameExe, const char* exeName) {
     if (slash) *slash = '\0'; else cwd[0] = '\0';
 
     // The same arguments LaunchApp would have handed Steam, so a +connect join survives the fallback.
-    const char* userArgs = getenv("WINLITE_STEAM_USER_ARGS");
+    const char* userArgs = getenv("STEAM_BRIDGE_USER_ARGS");
     char cmd[MAX_PATH + 4096];
     snprintf(cmd, sizeof(cmd), "\"%s\"%s%s", gameExe,
              (userArgs && *userArgs) ? " " : "", (userArgs && *userArgs) ? userArgs : "");
@@ -2631,22 +2631,22 @@ int main(int argc, char** argv) {
     setbuf(stdout, NULL);
     open_log();
     winlite_launcher_set_log_sink(clean_shutdown_log_sink);
-    log_line("[winlite-launcher] build stamp: " WINLITE_LAUNCHER_BUILD_ID
-             " (" WINLITE_AGENT_ARCH ")");
+    log_line("[winlite-launcher] build stamp: " STEAM_LAUNCHER_BUILD_ID
+             " (" STEAM_AGENT_ARCH ")");
     log_line("[winlite-launcher] Steam Launcher in-process Steam launcher starting (pid=%lu tid=%lu)",
              (unsigned long) GetCurrentProcessId(),
              (unsigned long) GetCurrentThreadId());
 
-    const char* appIdStr = getenv("WINLITE_STEAM_APPID");
-    const char* user     = getenv("WINLITE_STEAM_USERNAME");
-    const char* token    = getenv("WINLITE_STEAM_TOKEN");
-    uint64_t    steamId  = env_u64("WINLITE_STEAM_STEAMID");
+    const char* appIdStr = getenv("STEAM_BRIDGE_APPID");
+    const char* user     = getenv("STEAM_BRIDGE_USERNAME");
+    const char* token    = getenv("STEAM_BRIDGE_TOKEN");
+    uint64_t    steamId  = env_u64("STEAM_BRIDGE_STEAMID");
     uint32_t    appId    = appIdStr ? (uint32_t) strtoul(appIdStr, NULL, 10) : 0;
 
     const char* gameExe = NULL;
     static char gameExeBuf[1024];
     static char specAppBuf[64];
-    const char* specSrc = (argc > 1) ? argv[1] : getenv("WINLITE_STEAM_GAMEEXE_FILE");
+    const char* specSrc = (argc > 1) ? argv[1] : getenv("STEAM_BRIDGE_GAMEEXE_FILE");
     bool specIsFile = false;
     if (specSrc) {
         FILE* spec = fopen(specSrc, "r");
@@ -2683,7 +2683,7 @@ int main(int argc, char** argv) {
         log_line("[winlite-launcher] token missing");
     }
     if (!gameExe || !*gameExe) {
-        log_line("[winlite-launcher] no game exe from argv[1], spec file or WINLITE_STEAM_GAMEEXE_FILE");
+        log_line("[winlite-launcher] no game exe from argv[1], spec file or STEAM_BRIDGE_GAMEEXE_FILE");
         return 1;
     }
 
@@ -2879,8 +2879,8 @@ int main(int argc, char** argv) {
         return 5;
     }
 
-    const bool netDown = env_int("WINLITE_STEAM_NET_DOWN", 0) != 0;
-    const bool offlineMode = env_int("WINLITE_STEAM_OFFLINE", 0) != 0 || netDown;
+    const bool netDown = env_int("STEAM_BRIDGE_NET_DOWN", 0) != 0;
+    const bool offlineMode = env_int("STEAM_BRIDGE_OFFLINE", 0) != 0 || netDown;
     bool offlineLogonOk = false;
     void* offlineUtils = NULL;
     void* offlineUser = NULL;
@@ -2889,7 +2889,7 @@ int main(int argc, char** argv) {
                  "against the credentials cached in this prefix and skipping every cloud sync "
                  "this session", netDown ? "the device has no network" : "user setting");
         void** engine_vt = *(void***) engine;
-        typedef void* (WINLITE_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
+        typedef void* (STEAM_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
         void* getUserP = engine_vt[kVtEngine_GetIClientUser];
         void* iuser = is_exec_ptr(getUserP)
             ? ((GetIClientUserFn) getUserP)(engine, hUser, pipe) : NULL;
@@ -2899,7 +2899,7 @@ int main(int argc, char** argv) {
             void** iuser_vt = *(void***) iuser;
             if (user && *user && token && *token
                 && is_exec_ptr(iuser_vt[kVtUser_SetLoginToken])) {
-                typedef void (WINLITE_THISCALL *SetLoginTokenFn)(void* self, const char* token,
+                typedef void (STEAM_THISCALL *SetLoginTokenFn)(void* self, const char* token,
                                                             const char* account);
                 ((SetLoginTokenFn) iuser_vt[kVtUser_SetLoginToken])(iuser, token, user);
                 log_line("[winlite-launcher] SetLoginToken(account=%s) — account name and token "
@@ -2907,7 +2907,7 @@ int main(int argc, char** argv) {
             }
             if (user && *user
                 && is_exec_ptr(iuser_vt[kVtUser_SetAccountNameForCachedCredentialLogin])) {
-                typedef bool (WINLITE_THISCALL *SetAccountNameFn)(void* self, const char* account,
+                typedef bool (STEAM_THISCALL *SetAccountNameFn)(void* self, const char* account,
                                                              bool requireCached);
                 bool nameRc = ((SetAccountNameFn)
                     iuser_vt[kVtUser_SetAccountNameForCachedCredentialLogin])(iuser, user, true);
@@ -2919,14 +2919,14 @@ int main(int argc, char** argv) {
                          "executable — LogOnOffline will very likely report InvalidSteamID");
             }
             if (user && *user && is_exec_ptr(iuser_vt[kVtUser_BHasCachedCreds])) {
-                typedef bool (WINLITE_THISCALL *BHasCachedCredsFn)(void* self, const char* account);
+                typedef bool (STEAM_THISCALL *BHasCachedCredsFn)(void* self, const char* account);
                 log_line("[winlite-launcher] BHasCachedCredentials(%s) -> %d "
                          "(0 means config.vdf/local.vdf carry no ConnectCache entry for this "
                          "account in this prefix)",
                          user, ((BHasCachedCredsFn) iuser_vt[kVtUser_BHasCachedCreds])(
                              iuser, user) ? 1 : 0);
             }
-            typedef void* (WINLITE_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
+            typedef void* (STEAM_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
             void* getUtilsP = engine_vt[kVtEngine_GetIClientUtils];
             offlineUtils = is_exec_ptr(getUtilsP)
                 ? ((GetIClientUtilsFn) getUtilsP)(engine, pipe) : NULL;
@@ -2934,14 +2934,14 @@ int main(int argc, char** argv) {
                 void** utils_vt = *(void***) offlineUtils;
                 void* setOffP = utils_vt[kVtUtils_SetOfflineMode];
                 if (is_exec_ptr(setOffP)) {
-                    typedef void (WINLITE_THISCALL *SetOfflineModeFn)(void* self, bool offline);
+                    typedef void (STEAM_THISCALL *SetOfflineModeFn)(void* self, bool offline);
                     ((SetOfflineModeFn) setOffP)(offlineUtils, true);
                     log_line("[winlite-launcher] IClientUtils.SetOfflineMode(true)");
                 }
             }
             void* validP = iuser_vt[kVtUser_ValidateOfflineLogonTicket];
             if (user && *user && is_exec_ptr(validP)) {
-                typedef int (WINLITE_THISCALL *ValidateOfflineTicketFn)(void* self,
+                typedef int (STEAM_THISCALL *ValidateOfflineTicketFn)(void* self,
                                                                    const char* account);
                 log_line("[winlite-launcher] ValidateOfflineLogonTicket(%s) -> EResult=%d "
                          "(1=OK — a Valve-signed offline ticket is cached for this account)",
@@ -2949,13 +2949,13 @@ int main(int argc, char** argv) {
             }
             void* canP = iuser_vt[kVtUser_CanLogonOffline];
             if (is_exec_ptr(canP)) {
-                typedef int (WINLITE_THISCALL *CanLogonOfflineFn)(void* self);
+                typedef int (STEAM_THISCALL *CanLogonOfflineFn)(void* self);
                 log_line("[winlite-launcher] CanLogonOffline -> EResult=%d %s",
                          ((CanLogonOfflineFn) canP)(iuser), kOfflineEResultLegend);
             }
             void* logonP = iuser_vt[kVtUser_LogOnOffline];
             if (is_exec_ptr(logonP)) {
-                typedef int (WINLITE_THISCALL *LogOnOfflineFn)(void* self, bool bOfflineMode);
+                typedef int (STEAM_THISCALL *LogOnOfflineFn)(void* self, bool bOfflineMode);
                 int rc = ((LogOnOfflineFn) logonP)(iuser, true);
                 offlineLogonOk = (rc == 1);
                 log_line("[winlite-launcher] LogOnOffline(true) -> EResult=%d %s", rc,
@@ -2974,7 +2974,7 @@ int main(int argc, char** argv) {
                 void** utils_vt = *(void***) offlineUtils;
                 void* setOffP = utils_vt[kVtUtils_SetOfflineMode];
                 if (is_exec_ptr(setOffP)) {
-                    typedef void (WINLITE_THISCALL *SetOfflineModeFn)(void* self, bool offline);
+                    typedef void (STEAM_THISCALL *SetOfflineModeFn)(void* self, bool offline);
                     ((SetOfflineModeFn) setOffP)(offlineUtils, false);
                     log_line("[winlite-launcher] IClientUtils.SetOfflineMode(false) — undone for the "
                              "fallback sign-in");
@@ -2993,7 +2993,7 @@ int main(int argc, char** argv) {
     }
     if (wantOnlineLogon) {
         void** engine_vt = *(void***) engine;
-        typedef void* (WINLITE_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
+        typedef void* (STEAM_THISCALL *GetIClientUserFn)(void* self, int hUser, int hPipe);
         GetIClientUserFn getIClientUser = (GetIClientUserFn)
             engine_vt[kVtEngine_GetIClientUser];
         void* iuser = getIClientUser(engine, hUser, pipe);
@@ -3001,14 +3001,14 @@ int main(int argc, char** argv) {
         if (iuser) {
             void** iuser_vt = *(void***) iuser;
             if (is_exec_ptr(iuser_vt[kVtUser_BHasCachedCreds])) {
-                typedef bool (WINLITE_THISCALL *HasCachedCredsFn)(void* self, const char*);
+                typedef bool (STEAM_THISCALL *HasCachedCredsFn)(void* self, const char*);
                 HasCachedCredsFn hasCachedCreds = (HasCachedCredsFn)
                     iuser_vt[kVtUser_BHasCachedCreds];
                 bool cached = hasCachedCreds(iuser, user);
                 log_line("[winlite-launcher] BHasCachedCredentials(%s) -> %d", user, cached ? 1 : 0);
             }
             if (is_exec_ptr(iuser_vt[kVtUser_SetLoginToken])) {
-                typedef void (WINLITE_THISCALL *SetLoginTokenFn)(void* self, const char* token,
+                typedef void (STEAM_THISCALL *SetLoginTokenFn)(void* self, const char* token,
                                                 const char* account);
                 SetLoginTokenFn setLoginToken = (SetLoginTokenFn)
                     iuser_vt[kVtUser_SetLoginToken];
@@ -3016,7 +3016,7 @@ int main(int argc, char** argv) {
                 log_line("[winlite-launcher] SetLoginToken(tokenLen=%d, account=%s)",
                          (int) strlen(token), user);
 
-                typedef void* (WINLITE_THISCALL *GetSteamIDFn)(void* self, void* outBuf);
+                typedef void* (STEAM_THISCALL *GetSteamIDFn)(void* self, void* outBuf);
                 GetSteamIDFn getSteamID = (GetSteamIDFn)
                     iuser_vt[kVtUser_GetSteamID];
                 uint64_t outSid = 0;
@@ -3033,7 +3033,7 @@ int main(int argc, char** argv) {
                              (unsigned long long) steamId);
                 }
 
-                typedef int (WINLITE_THISCALL *LogOnFn)(void* self, uint64_t steamID);
+                typedef int (STEAM_THISCALL *LogOnFn)(void* self, uint64_t steamID);
                 LogOnFn logOn = (LogOnFn) iuser_vt[kVtUser_LogOn];
                 int logonRc = logOn(iuser, logonSid);
                 log_line("[winlite-launcher] LogOn(%llu) -> EResult=%d "
@@ -3059,11 +3059,11 @@ int main(int argc, char** argv) {
         const bool noLogonDispatched = !offlineLogonOk && !wantOnlineLogon;
         int maxPolls;
         if (offlineMode && offlineLogonOk) {
-            maxPolls = env_int("WINLITE_STEAM_OFFLINE_LOGON_WAIT_MS", kOfflineLogonWaitMsDefault) / 100;
+            maxPolls = env_int("STEAM_BRIDGE_OFFLINE_LOGON_WAIT_MS", kOfflineLogonWaitMsDefault) / 100;
         } else if (noLogonDispatched) {
             maxPolls = netDown ? 5 : 100;
         } else if (netDown) {
-            maxPolls = env_int("WINLITE_STEAM_NETDOWN_LOGON_WAIT_MS", kNetDownLogonWaitMsDefault) / 100;
+            maxPolls = env_int("STEAM_BRIDGE_NETDOWN_LOGON_WAIT_MS", kNetDownLogonWaitMsDefault) / 100;
         } else {
             maxPolls = 600;
         }
@@ -3113,7 +3113,7 @@ int main(int argc, char** argv) {
                 void** offline_vt = *(void***) offlineUser;
                 void* stateP = offline_vt[kVtUser_GetLogonState];
                 if (is_exec_ptr(stateP)) {
-                    typedef int (WINLITE_THISCALL *GetLogonStateFn)(void* self);
+                    typedef int (STEAM_THISCALL *GetLogonStateFn)(void* self);
                     int logonState = ((GetLogonStateFn) stateP)(offlineUser);
                     if (logonState == 4) {
                         loggedOn = true;
@@ -3180,10 +3180,10 @@ int main(int argc, char** argv) {
     }
 
 
-    const char* skipAppInfoEnv = getenv("WINLITE_STEAM_SKIP_APPINFO");
+    const char* skipAppInfoEnv = getenv("STEAM_BRIDGE_SKIP_APPINFO");
     const bool skipAppInfo = skipAppInfoEnv && skipAppInfoEnv[0] != '\0';
     if (skipAppInfo) {
-        log_line("[winlite-launcher] WINLITE_STEAM_SKIP_APPINFO set — not refreshing appinfo "
+        log_line("[winlite-launcher] STEAM_BRIDGE_SKIP_APPINFO set — not refreshing appinfo "
                  "(LaunchApp will use whatever the client already has)");
     }
     if (noSteamNetwork && !skipAppInfo && appId != 0) {
@@ -3194,7 +3194,7 @@ int main(int argc, char** argv) {
 
     if (loggedOn && engine && appId != 0 && !skipAppInfo && !noSteamNetwork) {
         void** engine_vt = *(void***) engine;
-        typedef void* (WINLITE_THISCALL *GetIClientAppsFn)(void* self, int hUser, int hPipe);
+        typedef void* (STEAM_THISCALL *GetIClientAppsFn)(void* self, int hUser, int hPipe);
         GetIClientAppsFn getApps = (GetIClientAppsFn)
             engine_vt[kVtEngine_GetIClientApps];
         void* iApps = getApps(engine, hUser, pipe);
@@ -3207,7 +3207,7 @@ int main(int argc, char** argv) {
                 log_line("[winlite-launcher] RequestAppInfoUpdate slot not executable — "
                          "skipping appinfo refresh");
             } else {
-                typedef bool (WINLITE_THISCALL *RequestAppInfoUpdateFn)(void* self,
+                typedef bool (STEAM_THISCALL *RequestAppInfoUpdateFn)(void* self,
                                                        uint32_t* appIds, int count);
                 RequestAppInfoUpdateFn reqInfo = (RequestAppInfoUpdateFn) reqP;
                 uint32_t appIds[1] = { appId };
@@ -3220,7 +3220,7 @@ int main(int argc, char** argv) {
                 const bool missedBefore =
                     GetFileAttributesA(missMarker) != INVALID_FILE_ATTRIBUTES;
                 const int appInfoWaitMs =
-                    env_int("WINLITE_STEAM_APPINFO_WAIT_MS",
+                    env_int("STEAM_BRIDGE_APPINFO_WAIT_MS",
                             missedBefore ? kAppInfoWaitMsAfterMiss : kAppInfoWaitMsDefault);
                 if (missedBefore) {
                     log_line("[winlite-launcher] appinfo: this app never delivered "
@@ -3256,7 +3256,7 @@ int main(int argc, char** argv) {
 
     if (loggedOn && engine && appId != 0) {
         void** engine_vt = *(void***) engine;
-        typedef void* (WINLITE_THISCALL *GetIfaceFn)(void* self, int hUser, int hPipe);
+        typedef void* (STEAM_THISCALL *GetIfaceFn)(void* self, int hUser, int hPipe);
         void* appMgr = ((GetIfaceFn) engine_vt[kVtEngine_GetIClientAppManager])
                            (engine, hUser, pipe);
         log_line("[winlite-launcher] readiness: IClientAppManager=%p", appMgr);
@@ -3269,7 +3269,7 @@ int main(int argc, char** argv) {
                      stateP, kVtAppMgr_GetAppInstallState);
             if (is_exec_ptr(stateP)) {
                 log_line("[winlite-launcher] readiness: calling GetAppInstallState(%u)", appId);
-                typedef int (WINLITE_THISCALL *GetAppInstallStateFn)(void* self, uint32_t app);
+                typedef int (STEAM_THISCALL *GetAppInstallStateFn)(void* self, uint32_t app);
                 GetAppInstallStateFn getInstallState = (GetAppInstallStateFn) stateP;
                 // 2s — stage_app_manifest already wrote StateFlags=4, so this
                 // usually returns FullyInstalled at once; loop absorbs a slow re-parse.
@@ -3290,7 +3290,7 @@ int main(int argc, char** argv) {
             }
             void* upToDateP = am_vt[kVtAppMgr_BIsAppUpToDate];
             if (is_exec_ptr(upToDateP)) {
-                typedef bool (WINLITE_THISCALL *BIsAppUpToDateFn)(void* self, uint32_t app);
+                typedef bool (STEAM_THISCALL *BIsAppUpToDateFn)(void* self, uint32_t app);
                 bool upToDate = ((BIsAppUpToDateFn) upToDateP)(appMgr, appId);
                 log_line("[winlite-launcher] BIsAppUpToDate(appId=%u) = %d (%s)",
                          appId, upToDate ? 1 : 0,
@@ -3302,7 +3302,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    const bool skipPrerequisites = env_int_signed("WINLITE_STEAM_SKIP_PREREQUISITES", 0) != 0;
+    const bool skipPrerequisites = env_int_signed("STEAM_BRIDGE_SKIP_PREREQUISITES", 0) != 0;
     if (skipPrerequisites) {
         log_line("[winlite-launcher] dependency installers skipped by game setting");
     } else {
@@ -3316,7 +3316,7 @@ int main(int argc, char** argv) {
 
     // Pull cloud saves + set the teardown cloud context now, so the exit upload
     // has a baseline to diff.
-    const bool cloudEnvOn = env_int_signed("WINLITE_STEAM_AGENT_CLOUD", 1) != 0;
+    const bool cloudEnvOn = env_int_signed("STEAM_BRIDGE_AGENT_CLOUD", 1) != 0;
     const bool agentCloud = cloudEnvOn && !offlineMode;
     if (loggedOn && engine && appId != 0 && agentCloud) {
         const int cloudState = winlite_launcher_cloud_run(engine, hUser, pipe, appId, 0, 120000);
@@ -3355,7 +3355,7 @@ int main(int argc, char** argv) {
     const char* launchFailureReason = "LaunchApp path unavailable";
 
     // User override: skip LaunchApp (it would spawn the app's configured entry, not the chosen exe) and CreateProcess the selected exe directly; the Steam session is already up.
-    const char* directExeEnv = getenv("WINLITE_STEAM_DIRECT_EXE");
+    const char* directExeEnv = getenv("STEAM_BRIDGE_DIRECT_EXE");
     const bool directExe = skipPrerequisites || (directExeEnv && directExeEnv[0] != '\0');
 
     if (directExe) {
@@ -3364,7 +3364,7 @@ int main(int argc, char** argv) {
         launchFailureReason = "direct-exe mode (LaunchApp skipped by override)";
     } else if (engine && appId != 0) {
         void** engine_vt = *(void***) engine;
-        typedef void* (WINLITE_THISCALL *GetIClientAppManagerFn)(void* self, int hUser, int hPipe);
+        typedef void* (STEAM_THISCALL *GetIClientAppManagerFn)(void* self, int hUser, int hPipe);
         GetIClientAppManagerFn getAppMgr = (GetIClientAppManagerFn)
             engine_vt[kVtEngine_GetIClientAppManager];
         void* appMgr = getAppMgr(engine, hUser, pipe);
@@ -3372,12 +3372,12 @@ int main(int argc, char** argv) {
         if (appMgr) {
             void** appMgr_vt = *(void***) appMgr;
 #ifdef __i386__
-            typedef uint64_t (WINLITE_THISCALL *LaunchAppFn)(void* self, uint64_t gameId,
+            typedef uint64_t (STEAM_THISCALL *LaunchAppFn)(void* self, uint64_t gameId,
                                             uint32_t uLaunchOption,
                                             uint32_t eLaunchSource,
                                             const char* pszUserArgs);
 #else
-            typedef uint64_t (WINLITE_THISCALL *LaunchAppFn)(void* self, void* pGameId,
+            typedef uint64_t (STEAM_THISCALL *LaunchAppFn)(void* self, void* pGameId,
                                             uint32_t uLaunchOption,
                                             uint32_t eLaunchSource,
                                             const char* pszUserArgs);
@@ -3386,7 +3386,7 @@ int main(int argc, char** argv) {
                 appMgr_vt[kVtAppMgr_LaunchApp];
             uint64_t gameId = (uint64_t)(appId & 0xFFFFFFu);
 
-            typedef void* (WINLITE_THISCALL *GetIfaceFn2)(void* self, int hUser, int hPipe);
+            typedef void* (STEAM_THISCALL *GetIfaceFn2)(void* self, int hUser, int hPipe);
             void* retryApps = ((GetIfaceFn2) engine_vt[kVtEngine_GetIClientApps])
                                   (engine, hUser, pipe);
             void* requestAppInfoP = retryApps
@@ -3442,7 +3442,7 @@ int main(int argc, char** argv) {
                 }
             }
 
-            const int preferredOption = env_int_signed("WINLITE_STEAM_LAUNCH_OPTION", 0);
+            const int preferredOption = env_int_signed("STEAM_BRIDGE_LAUNCH_OPTION", 0);
             launchOptions[launchOptionCount++] = preferredOption < 0 ? 0 : preferredOption;
             for (int cand = 0; cand <= 6 && launchOptionCount < 8; ++cand) {
                 bool dup = false;
@@ -3454,14 +3454,14 @@ int main(int argc, char** argv) {
             int launchOptionIndex = 0;
             log_line("[winlite-launcher] LaunchApp: preferred launch option %d (from %s)",
                      launchOptions[0],
-                     getenv("WINLITE_STEAM_LAUNCH_OPTION") ? "WINLITE_STEAM_LAUNCH_OPTION" : "default");
+                     getenv("STEAM_BRIDGE_LAUNCH_OPTION") ? "STEAM_BRIDGE_LAUNCH_OPTION" : "default");
             const int kErrorAppearSeconds = 30;
             for (int attempt = 1;
                  attempt <= kMaxLaunchAttempts && !launchedViaApp && !blockedAbort
                      && !probeOnly;
                  ++attempt) {
                 const int launchOption = launchOptions[launchOptionIndex];
-                const char* userArgsEnv = getenv("WINLITE_STEAM_USER_ARGS");
+                const char* userArgsEnv = getenv("STEAM_BRIDGE_USER_ARGS");
                 const char* userArgs = (userArgsEnv && *userArgsEnv) ? userArgsEnv : "";
 #ifdef __i386__
                 uint64_t apiCall = launchApp(appMgr, gameId, (uint32_t) launchOption, 300, userArgs);
@@ -3476,7 +3476,7 @@ int main(int argc, char** argv) {
 
             int eAppError = -1;  // -1 = not polled / unknown
             if (apiCall != 0) {
-                typedef void* (WINLITE_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
+                typedef void* (STEAM_THISCALL *GetIClientUtilsFn)(void* self, int hPipe);
                 GetIClientUtilsFn getUtils = (GetIClientUtilsFn)
                     engine_vt[kVtEngine_GetIClientUtils];
                 void* utils = getUtils(engine, pipe);
@@ -3490,11 +3490,11 @@ int main(int argc, char** argv) {
                              "GetAPICallFailureReason=%p GetAPICallResult=%p",
                              isCompletedP, getReasonP, getResultP);
                     if (is_exec_ptr(isCompletedP) && is_exec_ptr(getResultP)) {
-                        typedef bool (WINLITE_THISCALL *IsAPICallCompletedFn)(void* self,
+                        typedef bool (STEAM_THISCALL *IsAPICallCompletedFn)(void* self,
                                                        uint64_t apiCall, bool* pbFailed);
-                        typedef int  (WINLITE_THISCALL *GetFailureReasonFn)(void* self,
+                        typedef int  (STEAM_THISCALL *GetFailureReasonFn)(void* self,
                                                        uint64_t apiCall);
-                        typedef bool (WINLITE_THISCALL *GetAPICallResultFn)(void* self,
+                        typedef bool (STEAM_THISCALL *GetAPICallResultFn)(void* self,
                                                        uint64_t apiCall, void* pCb,
                                                        int cubCb, int iCbExpected,
                                                        bool* pbFailed);
@@ -3589,7 +3589,7 @@ int main(int argc, char** argv) {
                              "after all, so refreshing appinfo and retrying");
                 }
                 if (retryApps && is_exec_ptr(requestAppInfoP)) {
-                    typedef bool (WINLITE_THISCALL *RequestAppInfoUpdateFn)(void* self,
+                    typedef bool (STEAM_THISCALL *RequestAppInfoUpdateFn)(void* self,
                                                        uint32_t* appIds, int count);
                     uint32_t retryIds[1] = { appId };
                     bool retryRc = ((RequestAppInfoUpdateFn) requestAppInfoP)

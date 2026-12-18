@@ -16,8 +16,8 @@
  *    zero and each GPU context's own entry is written instead. Context ids start at 1 and use the
  *    entries below the ringbuffer ones; a context's entry is zeroed when it is created or destroyed.
  */
-#ifndef WINLITE_GPU_BUSY_CORE_H
-#define WINLITE_GPU_BUSY_CORE_H
+#ifndef METRICS_GPU_BUSY_CORE_H
+#define METRICS_GPU_BUSY_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -124,4 +124,4 @@ static inline int gb_sample(const volatile uint32_t *store, struct gb_watch *w, 
     return busy;
 }
 
-#endif /* WINLITE_GPU_BUSY_CORE_H */
+#endif /* METRICS_GPU_BUSY_CORE_H */

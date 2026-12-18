@@ -89,7 +89,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     if (vk_.BeginCommandBuffer(cb, &bi) != VK_SUCCESS)
         throw std::runtime_error("begin cb");
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     beginNativeGpuTiming(cb);
 #endif
     ahbTransitions.clear();
@@ -212,7 +212,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     VkClearValue clear = {{{0.0f, 0.0f, 0.0f, 1.0f}}};
     rpi.clearValueCount = 1;
     rpi.pClearValues = &clear;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const bool useOpaque = !usePostPass && inlineEffect == 0 &&
         opaquePipeline != VK_NULL_HANDLE && activePipeline == opaquePipeline;
     if (!useFrameGeneration && useOpaque && nativeNoClearPass != VK_NULL_HANDLE && draws.size() == 1 &&
@@ -232,7 +232,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         nativeMetrics.noClear += rpi.renderPass == nativeNoClearPass;
     }
 #endif
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const VkCommandBuffer primary = cb;
     const bool splitCursor = nativeSceneCommand != VK_NULL_HANDLE;
     auto beginSecondary = [&](VkCommandBuffer secondary) {
@@ -265,7 +265,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     float rotCosR, rotSinR;
     getPreRotationCosSin(rotCosR, rotSinR);
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (!splitCursor || !nativeSceneReplay) {
         if (splitCursor) { cb = nativeSceneCommand; beginSecondary(cb); }
 #endif
@@ -351,7 +351,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         vk_.CmdDraw(cb, 4, 1, 0, 0);
     }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
         if (splitCursor && vk_.EndCommandBuffer(cb) != VK_SUCCESS)
             throw std::runtime_error("end native scene secondary");
     }
@@ -396,7 +396,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     }
 
     if (cursorDrawn) {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
         if (splitCursor) {
             cb = nativeCursorCommands[currentFrame]; beginSecondary(cb);
             vk_.CmdSetViewport(cb, 0, 1, &viewport);
@@ -422,7 +422,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         vk_.CmdDraw(cb, 4, 1, 0, 0);
     }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (splitCursor && cursorDrawn) {
         if (vk_.EndCommandBuffer(cb) != VK_SUCCESS)
             throw std::runtime_error("end native cursor secondary");
@@ -460,7 +460,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         }
     }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     endNativeGpuTiming(cb);
 #endif
     VkResult endStatus = vk_.EndCommandBuffer(cb);

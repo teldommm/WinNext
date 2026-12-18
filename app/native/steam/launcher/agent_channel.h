@@ -30,7 +30,7 @@ static std::mutex           g_send_mu;
 static ULONGLONG            g_t0 = 0;
 static ac_log_fn            g_log = nullptr;
 static const char*          g_shutdown_reason = "exit";
-static std::string          g_region;   // WINLITE_STEAM_REGION as seeded ("" = none)
+static std::string          g_region;   // STEAM_BRIDGE_REGION as seeded ("" = none)
 // Commands the friends relay (agent_friends.h) runs on the main thread; the reader thread only
 // queues them here (Steam interfaces are never touched from the socket thread).
 static std::mutex           g_cmd_mu;
@@ -167,7 +167,7 @@ static inline void emit_game_spawned(const char* exe, uint32_t pid, bool secure)
     emit("{\"ev\":\"game_spawned\",\"exe\":" + json_str(exe) + b);
 }
 
-// `vac` = the app's WINLITE_STEAM_VAC policy for this title (true when the env is absent): true means the
+// `vac` = the app's STEAM_BRIDGE_VAC policy for this title (true when the env is absent): true means the
 // direct start loses a secure launch the title needs; false means the title never needed one.
 static inline void emit_insecure_fallback(const char* exe, const char* reason, bool vac) {
     if (!alive()) return;
@@ -298,20 +298,20 @@ static inline void reader_thread() {
 
 // ---- init -------------------------------------------------------------------------
 
-// Reads WINLITE_AGENT_PORT; if absent (or not a valid port) returns immediately with NO side
+// Reads STEAM_AGENT_PORT; if absent (or not a valid port) returns immediately with NO side
 // effects. Otherwise attempts one bounded connect to 127.0.0.1:<port>.
 static inline void init_from_env(ac_log_fn log) {
     g_log = log;
     g_t0 = GetTickCount64();
     // Region description travels in `started`/`status`; read it here so the very first
     // event already carries it (the CM-list seed itself runs later in main()).
-    const char* region = getenv("WINLITE_STEAM_REGION");
+    const char* region = getenv("STEAM_BRIDGE_REGION");
     g_region = region ? region : "";
-    const char* pe = getenv("WINLITE_AGENT_PORT");
+    const char* pe = getenv("STEAM_AGENT_PORT");
     if (!pe || !*pe) return;
     long port = strtol(pe, NULL, 10);
     if (port <= 0 || port > 65535) {
-        if (g_log) g_log("[winlite-launcher] agent channel: unavailable (bad WINLITE_AGENT_PORT '%s')", pe);
+        if (g_log) g_log("[winlite-launcher] agent channel: unavailable (bad STEAM_AGENT_PORT '%s')", pe);
         return;
     }
 
@@ -381,7 +381,7 @@ static inline void init_from_env(ac_log_fn log) {
 
     g_sock = s;
     g_alive.store(true);
-    const char* nonce = getenv("WINLITE_AGENT_NONCE");
+    const char* nonce = getenv("STEAM_AGENT_NONCE");
     if (nonce) send_line("{\"ev\":\"hello\",\"nonce\":" + json_str(nonce) + "}");
     if (g_log) g_log("[winlite-launcher] agent channel: connected to 127.0.0.1:%ld", port);
     std::thread(reader_thread).detach();

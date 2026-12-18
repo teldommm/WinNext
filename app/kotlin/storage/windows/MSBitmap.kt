@@ -7,7 +7,7 @@ import java.io.IOException
 
 object MSBitmap {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     @JvmStatic

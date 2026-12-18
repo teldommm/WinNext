@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the six WinLite Direct XInput DLLs and verify exports for x86, x64, and both ARM64X views.
+# Build the six Direct XInput DLLs and verify exports for x86, x64, and both ARM64X views.
 # Usage: build.sh dlls <asset-directory>
 set -euo pipefail
 
@@ -7,8 +7,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DLLS="xinput1_1 xinput1_2 xinput1_3 xinput1_4 xinput9_1_0 xinputuap"
 ARCHES="x86_64 i386 arm64x"
 
-say() { printf '== winlite-xinput: %s\n' "$*"; }
-die() { printf '::error::winlite-xinput: %s\n' "$*" >&2; exit 1; }
+say() { printf '== direct-xinput: %s\n' "$*"; }
+die() { printf '::error::direct-xinput: %s\n' "$*" >&2; exit 1; }
 
 source "$HERE/../../../third_party/llvm-mingw/toolchain.sh"
 
@@ -42,13 +42,13 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "CompanyName", "WinLite"
-      VALUE "FileDescription", "WINLITE-XInput controller API (WinLite)"
+      VALUE "CompanyName", "Direct XInput contributors"
+      VALUE "FileDescription", "Direct-XInput-Bridge controller API"
       VALUE "FileVersion", "${ver//,/.}"
       VALUE "InternalName", "$2"
-      VALUE "LegalCopyright", "GPL-3.0-or-later. See the WinLite README for attribution."
+      VALUE "LegalCopyright", "GPL-3.0-or-later. See the project README for attribution."
       VALUE "OriginalFilename", "$2.dll"
-      VALUE "ProductName", "WinLite"
+      VALUE "ProductName", "Direct XInput"
       VALUE "ProductVersion", "${ver//,/.}"
     END
   END
@@ -132,7 +132,7 @@ check_dll() { # check_dll <arch> <dll name> <file> <def>
   imports="$(llvm-readobj --coff-imports "$f" | sed -n 's/^ *Name: //p' | tr 'A-Z' 'a-z' | sort -u)"
   bad="$(grep -vxE 'kernel32\.dll|ws2_32\.dll|ucrtbase\.dll|msvcrt\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' <<<"$imports" || true)"
   [ -z "$bad" ] || die "$arch/$name.dll imports $(echo $bad) (only kernel32, ws2_32 and the C runtime are allowed)"
-  grep -aq 'WINLITE-XInput' "$f" || die "$arch/$name.dll lacks its WINLITE-XInput marker"
+  grep -aq 'Direct-XInput-Bridge' "$f" || die "$arch/$name.dll lacks its Direct-XInput-Bridge marker"
   res="$(llvm-readobj --coff-resources "$f")"
   grep -q 'Type: VERSIONINFO (ID 16)' <<<"$res" || die "$arch/$name.dll has no VERSIONINFO resource"
   printf '     %-7s %-15s %6d bytes  %-24s imports: %s\n' "$arch" "$name.dll" "$(stat -c %s "$f")" "$fmt" "$(echo $imports)"
@@ -225,7 +225,7 @@ for arch in arches:
         manifest.append(f"{hashlib.sha256((out / asset).read_bytes()).hexdigest()}  {asset}")
 (out / "SHA256SUMS").write_text("\n".join(manifest) + "\n", encoding="ascii")
 (out / "manifest.json").unlink(missing_ok=True)
-print(f"== winlite-xinput: SHA256SUMS: {len(manifest)} DLLs")
+print(f"== direct-xinput: SHA256SUMS: {len(manifest)} DLLs")
 PY
 )
 

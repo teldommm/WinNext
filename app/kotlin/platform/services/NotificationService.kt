@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import androidx.core.app.NotificationCompat
+import app.resources.BuildConfig
 import app.resources.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,8 +57,8 @@ class NotificationService : Service() {
 
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(if (session) R.drawable.ic_stat_settings else R.drawable.app_mark)
-            .setContentTitle("WinLite")
-            .setContentText("WinLite is running, do not kill or swipe this notification")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.session_running_notice))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openPendingIntent)
             .addAction(R.drawable.ic_sidebar_power, "Exit", exitPendingIntent)
@@ -111,14 +112,14 @@ class NotificationService : Service() {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
             val channel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID, "WinLite", NotificationManager.IMPORTANCE_LOW,
+                NOTIFICATION_CHANNEL_ID, context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW,
             )
-            channel.description = "WinLite XServer Messages"
+            channel.description = context.getString(R.string.session_channel_description)
             manager.createNotificationChannel(channel)
         }
 
         private const val EXTRA_SESSION = "session"
-        private const val ACTION_EXIT = "com.winlite.action.EXIT"
+        private const val ACTION_EXIT = "${BuildConfig.APPLICATION_ID}.action.EXIT"
 
         @Volatile private var sessionMode = false
 

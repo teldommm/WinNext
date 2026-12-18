@@ -2,11 +2,11 @@
 #include <iphlpapi.h>
 
 #ifdef __i386__
-#define WINLITE_STEAM_API_DLL "steam_api.dll"
-#define WINLITE_PROBE_ARCH "32"
+#define STEAM_BRIDGE_API_DLL "steam_api.dll"
+#define STEAM_PROBE_ARCH "32"
 #else
-#define WINLITE_STEAM_API_DLL "steam_api64.dll"
-#define WINLITE_PROBE_ARCH "64"
+#define STEAM_BRIDGE_API_DLL "steam_api64.dll"
+#define STEAM_PROBE_ARCH "64"
 #endif
 #include <cstdio>
 #include <cstdlib>
@@ -393,19 +393,19 @@ int main(int argc, char** argv) {
     }
 
     char dllPath[MAX_PATH];
-    snprintf(dllPath, sizeof(dllPath), "%s\\" WINLITE_STEAM_API_DLL, gameDir);
+    snprintf(dllPath, sizeof(dllPath), "%s\\" STEAM_BRIDGE_API_DLL, gameDir);
     HMODULE api = LoadLibraryA(dllPath);
     if (!api) {
         plog("[winlite-probe] LoadLibrary(\"%s\") failed GLE=%lu; trying bare name",
              dllPath, (unsigned long) GetLastError());
-        api = LoadLibraryA(WINLITE_STEAM_API_DLL);
+        api = LoadLibraryA(STEAM_BRIDGE_API_DLL);
     }
     if (!api) {
-        plog("[winlite-probe] FATAL: " WINLITE_STEAM_API_DLL " not loadable GLE=%lu",
+        plog("[winlite-probe] FATAL: " STEAM_BRIDGE_API_DLL " not loadable GLE=%lu",
              (unsigned long) GetLastError());
         return 2;
     }
-    plog("[winlite-probe] arch=" WINLITE_PROBE_ARCH "-bit " WINLITE_STEAM_API_DLL " loaded at %p", (void*) api);
+    plog("[winlite-probe] arch=" STEAM_PROBE_ARCH "-bit " STEAM_BRIDGE_API_DLL " loaded at %p", (void*) api);
 
     SteamAPI_Init_t initLegacy =
         (SteamAPI_Init_t) GetProcAddress(api, "SteamAPI_Init");

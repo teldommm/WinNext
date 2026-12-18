@@ -252,7 +252,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
             }
 
             item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
-            item("user-data-path") { NavigationRow(TablerIcons.Database, uiStr(R.string.ui_winlite_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath) }
+            item("user-data-path") { NavigationRow(TablerIcons.Database, uiStr(R.string.ui_app_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath) }
             item("shortcut-path") { NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath) }
 
             item("cover-art-title") { SectionTitle(uiStr(R.string.ui_cover_art)) }
@@ -295,7 +295,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
                         )
                     }
                     GroupDivider()
-                    ToggleRow(uiStr(R.string.ui_enable_winlite_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
+                    ToggleRow(uiStr(R.string.ui_enable_app_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
                     GroupDivider()
                     ToggleRow(stringResource(R.string.enable_box64_logs), model.box64Logs) { callbacks.onBooleanChanged("enable_box64_logs", it) }
                 }

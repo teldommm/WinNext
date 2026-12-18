@@ -43,7 +43,7 @@ internal fun ClassicCoreStatusCard(readyState: State<Boolean>, progressState: St
             }
             Spacer(Modifier.size(14.dp))
             Text(
-                if (ready) uiStr(R.string.ui_winlite_core_is_ready) else uiStr(R.string.ui_preparing_winlite_core_in_the_background),
+                if (ready) uiStr(R.string.ui_app_core_is_ready) else uiStr(R.string.ui_preparing_app_core_in_the_background),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

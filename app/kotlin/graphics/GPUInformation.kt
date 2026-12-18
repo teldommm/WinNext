@@ -9,7 +9,7 @@ import java.util.regex.Pattern
 
 object GPUInformation {
     init {
-        System.loadLibrary("winlite_platform")
+        System.loadLibrary("platform_bridge")
     }
 
     private class Device(val version: String, val vendor: Int, val renderer: String, val extensions: Array<String>)

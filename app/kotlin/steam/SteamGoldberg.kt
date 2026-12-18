@@ -6,7 +6,7 @@ import java.io.File
 
 /** Optional Goldberg regular mode. Never modifies an original without keeping a backup. */
 object SteamGoldberg {
-    init { System.loadLibrary("winlite_files") }
+    init { System.loadLibrary("file_operations") }
     private external fun findApis(root: ByteArray): ByteArray
     private external fun restoreApis(root: ByteArray, cleanup: Boolean)
     private external fun prepareApi(target: ByteArray, bundle: ByteArray, id: Int)

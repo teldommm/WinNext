@@ -78,7 +78,7 @@ internal class GuestGraphicsPreparation(
     }
 
     companion object {
-        init { System.loadLibrary("winlite_core") }
+        init { System.loadLibrary("guest_runtime") }
         private const val TAG = "GraphicsDriverExtraction"
 
         @JvmStatic

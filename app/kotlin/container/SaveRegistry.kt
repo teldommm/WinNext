@@ -21,7 +21,7 @@ object SaveRegistry {
     const val USER_REG = "user.reg"
 
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private fun path(file: File): ByteArray = file.absolutePath.toByteArray()

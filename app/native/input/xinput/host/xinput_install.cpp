@@ -11,7 +11,7 @@
 namespace xinput {
 using namespace files;
 constexpr std::array<string_view,6> dlls{"xinput1_1","xinput1_2","xinput1_3","xinput1_4","xinput9_1_0","xinputuap"};
-constexpr string_view marker="WINLITE-XInput";
+constexpr string_view marker="Direct-XInput-Bridge";
 constexpr int directory=O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW;
 
 string normalize(string_view text) {
@@ -180,7 +180,7 @@ void install(const string& prefix,const Plan& plan,bool arm,const VerifiedAssets
              std::array<Fd,4>& dirs) {
     Fd root(open(prefix.c_str(),directory));
     check(bool(root),"Cannot open prefix");
-    Fd backups=folder(root.Get(),".winlite-xinput-originals",plan.direct);
+    Fd backups=folder(root.Get(),".direct-xinput-originals",plan.direct);
     if (!backups) return;
     auto drive=folder(root.Get(),"drive_c",false);
     check(bool(drive),"Missing drive C");

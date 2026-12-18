@@ -33,7 +33,7 @@ object DirectAudioDriver {
 
     const val IDENTIFIER = "directaudio"
     const val EXTRA_MIC = "directAudioMic"
-    const val ENV_MIC = "WINLITE_AUDIO_DIRECT_MIC"
+    const val ENV_MIC = "DIRECT_AUDIO_MIC"
     const val REQUEST_RECORD_AUDIO = 4120
 
     private const val DRV_NAME = "winedirectaudio.drv"
@@ -54,7 +54,7 @@ object DirectAudioDriver {
     }
 
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     /** The driver build for [wineVersion], or null when DirectAudio does not support it. */

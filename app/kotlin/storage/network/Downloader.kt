@@ -196,7 +196,7 @@ object Downloader {
 
         companion object {
             init {
-                System.loadLibrary("winlite_files")
+                System.loadLibrary("file_operations")
             }
         }
     }

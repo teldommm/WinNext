@@ -32,7 +32,7 @@ class ContainerManager(val context: Context) {
     val isInitialized: Boolean
 
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
         NativeLibraryIndex.containers(homeDir, ImageFs.USER) { root, data ->
             if (data != null) {
                 try {

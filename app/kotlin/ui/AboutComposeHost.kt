@@ -152,7 +152,7 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
             ) {
                 Image(appIcon, null, Modifier.size(56.dp))
                 Spacer(Modifier.height(8.dp))
-                ThemedDialogTitle("WinLite", showDivider = false)
+                ThemedDialogTitle(stringResource(R.string.app_name), showDivider = false)
                 Text(linkText("winlator.org" to "https://www.winlator.org"))
                 Text(
                     "${stringResource(R.string.version)} $versionName",
@@ -165,7 +165,7 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
 
             Text(stringResource(R.string.credits_and_third_party_apps), fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(linkText("WinLite by teldommm (", "Fork" to "https://github.com/teldommm/WinLite", ")"))
+            Text(linkText("${stringResource(R.string.app_name)} by teldommm (", "Fork" to "https://github.com/teldommm/WinNext", ")"))
             Text(
                 linkText(
                     "Winlator Ludashi by StevenMX, pipetto-crypto (",

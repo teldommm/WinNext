@@ -1,5 +1,5 @@
-#ifndef WINLITE_SOCKET_UTILS_H
-#define WINLITE_SOCKET_UTILS_H
+#ifndef IPC_SOCKET_UTILS_H
+#define IPC_SOCKET_UTILS_H
 #include <sys/socket.h>
 #include <unistd.h>
 #include <errno.h>

@@ -13,7 +13,7 @@ class NativeFiles private constructor(private val callback: Callback<File>) {
 
     companion object {
         init {
-            System.loadLibrary("winlite_files")
+            System.loadLibrary("file_operations")
         }
 
         @JvmStatic

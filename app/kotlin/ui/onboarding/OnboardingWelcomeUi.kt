@@ -45,12 +45,12 @@ internal fun ClassicWelcome(
             Spacer(Modifier.weight(.62f))
             Image(
                 painterResource(R.drawable.app_mark_exact),
-                "WinLite",
+                uiStr(R.string.app_name),
                 Modifier.size(146.dp)
             )
             Spacer(Modifier.height(22.dp))
             Text(
-                uiStr(R.string.ui_welcome_to_winlite),
+                uiStr(R.string.ui_welcome_to_app),
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
@@ -73,7 +73,7 @@ internal fun ClassicWelcome(
             ClassicWelcomeCard(
                 TablerIcons.PlayerSkipForward,
                 uiStr(R.string.ui_skip),
-                uiStr(R.string.ui_use_the_components_bundled_with_winlite),
+                uiStr(R.string.ui_use_the_components_bundled_with_app),
                 skip
             )
             Spacer(Modifier.height(12.dp))

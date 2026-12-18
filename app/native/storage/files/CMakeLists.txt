@@ -1,6 +1,6 @@
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     cmake_minimum_required(VERSION 3.22.1)
-    project(WinLiteFiles LANGUAGES C CXX)
+    project(FileOperations LANGUAGES C CXX)
     include(../../platform/owned_descriptor.cmake)
 endif()
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -14,14 +14,14 @@ set(BUILD_TESTING OFF)
 add_subdirectory(../../third_party/archive archive-dependencies)
 target_sources(liblzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/sha_bridge.c")
 
-add_library(winlite_files SHARED
+add_library(file_operations SHARED
     integrity.cpp download.cpp component.cpp steam_files.cpp steam_cloud.cpp
     filesystem.cpp index.cpp library.cpp tar.cpp zip.cpp
     windows.cpp registry.cpp shortcut.cpp pe.cpp link.cpp bitmap.cpp)
-target_compile_features(winlite_files PRIVATE cxx_std_20)
-target_compile_options(winlite_files PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(winlite_files PRIVATE winlite_descriptor archive_static)
-target_link_options(winlite_files PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined)
+target_compile_features(file_operations PRIVATE cxx_std_20)
+target_compile_options(file_operations PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(file_operations PRIVATE owned_descriptor archive_static)
+target_link_options(file_operations PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined)
 if(NOT ANDROID)
-    target_include_directories(winlite_files PRIVATE "${JNI_INCLUDE}" "${JNI_INCLUDE}/linux")
+    target_include_directories(file_operations PRIVATE "${JNI_INCLUDE}" "${JNI_INCLUDE}/linux")
 endif()

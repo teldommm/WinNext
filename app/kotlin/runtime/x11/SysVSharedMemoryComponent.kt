@@ -21,7 +21,7 @@ class SysVSharedMemoryComponent(@JvmField val socketConfig: UnixSocketConfig) : 
 
     companion object {
         init {
-            System.loadLibrary("winlite_x11")
+            System.loadLibrary("x11_server")
         }
 
         @JvmStatic private external fun nativeStart(path: String): Long

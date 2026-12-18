@@ -4,7 +4,7 @@ package runtime.cpu
 object ThreadAffinity {
     @JvmStatic
     fun load(): Boolean = try {
-        System.loadLibrary("winlite_x11")
+        System.loadLibrary("x11_server")
         true
     } catch (_: UnsatisfiedLinkError) {
         false

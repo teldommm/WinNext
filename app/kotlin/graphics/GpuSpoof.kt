@@ -56,7 +56,7 @@ data class GpuSpoof(
 
     companion object {
         init {
-            System.loadLibrary("winlite_core")
+            System.loadLibrary("guest_runtime")
         }
 
         /** Empty, or a decimal / 0x hexadecimal number that fits in 32 bits. */

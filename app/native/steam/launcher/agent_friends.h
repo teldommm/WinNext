@@ -516,9 +516,9 @@ static inline bool relay_off(const char* reason) {
 
 static inline bool init(af_create_interface_fn ci, int hUser, int pipe, ac_log_fn log, const char* stage) {
     g_log = log;
-    const char* env = getenv("WINLITE_AGENT_FRIENDS");
+    const char* env = getenv("STEAM_AGENT_FRIENDS");
     g_enabled = env && (*env == '1' || *env == 't' || *env == 'T');
-    if (!g_enabled) return relay_off("WINLITE_AGENT_FRIENDS not set");
+    if (!g_enabled) return relay_off("STEAM_AGENT_FRIENDS not set");
     if (!ac::alive()) return relay_off("channel not up");
     if (!ci) return relay_off("CreateInterface export missing");
     if (g_log) g_log("[winlite-launcher] friends: starting relay (%s)", stage ? stage : "");

@@ -129,7 +129,7 @@ object SteamStorage {
         return shared
     }
 
-    init { System.loadLibrary("winlite_files") }
+    init { System.loadLibrary("file_operations") }
 
     /** Only unchanged manifest files may be removed; unknown and modified content is retained. */
     @JvmStatic

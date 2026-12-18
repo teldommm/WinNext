@@ -91,7 +91,7 @@ void ProcessRuntime::begin(std::string token, std::string cache) {
     std::lock_guard lock(guard);
     ++generation;
     cacheDirectory = std::move(cache);
-    marker = token.empty() ? "" : "WINLITE_GUEST_SESSION="+token;
+    marker = token.empty() ? "" : "GUEST_SESSION_TOKEN="+token;
     launcher = {};
     known.clear();
 }

@@ -2,7 +2,7 @@ package runtime
 
 /** Process-wide immutable instructions. Only the native token identifies a running session. */
 internal object SessionBridge {
-    init { System.loadLibrary("winlite_core") }
+    init { System.loadLibrary("guest_runtime") }
 
     private fun <T> decode(ids: IntArray, steps: List<T>, id: (T) -> Int): List<T> {
         val remaining = steps.associateByTo(mutableMapOf(), id)

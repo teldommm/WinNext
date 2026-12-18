@@ -152,8 +152,8 @@ std::optional<CompanionStage> stageCompanion(std::string_view driveCPath, std::s
     if (!output) return std::nullopt;
     constexpr std::string_view script =
             "@echo off\r\nsetlocal DisableDelayedExpansion\r\n"
-            "cd /d \"%WINLITE_COMPANION_DIR%\" || exit /b\r\n"
-            "start \"\" \"%WINLITE_COMPANION_EXE%\"\r\n";
+            "cd /d \"%GUEST_COMPANION_DIR%\" || exit /b\r\n"
+            "start \"\" \"%GUEST_COMPANION_EXE%\"\r\n";
     output.write(script.data(), static_cast<std::streamsize>(script.size()));
     if (!output) return std::nullopt;
     return CompanionStage{"C:\\windows\\winlite-companion.bat", command, directory};

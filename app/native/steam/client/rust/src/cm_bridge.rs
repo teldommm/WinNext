@@ -1109,7 +1109,7 @@ pub extern "C" fn winlite_cm_lobby_invite_user(app_id: u32, lobby_sid: u64, invi
 }
 
 pub fn state_dir() -> PathBuf {
-    env::var_os("WINLITE_STATE_DIR")
+    env::var_os("STEAM_BRIDGE_STATE_DIR")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp"))
@@ -1511,8 +1511,8 @@ mod tests {
         )
         .unwrap();
 
-        let old = env::var_os("WINLITE_STATE_DIR");
-        env::set_var("WINLITE_STATE_DIR", &dir);
+        let old = env::var_os("STEAM_BRIDGE_STATE_DIR");
+        env::set_var("STEAM_BRIDGE_STATE_DIR", &dir);
         LOBBY_COUNT.store(0, Ordering::SeqCst);
         assert!(unsafe {
             winlite_cm_lobby_get_list(
@@ -1529,9 +1529,9 @@ mod tests {
         });
         assert_eq!(LOBBY_COUNT.load(Ordering::SeqCst), 1);
         if let Some(old) = old {
-            env::set_var("WINLITE_STATE_DIR", old);
+            env::set_var("STEAM_BRIDGE_STATE_DIR", old);
         } else {
-            env::remove_var("WINLITE_STATE_DIR");
+            env::remove_var("STEAM_BRIDGE_STATE_DIR");
         }
         let _ = fs::remove_dir_all(dir);
     }

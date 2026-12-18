@@ -127,9 +127,9 @@ object SteamSocial {
         val scope = CoroutineScope(Dispatchers.IO)
         server = listener
         relayScope = scope
-        env.put("WINLITE_AGENT_PORT", listener.localPort)
-        env.put("WINLITE_AGENT_NONCE", nonce)
-        env.put("WINLITE_AGENT_FRIENDS", if (enabled(context)) "1" else "0")
+        env.put("STEAM_AGENT_PORT", listener.localPort)
+        env.put("STEAM_AGENT_NONCE", nonce)
+        env.put("STEAM_AGENT_FRIENDS", if (enabled(context)) "1" else "0")
         status.value = "Connecting to Steam client…"
         scope.launch { readGuestEvents(context.applicationContext, appId, listener, nonce) }
         Unit

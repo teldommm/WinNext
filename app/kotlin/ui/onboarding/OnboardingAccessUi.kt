@@ -37,7 +37,7 @@ internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {
             Icon(TablerIcons.Shield, null, modifier = Modifier.size(52.dp))
             Spacer(Modifier.height(14.dp))
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(uiStr(R.string.ui_winlite_needs_storage_and_notification_a), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(uiStr(R.string.ui_app_needs_storage_and_notification_a), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
             Button(
                 onClick = next,

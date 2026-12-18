@@ -14,7 +14,7 @@ import kotlin.math.abs
 
 object ProcessSupervisor {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     private const val TAG = "ProcessSupervisor"
@@ -57,7 +57,7 @@ object ProcessSupervisor {
                 }
             }
             val token = if (guest) UUID.randomUUID().toString() else null
-            if (token != null) env["WINLITE_GUEST_SESSION"] = token else env.remove("WINLITE_GUEST_SESSION")
+            if (token != null) env["GUEST_SESSION_TOKEN"] = token else env.remove("GUEST_SESSION_TOKEN")
             val vars = env.map { (key, value) -> "$key=$value" }.toTypedArray()
             do {
                 sequence = (sequence + 1) and Int.MAX_VALUE

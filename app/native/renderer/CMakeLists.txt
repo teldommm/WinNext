@@ -40,17 +40,17 @@ vulkan_shader(window_sgsr_plus.frag window_sgsr_plus_half_frag USES_POSTFX EXTRA
 vulkan_shader(window_sgsr_hq.frag window_sgsr_hq_half_frag USES_POSTFX EXTRA_ARGS -DBL_HALF)
 vulkan_shader(window_postfx.frag window_postfx_frag USES_POSTFX)
 
-add_custom_target(winlite_vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
+add_custom_target(vulkan_shaders DEPENDS ${VULKAN_SHADER_HEADERS})
 
 add_subdirectory(lsfg)
 add_subdirectory(pacer)
 
-target_sources(winlite_x11 PRIVATE
+target_sources(x11_server PRIVATE
     VulkanRendererContext.cpp
     VulkanRendererFilters.cpp
     VulkanRendererLsfg.cpp
     vk_dispatch.c
     hint/perf_hint.cpp
 )
-add_dependencies(winlite_x11 winlite_vulkan_shaders)
-target_include_directories(winlite_x11 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+add_dependencies(x11_server vulkan_shaders)
+target_include_directories(x11_server PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")

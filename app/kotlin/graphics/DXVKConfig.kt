@@ -5,7 +5,7 @@ import platform.KeyValueSet
 
 object DXVKConfig {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     fun vkd3dFeatureLevel(level: String): String = nativeVkd3dFeatureLevel(level)

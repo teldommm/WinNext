@@ -11,9 +11,9 @@
 #include <vector>
 
 #ifdef __i386__
-#define WINLITE_THISCALL __thiscall
+#define STEAM_THISCALL __thiscall
 #else
-#define WINLITE_THISCALL
+#define STEAM_THISCALL
 #endif
 
 namespace {
@@ -330,9 +330,9 @@ void teardown(const char* reason) {
             winlite_log("cloud: exit sync skipped — the game never ran, so there is nothing new "
                    "to upload and an exit sync could push stale local files over the cloud");
         } else {
-            const char* acEnv = getenv("WINLITE_STEAM_AGENT_CLOUD");
-            const char* offEnv = getenv("WINLITE_STEAM_OFFLINE");
-            const char* netEnv = getenv("WINLITE_STEAM_NET_DOWN");
+            const char* acEnv = getenv("STEAM_BRIDGE_AGENT_CLOUD");
+            const char* offEnv = getenv("STEAM_BRIDGE_OFFLINE");
+            const char* netEnv = getenv("STEAM_BRIDGE_NET_DOWN");
             const bool offline = (offEnv && offEnv[0] != '0' && offEnv[0] != '\0')
                 || (netEnv && netEnv[0] != '0' && netEnv[0] != '\0');
             if (offline) {
@@ -580,8 +580,8 @@ static bool cs_resolve_conflict(void* rs, void** rs_vt, unsigned int appId,
         winlite_log("cloud: conflict slots not executable — cannot prompt");
         return false;
     }
-    using TsFn  = bool (WINLITE_THISCALL *)(void*, unsigned int, unsigned int*, unsigned int*);
-    using ResFn = bool (WINLITE_THISCALL *)(void*, unsigned int, bool);
+    using TsFn  = bool (STEAM_THISCALL *)(void*, unsigned int, unsigned int*, unsigned int*);
+    using ResFn = bool (STEAM_THISCALL *)(void*, unsigned int, bool);
 
     unsigned int localTime = 0, remoteTime = 0;
     bool haveTs = reinterpret_cast<TsFn>(tsP)(rs, appId, &localTime, &remoteTime);
@@ -625,7 +625,7 @@ extern "C" int winlite_launcher_cloud_run(void* engine, int hUser, int hPipe,
         winlite_log("cloud: GetIClientRemoteStorage slot not executable — skipping sync");
         return failed();
     }
-    using GetRsFn = void* (WINLITE_THISCALL *)(void*, int, int);
+    using GetRsFn = void* (STEAM_THISCALL *)(void*, int, int);
     void* rs = reinterpret_cast<GetRsFn>(getRsP)(engine, hUser, hPipe);
     {
         char rsbuf[256];
@@ -649,8 +649,8 @@ extern "C" int winlite_launcher_cloud_run(void* engine, int hUser, int hPipe,
             }
             winlite_log(rsbuf);
 
-            using EnabledAccFn = bool (WINLITE_THISCALL *)(void*);
-            using EnabledAppFn = bool (WINLITE_THISCALL *)(void*, unsigned int);
+            using EnabledAccFn = bool (STEAM_THISCALL *)(void*);
+            using EnabledAppFn = bool (STEAM_THISCALL *)(void*, unsigned int);
             void* accP = rsvt[kVtRS_IsCloudEnabledForAccount];
             void* appP = rsvt[kVtRS_IsCloudEnabledForApp];
             int accOn = -1, appOn = -1;
@@ -674,12 +674,12 @@ extern "C" int winlite_launcher_cloud_run(void* engine, int hUser, int hPipe,
         winlite_log("cloud: RemoteStorage slot(s) not executable — skipping sync");
         return failed();
     }
-    using RunFn    = bool (WINLITE_THISCALL *)(void*, unsigned int);
-    using InProgFn = bool (WINLITE_THISCALL *)(void*, unsigned int);
-    using StateFn  = int  (WINLITE_THISCALL *)(void*, unsigned int);
-    using CurFn    = int  (WINLITE_THISCALL *)(void*, unsigned int);
-    using EvalFn   = void (WINLITE_THISCALL *)(void*, unsigned int, bool);
-    using SyncFn   = bool (WINLITE_THISCALL *)(void*, unsigned int, unsigned int, unsigned long long);
+    using RunFn    = bool (STEAM_THISCALL *)(void*, unsigned int);
+    using InProgFn = bool (STEAM_THISCALL *)(void*, unsigned int);
+    using StateFn  = int  (STEAM_THISCALL *)(void*, unsigned int);
+    using CurFn    = int  (STEAM_THISCALL *)(void*, unsigned int);
+    using EvalFn   = void (STEAM_THISCALL *)(void*, unsigned int, bool);
+    using SyncFn   = bool (STEAM_THISCALL *)(void*, unsigned int, unsigned int, unsigned long long);
 
     void* curP = rs_vt[kVtRS_GetRemoteStorageSyncState];
     if (!cs_is_exec_ptr(curP)) curP = nullptr;

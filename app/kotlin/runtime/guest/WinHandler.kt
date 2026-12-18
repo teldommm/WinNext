@@ -493,7 +493,7 @@ class WinHandler(
 
     companion object {
         init {
-            System.loadLibrary("winlite_x11")
+            System.loadLibrary("x11_server")
         }
 
         const val FLAG_INPUT_TYPE_XINPUT: Byte = 0x04

@@ -3,7 +3,7 @@ package storage.windows
 /** Wine WindowMetrics uses the fixed-width LOGFONTW record. */
 object MSLogFont {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     @JvmStatic

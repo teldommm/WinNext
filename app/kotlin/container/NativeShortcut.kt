@@ -5,7 +5,7 @@ import java.io.IOException
 
 object NativeShortcut {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     // Command, icon, WM class, name, container ID, then alternating Extra Data keys and values.

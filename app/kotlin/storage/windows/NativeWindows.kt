@@ -4,7 +4,7 @@ import java.io.IOException
 
 object NativeWindows {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     @Throws(IOException::class)

@@ -7,7 +7,7 @@ import java.io.InputStream
 /** ZIP operations cross JNI once per archive. The caller owns the input stream. */
 object NativeZip {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private fun encode(names: List<String>?): Array<ByteArray>? =

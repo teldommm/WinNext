@@ -3,7 +3,7 @@
 #include <vulkan/vulkan.h>
 #include <array>
 #include <list>
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
 #include "native_composition.h"
 #include "native_present_history.h"
 #include "native_command_cache.h"
@@ -121,7 +121,7 @@ struct VkTable {
     PFN_vkResetFences ResetFences;
     PFN_vkGetFenceStatus GetFenceStatus;
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     PFN_vkCreateQueryPool CreateQueryPool;
     PFN_vkDestroyQueryPool DestroyQueryPool;
     PFN_vkGetQueryPoolResults GetQueryPoolResults;
@@ -206,7 +206,7 @@ public:
         pointerY.store(y, std::memory_order_relaxed);
         cursorVisible.store(visible, std::memory_order_relaxed);
     }
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     void setNativeDiagnostics(bool enabled) {
         if (nativeDiagnosticsEnabled == enabled) return;
         nativeDiagnosticsEnabled = enabled;

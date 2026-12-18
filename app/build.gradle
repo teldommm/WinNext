@@ -128,25 +128,25 @@ def signingValue = { String name ->
     def value = System.getenv(name) ?: project.findProperty(name)
     (value == null || value.toString().isEmpty()) ? null : value.toString()
 }
-def releaseKeystorePath = signingValue("WINLITE_KEYSTORE_FILE")
+def releaseKeystorePath = signingValue("RELEASE_KEYSTORE_FILE")
 def hasReleaseKey = releaseKeystorePath != null && file(releaseKeystorePath).isFile() &&
-        signingValue("WINLITE_KEYSTORE_PASSWORD") != null &&
-        signingValue("WINLITE_KEY_ALIAS") != null &&
-        signingValue("WINLITE_KEY_PASSWORD") != null
+        signingValue("RELEASE_KEYSTORE_PASSWORD") != null &&
+        signingValue("RELEASE_KEY_ALIAS") != null &&
+        signingValue("RELEASE_KEY_PASSWORD") != null
 
-def winLiteXInputSource = file("native/input/xinput/guest")
-def winLiteXInputAssets = layout.buildDirectory.dir("generated/xinput/assets")
-def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("xinput") }
+def directXInputSource = file("native/input/xinput/guest")
+def directXInputAssets = layout.buildDirectory.dir("generated/xinput/assets")
+def directXInputDlls = directXInputAssets.map { it.dir("xinput") }
 
-def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
-    inputs.file(new File(winLiteXInputSource, "build.sh"))
+def buildDirectXInput = tasks.register("buildDirectXInput", Exec) {
+    inputs.file(new File(directXInputSource, "build.sh"))
     inputs.file(file("native/third_party/llvm-mingw/toolchain.sh"))
-    inputs.dir(new File(winLiteXInputSource, "src"))
+    inputs.dir(new File(directXInputSource, "src"))
     inputs.dir(file("native/input/xinput/shared"))
-    inputs.dir(new File(winLiteXInputSource, "def"))
-    outputs.dir(winLiteXInputDlls)
-    commandLine "bash", new File(winLiteXInputSource, "build.sh").absolutePath,
-            "dlls", winLiteXInputDlls.get().asFile.absolutePath
+    inputs.dir(new File(directXInputSource, "def"))
+    outputs.dir(directXInputDlls)
+    commandLine "bash", new File(directXInputSource, "build.sh").absolutePath,
+            "dlls", directXInputDlls.get().asFile.absolutePath
 }
 // Single owner for steam/bionic/steam.exe: the generated launcher assets.
 def steamLauncherSource = file("native/steam/launcher")
@@ -220,7 +220,7 @@ def generateGraphicsVersions = tasks.register('generateGraphicsVersions', Genera
 }
 
 tasks.named('preBuild') {
-    dependsOn(buildWinLiteXInput, buildSteamLauncher, generateSessionProtocol, generateGraphicsVersions)
+    dependsOn(buildDirectXInput, buildSteamLauncher, generateSessionProtocol, generateGraphicsVersions)
 }
 
 android {
@@ -233,7 +233,7 @@ android {
             manifest.srcFile("AndroidManifest.xml")
             java.setSrcDirs(["kotlin", sessionSources, graphicsSources])
             res.setSrcDirs(["res"])
-            assets.setSrcDirs(["assets", winLiteXInputAssets, steamLauncherAssets])
+            assets.setSrcDirs(["assets", directXInputAssets, steamLauncherAssets])
             jniLibs.setSrcDirs(["libs"])
         }
     }
@@ -250,7 +250,7 @@ android {
         bundledProton.subMap(['type', 'version', 'arch', 'identifier', 'filename', 'title']).each { key, value ->
             buildConfigField 'String', "BUNDLED_PROTON_${key.toUpperCase(Locale.ROOT)}", groovy.json.JsonOutput.toJson(value)
         }
-        applicationId "com.winlite.bionic"
+        applicationId "com.winnext"
         minSdk 28
         targetSdk 28
 
@@ -276,9 +276,9 @@ android {
         if (hasReleaseKey) {
             release {
                 storeFile file(releaseKeystorePath)
-                storePassword signingValue("WINLITE_KEYSTORE_PASSWORD")
-                keyAlias signingValue("WINLITE_KEY_ALIAS")
-                keyPassword signingValue("WINLITE_KEY_PASSWORD")
+                storePassword signingValue("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias signingValue("RELEASE_KEY_ALIAS")
+                keyPassword signingValue("RELEASE_KEY_PASSWORD")
             }
         }
     }

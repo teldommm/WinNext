@@ -211,7 +211,7 @@ private:
                                 std::chrono::steady_clock::now() - start).count());
                             ahbMetrics.importNs += ns;
                             ahbMetrics.maxImportNs = std::max(ahbMetrics.maxImportNs, ns);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
                             if (importLogCount++ < 8)
                                 __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
                                     "updateWindowContentAHB: imported new AHB %p img=%p for id=%llu (%dx%d)",

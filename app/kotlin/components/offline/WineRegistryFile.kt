@@ -52,7 +52,7 @@ class WineRegistryFile @JvmOverloads @Throws(IOException::class) constructor(
 
     companion object {
         init {
-            System.loadLibrary("winlite_files")
+            System.loadLibrary("file_operations")
         }
 
         /** Persist undo data before publishing a hive so a failure discards staged edits. */

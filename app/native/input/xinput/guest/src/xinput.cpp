@@ -112,18 +112,18 @@ void configurePath(std::wstring_view entry) {
 }
 
 BOOL CALLBACK configure(PINIT_ONCE, PVOID, PVOID*) {
-    HeapBuffer<wchar_t> mode(environment(L"WINLITE_XINPUT_PATHMODE"));
+    HeapBuffer<wchar_t> mode(environment(L"XINPUT_BRIDGE_PATHMODE"));
     if (mode.data) {
         if (!lstrcmpiW(mode.data, L"wine")) pathMode = PathMode::Wine;
         else if (!lstrcmpiW(mode.data, L"unix")) pathMode = PathMode::Unix;
         else if (!lstrcmpiW(mode.data, L"z")) pathMode = PathMode::Z;
     }
-    HeapBuffer<wchar_t> portText(environment(L"WINLITE_XINPUT_RUMBLE_PORT"));
+    HeapBuffer<wchar_t> portText(environment(L"XINPUT_BRIDGE_RUMBLE_PORT"));
     if (portText.data) port = parsePort(portText.data);
     if (const auto kernel = GetModuleHandleW(L"kernel32.dll"))
         wineDos = std::bit_cast<WineDos>(GetProcAddress(kernel, "wine_get_dos_file_name"));
 
-    HeapBuffer<wchar_t> slotText(environment(L"WINLITE_XINPUT_SLOTS"));
+    HeapBuffer<wchar_t> slotText(environment(L"XINPUT_BRIDGE_SLOTS"));
     if (slotText.data) {
         std::wstring_view entries(slotText.data);
         while (!entries.empty()) {
@@ -225,14 +225,14 @@ struct Slot {
             if (result == MapResult::Invalid) break;
             if (result == MapResult::Live) {
                 missingLogged = false;
-                char message[] = "WINLITE-XInput: slot 0 attached\n";
+                char message[] = "Direct-XInput-Bridge: slot 0 attached\n";
                 message[21] = char('0' + index);
                 logLine(message);
                 return true;
             }
         }
         if (!missingLogged) {
-            char message[] = "WINLITE-XInput: slot 0 unavailable; retrying once a second\n";
+            char message[] = "Direct-XInput-Bridge: slot 0 unavailable; retrying once a second\n";
             message[21] = char('0' + index);
             logLine(message);
             missingLogged = true;
@@ -463,15 +463,15 @@ DWORD WINAPI XInputPowerOffController(DWORD index) {
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(module);
-        HeapBuffer<wchar_t> setting(environment(L"WINLITE_XINPUT_LOG"));
+        HeapBuffer<wchar_t> setting(environment(L"XINPUT_BRIDGE_LOG"));
         if (setting.data && !lstrcmpiW(setting.data, L"0")) return TRUE;
-        HeapBuffer<wchar_t> via(environment(L"WINLITE_XINPUT_LOGVIA"));
+        HeapBuffer<wchar_t> via(environment(L"XINPUT_BRIDGE_LOGVIA"));
         if (const auto ntdll = GetModuleHandleW(L"ntdll.dll"))
             wineLog = std::bit_cast<WineLog>(GetProcAddress(ntdll, "__wine_dbg_output"));
         if (via.data && !lstrcmpiW(via.data, L"ods")) logSink = LogSink::Debugger;
         else if (via.data && !lstrcmpiW(via.data, L"stderr")) logSink = LogSink::Stderr;
         else logSink = wineLog ? LogSink::Wine : LogSink::Stderr;
-        logLine("WINLITE-XInput: Direct XInput loaded\n");
+        logLine("Direct-XInput-Bridge: Direct XInput loaded\n");
     } else if (reason == DLL_PROCESS_DETACH && !reserved) {
         for (unsigned index = 0; index < Slots; ++index) {
             slots[index].closeView();

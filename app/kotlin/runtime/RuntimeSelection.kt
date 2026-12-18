@@ -13,7 +13,7 @@ import java.io.File
 
 internal object RuntimeSelection {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     data class Translators(

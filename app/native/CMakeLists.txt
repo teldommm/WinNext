@@ -15,7 +15,7 @@ endforeach()
 
 # Preserve the JNI library boundaries. Each subsystem registers its own sources.
 add_subdirectory(platform)
-add_library(winlite_core SHARED)
+add_library(guest_runtime SHARED)
 add_subdirectory(storage)
 add_subdirectory(core)
 add_subdirectory(x11)

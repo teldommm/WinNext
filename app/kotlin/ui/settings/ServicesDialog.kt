@@ -161,7 +161,7 @@ object ServicesDialog {
                                         onCancel = dismiss,
                                         onSaved = {
                                             onSaved?.run()
-                                            WinToast.show(activity, uiStr(R.string.ui_winlite_services_saved), Toast.LENGTH_SHORT)
+                                            WinToast.show(activity, uiStr(R.string.ui_app_services_saved), Toast.LENGTH_SHORT)
                                             dismiss()
                                         }
                                     )
@@ -204,7 +204,7 @@ private fun ColumnScope.ServicesScreen(
     var contentsUrl by remember { mutableStateOf(RemoteSources.contentsUrl(context)) }
     var inputControls by remember { mutableStateOf(RemoteSources.get(context, RemoteSources.KEY_INPUT_CONTROLS, RemoteSources.DEFAULT_INPUT_CONTROLS)) }
 
-    ThemedDialogTitle(uiStr(R.string.ui_winlite_servers), showDivider = false)
+    ThemedDialogTitle(uiStr(R.string.ui_app_servers), showDivider = false)
     ThemedDialogMessage(
         uiStr(R.string.ui_choose_where_the_app_downloads_components),
         color = MaterialTheme.colorScheme.onSurfaceVariant

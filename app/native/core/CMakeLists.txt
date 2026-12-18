@@ -1,4 +1,4 @@
-target_sources(winlite_core PRIVATE
+target_sources(guest_runtime PRIVATE
     launch/launch_engine.cpp
     launch/launch_environment_jni.cpp
     launch/translator_presets.cpp
@@ -23,9 +23,9 @@ target_sources(winlite_core PRIVATE
     process/process_supervisor_jni.cpp
 )
 
-target_compile_features(winlite_core PRIVATE cxx_std_20)
-target_compile_definitions(winlite_core PRIVATE WINLITE_CORE=1)
-target_include_directories(winlite_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_include_directories(winlite_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
-target_compile_options(winlite_core PRIVATE -Wall -Wextra -Wno-unused-parameter)
-target_link_libraries(winlite_core PRIVATE winlite_descriptor winlite_files dl)
+target_compile_features(guest_runtime PRIVATE cxx_std_20)
+target_compile_definitions(guest_runtime PRIVATE GUEST_RUNTIME_CORE=1)
+target_include_directories(guest_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(guest_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_compile_options(guest_runtime PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_libraries(guest_runtime PRIVATE owned_descriptor file_operations dl)

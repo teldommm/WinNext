@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.util.Log
 import android.widget.Toast
+import app.resources.BuildConfig
 import ui.toast.WinToast
 
 class ShortcutBroadcastReceiver : BroadcastReceiver() {
@@ -59,6 +60,6 @@ class ShortcutBroadcastReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "ShortcutBroadcastReceiver"
-        const val ACTION_SHORTCUT_ADDED = "com.winlite.SHORTCUT_ADDED"
+        const val ACTION_SHORTCUT_ADDED = "${BuildConfig.APPLICATION_ID}.SHORTCUT_ADDED"
     }
 }

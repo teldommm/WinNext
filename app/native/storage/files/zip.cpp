@@ -412,7 +412,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL ZIP_FN(single)(JNIEnv* e,jclass,jbyteArr
 
 namespace files::zip {
 
-WINLITE_SAVE_ARCHIVE_API int backupSave(std::string_view profile,
+SAVE_ARCHIVE_API int backupSave(std::string_view profile,
                                        const std::vector<std::string>& roots,
                                        std::string_view output, bool skipUnchanged, bool rememberFingerprint) {
     Locale locale;
@@ -421,7 +421,7 @@ WINLITE_SAVE_ARCHIVE_API int backupSave(std::string_view profile,
     return backup(saves, fs::path(std::string(output)), skipUnchanged, rememberFingerprint);
 }
 
-WINLITE_SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
+SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
                                         std::string_view input, std::string_view game) {
     Locale locale;
@@ -442,7 +442,7 @@ WINLITE_SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
     return count;
 }
 
-WINLITE_SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
+SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
         std::string_view wmClass) {
     Locale locale;

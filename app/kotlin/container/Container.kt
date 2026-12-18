@@ -369,7 +369,7 @@ class Container @JvmOverloads constructor(
         private const val TAG = "Container"
 
         init {
-            System.loadLibrary("winlite_core")
+            System.loadLibrary("guest_runtime")
         }
 
         const val DEFAULT_ENV_VARS =

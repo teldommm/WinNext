@@ -17,7 +17,7 @@ import java.util.Locale
 @Suppress("DEPRECATION")
 object GameSaveManager {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     private const val TAG = "GameSaveManager"

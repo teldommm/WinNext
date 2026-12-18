@@ -425,7 +425,7 @@ private fun LazyListScope.componentRows(
 // The landscape header wraps the two source buttons at 44dp.
 @Composable
 private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local: () -> Unit) {
-    val serverLabel = uiStr(R.string.ui_winlite_servers)
+    val serverLabel = uiStr(R.string.ui_app_servers)
     val localLabel = uiStr(R.string.ui_local_package)
     val height = if (compact) 44.dp else 56.dp
     BoxWithConstraints(if (compact) Modifier else Modifier.fillMaxWidth()) {

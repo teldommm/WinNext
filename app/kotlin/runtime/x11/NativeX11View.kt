@@ -614,7 +614,7 @@ class NativeX11View(
 
     companion object {
         init {
-            System.loadLibrary("winlite_x11")
+            System.loadLibrary("x11_server")
         }
 
         private const val VISUAL_READY = 1L

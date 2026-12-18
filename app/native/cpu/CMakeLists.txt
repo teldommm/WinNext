@@ -1,4 +1,4 @@
-target_sources(winlite_x11 PRIVATE
+target_sources(x11_server PRIVATE
     thread_affinity.cpp
     thread_scanner.cpp
     thread_placement.cpp

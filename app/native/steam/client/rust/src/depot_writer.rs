@@ -114,7 +114,7 @@ pub const VERIFY_YIELD_BATCH: u32 = 256;
 pub const RATE_LIMIT_COOLDOWN_MS: u64 = 5_000;
 
 /// Sink for engine-side download diagnostics (throughput lines, fallocate fallback notice). Wired by
-/// the JNI layer to `android_log("WINLITE_STEAM_DL", …)`; `None` in tests. Must be `Sync` — it is called
+/// the JNI layer to `android_log("STEAM_BRIDGE_DL", …)`; `None` in tests. Must be `Sync` — it is called
 /// from the fetch/process pools and the reporter thread.
 pub type DepotLogCallback<'a> = &'a (dyn Fn(&str) + Sync);
 

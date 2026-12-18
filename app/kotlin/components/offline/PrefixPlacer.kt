@@ -6,7 +6,7 @@ import java.io.IOException
 /** Wine prefix names use Windows case matching. Install replaces a final link without following it. */
 object PrefixPlacer {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private fun path(file: File): ByteArray = file.absolutePath.toByteArray()

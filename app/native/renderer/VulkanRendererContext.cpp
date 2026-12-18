@@ -47,7 +47,7 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
     createInstance(); createSurface(); pickPhysicalDevice(); createLogicalDevice();
     createSwapchain(); createRenderPass(); createDSLayout();
     createPipeline(true, pipeline);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     // Compile once at startup, never while processing a game frame. Keep the
     // blended pipeline for the alpha cursor and as a driver-error fallback.
     try { createPipeline(false, opaquePipeline); }
@@ -79,7 +79,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     if (stretchPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, stretchPipeline, nullptr);
     if (postfxPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, postfxPipeline, nullptr);
     vk_.DestroyPipeline(device, pipeline, nullptr);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (opaquePipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, opaquePipeline, nullptr);
     if (nativeNoClearPass != VK_NULL_HANDLE) vk_.DestroyRenderPass(device, nativeNoClearPass, nullptr);
 #endif
@@ -93,7 +93,7 @@ VulkanRendererContext::~VulkanRendererContext() {
     if (frameGenRenderPass != VK_NULL_HANDLE)
         vk_.DestroyRenderPass(device, frameGenRenderPass, nullptr);
     vk_.DestroyRenderPass(device, renderPass, nullptr);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeGpuQueries != VK_NULL_HANDLE) vk_.DestroyQueryPool(device, nativeGpuQueries, nullptr);
 #endif
     vk_.DestroyDevice(device, nullptr);
@@ -200,7 +200,7 @@ void VulkanRendererContext::loadDeviceDispatch() {
     LOAD_D2(WaitForFences);
     LOAD_D2(ResetFences);
     LOAD_D2(GetFenceStatus);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     LOAD_D2(CreateQueryPool);
     LOAD_D2(DestroyQueryPool);
     LOAD_D2(GetQueryPoolResults);
@@ -243,7 +243,7 @@ void VulkanRendererContext::createInstance() {
     const char* validationLayer = "VK_LAYER_KHRONOS_validation";
     bool enableValidation = false;
     bool enableDebugUtils = false;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const VkValidationFeatureEnableEXT syncFeature = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
     VkValidationFeaturesEXT validationFeatures{};
 #endif
@@ -291,7 +291,7 @@ void VulkanRendererContext::createInstance() {
                 debugInfo.pfnUserCallback = logValidationMessage;
                 ci.pNext = &debugInfo;
             }
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
             // Explicit validation opt-in only. Core validation alone does not
             // enable the read/write hazard checks needed for stale-frame diagnosis.
             if (hasExtension(validationLayer, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME) ||
@@ -676,7 +676,7 @@ VkRenderPass VulkanRendererContext::createColorRenderPass(VkImageLayout finalLay
 
 void VulkanRendererContext::createRenderPass() {
     renderPass = createColorRenderPass(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ATTACHMENT_LOAD_OP_CLEAR);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     try {
         nativeNoClearPass = createColorRenderPass(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                                                   VK_ATTACHMENT_LOAD_OP_DONT_CARE);
@@ -883,7 +883,7 @@ void VulkanRendererContext::createCmdBufs() {
     ai.commandPool=cmdPool; ai.level=VK_COMMAND_BUFFER_LEVEL_PRIMARY; ai.commandBufferCount=MAX_FRAMES_IN_FLIGHT;
     if (vk_.AllocateCommandBuffers(device,&ai,cmdBufs.data())!=VK_SUCCESS) throw std::runtime_error("cmdbuf");
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     ai.level = VK_COMMAND_BUFFER_LEVEL_SECONDARY;
     if (vk_.AllocateCommandBuffers(device, &ai, nativeCursorCommands.data()) != VK_SUCCESS)
         throw std::runtime_error("native cursor cmdbuf");
@@ -913,14 +913,14 @@ void VulkanRendererContext::createSyncObjects() {
     }
 }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
 static void logPresentIntervals(const char* sequence) {
     __android_log_print(ANDROID_LOG_INFO,"WinLite_NativeX11","X11PresentUs %s",sequence);
 }
 #endif
 
 void VulkanRendererContext::cleanupSwapchain() {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeDiagnosticsEnabled) {
         presentHistory.flush(logPresentIntervals);
         presentHistory.reset();
@@ -1219,7 +1219,7 @@ void VulkanRendererContext::ensureCursorTex(short w, short h) {
 }
 
 void VulkanRendererContext::cleanupCursorTex() {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     ++nativeTextureEpoch;
 #endif
     if (cursorView!=VK_NULL_HANDLE){vk_.DestroyImageView(device,cursorView,nullptr);cursorView=VK_NULL_HANDLE;}
@@ -1247,7 +1247,7 @@ void VulkanRendererContext::ensureCursorStaging(VkDeviceSize sz, uint32_t slot) 
 }
 
 void VulkanRendererContext::destroyTexNow(RetiredTex& retired) {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     // Handle values may be reused after destruction. Never reuse an executable
     // command buffer recorded against the previous lifetime of that handle.
     ++nativeTextureEpoch;
@@ -1261,7 +1261,7 @@ void VulkanRendererContext::destroyTexNow(RetiredTex& retired) {
     if (retired.ahb) AHardwareBuffer_release(retired.ahb);
 }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
 void VulkanRendererContext::prepareNativeGpuTiming(uint32_t slot) {
     if (!nativeGpuAttempted) {
         nativeGpuAttempted = true;
@@ -1349,7 +1349,7 @@ void VulkanRendererContext::reportNativeMetrics() {
 
 void VulkanRendererContext::renderFrame() {
     std::shared_lock<std::shared_mutex> frameLock(frameMutex);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     using NativeClock = NativeVulkanMetrics::Clock;
     const bool nativeTrace = nativeDiagnosticsEnabled;
 #endif
@@ -1393,7 +1393,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
     bool currentFenceWaited = false;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const auto nativeSlotStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkResult fenceState=vk_.GetFenceStatus ? vk_.GetFenceStatus(device,inFlightFences[currentFrame]) : VK_NOT_READY;
@@ -1402,7 +1402,7 @@ void VulkanRendererContext::renderFrame() {
             throw std::runtime_error("frame fence wait");
         currentFenceWaited = true;
     } else if (fenceState!=VK_SUCCESS) throw std::runtime_error("frame fence status");
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     NativeForgetCompletedImageFence(imgInFlight, inFlightFences[currentFrame]);
     if (nativeTrace) {
         nativeMetrics.RecordStage(NativeVulkanMetrics::Slot, nativeSlotStart);
@@ -1426,11 +1426,11 @@ void VulkanRendererContext::renderFrame() {
     if (needsPostFXPass() && !postFXTargetError) preparePostFXTarget();
 
     uint32_t imgIdx;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const auto nativeAcquireStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkResult res=vk_.AcquireNextImageKHR(device,swapchain,UINT64_MAX,imgAvailSems[currentFrame],VK_NULL_HANDLE,&imgIdx);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Acquire, nativeAcquireStart);
 #endif
     if (res==VK_ERROR_OUT_OF_DATE_KHR||res==VK_ERROR_SURFACE_LOST_KHR){fbResized.store(true);return;}
@@ -1441,7 +1441,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const auto nativeImageWaitStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     if (imgInFlight.size()!=swapchainImages.size()) imgInFlight.assign(swapchainImages.size(),VK_NULL_HANDLE);
@@ -1453,14 +1453,14 @@ void VulkanRendererContext::renderFrame() {
     imgInFlight[imgIdx]=inFlightFences[currentFrame];
     const int64_t perfWorkStart = perfHint.beginWork();
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::ImageWait, nativeImageWaitStart);
     const auto nativePrepareStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     uint64_t sourceFrames = 0;
     bool useFrameGeneration = false;
     try {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
         // Latch the newest scene after acquire, so no producer buffer is pinned
         // throughout a potentially whole-refresh acquire wait.
         if (nativeFrameReady) sourceFrames = nativeFrameReady(nativeFrameReadyData);
@@ -1564,13 +1564,13 @@ void VulkanRendererContext::renderFrame() {
         curW=cursorTexW; curH=cursorTexH;
     }
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Prepare, nativePrepareStart);
     const auto nativeRecordStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     VkCommandBuffer selectedCommand = cmdBufs[currentFrame];
     bool reuseCommand = false;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     // A game may have static CPU-origin desktop/overlay textures behind it.
     // Reuse their read-only GPU commands too, but never cache uploads/transitions.
     const bool cacheLayers = !frameDraws.empty() && frameDraws.size() <= NATIVE_COMMAND_MAX_LAYERS;
@@ -1650,7 +1650,7 @@ void VulkanRendererContext::renderFrame() {
     }
 #endif
     if (!reuseCommand) {
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
         vk_.ResetCommandBuffer(selectedCommand, 0);
 #endif
         recordCmdBuf(selectedCommand,imgIdx,frameDraws,
@@ -1658,11 +1658,11 @@ void VulkanRendererContext::renderFrame() {
             curUpload,hasCurUpload,
             ox,oy,sx,sy,cw,ch,ptrX,ptrY,curHotX,curHotY,curW,curH,curVis,
             effectiveScissor, generatedCount, useFrameGeneration);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
         if (cacheEntry) { cacheEntry->key = commandKey; cacheEntry->valid = true; }
 #endif
     }
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Record, nativeRecordStart);
 #endif
 
@@ -1680,11 +1680,11 @@ void VulkanRendererContext::renderFrame() {
     si.signalSemaphoreCount=1; si.pSignalSemaphores=sSem;
 
     vk_.ResetFences(device,1,&inFlightFences[currentFrame]);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const auto nativeSubmitStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     const VkResult submitResult = vk_.QueueSubmit(graphicsQueue,1,&si,inFlightFences[currentFrame]);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::Submit, nativeSubmitStart);
 #endif
     if (submitResult!=VK_SUCCESS) {
@@ -1700,7 +1700,7 @@ void VulkanRendererContext::renderFrame() {
         return;
     }
     if (useFrameGeneration) frameGenSubmittedSourceFrames = sourceFrames;
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     nativeGpuPending[currentFrame] = nativeTrace && nativeGpuQueries != VK_NULL_HANDLE;
 #endif
     {
@@ -1722,11 +1722,11 @@ void VulkanRendererContext::renderFrame() {
     VkPresentInfoKHR pi{}; pi.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     pi.waitSemaphoreCount=1; pi.pWaitSemaphores=sSem; pi.swapchainCount=1; pi.pSwapchains=scs; pi.pImageIndices=&imgIdx;
 
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     const auto nativePresentStart = nativeTrace ? NativeClock::now() : NativeClock::time_point{};
 #endif
     res = vk_.QueuePresentKHR(graphicsQueue, &pi);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     if (nativeTrace) {
         nativeMetrics.RecordStage(NativeVulkanMetrics::Present, nativePresentStart);
         ++nativeMetrics.frames;
@@ -1822,7 +1822,7 @@ void VulkanRendererContext::renderFrame() {
                 return;
             }
             const bool outputPresented = presentImage(nextIndex, signalSemaphore);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
             if (nativeTrace && outputPresented)
                 presentHistory.record(NativeClock::now(),output<generatedCount,logPresentIntervals);
 #endif
@@ -2004,7 +2004,7 @@ void VulkanRendererContext::setFilterMode(int mode) {
     filterMode = mode;
     if (!samplerChanged) return;
     vk_.DeviceWaitIdle(device);
-#ifdef WINLITE_NATIVE_X11
+#ifdef NATIVE_X11_ENABLED
     // Updating a descriptor without UPDATE_AFTER_BIND invalidates recordings
     // that used it, even after their submissions have finished.
     ++nativeTextureEpoch;

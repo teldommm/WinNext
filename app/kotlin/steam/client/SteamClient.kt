@@ -9,14 +9,14 @@ object SteamClient {
     @Volatile
     private var loaded: Boolean = false
 
-    // Load libwinlite_steam.so once; failed loads can be retried.
+    // Load libsteam_bridge.so once; failed loads can be retried.
     fun ensureLoaded() {
         if (loaded) return
         synchronized(this) {
             if (loaded) return
-            System.loadLibrary("winlite_steam")
+            System.loadLibrary("steam_bridge")
             loaded = true
-            Log.i(TAG, "libwinlite_steam.so loaded, native version = ${nativeVersion()}")
+            Log.i(TAG, "libsteam_bridge.so loaded, native version = ${nativeVersion()}")
         }
     }
 

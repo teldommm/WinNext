@@ -90,7 +90,7 @@ class WineRequestHandler(private val activity: Activity) {
 
     companion object {
         init {
-            System.loadLibrary("winlite_x11")
+            System.loadLibrary("x11_server")
         }
 
         private const val TAG = "WineRequestHandler"

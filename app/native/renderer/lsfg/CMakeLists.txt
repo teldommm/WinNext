@@ -29,11 +29,11 @@ if(NOT ANDROID)
     add_library(lsfg_import_test STATIC lsfg_dll.cpp)
     target_compile_features(lsfg_import_test PUBLIC cxx_std_20)
     target_include_directories(lsfg_import_test PUBLIC ../.. .)
-    target_link_libraries(lsfg_import_test PUBLIC lsfg_dxbc winlite_descriptor)
+    target_link_libraries(lsfg_import_test PUBLIC lsfg_dxbc owned_descriptor)
 endif()
 
 if(ANDROID)
-    target_sources(winlite_x11 PRIVATE
+    target_sources(x11_server PRIVATE
         lsfg_dll.cpp
         lsfg_jni.cpp
         lsfg_common.cpp
@@ -48,5 +48,5 @@ if(ANDROID)
         lsfg_pacer.cpp
         vkr_lsfg.cpp
     )
-    target_link_libraries(winlite_x11 PRIVATE lsfg_dxbc)
+    target_link_libraries(x11_server PRIVATE lsfg_dxbc)
 endif()

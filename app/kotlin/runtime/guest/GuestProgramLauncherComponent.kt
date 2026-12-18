@@ -315,7 +315,7 @@ class GuestProgramLauncherComponent(
     }
 
     private companion object {
-        init { System.loadLibrary("winlite_core") }
+        init { System.loadLibrary("guest_runtime") }
         const val TAG = "GuestProgramLauncherComponent"
         const val ARM64EC_TRANSLATOR_KEY = "Software\\Microsoft\\Wow64\\amd64"
         const val BOX64EC_DLL = "box64ec.dll"

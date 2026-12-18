@@ -17,13 +17,13 @@ object GpuTurbo {
     private var applied = false
 
     private fun loadNative(): Boolean = try {
-        System.loadLibrary("winlite_platform")
+        System.loadLibrary("platform_bridge")
         true
     } catch (e: UnsatisfiedLinkError) {
-        Log.w(TAG, "libwinlite_platform not loadable, GPU turbo unavailable", e)
+        Log.w(TAG, "libplatform_bridge not loadable, GPU turbo unavailable", e)
         false
     } catch (e: SecurityException) {
-        Log.w(TAG, "libwinlite_platform not loadable, GPU turbo unavailable", e)
+        Log.w(TAG, "libplatform_bridge not loadable, GPU turbo unavailable", e)
         false
     }
 

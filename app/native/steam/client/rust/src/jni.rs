@@ -60,7 +60,7 @@ fn android_log(tag: &str, message: &str) {
 const GUARD_CODE_MAX_ATTEMPTS: u32 = 5;
 
 fn qr_log(message: &str) {
-    android_log("WINLITE_STEAM_QR", message);
+    android_log("STEAM_BRIDGE_QR", message);
 }
 
 struct ClientSessionHandle {
@@ -973,7 +973,7 @@ fn hydrate_http_delivered_appinfo(
         }
     }
     android_log(
-        "WINLITE_STEAM_PICS",
+        "STEAM_BRIDGE_PICS",
         &format!("hydrated {hydrated}/{total} HTTP-delivered appinfo buffer(s) from {host}"),
     );
 }
@@ -1048,7 +1048,7 @@ fn request_cdn_servers(
         .collect::<Vec<_>>()
         .join(",");
     android_log(
-        "WINLITE_STEAM_DL",
+        "STEAM_BRIDGE_DL",
         &format!(
             "cdn pool: {} server(s) first=[{preview}]",
             servers.len()
@@ -1083,7 +1083,7 @@ fn request_cdn_servers(
         .filter(|s| !s.steam_china_only && s.host.is_empty())
         .count();
     android_log(
-        "WINLITE_STEAM_DL",
+        "STEAM_BRIDGE_DL",
         &format!(
             "cdn pool detail: requested(max_servers={requested_max_servers}) \
 entries={} distinct_host={distinct_host} distinct_vhost_key={distinct_vhost} usable={} \
@@ -1194,7 +1194,7 @@ fn request_manifest_request_code(
     // A response arrived but the code was refused (branch/depot not available to this
     // account); skip the depot rather than abort the whole download.
     android_log(
-        "WINLITE_STEAM_DOWNLOAD",
+        "STEAM_BRIDGE_DOWNLOAD",
         &format!("manifest code refused depot={depot_id} eresult={eresult}"),
     );
     ManifestCodeOutcome::AccessDenied
@@ -1218,7 +1218,7 @@ fn request_depot_key(
             return DepotKeyOutcome::Granted(response.depot_encryption_key);
         }
         android_log(
-            "WINLITE_STEAM_DOWNLOAD",
+            "STEAM_BRIDGE_DOWNLOAD",
             &format!(
                 "depot key refused depot={depot_id} header_eresult={header_eresult} body_eresult={}",
                 response.eresult
@@ -1226,7 +1226,7 @@ fn request_depot_key(
         );
     } else {
         android_log(
-            "WINLITE_STEAM_DOWNLOAD",
+            "STEAM_BRIDGE_DOWNLOAD",
             &format!("depot key refused depot={depot_id} header_eresult={header_eresult} (unparsed)"),
         );
     }
@@ -2226,7 +2226,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeSendChatImage(
     .map(|r| r.access_token)
     .unwrap_or_default();
     if access_token.is_empty() {
-        android_log("WINLITE_STEAM_IMG", "no web access token");
+        android_log("STEAM_BRIDGE_IMG", "no web access token");
         return ptr::null_mut();
     }
 
@@ -2240,7 +2240,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeSendChatImage(
     ) {
         Ok(url) => url,
         Err(err) => {
-            android_log("WINLITE_STEAM_IMG", &format!("upload failed: {err}"));
+            android_log("STEAM_BRIDGE_IMG", &format!("upload failed: {err}"));
             return ptr::null_mut();
         }
     };
@@ -2815,7 +2815,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeStartLoginWithCrede
                         && attempts < GUARD_CODE_MAX_ATTEMPTS
                     {
                         android_log(
-                            "WINLITE_STEAM_AUTH",
+                            "STEAM_BRIDGE_AUTH",
                             &format!(
                                 "steam guard code rejected (eresult={}) — re-prompting (attempt {})",
                                 update_job.eresult, attempts
@@ -3360,7 +3360,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeDownloadApp(
         };
         let code_refresher_cb: crate::depot_downloader::ManifestCodeRefresher = &code_refresher;
         // Engine-side download diagnostics (throughput lines, fallocate fallback) → logcat.
-        let download_log = |msg: &str| android_log("WINLITE_STEAM_DL", msg);
+        let download_log = |msg: &str| android_log("STEAM_BRIDGE_DL", msg);
         let download_log_cb: crate::depot_writer::DepotLogCallback = &download_log;
         let mut result =
             crate::depot_downloader::download_resolved_depots_with_cancel_progress(
@@ -3592,7 +3592,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeGetUserStatsJson(
 
 /// Blocking `ClientStoreUserStats2` awaiting `ClientStoreUserStatsResponse`. Returns the EResult
 /// (1 = OK), 0 when no response arrived in `timeout_ms` (or the session is not logged on). Stat ids
-/// the server refused are logged under `WINLITE_STEAM_ACHV`.
+/// the server refused are logged under `STEAM_BRIDGE_ACHV`.
 #[no_mangle]
 pub extern "system" fn Java_steam_client_ClientSession_nativeStoreUserStatsBlocking(
     env: JNIEnv,
@@ -3644,7 +3644,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeStoreUserStatsBlock
         Some(response) => {
             if !response.stats_failed_to_set.is_empty() {
                 android_log(
-                    "WINLITE_STEAM_ACHV",
+                    "STEAM_BRIDGE_ACHV",
                     &format!(
                         "store user stats app={app_id}: eresult={} refused stat ids {:?}",
                         response.eresult,
@@ -4569,7 +4569,7 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeRequestFreeLicense(
     }
 
     android_log(
-        "WINLITE_STEAM_LICENSE",
+        "STEAM_BRIDGE_LICENSE",
         &format!(
             "free license apps={app_ids:?} status={status} eresult={eresult} \
              packages={granted_packages:?} apps={granted_apps:?} library_updated={library_updated}"

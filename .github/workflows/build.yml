@@ -102,20 +102,20 @@ jobs:
       - name: Prepare release signing key
         if: github.event_name != 'pull_request'
         env:
-          WINLITE_KEYSTORE_BASE64: ${{ secrets.WINLITE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$WINLITE_KEYSTORE_BASE64" ]; then
-            echo "$WINLITE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/winlite-release.jks"
-            echo "WINLITE_KEYSTORE_FILE=$RUNNER_TEMP/winlite-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           else
             echo "No signing key configured, the release will use the debug key."
           fi
 
       - name: Build with Gradle
         env:
-          WINLITE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEYSTORE_PASSWORD || '' }}
-          WINLITE_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_ALIAS || '' }}
-          WINLITE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WINLITE_KEY_PASSWORD || '' }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEYSTORE_PASSWORD || '' }}
+          RELEASE_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEY_ALIAS || '' }}
+          RELEASE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEY_PASSWORD || '' }}
         run: ./gradlew assembleRelease
 
       - name: Upload APK artifact

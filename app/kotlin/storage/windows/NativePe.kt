@@ -5,7 +5,7 @@ import java.io.File
 
 object NativePe {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     interface Decoder<T> {

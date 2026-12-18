@@ -60,7 +60,7 @@ class FakeInputWriter(directory: String, private val slot: Int, private val dire
 
     companion object {
         init {
-            System.loadLibrary("winlite_platform")
+            System.loadLibrary("platform_bridge")
         }
 
         @JvmStatic private external fun nativeCreate(path: ByteArray): Long

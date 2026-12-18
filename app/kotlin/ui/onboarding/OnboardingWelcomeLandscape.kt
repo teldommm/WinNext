@@ -38,16 +38,16 @@ internal fun ClassicWelcomeLandscape(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(.9f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.app_mark_exact), "WinLite", Modifier.size(132.dp))
+                Image(painterResource(R.drawable.app_mark_exact), uiStr(R.string.app_name), Modifier.size(132.dp))
                 Spacer(Modifier.height(14.dp))
-                Text(uiStr(R.string.ui_welcome_to_winlite), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text(uiStr(R.string.ui_welcome_to_app), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Text(uiStr(R.string.ui_your_lightweight_pc_emulator_for_android), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.width(36.dp))
             Column(Modifier.weight(1f)) {
                 ClassicWelcomeCard(TablerIcons.Apps, uiStr(R.string.ui_get_started), uiStr(R.string.ui_choose_components), start)
                 Spacer(Modifier.height(10.dp))
-                ClassicWelcomeCard(TablerIcons.PlayerSkipForward, uiStr(R.string.ui_skip), uiStr(R.string.ui_use_the_components_bundled_with_winlite), skip)
+                ClassicWelcomeCard(TablerIcons.PlayerSkipForward, uiStr(R.string.ui_skip), uiStr(R.string.ui_use_the_components_bundled_with_app), skip)
                 Spacer(Modifier.height(10.dp))
                 ClassicCoreStatusCard(ready, progress, retry)
             }

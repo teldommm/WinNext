@@ -28,7 +28,7 @@ object DirectXInput {
     ): DirectXInputSlots? {
         val active = enabled && (gamepadMode == GamepadMode.BOTH || gamepadMode == GamepadMode.XINPUT)
         try {
-            System.loadLibrary("winlite_platform")
+            System.loadLibrary("platform_bridge")
             val values = arrayOfNulls<ByteArray>(2)
             val handle = prepare(
                 prefix.canonicalPath.toByteArray(), tmpDir.absolutePath.toByteArray(),
@@ -39,7 +39,7 @@ object DirectXInput {
             val slots = DirectXInputSlots(handle)
             try {
                 env.put("WINEDLLOVERRIDES", checkNotNull(values[0]).toString(Charsets.UTF_8))
-                env.put("WINLITE_XINPUT_SLOTS", checkNotNull(values[1]).toString(Charsets.UTF_8))
+                env.put("XINPUT_BRIDGE_SLOTS", checkNotNull(values[1]).toString(Charsets.UTF_8))
                 return slots
             } catch (error: Throwable) {
                 slots.close()

@@ -11,7 +11,7 @@ object ShortcutCompanionProgram {
     const val EXTRA_PATH = "companionExecutable"
 
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     @JvmStatic
@@ -25,8 +25,8 @@ object ShortcutCompanionProgram {
     fun stage(container: Container, driveC: File, path: String, envVars: EnvVars): String {
         val staged = nativeStage(driveC.path, path, container.drives)
             ?: throw IOException("Executable unavailable or outside the container's mapped drives: $path")
-        envVars.put("WINLITE_COMPANION_DIR", staged[2])
-        envVars.put("WINLITE_COMPANION_EXE", staged[1])
+        envVars.put("GUEST_COMPANION_DIR", staged[2])
+        envVars.put("GUEST_COMPANION_EXE", staged[1])
         return staged[0]
     }
 

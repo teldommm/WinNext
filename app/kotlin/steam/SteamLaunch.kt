@@ -214,13 +214,13 @@ object SteamLaunch {
         if (shortcut.getExtra("steamLaunchMode", "RealSteam") != "RealSteam") { SteamSocial.status.value = uiStr(R.string.steam_friends_empty); return }
         val steam = File(shortcut.container.rootDir, ".wine/drive_c/Program Files (x86)/Steam")
         if (File(steam, ".winlite-steam").isFile) ensureLauncher(context, steam)
-        gameArguments(shortcut).takeIf { it.isNotBlank() }?.let { env.put("WINLITE_STEAM_USER_ARGS", it) }
-        if (shortcut.getExtra(SKIP_PREREQUISITES) == "1") env.put("WINLITE_STEAM_SKIP_PREREQUISITES", "1")
+        gameArguments(shortcut).takeIf { it.isNotBlank() }?.let { env.put("STEAM_BRIDGE_USER_ARGS", it) }
+        if (shortcut.getExtra(SKIP_PREREQUISITES) == "1") env.put("STEAM_BRIDGE_SKIP_PREREQUISITES", "1")
         val saved = SteamCredentials.load(context) ?: error("Sign in to Steam before launching this game")
-        env.put("WINLITE_STEAM_TOKEN", saved.getString("token"))
-        env.put("WINLITE_STEAM_USERNAME", saved.getString("account"))
-        env.put("WINLITE_STEAM_STEAMID", saved.getLong("id"))
-        env.put("WINLITE_STEAM_APPID", id)
+        env.put("STEAM_BRIDGE_TOKEN", saved.getString("token"))
+        env.put("STEAM_BRIDGE_USERNAME", saved.getString("account"))
+        env.put("STEAM_BRIDGE_STEAMID", saved.getLong("id"))
+        env.put("STEAM_BRIDGE_APPID", id)
         val info = JSONObject(File(context.filesDir, "steam-library/$id.json").readText())
         if (SteamSocial.enabled(context) || SteamAchievements.enabled(context)) SteamSocial.beginGuest(context, env, id)
         // Games without Steam Cloud support skip the launcher's Cloud sync and its dialogs entirely.
@@ -230,23 +230,23 @@ object SteamLaunch {
         // Offline Mode: chosen per game, or forced when Android has no network at all, so the launcher signs in
         // with the credentials cached in the prefix instead of waiting on a CM connection that cannot happen.
         // It also skips every cloud sync, so the Steam Cloud dialog never blocks an offline launch.
-        if (SteamSettings.clientOffline(context, id)) env.put("WINLITE_STEAM_OFFLINE", "1")
-        if (SteamSettings.deviceOffline(context)) env.put("WINLITE_STEAM_NET_DOWN", "1")
+        if (SteamSettings.clientOffline(context, id)) env.put("STEAM_BRIDGE_OFFLINE", "1")
+        if (SteamSettings.deviceOffline(context)) env.put("STEAM_BRIDGE_NET_DOWN", "1")
         // "Launch without syncing" (Steam Cloud failure dialog) is a one-shot: the next launch syncs again.
         val skipCloud = SteamSettings.takeSkipCloud(context, id)
-        env.put("WINLITE_STEAM_AGENT_CLOUD", if (skipCloud || !cloudSupported) "0" else "1")
+        env.put("STEAM_BRIDGE_AGENT_CLOUD", if (skipCloud || !cloudSupported) "0" else "1")
         val branch = info.optString("winliteInstallBranch", "public")
         val language = info.optString("winliteInstallLanguage", "english")
-        env.put("WINLITE_STEAM_LANGUAGE", language)
-        env.put("WINLITE_STEAM_APP_NAME", info.optJSONObject("common")?.optString("name").orEmpty())
-        env.put("WINLITE_STEAM_BUILD_ID", info.optJSONObject("depots")?.optJSONObject("branches")?.optJSONObject(branch)?.optString("buildid", "0") ?: "0")
+        env.put("STEAM_BRIDGE_LANGUAGE", language)
+        env.put("STEAM_BRIDGE_APP_NAME", info.optJSONObject("common")?.optString("name").orEmpty())
+        env.put("STEAM_BRIDGE_BUILD_ID", info.optJSONObject("depots")?.optJSONObject("branches")?.optJSONObject(branch)?.optString("buildid", "0") ?: "0")
         val manifests = info.optString("winliteInstalledDepots").ifEmpty {
             val actual = runCatching { installedSteamManifests(game) }.getOrDefault(emptyMap())
             if (actual.isNotEmpty()) {
                 actual.entries.joinToString(",") { (depot, manifest) -> "$depot:${manifest.toULong()}:0" }
             } else runCatching { SteamCatalog.manifestList(SteamCatalog.depots(info, branch, language)) }.getOrDefault("")
         }
-        env.put("WINLITE_STEAM_DEPOTS", manifests)
+        env.put("STEAM_BRIDGE_DEPOTS", manifests)
         env.put("SteamAppId", id)
         env.put("SteamGameId", id)
         env.put("PROTON_DISABLE_LSTEAMCLIENT", "1")

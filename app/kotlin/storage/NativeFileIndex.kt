@@ -9,7 +9,7 @@ import java.util.function.BooleanSupplier
 
 object NativeFileIndex {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private const val NAMES = 0

@@ -3,7 +3,7 @@ package input.math
 /** Reusable caller-owned buffers. Both axes of a source always cross JNI together. */
 object NativeInput {
     init {
-        System.loadLibrary("winlite_x11")
+        System.loadLibrary("x11_server")
     }
     // Four axes followed by four device flat values and two triggers.
     @JvmStatic

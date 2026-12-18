@@ -9,7 +9,7 @@ import java.io.InputStream
 /** Streaming SHA-256 for versioning packaged components. */
 object Sha256Util {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     @JvmStatic

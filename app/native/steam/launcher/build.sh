@@ -42,7 +42,7 @@ compile_host() {
         find . -type f \( -name '*.h' -o -name '*.hpp' \) -print0 | sort -z | xargs -0 sha256sum
     } | sha256sum | cut -d ' ' -f1)"
     "$compiler" -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter \
-        "-DWINLITE_LAUNCHER_BUILD_ID=\"$build_id\"" \
+        "-DSTEAM_LAUNCHER_BUILD_ID=\"$build_id\"" \
         -static -static-libgcc -static-libstdc++ \
         -Wl,--subsystem,windows -Wl,--no-insert-timestamp -I. \
         -o "$output" src/main.cpp clean_shutdown.cpp \

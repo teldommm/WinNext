@@ -47,7 +47,7 @@ object SaveProfiles {
     )
 
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private val unsafeNameChars = Regex("""[/\\:*?"<>|]""")

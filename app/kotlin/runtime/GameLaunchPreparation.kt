@@ -293,7 +293,7 @@ internal class GameLaunchPreparation(
     }
 
     companion object {
-        init { System.loadLibrary("winlite_core") }
+        init { System.loadLibrary("guest_runtime") }
         private const val TAG = "GameLaunch"
         private val randrSupport = HashMap<String, Boolean>()
 

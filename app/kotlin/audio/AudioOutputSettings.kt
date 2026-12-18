@@ -15,7 +15,7 @@ object AudioOutputSettings {
     const val MAX_LATENCY_MS = 120
 
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     @JvmStatic

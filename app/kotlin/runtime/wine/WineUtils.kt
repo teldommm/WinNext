@@ -16,7 +16,7 @@ import java.util.Locale
 
 object WineUtils {
     init {
-        System.loadLibrary("winlite_core")
+        System.loadLibrary("guest_runtime")
     }
 
     private const val SYSTEM_TWEAKS = 0

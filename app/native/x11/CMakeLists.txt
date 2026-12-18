@@ -1,5 +1,5 @@
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS core/*.cpp core/io/*.cpp core/cursor/*.cpp)
-add_library(winlite_x11 SHARED
+add_library(x11_server SHARED
     ${CORE_SOURCES}
     base/diagnostics.cpp
     src/native_compat.cpp
@@ -12,14 +12,14 @@ add_library(winlite_x11 SHARED
     src/native_screen.cpp
     src/native_xinput.cpp
 )
-target_compile_features(winlite_x11 PRIVATE cxx_std_20)
-target_compile_definitions(winlite_x11 PRIVATE FMT_HEADER_ONLY=1 WINLITE_NATIVE_X11=1)
-target_include_directories(winlite_x11 PRIVATE
+target_compile_features(x11_server PRIVATE cxx_std_20)
+target_compile_definitions(x11_server PRIVATE FMT_HEADER_ONLY=1 NATIVE_X11_ENABLED=1)
+target_include_directories(x11_server PRIVATE
     . include ../third_party/xorg ../third_party/fmt/include
     ..
 )
-target_compile_options(winlite_x11 PRIVATE
+target_compile_options(x11_server PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:-include;${CMAKE_CURRENT_SOURCE_DIR}/include/common.h>"
     -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -fvisibility=hidden
 )
-target_link_libraries(winlite_x11 PRIVATE winlite_core winlite_descriptor android log vulkan adrenotools dl atomic)
+target_link_libraries(x11_server PRIVATE guest_runtime owned_descriptor android log vulkan adrenotools dl atomic)

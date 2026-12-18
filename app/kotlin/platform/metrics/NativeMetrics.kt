@@ -34,7 +34,7 @@ object NativeMetrics {
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     init {
-        System.loadLibrary("winlite_x11")
+        System.loadLibrary("x11_server")
     }
 
     @JvmStatic

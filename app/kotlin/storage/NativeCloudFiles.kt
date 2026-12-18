@@ -6,7 +6,7 @@ import java.nio.ByteBuffer
 
 object NativeCloudFiles {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     @JvmStatic

@@ -175,7 +175,7 @@ internal class SettingsScreenState(
     }
 
     private fun pickTreeFor(preferenceKey: String) {
-        val label = if (preferenceKey == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlite_folder)
+        val label = if (preferenceKey == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_app_folder)
         val fallback = if (preferenceKey == "shortcuts_export_path_uri") AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH else AppDefaults.DEFAULT_USER_DATA_PATH
         // Open on the current folder, or the nearest existing parent when it was not created yet.
         var start: File? = File(resolveStoredPath(preferenceKey, fallback))
@@ -188,7 +188,7 @@ internal class SettingsScreenState(
         // it back into the path. No persistable URI permission is involved any more.
         preferences.edit().putString(key, Uri.fromFile(dir).toString()).apply()
         rebuild()
-        val label = if (key == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_winlite_folder)
+        val label = if (key == "shortcuts_export_path_uri") uiStr(R.string.ui_shortcut_export_folder) else uiStr(R.string.ui_app_folder)
         val path = resolveStoredPath(key, "")
         WinToast.show(activity, if (path.isEmpty()) uiStr(R.string.ui_updated, label) else uiStr(R.string.ui_2, label, path), Toast.LENGTH_SHORT)
     }

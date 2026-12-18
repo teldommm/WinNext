@@ -11,7 +11,7 @@ import ui.uiStr
 @Composable
 internal fun EditorHudModeChoice(mode: Int, onChanged: (Int) -> Unit) {
     val entries = listOf(uiStr(R.string.ui_off), uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
-    SettingChoice(uiStr(R.string.ui_winlite_hud), entries.getOrElse(mode) { entries.first() }, entries) {
+    SettingChoice(uiStr(R.string.ui_app_hud), entries.getOrElse(mode) { entries.first() }, entries) {
         onChanged(entries.indexOf(it).coerceAtLeast(0))
     }
 }

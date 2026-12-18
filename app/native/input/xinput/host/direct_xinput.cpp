@@ -86,7 +86,7 @@ Session::Slot::~Slot() {
     if (name) unlinkat(directory,name,0);
 }
 Session::TemporaryDirectory::TemporaryDirectory(const std::string& parent)
-    :path(parent+"/winlite-xinput-XXXXXX") {
+    :path(parent+"/direct-xinput-XXXXXX") {
     check(parent.find(';')==std::string::npos,"Invalid XInput slot directory");
     std::filesystem::create_directories(parent);
     check(mkdtemp(path.data()),"Cannot create XInput slot directory");

@@ -2,7 +2,7 @@ package runtime.process
 
 internal object ProcessIcons {
     init {
-        System.loadLibrary("winlite_x11")
+        System.loadLibrary("x11_server")
     }
 
     @JvmStatic

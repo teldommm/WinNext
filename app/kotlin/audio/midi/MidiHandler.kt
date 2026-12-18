@@ -55,7 +55,7 @@ class MidiHandler {
 
     companion object {
         init {
-            System.loadLibrary("winlite_midi")
+            System.loadLibrary("midi_driver")
         }
 
         @JvmStatic

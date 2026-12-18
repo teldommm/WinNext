@@ -7,7 +7,7 @@ import java.util.function.BiConsumer
 
 object NativeLibraryIndex {
     init {
-        System.loadLibrary("winlite_files")
+        System.loadLibrary("file_operations")
     }
 
     private const val CONTAINERS = 0
