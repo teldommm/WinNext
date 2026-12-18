@@ -6,9 +6,7 @@
 #include <mutex>
 #include <optional>
 #include "platform/joined_thread.h"
-
-struct APerformanceHintManager;
-struct APerformanceHintSession;
+#include "platform/adpf_api.h"
 
 namespace guest {
 struct Frame {
@@ -20,25 +18,11 @@ struct Frame {
 // Implemented next to the X11 session registry. No server reference escapes.
 std::optional<Frame> readFrame(int64_t display);
 
-struct AdpfApi {
-    using Manager = APerformanceHintManager;
-    using Session = APerformanceHintSession;
-    Manager* (*manager)(){};
-    int64_t (*preferredRate)(Manager*){};
-    Session* (*create)(Manager*, const int32_t*, size_t, int64_t){};
-    int (*report)(Session*, int64_t){};
-    void (*close)(Session*){};
-
-    static const AdpfApi& system();
-    Manager* get() const;
-    bool available() const;
-};
-
 // One worker per guest. UI calls publish commands without waiting for X11,
 // procfs or ADPF. A separate cleanup thread owns the final join.
 class GuestWorker final {
 public:
-    explicit GuestWorker(int cpus, const AdpfApi& api = AdpfApi::system());
+    explicit GuestWorker(int cpus, const platform::AdpfApi& api = platform::AdpfApi::system());
     ~GuestWorker();
     GuestWorker(const GuestWorker&) = delete;
     GuestWorker& operator=(const GuestWorker&) = delete;
@@ -51,7 +35,7 @@ private:
     void run();
     static void* entry(void* arg) noexcept;
     const int cpus_;
-    const AdpfApi api_;
+    const platform::AdpfApi api_;
     std::mutex mutex_;
     pthread_cond_t wake_{};
     platform::JoinedThread thread_;

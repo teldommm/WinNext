@@ -11,6 +11,7 @@ import storage.FileUtils
 import storage.TarCompressorUtils
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 internal class GuestGraphicsPreparation(
     private val context: Context,
@@ -20,8 +21,8 @@ internal class GuestGraphicsPreparation(
     private val wrapperConfig: KeyValueSet,
     private val env: EnvVars
 ) {
-    fun prepare(firstBoot: Boolean, useDri3: Boolean, lodBias: Float, shortcut: Shortcut?): Boolean {
-        installRuntime(firstBoot)
+    fun prepare(useDri3: Boolean, lodBias: Float, shortcut: Shortcut?): Boolean {
+        installRuntime()
         val driver = graphicsConfig["version"]
         val custom = AdrenotoolsManager.isCustomDriver(driver)
         val customVersion = if (custom && AdrenotoolsManager(context).setDriverById(env, imageFs, driver)) {
@@ -44,46 +45,41 @@ internal class GuestGraphicsPreparation(
         return fallback
     }
 
-    private fun installRuntime(firstBoot: Boolean) {
-        val root = imageFs.rootDir
-        val marker = File(root, "usr/lib/.winlator-graphics-runtime-$WRAPPER_BUILD_ID-25b50a11-v2")
-
-        val reinstall = firstBoot || !marker.isFile
-        val wrapperInstalled = installArchive(reinstall, "graphics_driver/wrapper.tzst",
+    private fun installRuntime() = synchronized(GuestGraphicsPreparation::class.java) {
+        installArchive("wrapper", GraphicsVersions.WRAPPER, "graphics_driver/wrapper.tzst",
             "usr/share/vulkan/icd.d/wrapper_icd.aarch64.json", "usr/lib/libvulkan_wrapper.so",
             "usr/lib/libgsl_alloc_hook.so", "usr/lib/libadrenotools.so", "usr/lib/libmain_hook.so",
             "usr/lib/libfile_redirect_hook.so", "usr/lib/libhook_impl.so")
-        val layersInstalled = installArchive(reinstall, "layers.tzst", "usr/lib/libVkLayer_khronos_validation.so")
-        val extrasInstalled = installArchive(reinstall, "graphics_driver/extra_libs.tzst",
+        installArchive("layers", GraphicsVersions.LAYERS, "layers.tzst",
+            "usr/lib/libVkLayer_khronos_validation.so")
+        installArchive("extra_libs", GraphicsVersions.EXTRA_LIBS, "graphics_driver/extra_libs.tzst",
             "usr/share/vulkan/icd.d/freedreno_icd.aarch64.json",
             "usr/share/vulkan/implicit_layer.d/vkBasalt.json", "usr/share/vulkan/implicit_layer.d/libbcn_layer.json",
             "usr/lib/libvkbasalt.so", "usr/lib/libvulkan_freedreno.so", "usr/lib/libbcn_layer.so")
-
-        if (!wrapperInstalled || !layersInstalled || !extrasInstalled) {
-            marker.delete()
-            throw IOException("Cannot install the guest graphics runtime")
-        }
-        if (reinstall && !FileUtils.writeString(marker,
-                "wrapper=$WRAPPER_BUILD_ID;extra_libs=25b50a11;layers=9d57736d;opengl=split-v1")) {
-            throw IOException("Cannot save graphics runtime installation status")
-        }
     }
 
-    private fun installArchive(reinstall: Boolean, asset: String, vararg requiredFiles: String): Boolean {
+    private fun installArchive(name: String, revision: String, asset: String, vararg requiredFiles: String) {
         val root = imageFs.rootDir
+        val marker = File(root, "usr/lib/.winlite-graphics-$name")
         fun installed() = requiredFiles.all {
             val file = File(root, it)
             file.isFile && file.length() > 0
         }
-        if (!reinstall && installed()) return true
+        if (marker.isFile && FileUtils.readString(marker) == revision && installed()) return
+        // Never keep a success marker for an interrupted or failed replacement.
+        Files.deleteIfExists(marker.toPath())
         Log.i(TAG, "Installing $asset")
-        return TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, root) && installed()
+        if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, root) || !installed()) {
+            throw IOException("Cannot install $asset")
+        }
+        if (!FileUtils.writeString(marker, revision)) {
+            throw IOException("Cannot save graphics runtime installation status: $asset")
+        }
     }
 
     companion object {
         init { System.loadLibrary("winlite_core") }
         private const val TAG = "GraphicsDriverExtraction"
-        private const val WRAPPER_BUILD_ID = "7ff8dffc"
 
         @JvmStatic
         private external fun nativeApplyEnvironment(

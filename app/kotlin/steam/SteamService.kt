@@ -149,6 +149,7 @@ object SteamSession {
     }
     @Volatile private var forceFullLibrary = false
     private var libraryPublished = false
+    private var libraryPublishedAt = 0L
     private fun libraryCacheUsable(context: Context, fingerprint: String): Boolean {
         if (forceFullLibrary) { forceFullLibrary = false; return false }
         val account = session?.steamId() ?: return false
@@ -207,7 +208,14 @@ object SteamSession {
                         val snapshot = active.getLibrarySnapshotJson()
                         // A cached pass never overwrites the snapshot with the live, intentionally empty PICS store.
                         val finished = !librarySync.loading && librarySync.error.isEmpty()
-                        if (finished && !libraryPublished) {
+                        // A PICS update after publication may change the live snapshot. Do not
+                        // replace a complete cached library with a partial native store.
+                        if (finished && libraryPublished && !librarySync.fromCache && library !== snapshot &&
+                            !SteamLibrarySync.complete(JSONObject(snapshot), librarySync.fingerprint)) {
+                            refreshLibrary()
+                            return@work
+                        }
+                        if (finished && (!libraryPublished || (!librarySync.fromCache && library !== snapshot))) {
                             val context = app ?: return@work
                             val account = active.steamId()
                             val matchingAccount = account > 0 && SteamCredentials.load(context)?.optLong("id") == account
@@ -224,9 +232,11 @@ object SteamSession {
                                 if (!downloading) status = libraryError
                                 return@work
                             }
+                            // Later metadata changes update the same completed pass without extending its TTL.
+                            val completedAt = if (libraryPublished) libraryPublishedAt else System.currentTimeMillis()
                             if (!librarySync.fromCache && !SteamLibraryCache.publish(
                                     File(context.filesDir, SteamLibraryCache.FILE_NAME), account,
-                                    librarySync.fingerprint, snapshot, System.currentTimeMillis())) {
+                                    librarySync.fingerprint, snapshot, completedAt)) {
                                 entitlementLibrary = "{}"
                                 libraryProgress = 99
                                 libraryError = "Could not save complete Steam library. Reload to try again."
@@ -234,7 +244,10 @@ object SteamSession {
                                 if (!downloading) status = libraryError
                                 return@work
                             }
-                            if (!librarySync.fromCache) library = snapshot
+                            if (!librarySync.fromCache) {
+                                library = snapshot
+                                libraryPublishedAt = completedAt
+                            }
                             libraryPublished = true
                         }
                         entitlementLibrary = validatedEntitlements(snapshot)

@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cerrno>
 #include <ctime>
-#include <dlfcn.h>
 #include <limits>
 #include <memory>
 #include <system_error>
@@ -17,6 +16,7 @@
 #endif
 
 namespace guest {
+using platform::AdpfApi;
 namespace {
 constexpr int64_t Second = 1'000'000'000;
 constexpr int64_t Idle = std::numeric_limits<int64_t>::max();
@@ -30,27 +30,6 @@ int64_t nowNs() {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * Second + ts.tv_nsec;
 }
-
-struct CloseLibrary {
-    void operator()(void* lib) const { dlclose(lib); }
-};
-
-// Dynamically resolve NDK 33 so libwinlite_x11 can still load at minSdk 28.
-struct Library {
-    std::unique_ptr<void, CloseLibrary> lib{dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL)};
-    AdpfApi api;
-    Library() {
-        if (!lib) return;
-        auto bind = [this]<typename T>(T& dst, const char* symbol) {
-            dst = reinterpret_cast<T>(dlsym(lib.get(), symbol));
-        };
-        bind(api.manager, "APerformanceHint_getManager");
-        bind(api.preferredRate, "APerformanceHint_getPreferredUpdateRateNanos");
-        bind(api.create, "APerformanceHint_createSession");
-        bind(api.report, "APerformanceHint_reportActualWorkDuration");
-        bind(api.close, "APerformanceHint_closeSession");
-    }
-};
 
 class GuestHints {
     const AdpfApi& api;
@@ -91,7 +70,7 @@ public:
         auto next = controller.select(fps, frame.refresh, limited, active);
         if (next == active) return;
         close();
-        if (!next[0].id) return;
+        if (!next[0].id || !api.preferredRate) return;
         auto* manager = api.get();
         if (!manager) return;
         std::array<int32_t, MaxHints> tids{next[0].id, next[1].id};
@@ -108,20 +87,6 @@ void check(int error) {
     if (error) throw std::system_error(error, std::generic_category());
 }
 } // namespace
-
-const AdpfApi& AdpfApi::system() {
-    static const Library library;
-    return library.api;
-}
-
-AdpfApi::Manager* AdpfApi::get() const {
-    return manager && preferredRate && create && report && close ? manager() : nullptr;
-}
-
-bool AdpfApi::available() const {
-    auto* m = get();
-    return m && preferredRate(m) >= 0;
-}
 
 GuestWorker::GuestWorker(int cpus, const AdpfApi& api) : cpus_(cpus), api_(api) {
     pthread_condattr_t attr;

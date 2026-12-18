@@ -2,7 +2,7 @@ package steam.client
 
 import android.content.Context
 import storage.FileUtils
-import timber.log.Timber
+import android.util.Log
 import java.io.File
 import java.security.cert.CertificateFactory
 
@@ -37,7 +37,7 @@ object CaBundleExtractor {
             }
             return out.absolutePath
         } catch (e: Exception) {
-            Timber.w(e, "WinLiteSteam CA bundle update failed")
+            Log.w("CaBundleExtractor", "WinLiteSteam CA bundle update failed", e)
             return if (previous != null) out.absolutePath else ""
         }
     }

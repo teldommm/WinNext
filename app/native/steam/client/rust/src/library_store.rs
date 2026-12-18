@@ -73,17 +73,37 @@ pub struct OwnedApp {
 type SnapshotObserver = Arc<dyn Fn() + Send + Sync + 'static>;
 
 #[derive(Default)]
+struct LibraryState {
+    revision: u64,
+    packages: HashMap<u32, OwnedPackage>,
+    apps: HashMap<u32, OwnedApp>,
+}
+
+#[derive(Default)]
 pub struct LibraryStore {
-    packages: Mutex<HashMap<u32, OwnedPackage>>,
-    apps: Mutex<HashMap<u32, OwnedApp>>,
+    state: Mutex<LibraryState>,
     observer: Mutex<Option<SnapshotObserver>>,
 }
 
 impl LibraryStore {
     pub fn ingest_license_list(&self, msg: &CMsgClientLicenseList) {
+        if msg.eresult != 1 {
+            return;
+        }
         {
-            let mut packages = self.packages.lock().expect("library packages poisoned");
+            let mut state = self.state.lock().expect("library state poisoned");
+            let LibraryState { packages, apps, .. } = &mut *state;
+            let ids: std::collections::HashSet<_> = msg.licenses.iter().map(|l| l.package_id).collect();
+            let old_count = packages.len();
+            packages.retain(|id, _| ids.contains(id));
+            let mut changed = packages.len() != old_count;
+            for app in apps.values_mut() {
+                let old_count = app.source_package_ids.len();
+                app.source_package_ids.retain(|id| ids.contains(id));
+                changed |= app.source_package_ids.len() != old_count;
+            }
             for license in &msg.licenses {
+                let before = packages.get(&license.package_id).cloned();
                 let slot = packages.entry(license.package_id).or_default();
                 slot.package_id = license.package_id;
                 if license.access_token != 0 {
@@ -91,16 +111,22 @@ impl LibraryStore {
                 }
                 if license.change_number > slot.change_number {
                     slot.change_number = license.change_number;
+                    slot.pics_fetched = false;
                 }
                 slot.license_flags = license.flags;
                 slot.license_type = license.license_type;
+                changed |= before.as_ref() != Some(slot);
+            }
+            if changed {
+                state.revision = state.revision.wrapping_add(1);
             }
         }
         self.notify();
     }
 
     pub fn get_pending_package_pics_request(&self, max_count: usize) -> Vec<PicsPackageInfoReq> {
-        let packages = self.packages.lock().expect("library packages poisoned");
+        let state = self.state.lock().expect("library state poisoned");
+        let packages = &state.packages;
         packages
             .values()
             .filter(|p| !p.pics_fetched)
@@ -113,7 +139,8 @@ impl LibraryStore {
     }
 
     pub fn get_pending_app_pics_request(&self, max_count: usize) -> Vec<PicsAppInfoReq> {
-        let apps = self.apps.lock().expect("library apps poisoned");
+        let state = self.state.lock().expect("library state poisoned");
+        let apps = &state.apps;
         apps.values()
             .filter(|a| !a.pics_fetched && (!a.missing_token || a.access_token != 0))
             .take(max_count)
@@ -126,7 +153,8 @@ impl LibraryStore {
     }
 
     pub fn get_apps_needing_access_token(&self) -> Vec<u32> {
-        let apps = self.apps.lock().expect("library apps poisoned");
+        let state = self.state.lock().expect("library state poisoned");
+        let apps = &state.apps;
         apps.values()
             .filter(|a| a.missing_token && a.access_token == 0)
             .map(|a| a.app_id)
@@ -135,31 +163,53 @@ impl LibraryStore {
 
     pub fn ingest_package_pics_response(&self, resp: &CMsgClientPICSProductInfoResponse) {
         {
-            let mut packages = self.packages.lock().expect("library packages poisoned");
-            let mut apps = self.apps.lock().expect("library apps poisoned");
+            let mut state = self.state.lock().expect("library state poisoned");
+            let LibraryState { packages, apps, .. } = &mut *state;
+            let mut changed = false;
             for package in &resp.packages {
+                let before = packages.get(&package.packageid).cloned();
                 let slot = packages.entry(package.packageid).or_default();
                 slot.package_id = package.packageid;
                 slot.change_number = package.change_number as i32;
                 slot.pics_fetched = true;
                 if !package.buffer.is_empty() {
                     if let Some((_prefix, root)) = vdf::parse_binary_package(&package.buffer) {
-                        extract_uint32_array(root.child("appids"), &mut slot.app_ids);
+                        let mut app_ids = Vec::new();
+                        extract_uint32_array(root.child("appids"), &mut app_ids);
+                        let retained: std::collections::HashSet<_> = app_ids.iter().copied().collect();
+                        for id in &slot.app_ids {
+                            if !retained.contains(id) {
+                                if let Some(app) = apps.get_mut(id) {
+                                    let old_count = app.source_package_ids.len();
+                                    app.source_package_ids.retain(|source| *source != package.packageid);
+                                    changed |= app.source_package_ids.len() != old_count;
+                                }
+                            }
+                        }
+                        slot.app_ids = app_ids;
+                        slot.depot_ids.clear();
                         extract_uint32_array(root.child("depotids"), &mut slot.depot_ids);
                         for app_id in &slot.app_ids {
                             let app = apps.entry(*app_id).or_default();
+                            changed |= app.app_id != *app_id;
                             app.app_id = *app_id;
                             if !app.source_package_ids.contains(&package.packageid) {
                                 app.source_package_ids.push(package.packageid);
+                                changed = true;
                             }
                         }
                     }
                 }
+                changed |= before.as_ref() != Some(slot);
             }
             for package_id in &resp.unknown_packageids {
                 if let Some(package) = packages.get_mut(package_id) {
+                    changed |= !package.pics_fetched;
                     package.pics_fetched = true;
                 }
+            }
+            if changed {
+                state.revision = state.revision.wrapping_add(1);
             }
         }
         self.notify();
@@ -167,8 +217,11 @@ impl LibraryStore {
 
     pub fn ingest_app_pics_response(&self, resp: &CMsgClientPICSProductInfoResponse) {
         {
-            let mut apps = self.apps.lock().expect("library apps poisoned");
+            let mut state = self.state.lock().expect("library state poisoned");
+            let apps = &mut state.apps;
+            let mut changed = false;
             for app_resp in &resp.apps {
+                let before = apps.get(&app_resp.appid).cloned();
                 let app = apps.entry(app_resp.appid).or_default();
                 app.app_id = app_resp.appid;
                 app.change_number = app_resp.change_number;
@@ -176,13 +229,16 @@ impl LibraryStore {
                 if app_resp.missing_token {
                     app.missing_token = true;
                     app.pics_fetched = false;
+                    changed |= before.as_ref() != Some(app);
                     continue;
                 }
                 app.missing_token = false;
                 if app_resp.buffer.is_empty() {
+                    changed |= before.as_ref() != Some(app);
                     continue;
                 }
                 let Some(root) = vdf::parse_auto(&app_resp.buffer) else {
+                    changed |= before.as_ref() != Some(app);
                     continue;
                 };
                 let appinfo = if root.name.eq_ignore_ascii_case("appinfo") {
@@ -218,18 +274,25 @@ impl LibraryStore {
                 }
                 let child_id = app.app_id;
                 let parent_id = app.parent_app_id;
+                changed |= before.as_ref() != Some(app);
                 if parent_id != 0 {
                     let parent = apps.entry(parent_id).or_default();
+                    changed |= parent.app_id != parent_id;
                     parent.app_id = parent_id;
                     if !parent.dlc_app_ids.contains(&child_id) {
                         parent.dlc_app_ids.push(child_id);
+                        changed = true;
                     }
                 }
             }
             for app_id in &resp.unknown_appids {
                 if let Some(app) = apps.get_mut(app_id) {
+                    changed |= !app.pics_fetched;
                     app.pics_fetched = true;
                 }
+            }
+            if changed {
+                state.revision = state.revision.wrapping_add(1);
             }
         }
         self.notify();
@@ -237,36 +300,46 @@ impl LibraryStore {
 
     pub fn ingest_app_access_tokens(&self, resp: &CMsgClientPICSAccessTokenResponse) {
         {
-            let mut apps = self.apps.lock().expect("library apps poisoned");
+            let mut state = self.state.lock().expect("library state poisoned");
+            let apps = &mut state.apps;
+            let mut changed = false;
             for token in &resp.app_access_tokens {
+                let before = apps.get(&token.appid).cloned();
                 let app = apps.entry(token.appid).or_default();
                 app.app_id = token.appid;
                 app.access_token = token.access_token;
                 app.missing_token = false;
+                changed |= before.as_ref() != Some(app);
             }
             for app_id in &resp.app_denied_tokens {
                 if let Some(app) = apps.get_mut(app_id) {
+                    changed |= !app.pics_fetched || app.missing_token;
                     app.pics_fetched = true;
                     app.missing_token = false;
                 }
+            }
+            if changed {
+                state.revision = state.revision.wrapping_add(1);
             }
         }
         self.notify();
     }
 
     pub fn packages(&self) -> Vec<OwnedPackage> {
-        self.packages
+        self.state
             .lock()
-            .expect("library packages poisoned")
+            .expect("library state poisoned")
+            .packages
             .values()
             .cloned()
             .collect()
     }
 
     pub fn apps(&self) -> Vec<OwnedApp> {
-        self.apps
+        self.state
             .lock()
-            .expect("library apps poisoned")
+            .expect("library state poisoned")
+            .apps
             .values()
             .cloned()
             .collect()
@@ -280,42 +353,68 @@ impl LibraryStore {
     }
 
     pub fn find_app(&self, app_id: u32) -> Option<OwnedApp> {
-        self.apps
+        self.state
             .lock()
-            .expect("library apps poisoned")
+            .expect("library state poisoned")
+            .apps
             .get(&app_id)
             .cloned()
     }
 
     pub fn package_count(&self) -> usize {
-        self.packages
+        self.state
             .lock()
-            .expect("library packages poisoned")
+            .expect("library state poisoned")
+            .packages
             .len()
     }
 
     pub fn app_count(&self) -> usize {
-        self.apps.lock().expect("library apps poisoned").len()
+        self.state.lock().expect("library state poisoned").apps.len()
     }
 
     pub fn owned_app_count(&self) -> usize {
-        self.apps
+        self.state
             .lock()
-            .expect("library apps poisoned")
+            .expect("library state poisoned")
+            .apps
             .values()
             .filter(|app| !app.source_package_ids.is_empty())
             .count()
     }
 
+    pub fn clear(&self) {
+        {
+            let mut state = self.state.lock().expect("library state poisoned");
+            if state.packages.is_empty() && state.apps.is_empty() {
+                return;
+            }
+            state.packages.clear();
+            state.apps.clear();
+            state.revision = state.revision.wrapping_add(1);
+        }
+        self.notify();
+    }
+
     pub fn snapshot_json(&self) -> String {
-        let packages = self.packages();
-        let apps = self.apps();
+        self.snapshot_if_changed(None).expect("unconditional snapshot").1
+    }
+
+    /// The revision and both maps are captured under the same lock. No serialization or
+    /// cloning is performed when the caller already has this revision.
+    pub fn snapshot_if_changed(&self, known: Option<u64>) -> Option<(u64, String)> {
+        let state = self.state.lock().expect("library state poisoned");
+        if known == Some(state.revision) {
+            return None;
+        }
+        let packages = &state.packages;
+        let apps = &state.apps;
         let owned: Vec<_> = apps
-            .iter()
+            .values()
             .filter(|app| !app.source_package_ids.is_empty())
             .collect();
-        json!({
-            "packages": packages.iter().map(|p| json!({
+        let json = json!({
+            "packages": packages.values().map(|p| json!({
                 "id": p.package_id,
                 "flags": p.license_flags,
                 "pics_fetched": p.pics_fetched,
@@ -342,7 +441,8 @@ impl LibraryStore {
             "all_apps_count": apps.len(),
             "owned_apps_count": owned.len(),
         })
-        .to_string()
+        .to_string();
+        Some((state.revision, json))
     }
 
     pub fn set_observer<F>(&self, observer: F)
@@ -780,6 +880,47 @@ mod tests {
     use super::*;
     use crate::pb::cmsg_client_license_list::{CMsgClientLicenseList, License};
     use crate::pb::cmsg_client_pics::{PicsAppInfoResp, PicsPackageInfoResp};
+
+    #[test]
+    fn snapshot_revision_tracks_mutations_and_reset() {
+        let store = LibraryStore::default();
+        for count in [0, 100, 5000] {
+            store.clear();
+            let (initial, _) = store.snapshot_if_changed(None).unwrap();
+            assert!(store.snapshot_if_changed(Some(initial)).is_none());
+            let licenses = CMsgClientLicenseList {
+                eresult: 1,
+                licenses: (1..=count).map(|id| License {
+                    package_id: id,
+                    ..Default::default()
+                }).collect(),
+            };
+            store.ingest_license_list(&licenses);
+            let (licensed, json) = store.snapshot_if_changed(None).unwrap();
+            assert_eq!(licensed == initial, count == 0);
+            store.ingest_license_list(&licenses);
+            assert!(store.snapshot_if_changed(Some(licensed)).is_none());
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["packages"].as_array().unwrap().len(), count as usize);
+            for _ in 0..20 {
+                assert!(store.snapshot_if_changed(Some(licensed)).is_none());
+            }
+            store.ingest_app_pics_response(&CMsgClientPICSProductInfoResponse {
+                apps: vec![PicsAppInfoResp {
+                    appid: 481,
+                    buffer: br#""appinfo" { "common" { "name" "DLC" "parent" "480" } }"#.to_vec(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            });
+            let (pics, json) = store.snapshot_if_changed(Some(licensed)).unwrap();
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["all_apps_count"], 2);
+            assert!(store.find_app(480).unwrap().dlc_app_ids.contains(&481));
+            store.clear();
+            let (cleared, json) = store.snapshot_if_changed(Some(pics)).unwrap();
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["all_apps_count"], 0);
+            assert!(store.snapshot_if_changed(Some(cleared)).is_none());
+        }
+    }
 
     #[test]
     fn ingests_license_and_emits_pending_package_request() {

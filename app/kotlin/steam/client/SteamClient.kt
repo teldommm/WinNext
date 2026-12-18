@@ -1,7 +1,7 @@
 // JNI symbols depend on this package path and class name.
 package steam.client
 
-import timber.log.Timber
+import android.util.Log
 
 // JVM-side entry point to the native Steam client library.
 object SteamClient {
@@ -16,7 +16,7 @@ object SteamClient {
             if (loaded) return
             System.loadLibrary("winlite_steam")
             loaded = true
-            Timber.tag(TAG).i("libwinlite_steam.so loaded, native version = %s", nativeVersion())
+            Log.i(TAG, "libwinlite_steam.so loaded, native version = ${nativeVersion()}")
         }
     }
 

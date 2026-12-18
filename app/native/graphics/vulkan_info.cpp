@@ -1,5 +1,5 @@
 #include <vulkan/vulkan.h>
-#include <adrenotools/driver.h>
+#include "../renderer/VulkanDriver.h"
 #include <jni.h>
 #include <dlfcn.h>
 #include <cstdio>
@@ -38,10 +38,7 @@ Library openLoader(JNIEnv* env, jbyteArray config) {
     static const auto jpeg = preload({"/system/lib64/libjpeg.so", "/system_ext/lib64/libjpeg.so", "libjpeg.so"});
     static const auto crypto = preload({"libcrypto.so"});
     auto directory = paths.c_str() + first + 1;
-    std::string temp = std::string(directory) + "temp";
-    // HookImplParams copies all paths into owning strings during this call.
-    return Library(adrenotools_open_libvulkan(flags, ADRENOTOOLS_DRIVER_CUSTOM, temp.c_str(),
-            paths.c_str(), directory, paths.c_str() + second + 1, nullptr, nullptr));
+    return Library(renderer::openCustomDriver(directory, paths.c_str() + second + 1, paths.c_str()));
 }
 
 template<class T>

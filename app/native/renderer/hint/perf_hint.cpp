@@ -1,7 +1,6 @@
 #include "perf_hint.h"
 
 #include <android/log.h>
-#include <dlfcn.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
@@ -18,7 +17,6 @@ int64_t threadCpuTimeNs() {
 
 PerfHint::~PerfHint() {
     closeSession();
-    if (lib) dlclose(lib);
 }
 
 void PerfHint::setEnabled(bool value) {
@@ -31,28 +29,15 @@ void PerfHint::setEnabled(bool value) {
 }
 
 bool PerfHint::resolveApi() {
-    if (resolved) return getManager != nullptr;
-    resolved = true;
-    lib = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL);
-    if (!lib) return false;
-    getManager = reinterpret_cast<GetManagerFn>(
-        dlsym(lib, "APerformanceHint_getManager"));
-    createSession = reinterpret_cast<CreateSessionFn>(
-        dlsym(lib, "APerformanceHint_createSession"));
-    updateTarget = reinterpret_cast<UpdateTargetFn>(
-        dlsym(lib, "APerformanceHint_updateTargetWorkDuration"));
-    report = reinterpret_cast<ReportWorkFn>(
-        dlsym(lib, "APerformanceHint_reportActualWorkDuration"));
-    closeSessionFn = reinterpret_cast<CloseSessionFn>(
-        dlsym(lib, "APerformanceHint_closeSession"));
-    const bool ok = getManager && createSession && updateTarget && report && closeSessionFn;
-    if (!ok) {
-        getManager = nullptr; createSession = nullptr; updateTarget = nullptr;
-        report = nullptr; closeSessionFn = nullptr;
-        __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
-            "PerfHint: APerformanceHint API not available on this device");
+    if (!resolved) {
+        resolved = true;
+        api = platform::AdpfApi::system();
+        if (!api.hasRequiredSymbols() || !api.updateTarget) {
+            __android_log_print(ANDROID_LOG_DEBUG, "WinLite_Renderer",
+                "PerfHint: APerformanceHint API not available on this device");
+        }
     }
-    return ok;
+    return api.hasRequiredSymbols() && api.updateTarget;
 }
 
 int64_t PerfHint::beginWork() {
@@ -70,11 +55,11 @@ void PerfHint::reportWork(int64_t startNs, int64_t targetNs) {
     if (workNs <= 0) return;
 
     std::lock_guard<std::mutex> lock(mutex);
-    if (!enabled.load(std::memory_order_relaxed)) return;
+    if (!enabled.load(std::memory_order_relaxed) || !resolveApi()) return;
     if (!session) {
         const int32_t tid = static_cast<int32_t>(syscall(SYS_gettid));
-        void* manager = getManager();
-        if (manager) session = createSession(manager, &tid, 1, targetNs);
+        auto* manager = api.get();
+        if (manager) session = api.create(manager, &tid, 1, targetNs);
         if (!session) {
             retryLater();
             return;
@@ -88,13 +73,13 @@ void PerfHint::reportWork(int64_t startNs, int64_t targetNs) {
         }
     }
     if (targetNs != sessionTargetNs) {
-        if (updateTarget(session, targetNs) != 0) {
+        if (api.updateTarget(session, targetNs) != 0) {
             retryLater();
             return;
         }
         sessionTargetNs = targetNs;
     }
-    if (report(session, workNs) != 0) {
+    if (api.report(session, workNs) != 0) {
         retryLater();
         return;
     }
@@ -119,7 +104,7 @@ void PerfHint::close() {
 
 void PerfHint::closeSession() {
     if (session) {
-        closeSessionFn(session);
+        api.close(session);
         session = nullptr;
     }
 }

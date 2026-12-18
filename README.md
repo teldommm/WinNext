@@ -32,7 +32,9 @@ Requires an ARM64 device running Android 9 or later.
 - **DXVK 2.4.1** is the recommended version when using the system Vulkan driver.
 
 ## Building
-The Android build uses the JDK, SDK, NDK and CMake versions in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Install Rust with the `aarch64-linux-android` target and the host tools `glslangValidator`, Ninja, Python 3 and Zstandard. See [the Android workflow](.github/workflows/build.yml) for Linux setup.
+The Android build uses the JDK, SDK, NDK and CMake versions in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Install Rust with the `aarch64-linux-android` target and the host tools `glslangValidator`, Ninja, Python 3, Zstandard and the POSIX-thread x86_64 GNU MinGW C++ compiler (Debian/Ubuntu: `g++-mingw-w64-x86-64-posix`). See [the Android workflow](.github/workflows/build.yml) for Linux setup.
+
+The Steam launcher is compiled by `./gradlew :app:buildSteamLauncher` from its C++ sources and placed in generated assets. The task tracks the compiler and tool versions, source files and headers, and verifies the 64-bit GUI PE before packaging. The source assets no longer contain a prebuilt `steam.exe`. To build the launcher on its own (without Gradle or an APK), run `bash app/native/steam/launcher/build.sh <output-directory>`.
 
 The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X. Their build script compiles the C++ DLLs with a pinned, checksum-verified llvm-mingw toolchain. Enable **Direct XInput** under **Input** in a container or shortcut.
 

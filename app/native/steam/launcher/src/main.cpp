@@ -2631,7 +2631,7 @@ int main(int argc, char** argv) {
     setbuf(stdout, NULL);
     open_log();
     winlite_launcher_set_log_sink(clean_shutdown_log_sink);
-    log_line("[winlite-launcher] build stamp: " __DATE__ " " __TIME__
+    log_line("[winlite-launcher] build stamp: " WINLITE_LAUNCHER_BUILD_ID
              " (" WINLITE_AGENT_ARCH ")");
     log_line("[winlite-launcher] Steam Launcher in-process Steam launcher starting (pid=%lu tid=%lu)",
              (unsigned long) GetCurrentProcessId(),

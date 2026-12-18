@@ -1861,6 +1861,24 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeGetLibrarySnapshot(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_steam_client_ClientSession_nativeGetLibrarySnapshotIfChanged(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    known: jlong,
+) -> jstring {
+    let Some(handle) = (unsafe { from_session_handle_mut(handle) }) else {
+        return std::ptr::null_mut();
+    };
+    let Some((revision, json)) = handle.core.library().snapshot_if_changed(
+        (known != -1).then_some(known as u64),
+    ) else {
+        return std::ptr::null_mut();
+    };
+    new_string_or_null(&mut env, &format!("{revision}\n{json}"))
+}
+
+#[no_mangle]
 pub extern "system" fn Java_steam_client_ClientSession_nativeStartWineBridge(
     _env: JNIEnv,
     _class: JClass,

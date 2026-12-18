@@ -210,6 +210,8 @@ impl CMClientCore {
     pub fn reset_session_identity(&self) {
         self.steam_id.store(0, Ordering::Relaxed);
         self.session_id.store(0, Ordering::Relaxed);
+        self.license_list.lock().expect("license list poisoned").clear();
+        self.library.clear();
         self.family_group_id.store(0, Ordering::Relaxed);
         self.server_realtime.store(0, Ordering::Relaxed);
         self.outbound_wires
@@ -1607,6 +1609,8 @@ impl CMClientCore {
                 self.session_id.store(0, Ordering::Relaxed);
                 self.family_group_id.store(0, Ordering::Relaxed);
                 self.server_realtime.store(0, Ordering::Relaxed);
+                self.license_list.lock().expect("license list poisoned").clear();
+                self.library.clear();
                 InboundAction::LoggedOff
             }
             EMsg::CLIENT_LICENSE_LIST => {

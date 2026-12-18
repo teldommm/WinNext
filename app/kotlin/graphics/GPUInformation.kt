@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import components.content.AdrenotoolsManager
 import platform.AppUtils
-import java.io.File
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -42,8 +41,6 @@ object GPUInformation {
                 val library = manager.getLibraryName(id)
                 if (library.isEmpty()) return unknown
                 val directory = manager.getDriverPath(id)
-                val temp = File(directory, "temp")
-                if (!temp.isDirectory && !temp.mkdir() && !temp.isDirectory) return unknown
                 val hooks = AppUtils.getNativeLibDir(driverContext)
                 if (hooks.isNullOrEmpty()) return unknown
                 "$hooks\u0000$directory\u0000$library".toByteArray()

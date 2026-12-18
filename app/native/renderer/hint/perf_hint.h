@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
+#include "platform/adpf_api.h"
 
 namespace renderer {
 
@@ -27,25 +28,11 @@ private:
     void closeSession();
     void retryLater();
 
-    // Opaque stand-ins for the NDK types, so no android/performance_hint.h dependency remains
-    // at compile time (the symbols are looked up at runtime anyway).
-    using GetManagerFn = void* (*)();
-    using CreateSessionFn = void* (*)(void* manager, const int32_t* threadIds, size_t size,
-                                        int64_t initialTargetWorkDurationNanos);
-    using UpdateTargetFn = int (*)(void* session, int64_t targetDurationNanos);
-    using ReportWorkFn = int (*)(void* session, int64_t actualDurationNanos);
-    using CloseSessionFn = void (*)(void* session);
-
-    void* lib = nullptr;
-    GetManagerFn getManager = nullptr;
-    CreateSessionFn createSession = nullptr;
-    UpdateTargetFn updateTarget = nullptr;
-    ReportWorkFn report = nullptr;
-    CloseSessionFn closeSessionFn = nullptr;
+    platform::AdpfApi api;
 
     std::atomic<bool> enabled{false};
     std::mutex mutex;
-    void* session = nullptr;
+    platform::AdpfApi::Session* session = nullptr;
     int64_t sessionTargetNs = 0;
     std::chrono::steady_clock::time_point retryAt{};
     bool resolved = false;

@@ -637,10 +637,20 @@ class ClientSession : AutoCloseable {
         nativeSignalAppExitSyncDone(h, appId, clientId, uploadsCompleted, uploadsRequired)
     }
 
-    // Fresh JSON snapshot of the native library store.
-    fun getLibrarySnapshotJson(): String {
+    private var libraryRevision = -1L
+    private var librarySnapshot: String? = null
+
+    // Native polling is a revision comparison; only changed snapshots cross JNI.
+    @Synchronized fun getLibrarySnapshotJson(): String {
         val h = nativeHandle.get(); if (h == 0L) return "{}"
-        return nativeGetLibrarySnapshot(h)
+        nativeGetLibrarySnapshotIfChanged(h, libraryRevision)?.let { result ->
+            val separator = result.indexOf('\n')
+            check(separator > 0) { "Invalid Steam library snapshot" }
+            val revision = result.substring(0, separator).toULong().toLong()
+            librarySnapshot = result.substring(separator + 1)
+            libraryRevision = revision
+        }
+        return checkNotNull(librarySnapshot) { "Steam library snapshot unavailable" }
     }
 
     // Install or clear the native library-store observer.
@@ -806,6 +816,7 @@ class ClientSession : AutoCloseable {
         @JvmStatic private external fun nativeSignalAppLaunchIntent(handle: Long, appId: Int, clientId: Long, machineName: String, ignorePending: Boolean, osType: Int): String?
         @JvmStatic private external fun nativeSignalAppExitSyncDone(handle: Long, appId: Int, clientId: Long, uploadsCompleted: Boolean, uploadsRequired: Boolean)
         @JvmStatic private external fun nativeGetLibrarySnapshot(handle: Long): String
+        @JvmStatic private external fun nativeGetLibrarySnapshotIfChanged(handle: Long, known: Long): String?
         @JvmStatic private external fun nativeSetLibraryObserver(
             handle: Long,
             observer: LibraryObserver?,

@@ -2,7 +2,7 @@
 #include "cpu/thread_worker.h"
 #include <jni.h>
 
-using guest::AdpfApi;
+using platform::AdpfApi;
 using guest::GuestWorker;
 
 // Java serializes commands and transfers the handle exactly once to the join thread.

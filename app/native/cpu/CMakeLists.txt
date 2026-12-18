@@ -5,6 +5,7 @@ target_sources(winlite_x11 PRIVATE
     thread_hints.cpp
     thread_controller_jni.cpp
     thread_worker.cpp
+    ../platform/adpf_api.cpp
 )
 
 # Force SSBS: keeps PSTATE.SSBS set across Wine's signal returns on arm64ec layers that were not

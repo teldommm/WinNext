@@ -78,7 +78,6 @@ internal class GameLaunchPreparation(
         onGuestExit: Runnable
     ): Prepared {
         val wrapperConfig = DXVKConfig.parseConfig(graphics.wrapperConfig)
-        val firstBoot = container.getExtra("imgVersion").isEmpty()
         val plan = SessionBridge.prepare(DirectAudioDriver.isSelected(audioDriver))
         val rollback = SessionBridge.rollback()
         var environment: XEnvironment? = null
@@ -115,7 +114,7 @@ internal class GameLaunchPreparation(
                     PreparationStep.Graphics -> {
                         systemVulkan = GuestGraphicsPreparation(
                             context, imageFs, graphicsConfig, graphics.wrapper, wrapperConfig, env,
-                        ).prepare(firstBoot, preferences.getBoolean("use_dri3", true), lodBias, shortcut)
+                        ).prepare(preferences.getBoolean("use_dri3", true), lodBias, shortcut)
                     }
                     PreparationStep.DirectAudio -> {
                         if (!DirectAudioDriver.install(context, imageFs, wine)) {
