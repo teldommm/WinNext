@@ -8,5 +8,5 @@ WinNext is a new project. Code that exists solely to migrate or preserve compati
 ## Source layout
 
 Keep closely related implementation files together. Create a subdirectory for a distinct responsibility, such as a separate library or shader set. Avoid speculative backend hierarchies and forwarding headers.
-Keep Vulkan rendering and presentation in app/native/renderer. Use renderer/hint for render-thread performance hints, renderer/pacer for the separate guest Vulkan layer, and renderer/lsfg for frame generation and its own pacing. Keep guest graphics configuration and GPU queries in app/native/graphics. X11 owns the adapter between its scene and the renderer.
+Keep the Vulkan renderer, driver loader, presentation helpers and vk_dispatch directly in app/native/renderer. Keep shader sources in renderer/shaders. Use renderer/hint for render-thread performance hints, renderer/pacer for the separate guest Vulkan layer, and renderer/lsfg for frame generation and its own pacing. Keep guest graphics configuration and GPU queries in app/native/graphics. X11 owns the adapter between its scene and the renderer.
 When moving files, update CMake sources, includes, Kotlin packages and JNI bindings together. Preserve existing library boundaries.

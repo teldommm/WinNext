@@ -46,7 +46,6 @@ if(ANDROID)
         lsfg_delta.cpp
         lsfg_chain.cpp
         lsfg_pacer.cpp
-        vk_dispatch.c
         vkr_lsfg.cpp
     )
     target_link_libraries(winlite_x11 PRIVATE lsfg_dxbc)

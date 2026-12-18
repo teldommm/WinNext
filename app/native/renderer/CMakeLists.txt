@@ -49,6 +49,7 @@ target_sources(winlite_x11 PRIVATE
     VulkanRendererContext.cpp
     VulkanRendererFilters.cpp
     VulkanRendererLsfg.cpp
+    vk_dispatch.c
     hint/perf_hint.cpp
 )
 add_dependencies(winlite_x11 winlite_vulkan_shaders)

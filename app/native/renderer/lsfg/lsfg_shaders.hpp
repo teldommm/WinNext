@@ -6,7 +6,7 @@
 #include <cstdint>
 #include "lsfg_dll.h"
 #include <string>
-#include "vk_dispatch.h"
+#include "renderer/vk_dispatch.h"
 
 namespace lsfg {
 
