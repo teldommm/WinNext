@@ -1,8 +1,8 @@
-package com.winlite.runtime.cpu
+package runtime.cpu
 
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.runtime.x11.NativeX11View
+import container.Container
+import container.Shortcut
+import runtime.x11.NativeX11View
 
 /** Owns the placement controller shared by placement and frame hints for one display session. */
 internal class SessionThreads {

@@ -5,7 +5,7 @@
 #include <vector>
 #include "base/native_types.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 class WindowNode;
 class ClientSession;
@@ -40,4 +40,4 @@ private:
     std::vector<Record*> active;
 };
 
-} // namespace winlite::x11
+} // namespace x11

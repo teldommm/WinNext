@@ -13,10 +13,10 @@
 #include <unistd.h>
 #include <string_view>
 
-namespace winlite::metrics {
+namespace metrics {
 namespace {
 template<size_t N> bool readText(const std::string& path, char (&buf)[N]) {
-    winlite::OwnedDescriptor fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
+    platform::OwnedDescriptor fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
     if (!fd) return false;
     ssize_t n;
     do n = read(fd.Get(), buf, N-1); while (n < 0 && errno == EINTR);

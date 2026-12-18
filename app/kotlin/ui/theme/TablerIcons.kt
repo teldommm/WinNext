@@ -1,4 +1,4 @@
-package com.winlite.ui.theme
+package ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

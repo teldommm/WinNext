@@ -1,4 +1,4 @@
-package com.winlite.ui.theme
+package ui.theme
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.uiStr
+import app.resources.R
+import ui.uiStr
 
 internal enum class DialogButtonTone { Neutral, Accent, Destructive }
 

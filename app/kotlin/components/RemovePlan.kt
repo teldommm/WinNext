@@ -1,4 +1,4 @@
-package com.winlite.components
+package components
 
 /** The message to show before removing a component. */
 class RemovePlan private constructor(

@@ -9,7 +9,9 @@
 
 
 
-namespace winlite::x11 {
+namespace x11 {
+using renderer::VulkanRendererContext;
+
 class VulkanRenderer final : public NativeRenderer {
 public:
     VulkanRenderer(u16 w, u16 h, bool validate, const NativeRendererConfig& config)
@@ -21,7 +23,7 @@ public:
             void* driver = nullptr;
 #ifdef __ANDROID__
             if (!rendererConfig.driverPath.empty()) {
-                driver = openAdrenotoolsDriver(rendererConfig.driverPath.c_str(),
+                driver = renderer::openAdrenotoolsDriver(rendererConfig.driverPath.c_str(),
                         rendererConfig.libraryName.c_str(), rendererConfig.nativeLibDir.c_str());
                 if (!driver) {
                     unsetenv("ADRENOTOOLS_DRIVER_PATH");

@@ -3,7 +3,7 @@
 #include <dirent.h>
 #include <memory>
 
-namespace winlite::files {
+namespace files {
 constexpr int directory=O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW;
 inline bool same(const struct stat& a,const struct stat& b) {
     return a.st_dev==b.st_dev && a.st_ino==b.st_ino;

@@ -2,17 +2,17 @@
 #include <jni.h>
 #include <chrono>
 
-static winlite::metrics::Sampler sampler;
+static metrics::Sampler sampler;
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlite_platform_metrics_NativeMetrics_stopGpu(
+extern "C" JNIEXPORT void JNICALL Java_platform_metrics_NativeMetrics_stopGpu(
         JNIEnv*, jclass) {
     sampler.stopGpu();
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlite_platform_metrics_NativeMetrics_read(
+extern "C" JNIEXPORT void JNICALL Java_platform_metrics_NativeMetrics_read(
         JNIEnv* env, jclass, jint mask, jlongArray output) {
     using namespace std::chrono;
-    using namespace winlite::metrics;
+    using namespace metrics;
     if (!output || env->GetArrayLength(output) < Count) return;
     auto now = duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
     const auto& values = sampler.sample(mask,now);

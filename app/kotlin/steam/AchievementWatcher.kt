@@ -1,18 +1,18 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
 import android.os.Build
 import android.os.FileObserver
 import android.util.Log
-import com.winlite.components.ImageFs
-import org.json.JSONObject
-import java.io.File
+import components.ImageFs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.File
 
 /**
  * Event-driven watcher for a running Steam game's Goldberg/GSE achievement store. When the emulator

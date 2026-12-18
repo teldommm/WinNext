@@ -2,7 +2,7 @@
 #include "input/runtime/input_runtime.h"
 #include <string_view>
 
-namespace winlite::input {
+namespace input {
 // Wire layout matches winhandler.c. Length fields count UTF-8 bytes.
 inline bool encode(Packet& p,int code,std::string_view text,int32_t pid,int32_t mask,int64_t window) {
     if (text.find('\0')!=text.npos) return false;

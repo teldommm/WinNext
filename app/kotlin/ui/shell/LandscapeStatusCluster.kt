@@ -1,4 +1,4 @@
-package com.winlite.ui.shell
+package ui.shell
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.ui.ShellChrome
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
+import ui.ShellChrome
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.hairlineColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

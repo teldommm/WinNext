@@ -1,4 +1,4 @@
-package com.winlite.ui.library
+package ui.library
 
 import android.content.res.Resources
 import android.graphics.Bitmap

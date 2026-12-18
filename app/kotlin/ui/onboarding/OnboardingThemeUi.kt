@@ -1,7 +1,5 @@
-package com.winlite.ui.onboarding
+package ui.onboarding
 
-import com.winlite.R
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,10 +25,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.WinLiteThemeChoices
-import com.winlite.ui.theme.WinLiteThemeManager
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
+import app.resources.R
+import ui.theme.ThemeChoices
+import ui.theme.ThemeManager
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 @Composable
 internal fun OnboardingThemeScreen(
@@ -38,7 +38,7 @@ internal fun OnboardingThemeScreen(
     onContinue: () -> Unit
 ) {
     val context = LocalContext.current
-    val current = WinLiteThemeManager.currentTheme()
+    val current = ThemeManager.currentTheme()
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
@@ -68,9 +68,9 @@ internal fun OnboardingThemeScreen(
                 modifier = Modifier.weight(1.2f).widthIn(max = 620.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                WinLiteThemeChoices(
+                ThemeChoices(
                     selected = current,
-                    onSelected = { WinLiteThemeManager.setTheme(context, it) }
+                    onSelected = { ThemeManager.setTheme(context, it) }
                 )
                 ThemeNavigationButtons(onBack, onContinue)
             }
@@ -98,9 +98,9 @@ internal fun OnboardingThemeScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            WinLiteThemeChoices(
+            ThemeChoices(
                 selected = current,
-                onSelected = { WinLiteThemeManager.setTheme(context, it) }
+                onSelected = { ThemeManager.setTheme(context, it) }
             )
             ThemeNavigationButtons(onBack, onContinue)
         }

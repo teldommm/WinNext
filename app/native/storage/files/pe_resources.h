@@ -2,7 +2,7 @@
 #include "native_io.h"
 #include <array>
 
-namespace winlite::files::pe {
+namespace files::pe {
 using Bytes = std::vector<uint8_t>;
 struct Invalid {};
 struct Unreadable : Invalid {};

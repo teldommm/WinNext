@@ -1,4 +1,4 @@
-package com.winlite.runtime
+package runtime
 
 import org.json.JSONArray
 import org.json.JSONException

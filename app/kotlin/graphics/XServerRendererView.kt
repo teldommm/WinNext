@@ -1,8 +1,8 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
 import android.view.SurfaceView
-import com.winlite.runtime.x11.XServer
+import runtime.x11.XServer
 
 /** Surface and input contract shared by the activity and the X server's renderer. */
 abstract class XServerRendererView protected constructor(

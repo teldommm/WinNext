@@ -1,8 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.theme.accentSliderColors
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,11 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -35,18 +33,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveColor
-import com.winlite.ui.theme.sidebarCardFillColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import ui.theme.TablerIcons
+import ui.theme.accentSliderColors
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.destructiveColor
+import ui.theme.hairlineColor
+import ui.theme.sidebarCardFillColor
 
 // Single source of truth for every in-game sidebar panel (Graphics/Screen/Input/HUD/
 // TaskManager). Each panel used to carry its own private copy of PanelCard/PanelActionRow/
@@ -73,14 +73,14 @@ internal object SidebarDimens {
     val FieldHeight = 44.dp
 }
 
-// Radii map 1:1 onto WinLiteShapes (small 10 / medium 14 / large 18 / extraLarge 22),
+// Radii map 1:1 onto AppShapes (small 10 / medium 14 / large 18 / extraLarge 22),
 // so the sidebar no longer mixes in one-off 13/15dp values.
 @Composable internal fun sidebarCardShape() = MaterialTheme.shapes.large
 @Composable internal fun sidebarMenuShape() = MaterialTheme.shapes.medium
 @Composable internal fun sidebarFieldShape() = MaterialTheme.shapes.small
 
 // ---------- Text styles ----------
-// Sidebar-specific sizes derived from the app's typography via copy(). (WinLiteTypography
+// Sidebar-specific sizes derived from the app's typography via copy(). (AppTypography
 // now defines labelMedium/labelSmall/bodySmall too, but these keep their own 13/12sp
 // metrics tuned for the sidebar's ~204dp content width.)
 

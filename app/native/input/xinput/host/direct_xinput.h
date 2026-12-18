@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace winlite::pad {
+namespace pad {
 using Axes=std::array<int32_t, xinput::layout::AxisCount>;
 void publish(uint32_t* map,bool connected,uint32_t buttons,const Axes& axes) noexcept;
 
@@ -23,7 +23,7 @@ class Session {
         explicit TemporaryDirectory(const std::string& parent);
         ~TemporaryDirectory();
     } temporary;
-    winlite::OwnedDescriptor directory;
+    platform::OwnedDescriptor directory;
     std::array<Slot,xinput::layout::Slots> slots{};
 public:
     explicit Session(const std::string& parent);
@@ -32,5 +32,5 @@ public:
         return slot<slots.size() ? slots[slot].map : nullptr;
     }
 };
-inline NativeHandles<Session, Resource::Slots> sessions;
+inline platform::NativeHandles<Session, platform::Resource::Slots> sessions;
 }

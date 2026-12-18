@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::launch {
+namespace launch {
 namespace {
 
 namespace fs = std::filesystem;
@@ -123,7 +123,7 @@ std::optional<CompanionStage> stageCompanion(std::string_view driveCPath, std::s
     } else {
         std::size_t bestDepth = 0;
         bool found = false;
-        for (const auto& [storedLetter, mappingText] : winlite::container::parseDrives(drives)) {
+        for (const auto& [storedLetter, mappingText] : container::parseDrives(drives)) {
             char letter = storedLetter.empty() ? '\0' : storedLetter[0];
             if (letter >= 'a' && letter <= 'z') letter = char(letter - 'a' + 'A');
             if (letter >= 'D' && letter <= 'Y') {
@@ -159,4 +159,4 @@ std::optional<CompanionStage> stageCompanion(std::string_view driveCPath, std::s
     return CompanionStage{"C:\\windows\\winlite-companion.bat", command, directory};
 }
 
-} // namespace winlite::launch
+} // namespace launch

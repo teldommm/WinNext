@@ -12,7 +12,7 @@ extern "C" const PIMAGE_TLS_CALLBACK __dyn_tls_init_callback = nullptr;
 #endif
 
 namespace {
-using namespace winlite::xinput;
+using namespace xinput;
 using namespace layout;
 
 struct State { uint32_t packet; Pad pad; };

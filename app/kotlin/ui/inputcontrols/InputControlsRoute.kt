@@ -1,9 +1,7 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import com.winlite.ui.uiStr
 import android.content.Intent
 import android.widget.Toast
-import com.winlite.ui.toast.WinToast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,17 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.preference.PreferenceManager
-import com.winlite.R
-import com.winlite.input.controls.ControlsProfile
-import com.winlite.input.controls.InputControlsManager
-import com.winlite.input.gamepad.ExternalController
-import com.winlite.storage.FileUtils
-import com.winlite.storage.network.HttpUtils
-import com.winlite.storage.network.RemoteSources
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.ThemedLoadingOverlayHost
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.theme.findActivity
+import app.resources.R
+import input.controls.ControlsProfile
+import input.controls.InputControlsManager
+import input.gamepad.ExternalController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +30,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import storage.FileUtils
+import storage.network.HttpUtils
+import storage.network.RemoteSources
+import ui.ThemedAlertHost
+import ui.ThemedLoadingOverlayHost
+import ui.filemanager.FilePickerDialog
+import ui.theme.findActivity
+import ui.toast.WinToast
+import ui.uiStr
 import java.io.File
 import kotlin.math.roundToInt
 

@@ -2,7 +2,7 @@
 #include "native_io.h"
 #include <jni.h>
 
-namespace winlite::files {
+namespace files {
 struct LocalFrame {
     JNIEnv* env;
     explicit LocalFrame(JNIEnv* e) : env(e) { check(!e->PushLocalFrame(8), "No JNI frame"); }

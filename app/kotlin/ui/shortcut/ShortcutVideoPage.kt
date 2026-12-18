@@ -1,9 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.shortcut
+package ui.shortcut
 
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,23 +11,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.graphics.OpenGLDriverDefaults
-import com.winlite.graphics.VulkanPacer
-import com.winlite.platform.util.StringUtils
-import com.winlite.runtime.x11.SurfaceFormat
-import com.winlite.ui.settings.DriverOption
-import com.winlite.ui.settings.GpuSpoofSettingRow
-import com.winlite.ui.settings.ResolutionField
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.settings.SettingDriverChoice
-import com.winlite.ui.settings.SettingMappedChoice
-import com.winlite.ui.settings.SettingToggle
-import com.winlite.ui.settings.SettingsCard
-import com.winlite.ui.settings.SettingsCatalog
-import com.winlite.ui.settings.SettingsDivider
-import com.winlite.ui.settings.VulkanExtensionsSetting
-import com.winlite.ui.settings.normalizeResolution
+import app.resources.R
+import graphics.OpenGLDriverDefaults
+import graphics.VulkanPacer
+import platform.util.StringUtils
+import runtime.x11.SurfaceFormat
+import ui.settings.DriverOption
+import ui.settings.GpuSpoofSettingRow
+import ui.settings.ResolutionField
+import ui.settings.SettingChoice
+import ui.settings.SettingDriverChoice
+import ui.settings.SettingMappedChoice
+import ui.settings.SettingToggle
+import ui.settings.SettingsCard
+import ui.settings.SettingsCatalog
+import ui.settings.SettingsDivider
+import ui.settings.VulkanExtensionsSetting
+import ui.settings.normalizeResolution
+import ui.theme.RevealSection
+import ui.uiStr
 
 @Composable
 internal fun ShortcutVideoPage(

@@ -3,7 +3,7 @@
 #include <bit>
 #include <vector>
 
-namespace winlite::input {
+namespace input {
 // Serialized by the view lock. The key list and this compact vector have the
 // same indices. Only registration can grow them. Frames read the cached sum.
 class StickMouse {

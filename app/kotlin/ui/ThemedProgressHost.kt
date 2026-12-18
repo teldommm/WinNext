@@ -1,14 +1,5 @@
-package com.winlite.ui
+package ui
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.WinZProgressBar
-import com.winlite.R
-import androidx.compose.ui.res.stringResource
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.tabularNumbers
-import com.winlite.ui.theme.ThemedDialogTitle
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -29,12 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import ui.theme.DialogScrimColor
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZProgressBar
+import ui.theme.controlAccentColor
+import ui.theme.tabularNumbers
 
 // Themed replacement for the file manager's copy/move progress dialog, which used to be a plain
 // android.app.AlertDialog wrapping a manually-built LinearLayout (ProgressBar + two TextViews).

@@ -1,4 +1,4 @@
-package com.winlite.platform.services
+package platform.services
 
 import android.app.ActivityManager
 import android.app.Notification
@@ -12,16 +12,16 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import androidx.core.app.NotificationCompat
-import com.winlite.R
-import com.winlite.runtime.GameSession
-import com.winlite.steam.SteamService
-import java.util.concurrent.atomic.AtomicBoolean
+import app.resources.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import runtime.GameSession
+import steam.SteamService
+import java.util.concurrent.atomic.AtomicBoolean
 
 interface NotificationHost {
     fun openIntent(session: Boolean): Intent

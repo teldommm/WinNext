@@ -11,8 +11,8 @@ namespace {
 
 std::string text(JNIEnv* env, jbyteArray value) {
     if (!value) return {};
-    auto data = winlite::files::bytes(env, value);
-    winlite::files::check(data.find('\0') == std::string::npos, "Invalid save path or name");
+    auto data = files::bytes(env, value);
+    files::check(data.find('\0') == std::string::npos, "Invalid save path or name");
     return data;
 }
 
@@ -23,7 +23,7 @@ jobjectArray strings(JNIEnv* env, const std::vector<std::string>& values) {
     env->DeleteLocalRef(type);
     if (!result) return nullptr;
     for (jsize index = 0; index < static_cast<jsize>(values.size()); ++index) {
-        auto value = winlite::files::array(env, values[static_cast<std::size_t>(index)]);
+        auto value = files::array(env, values[static_cast<std::size_t>(index)]);
         if (!value) return nullptr;
         env->SetObjectArrayElement(result, index, value);
         env->DeleteLocalRef(value);
@@ -42,12 +42,12 @@ void outOfMemory(JNIEnv* env) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeBackup(
+Java_storage_saves_GameSaveManager_nativeBackup(
         JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jboolean ownProfile,
         jint kind, jbyteArray protectedArchive, jbyteArray timestamp, jbyteArray game,
         jbyteArray executable, jbyteArray wmClass) {
     try {
-        winlite::save::BackupRequest request;
+        save::BackupRequest request;
         request.profile = text(env, profile);
         request.backupDirectory = text(env, backupDirectory);
         request.game = text(env, game);
@@ -56,8 +56,8 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeBackup(
         request.protectedArchive = text(env, protectedArchive);
         request.timestamp = text(env, timestamp);
         request.ownProfile = ownProfile;
-        request.kind = static_cast<winlite::save::BackupKind>(kind);
-        const auto result = winlite::save::backup(request);
+        request.kind = static_cast<save::BackupKind>(kind);
+        const auto result = save::backup(request);
         return strings(env, {
                 result.ok ? "1" : "0",
                 result.path,
@@ -73,11 +73,11 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeBackup(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeRestore(
+Java_storage_saves_GameSaveManager_nativeRestore(
         JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jboolean ownProfile,
         jbyteArray archive, jbyteArray game, jbyteArray executable, jbyteArray wmClass) {
     try {
-        winlite::save::RestoreRequest request;
+        save::RestoreRequest request;
         request.profile = text(env, profile);
         request.backupDirectory = text(env, backupDirectory);
         request.ownProfile = ownProfile;
@@ -85,7 +85,7 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeRestore(
         request.game = text(env, game);
         request.executable = text(env, executable);
         request.wmClass = text(env, wmClass);
-        const auto result = winlite::save::restore(request);
+        const auto result = save::restore(request);
         return strings(env, {
                 result.ok ? "1" : "0",
                 std::to_string(result.fileCount),
@@ -99,9 +99,9 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeRestore(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeListBackups(JNIEnv* env, jclass, jbyteArray directory) {
+Java_storage_saves_GameSaveManager_nativeListBackups(JNIEnv* env, jclass, jbyteArray directory) {
     try {
-        return strings(env, winlite::save::listBackups(text(env, directory)));
+        return strings(env, save::listBackups(text(env, directory)));
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
     } catch (const std::exception&) {
@@ -110,11 +110,11 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeListBackups(JNIEnv* env, jc
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeGetSaveRoots(
+Java_storage_saves_GameSaveManager_nativeGetSaveRoots(
         JNIEnv* env, jclass, jbyteArray directory, jbyteArray profile, jbyteArray game,
         jbyteArray executable, jbyteArray wmClass) {
     try {
-        return strings(env, winlite::save::getSaveRoots(
+        return strings(env, save::getSaveRoots(
                 text(env, directory), text(env, profile), text(env, game),
                 text(env, executable), text(env, wmClass)));
     } catch (const std::bad_alloc&) {
@@ -125,11 +125,11 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeGetSaveRoots(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeRediscoverSaveRoots(
+Java_storage_saves_GameSaveManager_nativeRediscoverSaveRoots(
         JNIEnv* env, jclass, jbyteArray directory, jbyteArray profile, jbyteArray game,
         jbyteArray executable, jbyteArray wmClass) {
     try {
-        return strings(env, winlite::save::rediscoverSaveRoots(
+        return strings(env, save::rediscoverSaveRoots(
                 text(env, directory), text(env, profile), text(env, game),
                 text(env, executable), text(env, wmClass)));
     } catch (const std::bad_alloc&) {
@@ -140,10 +140,10 @@ Java_com_winlite_storage_saves_GameSaveManager_nativeRediscoverSaveRoots(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_storage_saves_GameSaveManager_nativeRenameBackupDirectory(
+Java_storage_saves_GameSaveManager_nativeRenameBackupDirectory(
         JNIEnv* env, jclass, jbyteArray backupsRoot, jbyteArray oldName, jbyteArray newName) {
     try {
-        return winlite::save::renameBackupDirectory(
+        return save::renameBackupDirectory(
                 text(env, backupsRoot), text(env, oldName), text(env, newName));
     } catch (const std::exception&) {
         return 3;

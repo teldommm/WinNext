@@ -1,13 +1,13 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
 import android.content.Context
 import android.util.Log
-import com.winlite.audio.PulseAudioComponent
-import com.winlite.audio.SessionAudioTasks
-import com.winlite.components.ImageFs
-import com.winlite.runtime.ComponentKind
-import com.winlite.runtime.SessionBridge
-import com.winlite.storage.FileUtils
+import audio.PulseAudioComponent
+import audio.SessionAudioTasks
+import components.ImageFs
+import runtime.ComponentKind
+import runtime.SessionBridge
+import storage.FileUtils
 import java.io.File
 
 class XEnvironment(val context: Context, val imageFs: ImageFs) : Iterable<EnvironmentComponent> {

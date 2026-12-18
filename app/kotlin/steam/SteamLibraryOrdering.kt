@@ -1,7 +1,7 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.ui.library.LibraryItem
 import org.json.JSONObject
+import ui.library.LibraryItem
 
 /** Keep timestamp/playtime keys Long even when Steam omitted a game's history. */
 internal fun sortSteamLibrary(items: List<LibraryItem>, owned: Map<Int, JSONObject>, sort: String): List<LibraryItem> {

@@ -1,4 +1,4 @@
-package com.winlite.ui.filemanager
+package ui.filemanager
 
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
@@ -14,8 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.winlite.ui.theme.findActivity
-import com.winlite.ui.theme.FadeInOnShow
+import ui.theme.FadeInOnShow
+import ui.theme.findActivity
 
 // File Manager as a plain composable tab of MainShell (replaces FileManagerFragment). It is now
 // a tab in both orientations — Library's "Add" navigates to it instead of pushing a second

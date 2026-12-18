@@ -8,9 +8,9 @@
 #include <unistd.h>
 #include <cerrno>
 
-namespace winlite::midi {
+namespace midi {
 class Server {
-    using Fd=winlite::OwnedDescriptor;
+    using Fd=platform::OwnedDescriptor;
     Fd udp{socket(AF_INET,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0)};
     Fd wake{eventfd(0,EFD_NONBLOCK|EFD_CLOEXEC)};
 public:

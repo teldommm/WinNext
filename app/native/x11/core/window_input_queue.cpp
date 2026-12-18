@@ -2,7 +2,7 @@
 
 #include "core/key_state.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 void WindowTree::SetGrabFreeze(Device grab, u8 pointerMode, u8 keyboardMode) {
     grabFreeze[grab].device = {pointerMode == GrabModeSync ? Freeze::Frozen : Freeze::Running,
@@ -130,4 +130,4 @@ void WindowTree::FinishInputStep(Device device, const InputChange& event, Client
     replayEvents[device] = replay;
 }
 
-} // namespace winlite::x11
+} // namespace x11

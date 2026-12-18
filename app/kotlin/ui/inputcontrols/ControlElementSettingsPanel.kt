@@ -1,11 +1,5 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.R
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,24 +55,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.session.sidebar.SidebarCaption
-import com.winlite.ui.session.sidebar.SidebarDropdownField
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveColor
+import app.resources.R
+import ui.session.sidebar.SidebarCaption
+import ui.session.sidebar.SidebarDropdownField
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.WinZMotion
+import ui.theme.accentSliderColors
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.destructiveColor
+import ui.theme.hairlineColor
+import ui.theme.tabularNumbers
+import ui.uiStr
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.tabularNumbers
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZMotion
 
 enum class ControlElementIconTint { NONE, INVERT, BLUE }
 

@@ -2,7 +2,7 @@
 
 #include <unistd.h>
 
-namespace winlite {
+namespace platform {
 
 OwnedDescriptor::~OwnedDescriptor() {
     Reset();
@@ -14,4 +14,4 @@ void OwnedDescriptor::Reset(int replacement) noexcept {
     if (previous >= 0) close(previous);
 }
 
-} // namespace winlite
+} // namespace platform

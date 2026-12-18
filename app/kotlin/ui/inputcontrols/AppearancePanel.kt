@@ -1,6 +1,5 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import android.graphics.Color as AndroidColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -62,21 +61,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.input.controls.ControlAppearance.Layer
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.FilterPillChip
-import com.winlite.ui.theme.FilterPillRow
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.theme.rememberSlidingPillState
-import com.winlite.ui.theme.tabularNumbers
-import com.winlite.ui.uiStr
+import app.resources.R
+import input.controls.ControlAppearance.Layer
+import ui.theme.DialogButtonTone
+import ui.theme.FilterPillChip
+import ui.theme.FilterPillRow
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.WinZMotion
+import ui.theme.accentSliderColors
+import ui.theme.rememberSlidingPillState
+import ui.theme.tabularNumbers
+import ui.uiStr
 import kotlin.math.roundToInt
+import android.graphics.Color as AndroidColor
 
 private fun Layer.title(): String = uiStr(when (this) {
     Layer.FILL -> R.string.ui_fill_color

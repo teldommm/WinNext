@@ -1,7 +1,7 @@
-package com.winlite.steam.client
+package steam.client
 
 
-interface WinLiteSteamStateObserver {
+interface SteamStateObserver {
     fun onStateChanged(state: Int)
     fun onClientMessage(emsg: Int, eresult: Int, body: ByteArray)
 }

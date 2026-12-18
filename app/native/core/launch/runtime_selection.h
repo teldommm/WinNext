@@ -6,7 +6,7 @@
 #include <vector>
 #include <string_view>
 
-namespace winlite::runtime {
+namespace runtime {
 
 // Applies the arm64ec compatibility rule to the DXVK and VKD3D entries of a
 // dxwrapperConfig (KeyValueSet form: "key=value,key=value").
@@ -88,4 +88,4 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
 
 std::string storedEmulator(bool arm64, std::string_view choice);
 
-} // namespace winlite::runtime
+} // namespace runtime

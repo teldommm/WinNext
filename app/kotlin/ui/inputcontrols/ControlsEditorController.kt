@@ -1,4 +1,4 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,18 +10,18 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
-import com.winlite.R
-import com.winlite.input.controls.Binding
-import com.winlite.input.controls.ControlAppearance
-import com.winlite.input.controls.ControlElement
-import com.winlite.input.controls.ControlsProfile
-import com.winlite.input.controls.InputControlsManager
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFileIndex
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.UiStrings
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import input.controls.Binding
+import input.controls.ControlAppearance
+import input.controls.ControlElement
+import input.controls.ControlsProfile
+import input.controls.InputControlsManager
+import storage.FileUtils
+import storage.NativeFileIndex
+import ui.ThemedAlertHost
+import ui.UiStrings
+import ui.filemanager.FilePickerDialog
+import ui.toast.WinToast
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

@@ -16,7 +16,7 @@
 #define GUEST_LOG(...) ((void)0)
 #endif
 
-namespace winlite::guest {
+namespace guest {
 namespace {
 constexpr int64_t Second = 1'000'000'000;
 constexpr int64_t Idle = std::numeric_limits<int64_t>::max();
@@ -266,4 +266,4 @@ void GuestWorker::stop() {
     cancelPlacement_.store(true);
     pthread_cond_signal(&wake_);
 }
-} // namespace winlite::guest
+} // namespace guest

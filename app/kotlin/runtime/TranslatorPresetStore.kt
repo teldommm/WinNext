@@ -1,11 +1,11 @@
-package com.winlite.runtime
+package runtime
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import androidx.preference.PreferenceManager
-import com.winlite.container.AppDefaults
-import com.winlite.storage.FileUtils
+import container.AppDefaults
+import storage.FileUtils
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

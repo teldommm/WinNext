@@ -1,4 +1,4 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
 /** Pointer position and button state exposed by the X11 server. */
 class Pointer internal constructor(private val xServer: XServer) {

@@ -8,7 +8,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 void ClientSession::ApplyRasterCommand(u8 opcode) {
     switch (opcode) {
@@ -249,4 +249,4 @@ void ClientSession::ProcShmRequest() {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

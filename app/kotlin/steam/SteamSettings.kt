@@ -1,4 +1,4 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
 import android.content.Intent

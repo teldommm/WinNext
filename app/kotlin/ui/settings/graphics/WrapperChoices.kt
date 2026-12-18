@@ -1,6 +1,6 @@
-package com.winlite.ui.settings.graphics
+package ui.settings.graphics
 
-import com.winlite.container.Container
+import container.Container
 
 internal object WrapperChoices {
     val VKD3D_FEATURE_LEVELS = listOf(

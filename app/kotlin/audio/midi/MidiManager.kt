@@ -1,8 +1,8 @@
-package com.winlite.audio.midi
+package audio.midi
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.storage.FileUtils
+import storage.FileUtils
 import java.io.File
 import java.io.IOException
 

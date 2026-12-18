@@ -1,6 +1,6 @@
 #include "gamepad_mode.h"
 
-namespace winlite::launch {
+namespace launch {
 
 std::string gamepadRegistryValue(int mode) {
     switch (mode) {
@@ -14,4 +14,4 @@ std::string gamepadRegistryValue(int mode) {
     }
 }
 
-} // namespace winlite::launch
+} // namespace launch

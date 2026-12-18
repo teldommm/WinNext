@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace winlite {
+namespace core {
 
 // Stable identifiers shared with the Kotlin component tags. Component ordering and
 // dependencies belong to the Core; Kotlin only supplies the matching tag when it
@@ -15,4 +15,4 @@ enum class ComponentKind : int32_t {
     GuestLauncher = 5,
 };
 
-} // namespace winlite
+} // namespace core

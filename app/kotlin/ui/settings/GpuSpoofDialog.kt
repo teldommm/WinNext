@@ -1,11 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.R
-import com.winlite.graphics.GpuSpoof
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,12 +33,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
+import app.resources.R
+import graphics.GpuSpoof
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 /**
  * "GPU Spoof" row of the Video settings (container editor, shortcut editor, container overview).

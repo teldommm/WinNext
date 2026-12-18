@@ -1,4 +1,4 @@
-package com.winlite.runtime.wine
+package runtime.wine
 
 import android.os.Parcel
 import android.os.Parcelable

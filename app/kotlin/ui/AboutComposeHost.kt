@@ -1,18 +1,10 @@
-package com.winlite.ui
-
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.ThemedDialogDismissAction
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.WinZMotion
-import androidx.activity.compose.BackHandler
+package ui
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -56,11 +48,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.winlite.R
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.dividerColor
+import app.resources.R
+import ui.shell.MainActivity
+import ui.theme.DialogButtonTone
+import ui.theme.DialogScrimColor
+import ui.theme.ThemedDialogDismissAction
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
 
 // Native bridge so any Java call site (nav-drawer "About" item, Settings row) shows
 // the exact same Compose content — a single implementation, no risk of desync.

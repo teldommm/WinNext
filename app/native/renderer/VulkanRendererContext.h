@@ -10,7 +10,27 @@
 #endif
 #include <cstddef>
 #include <vulkan/vulkan_android.h>
+#include <android/log.h>
+#include <string>
+#define WLOG_TAG "WinLite_Renderer"
+#define RLOG(...) do { if (verboseLog) __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,__VA_ARGS__); } while (0)
+#define RLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
+#define FGLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
 
+#include <android/hardware_buffer.h>
+#include <android/native_window.h>
+#include <jni.h>
+#include <vector>
+#include <unordered_map>
+#include <algorithm>
+#include <utility>
+#include <atomic>
+#include <mutex>
+#include <shared_mutex>
+
+struct VkrLsfg;
+
+namespace renderer {
 
 struct VkTable {
 
@@ -111,31 +131,10 @@ struct VkTable {
     PFN_vkGetAndroidHardwareBufferPropertiesANDROID GetAndroidHardwareBufferPropertiesANDROID;
 };
 
-#include <android/log.h>
-#include <string>
-#define WLOG_TAG "WinLite_Renderer"
-#define RLOG(...) do { if (verboseLog) __android_log_print(ANDROID_LOG_DEBUG,WLOG_TAG,__VA_ARGS__); } while (0)
-#define RLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
-#define FGLOG_E(...) __android_log_print(ANDROID_LOG_ERROR,WLOG_TAG,__VA_ARGS__)
-
-#include <vulkan/vulkan_android.h>
-#include <android/hardware_buffer.h>
-#include <android/native_window.h>
-#include <jni.h>
-#include <vector>
-#include <unordered_map>
-#include <algorithm>
-#include <utility>
-#include <atomic>
-#include <mutex>
-#include <shared_mutex>
-
 static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 static constexpr uint32_t MAX_FRAMEGEN_GENERATIONS = 3;
 static constexpr uint32_t MAX_FRAMEGEN_TARGETS =
     MAX_FRAMES_IN_FLIGHT + MAX_FRAMEGEN_GENERATIONS;
-
-struct VkrLsfg;
 
 struct WindowPushConstants {
     float ndcX0, ndcY0, ndcX1, ndcY1;
@@ -567,3 +566,5 @@ public:
                                VkPipelineStageFlags srcS, VkPipelineStageFlags dstS);
     VkShaderModule  makeShader(const uint32_t* code, size_t sz);
 };
+
+} // namespace renderer

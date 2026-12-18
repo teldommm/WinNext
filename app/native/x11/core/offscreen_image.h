@@ -3,7 +3,7 @@
 #include <utility>
 #include "core/protocol_object.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 class NativeDrawable;
 
@@ -20,4 +20,4 @@ private:
     const sp<NativeDrawable> backing;
 };
 
-} // namespace winlite::x11
+} // namespace x11

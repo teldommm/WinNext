@@ -1,6 +1,6 @@
-package com.winlite.steam.client
+package steam.client
 
 
-fun interface WinLitePrepareAppCallback {
+fun interface PrepareAppCallback {
     fun onPrepareResult(ok: Boolean, error: String)
 }

@@ -1,7 +1,7 @@
-package com.winlite.input.controls
+package input.controls
 
-import com.winlite.input.gamepad.ExternalController
-import com.winlite.input.gamepad.GamepadState
+import input.gamepad.ExternalController
+import input.gamepad.GamepadState
 
 /** Live controller bindings used by the guest input worker. */
 interface SessionInput {

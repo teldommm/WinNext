@@ -1,7 +1,7 @@
-package com.winlite.graphics
+package graphics
 
-import com.winlite.container.Container
-import com.winlite.platform.KeyValueSet
+import container.Container
+import platform.KeyValueSet
 
 object DXVKConfig {
     init {

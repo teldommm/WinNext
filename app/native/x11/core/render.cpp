@@ -8,7 +8,7 @@
 #include "core/wire_extensions.h"
 #include <X11/extensions/renderproto.h>
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 struct RenderPicture final : ProtocolObject {
     RenderPicture(u32 id, sp<NativeDrawable> image, u8 depth)

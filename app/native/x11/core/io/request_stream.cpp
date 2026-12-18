@@ -9,7 +9,7 @@
 #include <unistd.h>
 #include <X11/Xproto.h>
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 constexpr size_t maximumFrameSize = 16 * 1024 * 1024;
@@ -125,4 +125,4 @@ int RequestStream::TakeDescriptor() {
     return fd;
 }
 
-} // namespace winlite::x11
+} // namespace x11

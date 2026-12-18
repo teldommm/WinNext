@@ -10,7 +10,7 @@
 #include <sys/types.h>
 #include <unordered_map>
 
-namespace winlite::x11 {
+namespace x11 {
 
 // Single owner of the Wine SysV namespace. Clients share IDs, not socket lifetimes.
 class SysvServer final {
@@ -23,14 +23,14 @@ public:
 
 private:
     struct Client {
-        explicit Client(winlite::OwnedDescriptor&& fd) : socket(std::move(fd)) {}
-        winlite::OwnedDescriptor socket;
+        explicit Client(platform::OwnedDescriptor&& fd) : socket(std::move(fd)) {}
+        platform::OwnedDescriptor socket;
         std::array<uint8_t, 5> request{};
         size_t used = 0;
         uint32_t reply = 0;
         size_t offset = 0, length = 0;
         // Retain the requested descriptor across EAGAIN and concurrent DELETE.
-        std::shared_ptr<winlite::OwnedDescriptor> transfer;
+        std::shared_ptr<platform::OwnedDescriptor> transfer;
     };
     bool Watch(int op, int fd, uint64_t key, uint32_t events);
     void Accept();
@@ -40,15 +40,15 @@ private:
     bool Flush(Client& client);
     uint32_t Create(uint32_t size);
     const std::string path;
-    winlite::OwnedDescriptor listener, wake, poller;
+    platform::OwnedDescriptor listener, wake, poller;
     dev_t device{};
     ino_t inode{};
     bool bound = false;
-    winlite::JoinedThread thread;
+    platform::JoinedThread thread;
     std::atomic_bool stopping{false};
     uint64_t nextClient = 2;
     uint32_t lastId = 0;
     std::unordered_map<uint64_t, Client> clients;
-    std::unordered_map<uint32_t, std::shared_ptr<winlite::OwnedDescriptor>> segments;
+    std::unordered_map<uint32_t, std::shared_ptr<platform::OwnedDescriptor>> segments;
 };
 }

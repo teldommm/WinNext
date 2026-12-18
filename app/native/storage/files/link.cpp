@@ -1,6 +1,6 @@
 #include "windows_text.h"
 
-namespace winlite::files::link {
+namespace files::link {
 using namespace binary;
 constexpr string_view clsid("\x01\x14\x02\0\0\0\0\0\xc0\0\0\0\0\0\0\x46",16);
 enum Flag { IdList=1, Info=2, Name=4, Relative=8, Working=16, Args=32, Icon=64, Unicode=128 };
@@ -180,9 +180,9 @@ string build(string target,const string& args,const string& icon,int index,int s
     return out;
 }
 }
-using namespace winlite::files;
+using namespace files;
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_storage_windows_NativeWindows_readLink(JNIEnv* e,jclass,jbyteArray file) {
+Java_storage_windows_NativeWindows_readLink(JNIEnv* e,jclass,jbyteArray file) {
     try {
         struct stat st{};
         auto fd=regular(AT_FDCWD,path(e,file).c_str(),st);
@@ -195,7 +195,7 @@ Java_com_winlite_storage_windows_NativeWindows_readLink(JNIEnv* e,jclass,jbyteAr
     } catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
 }
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlite_storage_windows_NativeWindows_writeLink(JNIEnv* e,jclass,jbyteArray file,jstring target,
+Java_storage_windows_NativeWindows_writeLink(JNIEnv* e,jclass,jbyteArray file,jstring target,
         jstring args,jstring icon,jint index,jint size,jint show) {
     try {
         auto field=[&](jstring value) {

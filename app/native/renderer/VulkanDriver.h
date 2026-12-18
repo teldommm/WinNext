@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <adrenotools/driver.h>
 
+namespace renderer {
+
 inline void* openAdrenotoolsDriver(const char* driverPath, const char* libraryName,
                                    const char* nativeLibDir) {
     if (!driverPath || !libraryName || !nativeLibDir) return nullptr;
@@ -49,3 +51,5 @@ inline void* openAdrenotoolsDriver(const char* driverPath, const char* libraryNa
     }
     return handle;
 }
+
+} // namespace renderer

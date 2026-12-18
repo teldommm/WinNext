@@ -1,4 +1,4 @@
-package com.winlite.storage
+package storage
 
 import android.content.Context
 import android.content.pm.ProviderInfo
@@ -13,13 +13,13 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
 import androidx.preference.PreferenceManager
-import com.winlite.R
+import app.resources.R
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.Locale
 
-class WinLiteFilesProvider : DocumentsProvider() {
+class FilesProvider : DocumentsProvider() {
     private lateinit var baseDir: File
     private var enabled = false
 

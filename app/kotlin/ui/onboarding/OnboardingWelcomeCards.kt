@@ -1,4 +1,4 @@
-package com.winlite.ui.onboarding
+package ui.onboarding
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -18,9 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.hairlineColor
 
 @Composable
 internal fun ClassicWelcomeCard(icon: ImageVector, title: String, description: String, click: () -> Unit) {

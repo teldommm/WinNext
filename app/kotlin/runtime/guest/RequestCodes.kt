@@ -1,4 +1,4 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
 internal object RequestCodes {
     const val EXIT: Byte = 0

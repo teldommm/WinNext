@@ -1,12 +1,12 @@
-package com.winlite.ui.components
+package ui.components
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import com.winlite.R
-import com.winlite.audio.midi.MidiManager
-import com.winlite.storage.NativeFileIndex
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.uiStr
+import app.resources.R
+import audio.midi.MidiManager
+import storage.NativeFileIndex
+import ui.settings.SettingChoice
+import ui.uiStr
 
 @Composable
 internal fun EditorHudModeChoice(mode: Int, onChanged: (Int) -> Unit) {

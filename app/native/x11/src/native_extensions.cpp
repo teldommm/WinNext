@@ -12,7 +12,7 @@
 #include <sys/socket.h>
 #include <cerrno>
 
-namespace winlite::x11 {
+namespace x11 {
 ClientSession::BufferImport::~BufferImport() {
     if (worker.joinable()) {
         if (!done.load(std::memory_order_acquire)) shutdown(transfer.Get(), SHUT_RDWR);
@@ -72,7 +72,7 @@ void ClientSession::ProcDRI3() {
             if (r->num_buffers != 1) throw BadMatchError();
             pixmap = r->pixmap; drawable = r->window; width = r->width; height = r->height; depth = r->depth;
         }
-        winlite::OwnedDescriptor transfer(ConsumeRequestFd());
+        platform::OwnedDescriptor transfer(ConsumeRequestFd());
         if (!GetDrawable(drawable) && !ResolveGLXDrawable(drawable))
             throw BadDrawableError(drawable);
         CheckResourceID(pixmap);

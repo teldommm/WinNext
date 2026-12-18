@@ -1,6 +1,4 @@
-package com.winlite.container
-
-import com.winlite.runtime.RuntimeSelection
+package container
 
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -8,19 +6,20 @@ import android.os.Environment
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
-import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.components.ImageFs
-import com.winlite.platform.DefaultVersion
-import com.winlite.platform.KeyValueSet
-import com.winlite.runtime.TranslatorPresets
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.runtime.guest.WinHandler
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.runtime.wine.WineThemeManager
-import com.winlite.runtime.x11.SurfaceFormat
-import com.winlite.storage.FileUtils
+import audio.direct.DirectAudioDriver
+import components.ImageFs
 import org.json.JSONException
 import org.json.JSONObject
+import platform.DefaultVersion
+import platform.KeyValueSet
+import runtime.RuntimeSelection
+import runtime.TranslatorPresets
+import runtime.guest.GuestProcesses
+import runtime.guest.WinHandler
+import runtime.wine.WineInfo
+import runtime.wine.WineThemeManager
+import runtime.x11.SurfaceFormat
+import storage.FileUtils
 import java.io.File
 import java.io.IOException
 

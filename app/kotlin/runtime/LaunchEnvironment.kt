@@ -1,7 +1,7 @@
-package com.winlite.runtime
+package runtime
 
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
+import container.Container
+import container.Shortcut
 import java.util.function.Supplier
 
 internal object LaunchEnvironment {

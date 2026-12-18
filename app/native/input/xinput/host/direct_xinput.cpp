@@ -5,9 +5,9 @@
 #include <filesystem>
 #include <sys/mman.h>
 
-namespace winlite::pad {
-using namespace winlite::files;
-using namespace winlite::xinput::layout;
+namespace pad {
+using namespace files;
+using namespace xinput::layout;
 namespace {
 using Word=std::atomic_ref<uint32_t>;
 static_assert(Word::is_always_lock_free && Word::required_alignment<=4);
@@ -108,7 +108,7 @@ std::string Session::environmentValue() const {
 }
 }
 
-#define SLOT_JNI(name) Java_com_winlite_input_xinput_DirectXInputSlots_##name
+#define SLOT_JNI(name) Java_input_xinput_DirectXInputSlots_##name
 extern "C" JNIEXPORT void JNICALL SLOT_JNI(nativeClose)(JNIEnv*,jclass,jlong handle) {
-    winlite::pad::sessions.take(handle);
+    pad::sessions.take(handle);
 }

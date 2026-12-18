@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace winlite::files {
+namespace files {
 namespace {
 using Lines=std::list<string>;
 std::mutex commitLock;
@@ -516,7 +516,7 @@ public:
         dirty=false;
     }
 };
-NativeHandles<Registry, Resource::Registry> registries;
+platform::NativeHandles<Registry, platform::Resource::Registry> registries;
 std::shared_ptr<Registry> registry(jlong h) {
     auto owner = registries.get(h);
     check(bool(owner),"Registry is closed");
@@ -524,8 +524,8 @@ std::shared_ptr<Registry> registry(jlong h) {
 }
 }
 }
-using namespace winlite::files;
-#define REG(name) Java_com_winlite_components_offline_WineRegistryFile_##name
+using namespace files;
+#define REG(name) Java_components_offline_WineRegistryFile_##name
 #define ON_ERROR(value) catch(const std::exception& ex) {fail(e,ex.what());return value;}
 extern "C" JNIEXPORT jlong JNICALL REG(nativeOpen)(JNIEnv* e,jclass,jbyteArray file,jboolean create) {
     try {return registries.create(e,path(e,file),create);} ON_ERROR(0)
@@ -550,7 +550,7 @@ extern "C" JNIEXPORT jobjectArray JNICALL REG(nativeStage)(JNIEnv* e,jclass,jlon
     try {return registry(h)->stage(e,edits);} ON_ERROR(nullptr)
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_com_winlite_container_SaveRegistry_sync(
+extern "C" JNIEXPORT jint JNICALL Java_container_SaveRegistry_sync(
         JNIEnv* e,jclass,jbyteArray from,jbyteArray to,jboolean exporting,jlong started) {
     try {
         check(started>=0,"Invalid session time");

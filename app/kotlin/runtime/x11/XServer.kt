@@ -1,8 +1,8 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
-import com.winlite.graphics.XServerRendererView
-import com.winlite.runtime.guest.MouseEventFlags
-import com.winlite.runtime.guest.WinHandler
+import graphics.XServerRendererView
+import runtime.guest.MouseEventFlags
+import runtime.guest.WinHandler
 
 /** Android input and window queries for the native X11 server. */
 class XServer(@JvmField val screenInfo: ScreenInfo, surfaceFormat: SurfaceFormat?) {

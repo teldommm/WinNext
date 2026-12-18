@@ -1,10 +1,10 @@
-package com.winlite.components
+package components
 
 import android.content.Context
 import android.util.Log
-import com.winlite.components.offline.RegValue
-import com.winlite.container.Container
-import com.winlite.runtime.guest.GuestProcesses
+import components.offline.RegValue
+import container.Container
+import runtime.guest.GuestProcesses
 import java.io.File
 import java.nio.file.Files
 

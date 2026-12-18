@@ -1,4 +1,4 @@
-package com.winlite.storage.network
+package storage.network
 
 import android.content.Context
 import android.content.SharedPreferences

@@ -12,7 +12,7 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
-namespace winlite::metrics {
+namespace metrics {
 namespace {
 struct Property { unsigned type; void* value; size_t bytes; };
 struct Shadow { unsigned long offset; size_t bytes; unsigned flags; };
@@ -27,7 +27,7 @@ int64_t clockMs() {
 // Only the serial metrics consumer owns sessions. The worker publishes each
 // sample as one atomic update so reads cannot split a busy/total pair.
 class KgslMonitor::Session {
-    winlite::OwnedDescriptor fd;
+    platform::OwnedDescriptor fd;
     void* mapping{MAP_FAILED};
     size_t bytes{};
     int base{};

@@ -1,4 +1,4 @@
-package com.winlite.ui
+package ui
 
 import java.util.Locale
 

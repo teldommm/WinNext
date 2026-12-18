@@ -9,8 +9,8 @@
 
 namespace {
 
-using JniFailure = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniFailure = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
     auto type = env->FindClass("java/lang/String");
@@ -31,12 +31,12 @@ jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_guest_GuestProgramLauncherComponent_nativePreloadList(
+Java_runtime_guest_GuestProgramLauncherComponent_nativePreloadList(
         JNIEnv* env, jclass, jstring guestLibraryDirectory, jstring fakeInputLibrary) {
     try {
         const UtfChars librariesChars(env, guestLibraryDirectory);
         const UtfChars fakeInputChars(env, fakeInputLibrary);
-        return toJava(env, winlite::launch::guestPreloadList(librariesChars.view(), fakeInputChars.view()));
+        return toJava(env, launch::guestPreloadList(librariesChars.view(), fakeInputChars.view()));
     } catch (const std::bad_alloc&) {
         if (auto type = env->FindClass("java/lang/OutOfMemoryError")) {
             env->ThrowNew(type, "Could not build guest preload list");
@@ -47,14 +47,14 @@ Java_com_winlite_runtime_guest_GuestProgramLauncherComponent_nativePreloadList(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_runtime_guest_GuestProgramLauncherComponent_nativeTranslatorInstallPlan(
+Java_runtime_guest_GuestProgramLauncherComponent_nativeTranslatorInstallPlan(
         JNIEnv* env, jclass, jboolean arm64EC, jstring storedBox, jstring requestedBox,
         jboolean boxPresent, jstring storedFex, jstring requestedFex,
         jboolean fexPrefixReady, jboolean fexUnixReady) {
     try {
         const UtfChars oldBox(env, storedBox), newBox(env, requestedBox);
         const UtfChars oldFex(env, storedFex), newFex(env, requestedFex);
-        return winlite::launch::translatorInstallPlan(arm64EC, oldBox.view(), newBox.view(), boxPresent,
+        return launch::translatorInstallPlan(arm64EC, oldBox.view(), newBox.view(), boxPresent,
                 oldFex.view(), newFex.view(), fexPrefixReady, fexUnixReady);
     } catch (const JniFailure&) {
         return 0;

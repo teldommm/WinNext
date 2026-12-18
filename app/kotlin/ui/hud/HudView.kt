@@ -1,4 +1,4 @@
-package com.winlite.ui.hud
+package ui.hud
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,15 +9,15 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.winlite.graphics.GPUInformation
-import com.winlite.platform.metrics.NativeMetrics
-import com.winlite.runtime.x11.NativeX11View
+import graphics.GPUInformation
 import kotlinx.coroutines.Job
+import platform.metrics.NativeMetrics
+import runtime.x11.NativeX11View
 import java.util.Locale
 import kotlin.math.hypot
 
 /** Modern game overlay. NativeX11View supplies frame deltas for the active guest window. */
-class WinLiteHUD @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val prefs = preferences(context)
     private val handler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density

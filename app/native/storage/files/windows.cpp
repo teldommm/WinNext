@@ -1,10 +1,10 @@
 #include "windows_text.h"
 
-using namespace winlite::files;
-#define WINDOWS(method) Java_com_winlite_storage_windows_NativeWindows_##method
+using namespace files;
+#define WINDOWS(method) Java_storage_windows_NativeWindows_##method
 #define ON_ERROR catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
 
-extern "C" JNIEXPORT jbyteArray JNICALL Java_com_winlite_storage_windows_MSLogFont_serialize(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_storage_windows_MSLogFont_serialize(
         JNIEnv* e, jclass, jint height, jint width, jint escapement, jint orientation, jint weight,
         jint italic, jint underline, jint strike, jint charset, jint out, jint clip, jint quality,
         jint pitch, jstring face) {

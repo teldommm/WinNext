@@ -1,4 +1,4 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
 import android.app.Activity
 import android.content.Intent
@@ -7,12 +7,12 @@ import android.util.Log
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.winlite.R
-import com.winlite.input.controls.ControlsProfile
-import com.winlite.input.controls.InputControlsManager
-import com.winlite.platform.AppUtils
-import com.winlite.ui.UiStrings
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import input.controls.ControlsProfile
+import input.controls.InputControlsManager
+import platform.AppUtils
+import ui.UiStrings
+import ui.toast.WinToast
 
 /** Full-screen version of the shared in-game controls editor. */
 class ControlsEditorActivity : AppCompatActivity() {

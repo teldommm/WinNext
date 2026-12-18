@@ -1,17 +1,16 @@
-package com.winlite.steam
-
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.uiStr
-
-import com.winlite.R
+package steam
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import androidx.lifecycle.repeatOnLifecycle
+import app.resources.R
+import kotlinx.coroutines.delay
+import ui.theme.TablerIcons
+import ui.theme.WinZProgressBar
+import ui.uiStr
 
 data class SteamUiSnapshot(val signedIn: Boolean, val gameActive: Boolean, val savedAccount: Boolean, val restoring: Boolean, val authError: String, val ready: Boolean, val busy: Boolean, val status: String, val guard: String,
     val library: String, val libraryLoading: Boolean, val libraryError: String, val downloading: Boolean, val id: Int, val name: String, val done: Long, val total: Long, val tick: Int, val libraryProgress: Int, val rate: Long = 0, val etaSeconds: Long? = null, val verifying: Boolean = false,
@@ -48,7 +47,7 @@ data class SteamUiSnapshot(val signedIn: Boolean, val gameActive: Boolean, val s
                 Text(state.name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     if (state.total > 0 && !state.downloadFinalizing) SteamProgress(state.done.toFloat() / state.total, Modifier.weight(1f))
-                    else com.winlite.ui.theme.WinZProgressBar(null, Modifier.weight(1f))
+                    else WinZProgressBar(null, Modifier.weight(1f))
                     IconButton(onClick = { SteamSession.cancel() }, modifier = Modifier.size(36.dp), enabled = !state.downloadFinalizing) {
                         Icon(TablerIcons.PlayerPause, uiStr(R.string.steam_ui_pause_download))
                     }

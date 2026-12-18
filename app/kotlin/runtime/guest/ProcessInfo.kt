@@ -1,4 +1,4 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
 import android.graphics.Bitmap
 import java.nio.ByteBuffer

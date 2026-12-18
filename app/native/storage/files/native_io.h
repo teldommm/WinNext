@@ -13,8 +13,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace winlite::files {
-using Fd = winlite::OwnedDescriptor;
+namespace files {
+using Fd = platform::OwnedDescriptor;
 using std::string;
 using std::string_view;
 

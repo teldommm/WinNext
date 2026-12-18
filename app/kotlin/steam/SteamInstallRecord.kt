@@ -1,7 +1,7 @@
-package com.winlite.steam
+package steam
 
-import java.io.File
 import org.json.JSONObject
+import java.io.File
 
 internal object SteamInstallRecord {
     fun directory(filesDir: File): File = File(filesDir, "steam-library").also {

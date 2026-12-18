@@ -11,11 +11,11 @@ pub struct OwnedAppTicket {
 }
 
 #[derive(Debug, Default)]
-pub struct WinLiteTicketCache {
+pub struct TicketCache {
     cache: Mutex<HashMap<u32, OwnedAppTicket>>,
 }
 
-impl WinLiteTicketCache {
+impl TicketCache {
     pub fn store(&self, app_id: u32, eresult: u32, ticket: Vec<u8>) {
         let mut cache = self.cache.lock().expect("ticket cache poisoned");
         cache.insert(
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn stores_gets_and_clears_tickets() {
-        let cache = WinLiteTicketCache::default();
+        let cache = TicketCache::default();
         cache.store(480, 1, vec![1, 2, 3]);
         assert!(cache.has(480));
         assert_eq!(cache.size(), 1);

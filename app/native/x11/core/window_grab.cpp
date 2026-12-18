@@ -3,7 +3,7 @@
 #include "core/pointer_sprite.h"
 #include "core/client_session.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 bool ValidGrabTime(u32 time, u32 last, u32 now) {
@@ -157,4 +157,4 @@ void WindowTree::ReleaseWindowGrabs(const WindowNode* window) {
     DrainPendingInput();
 }
 
-} // namespace winlite::x11
+} // namespace x11

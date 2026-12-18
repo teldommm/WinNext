@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace winlite {
+namespace platform {
 // Separate tags also distinguish IDs created in different shared libraries.
 enum class Resource : uint8_t {
     Display = 1, SysV, Guest, Input, Mouse, Wine, Midi, Registry, Slots, Writer, Touch

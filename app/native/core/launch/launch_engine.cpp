@@ -7,18 +7,18 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::launch {
+namespace launch {
 
-Entries configured(const Entries& container, const Entries* shortcut, bool automaticMesa) {
+core::Entries configured(const core::Entries& container, const core::Entries* shortcut, bool automaticMesa) {
     // A present shortcut list replaces the whole container list, including when it is empty.
-    Entries entries = shortcut ? *shortcut : container;
+    core::Entries entries = shortcut ? *shortcut : container;
     if (automaticMesa && entries.get("MESA_GL_VERSION_OVERRIDE") == "3.3") {
         entries.erase("MESA_GL_VERSION_OVERRIDE");
     }
     return entries;
 }
 
-void applyDriver(Entries& entries, std::string_view driverDirectory,
+void applyDriver(core::Entries& entries, std::string_view driverDirectory,
                  std::string_view fallbackLibraryPath, bool freedreno) {
     auto libraryPath = entries.get("LD_LIBRARY_PATH");
     std::string fullPath(driverDirectory);
@@ -65,14 +65,14 @@ bool videoOverrideDisabled(std::string_view value) {
     return value.empty() || value == "0";
 }
 
-void clearDriverEnvironment(Entries& entries) {
+void clearDriverEnvironment(core::Entries& entries) {
     for (auto key : {"ADRENOTOOLS_DRIVER_PATH", "ADRENOTOOLS_HOOKS_PATH", "ADRENOTOOLS_DRIVER_NAME",
                      "ADRENOTOOLS_REDIRECT_DIR", "ADRENOTOOLS_DRIVER_FILE_REDIRECT"}) {
         entries.erase(key);
     }
 }
 
-void addGuestDefaults(Entries& entries, std::string_view root, std::string_view home,
+void addGuestDefaults(core::Entries& entries, std::string_view root, std::string_view home,
                       std::string_view user, std::string_view wineBin, std::string_view sharedMemorySocket,
                       std::string_view inputDirectory, std::string_view dns, std::string_view wrapperCache) {
     const auto usr = std::string(root) + "/usr";
@@ -152,7 +152,7 @@ const char* emulator32(bool arm64, std::string_view selection) {
     return asciiLower(trim(selection)) == "fexcore" ? "FEXCore" : "WOWBox64";
 }
 
-void removeDisplayX(Entries& entries) {
+void removeDisplayX(core::Entries& entries) {
     auto layers = entries.get("VK_INSTANCE_LAYERS");
     std::string filtered;
     while (!layers.empty()) {
@@ -169,7 +169,7 @@ void removeDisplayX(Entries& entries) {
     else entries.put("VK_INSTANCE_LAYERS", filtered);
 }
 
-void configurePreloads(Entries& entries, const std::vector<std::string>& libraries,
+void configurePreloads(core::Entries& entries, const std::vector<std::string>& libraries,
                        const std::string* ssbs, const std::string* ssbsPreload) {
     std::vector<std::string> ordered;
     const auto append = [&](std::string_view library) {
@@ -202,12 +202,12 @@ void configurePreloads(Entries& entries, const std::vector<std::string>& librari
     entries.put("LD_PRELOAD", joined);
 }
 
-bool pipelineCacheRequested(const Entries& entries, std::string_view wrapperCache) {
+bool pipelineCacheRequested(const core::Entries& entries, std::string_view wrapperCache) {
     return entries.get("WRAPPER_PIPELINE_CACHE_PATH").empty() &&
             entries.get("WRAPPER_CACHE_PATH") == wrapperCache;
 }
 
-void applyPipelineCache(Entries& entries, std::string_view wrapperCache, const std::string* directory) {
+void applyPipelineCache(core::Entries& entries, std::string_view wrapperCache, const std::string* directory) {
     if (!pipelineCacheRequested(entries, wrapperCache)) return;
     if (!directory) {
         entries.put("WRAPPER_PIPELINE_CACHE", "0");
@@ -289,4 +289,4 @@ std::optional<int> cpuMask(std::u16string_view cpus) {
     return mask;
 }
 
-} // namespace winlite::launch
+} // namespace launch

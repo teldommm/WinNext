@@ -1,7 +1,7 @@
-package com.winlite.input.controls
+package input.controls
 
-import com.winlite.runtime.x11.Pointer
-import com.winlite.runtime.x11.XKeycode
+import runtime.x11.Pointer
+import runtime.x11.XKeycode
 
 enum class Binding {
     NONE,

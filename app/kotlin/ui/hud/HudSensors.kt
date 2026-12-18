@@ -1,15 +1,15 @@
-package com.winlite.ui.hud
+package ui.hud
 
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.BatteryManager
-import com.winlite.platform.metrics.NativeMetrics
-import com.winlite.runtime.cpu.CPUStatus
-import com.winlite.ui.hud.WinLiteHUD.Companion as Options
+import platform.metrics.NativeMetrics
+import runtime.cpu.CPUStatus
 import java.util.Locale
 import kotlin.math.abs
+import ui.hud.HudView.Companion as Options
 
 /** Reads native metrics on the shared sampler and publishes a complete reading to the view. */
 internal class HudSensors(private val context: Context, private val prefs: SharedPreferences) {

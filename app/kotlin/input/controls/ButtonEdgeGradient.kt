@@ -1,4 +1,4 @@
-package com.winlite.input.controls
+package input.controls
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

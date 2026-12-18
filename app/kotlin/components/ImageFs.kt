@@ -1,8 +1,8 @@
-package com.winlite.components
+package components
 
 import android.content.Context
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.storage.FileUtils
+import runtime.wine.WineInfo
+import storage.FileUtils
 import java.io.File
 
 class ImageFs private constructor(val rootDir: File) {

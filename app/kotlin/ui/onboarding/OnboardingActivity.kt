@@ -1,4 +1,4 @@
-package com.winlite.ui.onboarding
+package ui.onboarding
 
 import android.Manifest
 import android.content.Context
@@ -12,29 +12,29 @@ import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.winlite.R
-import com.winlite.components.ContentsSource
-import com.winlite.components.ProtonPackageManager
-import com.winlite.components.content.ContentProfile
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Container
-import com.winlite.container.ContainerManager
-import com.winlite.graphics.OpenGLDriverDefaults
-import com.winlite.platform.AppUtils
-import com.winlite.platform.DefaultVersion
-import com.winlite.runtime.RuntimeSelection
-import com.winlite.runtime.TranslatorPresets
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.runtime.wine.WineRuntimeGuard
-import com.winlite.ui.UiStrings
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.settings.ComponentCatalogController
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.toast.WinToast
+import androidx.lifecycle.lifecycleScope
+import app.resources.R
+import components.ContentsSource
+import components.ProtonPackageManager
+import components.content.ContentProfile
+import components.content.ContentsManager
+import container.Container
+import container.ContainerManager
+import graphics.OpenGLDriverDefaults
 import org.json.JSONObject
+import platform.AppUtils
+import platform.DefaultVersion
+import runtime.RuntimeSelection
+import runtime.TranslatorPresets
+import runtime.wine.WineInfo
+import runtime.wine.WineRuntimeGuard
+import ui.UiStrings
+import ui.filemanager.FilePickerDialog
+import ui.settings.ComponentCatalogController
+import ui.shell.MainActivity
+import ui.toast.WinToast
 
 class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host {
     private val controller = ComponentCatalogController(this)

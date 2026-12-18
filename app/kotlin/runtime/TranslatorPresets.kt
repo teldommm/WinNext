@@ -1,7 +1,7 @@
-package com.winlite.runtime
+package runtime
 
 import android.content.Context
-import com.winlite.R
+import app.resources.R
 
 private const val COMPATIBILITY_ID = "COMPATIBILITY"
 private const val INTERMEDIATE_ID = "INTERMEDIATE"

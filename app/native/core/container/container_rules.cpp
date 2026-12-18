@@ -9,7 +9,7 @@
 #include <limits>
 #include <system_error>
 
-namespace winlite::container {
+namespace container {
 namespace {
 
 namespace fs = std::filesystem;
@@ -171,4 +171,4 @@ std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view lib
     return plan;
 }
 
-} // namespace winlite::container
+} // namespace container

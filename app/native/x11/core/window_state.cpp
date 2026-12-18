@@ -11,7 +11,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 bool WindowNode::ApplyOptions(ClientSession* client, u32 mask, const u32* values) {
     constexpr u32 inputOptions = CWWinGravity | CWEventMask | CWDontPropagate |
@@ -280,4 +280,4 @@ void WindowNode::RemoveWithOwner(ClientSession* owner) {
     window_manager.DestroyWindow(this, false);
 }
 
-} // namespace winlite::x11
+} // namespace x11

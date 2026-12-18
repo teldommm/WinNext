@@ -1,10 +1,10 @@
 // JNI symbols depend on this package path and class name.
-package com.winlite.steam.client
+package steam.client
 
 import timber.log.Timber
 
 // JVM-side entry point to the native Steam client library.
-object WinLiteSteamClient {
+object SteamClient {
 
     @Volatile
     private var loaded: Boolean = false
@@ -29,5 +29,5 @@ object WinLiteSteamClient {
     @JvmStatic
     private external fun nativeVersion(): String
 
-    private const val TAG = "WinLiteSteamClient"
+    private const val TAG = "SteamClient"
 }

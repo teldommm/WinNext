@@ -1,7 +1,7 @@
 #pragma once
 #include "file_access.h"
 
-namespace winlite::files::binary {
+namespace files::binary {
 inline string_view slice(string_view data,size_t at,size_t length) {
     check(at<=data.size() && length<=data.size()-at,"Truncated binary record");
     return data.substr(at,length);

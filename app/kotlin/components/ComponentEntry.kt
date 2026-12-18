@@ -1,4 +1,4 @@
-package com.winlite.components
+package components
 
 import android.content.Context
 

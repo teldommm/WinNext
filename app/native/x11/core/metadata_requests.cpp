@@ -5,7 +5,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 void ClientSession::ApplyPropertyCommand(u8 opcode) {
     switch (opcode) {
@@ -85,4 +85,4 @@ void ClientSession::ApplyPropertyCommand(u8 opcode) {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

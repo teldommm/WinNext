@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-namespace winlite::launch {
+namespace launch {
 
 namespace {
 
@@ -51,4 +51,4 @@ std::int32_t translatorInstallPlan(bool arm64EC, std::string_view storedBox, std
     return actions;
 }
 
-} // namespace winlite::launch
+} // namespace launch

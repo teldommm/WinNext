@@ -1,12 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.shortcut
+package ui.shortcut
 
-import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.ui.session.sidebar.displayModeLabels
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -41,32 +36,37 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.container.Container
-import com.winlite.container.SaveProfiles
-import com.winlite.graphics.GpuTurbo
-import com.winlite.input.xinput.DirectXInput
-import com.winlite.runtime.cpu.GameThreadHints
-import com.winlite.ui.components.EditorHudModeChoice
-import com.winlite.ui.components.EditorStartupChoice
-import com.winlite.ui.settings.AudioDriverOptions
-import com.winlite.ui.settings.CpuSelectorRow
-import com.winlite.ui.settings.DriverOption
-import com.winlite.ui.settings.EnvironmentVariablesEditor
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.settings.SettingMappedChoice
-import com.winlite.ui.settings.SettingText
-import com.winlite.ui.settings.SettingToggle
-import com.winlite.ui.settings.SettingsCard
-import com.winlite.ui.settings.SettingsCatalog
-import com.winlite.ui.settings.SettingsDivider
-import com.winlite.ui.settings.localeDisplayValue
-import com.winlite.ui.settings.normalizeLocaleValue
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import audio.direct.DirectAudioDriver
+import container.Container
+import container.SaveProfiles
+import graphics.GpuTurbo
+import input.xinput.DirectXInput
+import runtime.cpu.GameThreadHints
+import ui.components.EditorHudModeChoice
+import ui.components.EditorStartupChoice
+import ui.session.sidebar.displayModeLabels
+import ui.settings.AudioDriverOptions
+import ui.settings.CpuSelectorRow
+import ui.settings.DriverOption
+import ui.settings.EnvironmentVariablesEditor
+import ui.settings.SettingChoice
+import ui.settings.SettingMappedChoice
+import ui.settings.SettingText
+import ui.settings.SettingToggle
+import ui.settings.SettingsCard
+import ui.settings.SettingsCatalog
+import ui.settings.SettingsDivider
+import ui.settings.localeDisplayValue
+import ui.settings.normalizeLocaleValue
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.WinZMotion
+import ui.theme.WinZShapes
+import ui.theme.accentSliderColors
+import ui.theme.controlAccentColor
+import ui.uiStr
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZShapes
 
 private val execArgumentPresets = listOf(
     "-force-gfx-direct",

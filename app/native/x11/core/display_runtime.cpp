@@ -12,7 +12,7 @@
 #include "core/display_runtime.h"
 #include "native_screen.h"
 
-namespace winlite::x11 {
+namespace x11 {
 DisplayRuntime::DisplayRuntime(DisplayDimensions info, bool validation, NativeRendererConfig renderer)
     : validationEnabled(validation), rendererConfig(std::move(renderer)), dimensions(info), resource_ids(128) {
     start_time = GetSystemTime();
@@ -175,7 +175,7 @@ void DisplayRuntime::RunLoop() {
                 for (;;) {
                     int client = accept4(fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
                     if (client < 0) { if (errno == EINTR) continue; break; }
-                    winlite::OwnedDescriptor accepted(client);
+                    platform::OwnedDescriptor accepted(client);
                     if (clients.size() >= 127) continue;
                     epoll_event e{}; e.data.fd = client; e.events = EPOLLIN | EPOLLRDHUP;
                     if (epoll_ctl(epoll_fd.Get(), EPOLL_CTL_ADD, client, &e) < 0) continue;
@@ -207,7 +207,7 @@ void DisplayRuntime::RunLoop() {
         }
     }
 }
-void DisplayRuntime::OnClientConnection(winlite::OwnedDescriptor socket) {
+void DisplayRuntime::OnClientConnection(platform::OwnedDescriptor socket) {
     const int fd = socket.Get();
     auto session = std::make_unique<ClientSession>(*this, std::move(socket));
     clients.emplace(fd, std::move(session));

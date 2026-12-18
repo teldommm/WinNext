@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace winlite::save {
+namespace save {
 
 // Backup file kind from its name: "auto", "before-restore" or "manual".
 std::string backupKind(std::string_view fileName);
@@ -25,4 +25,4 @@ std::optional<std::vector<std::string>> scopeRoots(bool ownProfile,
 std::string uniqueBackupFileName(std::string_view directory, std::string_view prefix,
                                  std::string_view timestamp);
 
-} // namespace winlite::save
+} // namespace save

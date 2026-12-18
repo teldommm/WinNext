@@ -1,7 +1,5 @@
-package com.winlite.ui.theme
+package ui.theme
 
-import com.winlite.R
-import com.winlite.ui.uiStr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -44,15 +42,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.resources.R
+import ui.uiStr
 
 @Composable
-fun WinLiteThemeChoices(
-    selected: WinLiteThemeType,
-    onSelected: (WinLiteThemeType) -> Unit,
+fun ThemeChoices(
+    selected: ThemeType,
+    onSelected: (ThemeType) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pill = rememberSlidingPillState()
-    val themes = WinLiteThemeType.entries
+    val themes = ThemeType.entries
     val colors = MaterialTheme.colorScheme
     SlidingPillHost(
         state = pill,
@@ -93,7 +93,7 @@ fun WinLiteThemeChoices(
 
 @Composable
 private fun ThemeChoiceRow(
-    theme: WinLiteThemeType,
+    theme: ThemeType,
     selected: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
@@ -172,9 +172,9 @@ private fun ThemePreview(colors: ThemePreviewColors) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WinLiteThemePreferenceCard(modifier: Modifier = Modifier) {
+fun ThemePreferenceCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val current = WinLiteThemeManager.currentTheme()
+    val current = ThemeManager.currentTheme()
     var expanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -231,9 +231,9 @@ fun WinLiteThemePreferenceCard(modifier: Modifier = Modifier) {
                 )
                 HorizontalDivider(color = dividerColor())
                 Spacer(Modifier.size(12.dp))
-                WinLiteThemeChoices(
+                ThemeChoices(
                     selected = current,
-                    onSelected = { WinLiteThemeManager.setTheme(context, it) }
+                    onSelected = { ThemeManager.setTheme(context, it) }
                 )
             }
         }
@@ -247,7 +247,7 @@ internal data class ThemePreviewColors(
     val outline: Color
 )
 
-internal fun winLiteThemePreview(theme: WinLiteThemeType): ThemePreviewColors {
+internal fun winLiteThemePreview(theme: ThemeType): ThemePreviewColors {
     val scheme = winLiteColorScheme(theme)
     return ThemePreviewColors(
         background = scheme.background,

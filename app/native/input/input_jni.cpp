@@ -2,8 +2,8 @@
 #include "../input/processing.h"
 #include <jni.h>
 #include <bit>
-using namespace winlite::input;
-#define INPUT(method) Java_com_winlite_input_math_NativeInput_##method
+using namespace input;
+#define INPUT(method) Java_input_math_NativeInput_##method
 extern "C" JNIEXPORT void JNICALL INPUT(physical)(JNIEnv* e,jclass,jfloatArray axes,jfloat dead) {
     if (!axes || e->GetArrayLength(axes)<10) return;
     float v[10];
@@ -67,7 +67,7 @@ extern "C" JNIEXPORT jlong JNICALL INPUT(motion)(JNIEnv* e,jclass,jfloatArray st
 
 #include "input/gamepad/stick_mouse.h"
 #include <new>
-static winlite::NativeHandles<StickMouse, winlite::Resource::Mouse> mice;
+static platform::NativeHandles<StickMouse, platform::Resource::Mouse> mice;
 extern "C" JNIEXPORT jlong JNICALL INPUT(openMouse)(JNIEnv*,jclass) {
     try { return mice.create(); } catch (...) { return 0; }
 }
@@ -96,7 +96,7 @@ extern "C" JNIEXPORT jlong JNICALL INPUT(mouseFrame)(JNIEnv*,jclass,jlong handle
 }
 
 #include "../input/touch_router.h"
-static winlite::NativeHandles<TouchRouter, winlite::Resource::Touch> routers;
+static platform::NativeHandles<TouchRouter, platform::Resource::Touch> routers;
 extern "C" JNIEXPORT jlong JNICALL INPUT(openTouch)(JNIEnv*,jclass) {
     try { return routers.create(); } catch (...) { return 0; }
 }

@@ -5,7 +5,7 @@
 
 #include "common/entries.h"
 
-namespace winlite::launch {
+namespace launch {
 
 constexpr int AudioBufferStepBytes = 512;
 constexpr int MaxAudioBufferBytes = 65536;
@@ -17,7 +17,7 @@ int audioBufferSize(std::string_view value);
 int audioLatencyMs(std::string_view value);
 
 // Applies the ALSA/PulseAudio backend overrides for the selected audio driver.
-void applyAudioOutput(Entries& env, std::string_view driver, std::string_view api,
+void applyAudioOutput(core::Entries& env, std::string_view driver, std::string_view api,
                       std::string_view buffer, std::string_view latency);
 
-} // namespace winlite::launch
+} // namespace launch

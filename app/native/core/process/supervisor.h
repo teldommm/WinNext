@@ -5,7 +5,7 @@
 #include <optional>
 #include <string>
 
-namespace winlite::guest {
+namespace guest {
 
 std::int32_t startSupervisor(std::int32_t ticket, std::string args, std::string vars,
                              std::string cwd, std::optional<std::string> session, bool debug);
@@ -15,4 +15,4 @@ std::int64_t nextSupervisorEvent(char* buffer, std::size_t capacity);
 
 std::int32_t runSupervisorTimed(std::string args, std::string env, std::string cwd, int timeout);
 
-} // namespace winlite::guest
+} // namespace guest

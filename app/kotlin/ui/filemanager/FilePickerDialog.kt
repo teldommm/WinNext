@@ -1,10 +1,5 @@
-package com.winlite.ui.filemanager
+package ui.filemanager
 
-import com.winlite.storage.NativeFileIndex
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogTitle
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -20,13 +15,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,23 +68,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.R
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.findActivity
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.uiStr
+import app.resources.R
+import storage.NativeFileIndex
+import ui.theme.DialogButtonTone
+import ui.theme.DialogScrimColor
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZShapes
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
+import ui.theme.findActivity
+import ui.theme.hairlineColor
+import ui.uiStr
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.winlite.ui.theme.TablerIcons
 
 // Receives the file or folder the person picked. A fun interface so Kotlin callers pass a lambda
 // and Java callers (OnboardingActivity, ControlsEditorActivity) pass a plain lambda too.

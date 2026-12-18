@@ -1,4 +1,4 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
 private const val LAST_KEYCODE = 119
 

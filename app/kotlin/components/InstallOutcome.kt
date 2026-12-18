@@ -1,4 +1,4 @@
-package com.winlite.components
+package components
 
 /** The installed identifier or an error to display. */
 class InstallOutcome private constructor(val id: String?, private val error: String?) {

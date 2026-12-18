@@ -1,15 +1,15 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.storage.windows.NativeWindows
 import android.content.Context
-import com.winlite.components.ImageFs
-import com.winlite.container.Container
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.steam.client.WinLiteSteamSession
-import org.json.JSONObject
+import components.ImageFs
+import container.Container
 import org.json.JSONArray
+import org.json.JSONObject
+import runtime.guest.GuestProcesses
+import steam.client.ClientSession
+import storage.NativeCloudFiles
+import storage.windows.NativeWindows
 import java.io.File
-import com.winlite.storage.NativeCloudFiles
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -58,7 +58,7 @@ object SteamNativeCloud {
         val name = NativeWindows.unix(item.getString("fileName"))
         return if (name.startsWith('%') || prefix.isBlank()) name else "$prefix/$name"
     }
-    private fun listing(session: WinLiteSteamSession, id: Int): JSONObject = JSONObject(session.getCloudFileList(id) ?: error("Steam Cloud request timed out")).also { require(it.has("files") && it.has("currentChangeNumber")) { "Invalid Steam Cloud response" } }
+    private fun listing(session: ClientSession, id: Int): JSONObject = JSONObject(session.getCloudFileList(id) ?: error("Steam Cloud request timed out")).also { require(it.has("files") && it.has("currentChangeNumber")) { "Invalid Steam Cloud response" } }
     fun preview(context: Context, id: Int, container: Container): Plan = operation(context, container) { session, user ->
         val listing = listing(session, id)
         val roots = roots(context, id, container, user)
@@ -167,7 +167,7 @@ object SteamNativeCloud {
         progress(total, total)
         backup.path
     }
-    @Synchronized private fun <T> operation(context: Context, container: Container, block: (WinLiteSteamSession, Long) -> T): T {
+    @Synchronized private fun <T> operation(context: Context, container: Container, block: (ClientSession, Long) -> T): T {
         check(!busy && !SteamSession.gameActive && !SteamSession.downloading) { "Close games and pause downloads before Cloud sync" }
         check(SteamSettings.enabled(context) && SteamSession.signedIn) { "Connect to Steam first" }
         busy = true

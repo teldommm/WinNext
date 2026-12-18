@@ -22,6 +22,8 @@
 #include "window_stretch_frag.h"
 #include "window_postfx_frag.h"
 
+namespace renderer {
+
 namespace {
 VKAPI_ATTR VkBool32 VKAPI_CALL logValidationMessage(
     VkDebugUtilsMessageSeverityFlagBitsEXT severity,
@@ -2065,3 +2067,5 @@ void VulkanRendererContext::clearCustomScissor() {
 }
 
 #pragma GCC diagnostic pop
+
+} // namespace renderer

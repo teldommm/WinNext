@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <mutex>
 
+namespace renderer {
+
 // The NDK Performance Hint API (Android 13 / API 33+) is loaded at runtime. Only
 // the render thread is in the session. Enabling and closing are serialized with reporting.
 class PerfHint {
@@ -50,3 +52,5 @@ private:
     bool creationLogged = false;
     bool failureLogged = false;
 };
+
+} // namespace renderer

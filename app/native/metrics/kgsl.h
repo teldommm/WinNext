@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-namespace winlite::metrics {
+namespace metrics {
 struct Activity {
     uint32_t samples{}, busy{};
     bool moved{};

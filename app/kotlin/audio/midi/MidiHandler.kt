@@ -1,4 +1,4 @@
-package com.winlite.audio.midi
+package audio.midi
 
 import android.content.Context
 import android.content.res.AssetManager

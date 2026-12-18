@@ -1,21 +1,17 @@
-package com.winlite.steam
-
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.uiStr
+package steam
 
 import android.widget.ImageView
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asImageBitmap
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,25 +21,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.resources.R
 import com.bumptech.glide.Glide
-import com.winlite.R
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.rememberInitialListFade
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import storage.FileUtils
+import ui.library.LibraryImageCache
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZProgressBar
+import ui.theme.WinZShapes
+import ui.theme.WinZSpinner
+import ui.theme.controlAccentColor
+import ui.theme.rememberInitialListFade
+import ui.uiStr
 import java.io.File
 
 @Composable fun SteamManagerScreen(state: SteamUiSnapshot, initialTab: Int, onBack: () -> Unit, signOut: () -> Unit, openGame: (Int) -> Unit) {
@@ -92,7 +96,7 @@ import java.io.File
         RevealSection(state.restoring || (!state.signedIn && state.savedAccount)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(steamStatusText(state.status), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                if (state.restoring) com.winlite.ui.theme.WinZSpinner(18.dp, 2.dp)
+                if (state.restoring) WinZSpinner(18.dp, 2.dp)
                 else if (!state.gameActive) TextButton(onClick = { SteamSession.reconnect() }) { Text(uiStr(R.string.steam_ui_retry)) }
             }
         }
@@ -205,12 +209,12 @@ import java.io.File
         value = if (!installed) null else withContext(Dispatchers.IO) {
             runCatching {
                 val shortcut = SteamGames.shortcut(context, id) ?: return@runCatching null
-                val name = com.winlite.storage.FileUtils.getBasename(shortcut.file.path)
+                val name = FileUtils.getBasename(shortcut.file.path)
                 val root = android.os.Environment.getExternalStorageDirectory()
                 fun pick(dir: String, file: String, wideOnly: Boolean): Pair<android.graphics.Bitmap, Boolean>? {
                     val f = File(File(root, dir), file)
                     if (!f.isFile || f.length() <= 0) return null
-                    val bitmap = com.winlite.ui.library.LibraryImageCache.load(f.path) ?: return null
+                    val bitmap = LibraryImageCache.load(f.path) ?: return null
                     val wide = bitmap.width >= bitmap.height * 1.3f
                     return if (wideOnly && !wide) bitmap to false else bitmap to wide
                 }
@@ -259,7 +263,7 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
                     if (state.downloading) {
                         if (state.total > 0 && !state.downloadFinalizing) {
                             SteamProgress(state.done.toFloat() / state.total, Modifier.fillMaxWidth())
-                        } else com.winlite.ui.theme.WinZProgressBar(null, Modifier.fillMaxWidth())
+                        } else WinZProgressBar(null, Modifier.fillMaxWidth())
                     }
                     if (state.downloading) Text(downloadTimingText(state), style = MaterialTheme.typography.bodySmall)
                     Text("${state.done / 1048576} / ${state.total / 1048576} MB", style = MaterialTheme.typography.bodySmall)
@@ -289,7 +293,7 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
     }
     if (confirmRemove && state.id > 0 && !installed && !state.downloading) {
         SteamDialog(onDismissRequest = { confirmRemove = false }, cardWidth = 320.dp) {
-            com.winlite.ui.theme.ThemedDialogTitle(uiStr(R.string.steam_download_cancel_delete), showDivider = false)
+            ThemedDialogTitle(uiStr(R.string.steam_download_cancel_delete), showDivider = false)
             ThemedDialogScrollBody { ThemedDialogMessage(uiStr(R.string.steam_download_cancel_confirm)) }
             Spacer(Modifier.height(12.dp))
             SteamDialogButtons { button ->

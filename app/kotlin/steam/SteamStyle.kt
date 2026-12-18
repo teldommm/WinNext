@@ -1,63 +1,65 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import com.winlite.ui.theme.SlidingPillHost
-import com.winlite.ui.theme.SlidingPillState
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.keepInViewWhen
-import com.winlite.ui.theme.rememberSlidingPillState
-import com.winlite.ui.theme.slidingPillTarget
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.WinZTheme
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveColor
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.DialogSystemBarsPolicy
-import com.winlite.ui.session.sidebar.SidebarChoiceItem
-import com.winlite.ui.theme.translucentControlFill
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
-import com.winlite.ui.uiStr
+import androidx.compose.ui.unit.dp
+import app.resources.R
+import ui.session.sidebar.SidebarChoiceItem
+import ui.theme.DialogSystemBarsPolicy
+import ui.theme.SlidingPillHost
+import ui.theme.SlidingPillState
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.WinZMotion
+import ui.theme.WinZProgressBar
+import ui.theme.WinZShapes
+import ui.theme.WinZTheme
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.destructiveColor
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
+import ui.theme.keepInViewWhen
+import ui.theme.rememberSlidingPillState
+import ui.theme.slidingPillTarget
+import ui.theme.translucentControlFill
+import ui.uiStr
 
 // Steam screens use WinLite's own look and nothing of their own: the WinZ theme (black / white /
 // AMOLED), its shapes and the same card, row, header and control treatment as Settings.
@@ -214,7 +216,7 @@ internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVect
 
 /** Progress bar that glides to its new value instead of stepping. */
 @Composable internal fun SteamProgress(progress: Float, modifier: Modifier = Modifier) {
-    com.winlite.ui.theme.WinZProgressBar(progress, modifier)
+    WinZProgressBar(progress, modifier)
 }
 
 @Composable internal fun steamButtonColors() = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
@@ -341,4 +343,4 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
  * thing the sheets did). Every Steam dialog goes through this.
  */
 @Composable internal fun SteamDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, cardWidth: Dp? = null, content: @Composable ColumnScope.() -> Unit) =
-    com.winlite.ui.theme.ThemedDialog(onDismissRequest, modifier, cardWidth) { DialogSystemBarsPolicy(); content() }
+    ThemedDialog(onDismissRequest, modifier, cardWidth) { DialogSystemBarsPolicy(); content() }

@@ -1,15 +1,15 @@
-package com.winlite.platform.logging
+package platform.logging
 
-import android.os.Process as AndroidProcess
 import android.util.Log
-import com.winlite.platform.ApplicationTasks
-import com.winlite.platform.Callback
+import platform.ApplicationTasks
+import platform.Callback
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
+import android.os.Process as AndroidProcess
 
-class WinLiteLogcatLogger(private val outputFile: File) : Callback<String?> {
+class LogcatLogger(private val outputFile: File) : Callback<String?> {
     private val writerLock = Any()
     private val captureTasks = ApplicationTasks(1)
     @Volatile private var running = false
@@ -150,6 +150,6 @@ class WinLiteLogcatLogger(private val outputFile: File) : Callback<String?> {
     }
 
     private companion object {
-        const val TAG = "WinLiteLogcatLogger"
+        const val TAG = "LogcatLogger"
     }
 }

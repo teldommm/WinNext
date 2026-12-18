@@ -1,4 +1,4 @@
-package com.winlite.input
+package input
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -16,17 +16,17 @@ import android.view.PointerIcon
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import com.winlite.R
-import com.winlite.graphics.ViewTransformation
-import com.winlite.input.math.MotionAccumulator
-import com.winlite.input.math.NativeInput
-import com.winlite.input.math.PointerAccel
-import com.winlite.input.math.XForm
-import com.winlite.platform.AppUtils
-import com.winlite.runtime.guest.MouseEventFlags
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.runtime.x11.Pointer.Button
-import com.winlite.runtime.x11.XServer
+import app.resources.R
+import graphics.ViewTransformation
+import input.math.MotionAccumulator
+import input.math.NativeInput
+import input.math.PointerAccel
+import input.math.XForm
+import platform.AppUtils
+import runtime.guest.MouseEventFlags
+import runtime.x11.NativeX11View
+import runtime.x11.Pointer.Button
+import runtime.x11.XServer
 import kotlin.math.abs
 
 class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, private val xServer: XServer) : View(context) {

@@ -1,44 +1,38 @@
-package com.winlite.ui.theme
+package ui.theme
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import com.winlite.ui.uiStr
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.SliderColors
@@ -46,6 +40,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -56,35 +51,40 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
-import kotlin.math.exp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
-import com.winlite.R
+import app.resources.R
+import ui.uiStr
+import kotlin.math.exp
 
-enum class WinLiteThemeType(
+enum class ThemeType(
     val id: String,
     @StringRes private val nameRes: Int,
     @StringRes private val descriptionRes: Int
@@ -98,35 +98,35 @@ enum class WinLiteThemeType(
     val description: String get() = uiStr(descriptionRes)
 
     companion object {
-        fun fromId(id: String?): WinLiteThemeType = values().firstOrNull { it.id == id } ?: BLACK
+        fun fromId(id: String?): ThemeType = values().firstOrNull { it.id == id } ?: BLACK
     }
 }
 
-object WinLiteThemeManager {
+object ThemeManager {
     private const val PREF_KEY = "winlator_ui_theme"
-    private val currentState = mutableStateOf(WinLiteThemeType.BLACK)
+    private val currentState = mutableStateOf(ThemeType.BLACK)
     private var initialized = false
 
     private fun ensureInitialized(context: Context) {
         if (initialized) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        currentState.value = WinLiteThemeType.fromId(prefs.getString(PREF_KEY, WinLiteThemeType.BLACK.id))
+        currentState.value = ThemeType.fromId(prefs.getString(PREF_KEY, ThemeType.BLACK.id))
         initialized = true
     }
 
     @Composable
-    fun currentTheme(): WinLiteThemeType {
+    fun currentTheme(): ThemeType {
         val context = LocalContext.current
         ensureInitialized(context)
         return currentState.value
     }
 
-    fun currentTheme(context: Context): WinLiteThemeType {
+    fun currentTheme(context: Context): ThemeType {
         ensureInitialized(context)
         return currentState.value
     }
 
-    fun setTheme(context: Context, theme: WinLiteThemeType) {
+    fun setTheme(context: Context, theme: ThemeType) {
         ensureInitialized(context)
         if (currentState.value == theme) return
         PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
@@ -171,38 +171,38 @@ private val BlackColors = darkColorScheme(
 // than each theme's own neutral primary.
 private val ControlAccent = Color(0xFF3B82F6)
 
-internal fun controlAccentFor(theme: WinLiteThemeType): Color = ControlAccent
+internal fun controlAccentFor(theme: ThemeType): Color = ControlAccent
 
 @Composable
-fun controlAccentColor(): Color = controlAccentFor(WinLiteThemeManager.currentTheme())
+fun controlAccentColor(): Color = controlAccentFor(ThemeManager.currentTheme())
 
-internal fun destructiveFor(theme: WinLiteThemeType): Color = DestructiveRed
+internal fun destructiveFor(theme: ThemeType): Color = DestructiveRed
 
 @Composable
-fun destructiveColor(): Color = destructiveFor(WinLiteThemeManager.currentTheme())
+fun destructiveColor(): Color = destructiveFor(ThemeManager.currentTheme())
 
 @Composable
 internal fun destructiveListColor(): Color =
-    if (WinLiteThemeManager.currentTheme() == WinLiteThemeType.WHITE) Color(0xFFBA1A1A)
+    if (ThemeManager.currentTheme() == ThemeType.WHITE) Color(0xFFBA1A1A)
     else Color(0xFFFFB4AB)
 
 // These cards sit on top of the sidebar backdrop and use each theme's neutral tint.
 @Composable
 fun sidebarCardFillColor(): Color {
     val colors = MaterialTheme.colorScheme
-    return when (WinLiteThemeManager.currentTheme()) {
-        WinLiteThemeType.WHITE -> colors.surface.copy(alpha = 0.45f)
-        WinLiteThemeType.BLACK -> colors.surfaceVariant.copy(alpha = 0.45f)
-        WinLiteThemeType.AMOLED -> colors.surface.copy(alpha = 0.30f)
+    return when (ThemeManager.currentTheme()) {
+        ThemeType.WHITE -> colors.surface.copy(alpha = 0.45f)
+        ThemeType.BLACK -> colors.surfaceVariant.copy(alpha = 0.45f)
+        ThemeType.AMOLED -> colors.surface.copy(alpha = 0.30f)
     }
 }
 
 // The selected section and session control need a stronger fill than content cards.
 @Composable
-fun sidebarRailHighlightColor(): Color = when (WinLiteThemeManager.currentTheme()) {
-    WinLiteThemeType.BLACK -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-    WinLiteThemeType.WHITE -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    WinLiteThemeType.AMOLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+fun sidebarRailHighlightColor(): Color = when (ThemeManager.currentTheme()) {
+    ThemeType.BLACK -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+    ThemeType.WHITE -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    ThemeType.AMOLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
 }
 
 // One border and one divider color for the whole app (borders used to be drawn at nine
@@ -386,10 +386,10 @@ private val WhiteColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE1E3E8)
 )
 
-internal fun winLiteColorScheme(theme: WinLiteThemeType): ColorScheme = when (theme) {
-    WinLiteThemeType.WHITE -> WhiteColors
-    WinLiteThemeType.BLACK -> BlackColors
-    WinLiteThemeType.AMOLED -> AmoledColors
+internal fun winLiteColorScheme(theme: ThemeType): ColorScheme = when (theme) {
+    ThemeType.WHITE -> WhiteColors
+    ThemeType.BLACK -> BlackColors
+    ThemeType.AMOLED -> AmoledColors
 }
 
 // The app's typeface: Inter (SIL Open Font License, see LICENSE-Inter-OFL.txt), bundled so the
@@ -427,7 +427,7 @@ fun TextStyle.tabularNumbers(): TextStyle = this.copy(fontFeatureSettings = "tnu
 
 // Every style uses the bundled family with Inter's tracking. (Styles left undefined used to fall
 // back to Material3's defaults, with a different family object and extra letter-spacing.)
-private val WinLiteTypography = Typography(
+private val AppTypography = Typography(
     displayLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 52.sp, lineHeight = 58.sp, letterSpacing = interTracking(52f)),
     displayMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 50.sp, letterSpacing = interTracking(44f)),
     displaySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 44.sp, letterSpacing = interTracking(38f)),
@@ -461,20 +461,20 @@ object WinZShapes {
     val ExtraLarge = RoundedCornerShape(22.dp)
 }
 
-private val WinLiteShapes = Shapes(
+private val AppShapes = Shapes(
     extraSmall = WinZShapes.ExtraSmall, small = WinZShapes.Small,
     medium = WinZShapes.Medium, large = WinZShapes.Large,
     extraLarge = WinZShapes.ExtraLarge
 )
 
 @Composable
-fun WinLiteTheme(content: @Composable () -> Unit) {
-    val theme = WinLiteThemeManager.currentTheme()
+fun AppTheme(content: @Composable () -> Unit) {
+    val theme = ThemeManager.currentTheme()
     val colors = winLiteColorScheme(theme)
     ConfigureComposeHostFocus()
     HideSystemBars(theme)
     ApplyWindowBackground(colors)
-    MaterialTheme(colorScheme = colors, typography = WinLiteTypography, shapes = WinLiteShapes) {
+    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
         ClearFocusWhenKeyboardHides(focusManager)
@@ -515,18 +515,18 @@ private fun ClearFocusWhenKeyboardHides(focusManager: FocusManager) {
 }
 
 @Composable
-fun WinZTheme(content: @Composable () -> Unit) = WinLiteTheme(content)
+fun WinZTheme(content: @Composable () -> Unit) = AppTheme(content)
 
 // Lightweight variant for floating overlays added directly into an existing screen
 // (see AboutDialogHost / ThemedAlertHost): gives the same color scheme/typography/shapes
 // as WinZTheme, but skips the opaque full-screen Surface, system-bar and focus setup that
-// WinLiteTheme applies for full-screen hosts — those would paint over/hide the screen
+// AppTheme applies for full-screen hosts — those would paint over/hide the screen
 // the overlay is meant to float on top of.
 @Composable
 fun WinZOverlayTheme(content: @Composable () -> Unit) {
-    val theme = WinLiteThemeManager.currentTheme()
+    val theme = ThemeManager.currentTheme()
     val colors = winLiteColorScheme(theme)
-    MaterialTheme(colorScheme = colors, typography = WinLiteTypography, shapes = WinLiteShapes) {
+    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
         content()
     }
 }
@@ -564,7 +564,7 @@ private fun ConfigureComposeHostFocus() {
 }
 
 @Composable
-private fun HideSystemBars(theme: WinLiteThemeType) {
+private fun HideSystemBars(theme: ThemeType) {
     val activity = LocalContext.current.findActivity()
     val colors = winLiteColorScheme(theme)
     // Portrait keeps the status bar visible, landscape hides the bars (see WinZSystemBars).
@@ -574,7 +574,7 @@ private fun HideSystemBars(theme: WinLiteThemeType) {
         if (window != null) {
             window.setLegacySystemBarColors(colors.background.toArgb())
             val controller = WindowInsetsControllerCompat(window, window.decorView)
-            val light = theme == WinLiteThemeType.WHITE
+            val light = theme == ThemeType.WHITE
             controller.isAppearanceLightStatusBars = light
             controller.isAppearanceLightNavigationBars = light
         }

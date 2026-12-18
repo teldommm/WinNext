@@ -1,24 +1,11 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.R
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogTitle
-import androidx.compose.runtime.key
-import androidx.compose.runtime.SideEffect
-import com.winlite.ui.theme.AppearOnAdd
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.uiStr
-import androidx.activity.compose.BackHandler
-
-import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.app.Activity
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -42,10 +29,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,12 +47,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -75,16 +64,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.storage.network.DriverRepo
-import com.winlite.storage.network.RemoteSources
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import storage.network.DriverRepo
+import storage.network.RemoteSources
+import ui.theme.AppearOnAdd
+import ui.theme.DialogScrimColor
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
+import ui.toast.WinToast
+import ui.uiStr
 
 // "Winlator servers" (the button in the component manager): one window for the remote addresses of
 // components, drivers and input controls (component catalog, driver repositories, input-controls
@@ -97,7 +96,7 @@ import com.winlite.ui.toast.WinToast
 //
 // Edits are a draft until Save; the values are stored through RemoteSources (blank / default means
 // "no override"), so the rest of the app reads them from there and needs no other plumbing.
-object WinLiteServicesDialog {
+object ServicesDialog {
     private const val VIEW_TAG = "winlite_services_dialog"
 
     @JvmStatic

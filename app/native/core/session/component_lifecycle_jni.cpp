@@ -6,7 +6,7 @@
 #include "session/component_lifecycle.h"
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_winlite_runtime_SessionBridge_nativeStartOrder(JNIEnv* env, jclass, jintArray kinds) {
+Java_runtime_SessionBridge_nativeStartOrder(JNIEnv* env, jclass, jintArray kinds) {
     if (!kinds) return nullptr;
     try {
         const jsize count = env->GetArrayLength(kinds);
@@ -14,12 +14,12 @@ Java_com_winlite_runtime_SessionBridge_nativeStartOrder(JNIEnv* env, jclass, jin
         if (count > 0) env->GetIntArrayRegion(kinds, 0, count, raw.data());
         if (env->ExceptionCheck()) return nullptr;
 
-        std::vector<winlite::ComponentKind> registered;
+        std::vector<core::ComponentKind> registered;
         registered.reserve(raw.size());
         for (const jint kind : raw) {
-            registered.push_back(static_cast<winlite::ComponentKind>(kind));
+            registered.push_back(static_cast<core::ComponentKind>(kind));
         }
-        const auto order = winlite::session::componentStartOrder(registered);
+        const auto order = session::componentStartOrder(registered);
         auto result = env->NewIntArray(static_cast<jsize>(order.size()));
         if (!result) return nullptr;
         if (!order.empty()) {

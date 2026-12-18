@@ -1,20 +1,20 @@
-package com.winlite.ui.session
+package ui.session
 
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
-import com.winlite.R
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.ui.UiStrings
-import com.winlite.ui.hud.FrameRating
-import com.winlite.ui.hud.WinLiteHUD
-import com.winlite.ui.session.sidebar.HudPanelCallbacks
-import com.winlite.ui.session.sidebar.HudPanelState
-import com.winlite.ui.session.sidebar.HudSidebarPanelHost
-import com.winlite.ui.session.sidebar.IngameSidebarController
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import container.Container
+import container.Shortcut
+import runtime.x11.NativeX11View
+import ui.UiStrings
+import ui.hud.FrameRating
+import ui.hud.HudView
+import ui.session.sidebar.HudPanelCallbacks
+import ui.session.sidebar.HudPanelState
+import ui.session.sidebar.HudSidebarPanelHost
+import ui.session.sidebar.IngameSidebarController
+import ui.toast.WinToast
 
 internal class SessionHud(
     private val activity: XServerDisplayActivity,
@@ -25,7 +25,7 @@ internal class SessionHud(
     private val shortcut: Shortcut?
 ) {
     private var classicHud: FrameRating? = null
-    private var modernHud: WinLiteHUD? = null
+    private var modernHud: HudView? = null
 
     fun showInitialMode() {
         val mode = resolveMode(container, shortcut)
@@ -39,8 +39,8 @@ internal class SessionHud(
             else -> resolveMode(container, shortcut)
         }
         val state = HudPanelState(
-            currentMode != 0, currentMode == 2, WinLiteHUD.getSavedScalePercent(activity),
-            WinLiteHUD.getSavedAlphaPercent(activity), FrameRating.getSavedScalePercent(activity),
+            currentMode != 0, currentMode == 2, HudView.getSavedScalePercent(activity),
+            HudView.getSavedAlphaPercent(activity), FrameRating.getSavedScalePercent(activity),
             FrameRating.getSavedAlphaPercent(activity), enableLogs
         )
         HudSidebarPanelHost.attach(sidebar, R.id.LLSubFPS, state, object : HudPanelCallbacks {
@@ -79,8 +79,8 @@ internal class SessionHud(
                 when {
                     isModern && modern != null -> modern.resetLayout()
                     isModern -> {
-                        WinLiteHUD.resetSavedLayout(activity)
-                        WinLiteHUD.resetSavedMetrics(activity)
+                        HudView.resetSavedLayout(activity)
+                        HudView.resetSavedMetrics(activity)
                     }
                     classic != null -> classic.resetLayout()
                     else -> FrameRating.resetSavedLayout(activity)
@@ -96,7 +96,7 @@ internal class SessionHud(
 
     private fun enableHudLazily(style: Int) {
         if (style == 2) {
-            val hud = modernHud ?: WinLiteHUD(activity).also {
+            val hud = modernHud ?: HudView(activity).also {
                 modernHud = it
                 it.visibility = View.GONE
                 root.addView(it)

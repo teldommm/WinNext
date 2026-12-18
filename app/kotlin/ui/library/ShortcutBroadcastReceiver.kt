@@ -1,4 +1,4 @@
-package com.winlite.ui.library
+package ui.library
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,7 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.util.Log
 import android.widget.Toast
-import com.winlite.ui.toast.WinToast
+import ui.toast.WinToast
 
 class ShortcutBroadcastReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

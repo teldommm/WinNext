@@ -223,7 +223,7 @@ impl CMClientRuntime {
                     .core
                     .license_list()
                     .iter()
-                    .map(cm_bridge::WinLiteCmLicenseEntry::from)
+                    .map(cm_bridge::CmLicenseEntry::from)
                     .collect::<Vec<_>>();
                 cm_bridge::global_bridge()
                     .observers()

@@ -1,4 +1,4 @@
-package com.winlite.storage.network
+package storage.network
 
 import java.util.Locale
 

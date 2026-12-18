@@ -1,8 +1,8 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
-import com.winlite.input.gamepad.ExternalController
+import input.gamepad.ExternalController
 
 /** Translates Android key events. The Rust X server owns the pressed keys and modifiers. */
 class Keyboard(private val xServer: XServer) {

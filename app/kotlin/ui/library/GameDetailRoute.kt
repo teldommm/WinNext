@@ -1,7 +1,5 @@
-package com.winlite.ui.library
+package ui.library
 
-import com.winlite.R
-import androidx.compose.runtime.mutableStateOf
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -9,26 +7,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.ContainerManager
-import com.winlite.container.Shortcut
-import com.winlite.storage.FileUtils
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.session.XServerDisplayActivity
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.shortcut.ShortcutSettingsComposeDialog
-import com.winlite.ui.theme.findActivity
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import components.content.ContentsManager
+import container.ContainerManager
+import container.Shortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import steam.artwork.ArtworkRepository
+import storage.FileUtils
+import ui.ThemedAlertHost
+import ui.session.XServerDisplayActivity
+import ui.shell.MainActivity
+import ui.shortcut.ShortcutSettingsComposeDialog
+import ui.theme.findActivity
+import ui.toast.WinToast
 import java.io.File
-import com.winlite.steam.artwork.ArtworkRepository
 
 // Game detail as a MainShell detail entry (replaces GameDetailFragment). Same actions; the
 // runtime subtitle (which syncs ContentsManager — disk work) is now resolved off the main thread
@@ -171,7 +171,7 @@ private fun GameDetailLoaded(
             override fun onFavorite(favorite: Boolean) {
                 shortcut.putExtra("favorite", if (favorite) "1" else "0")
                 if (shortcut.saveData()) onLibraryChanged()
-                else com.winlite.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
+                else WinToast.show(activity, R.string.ui_shortcut_save_failed)
             }
 
             // Same clean-up as the Library tile's Remove: the shortcut file and its .lnk/.bat, the

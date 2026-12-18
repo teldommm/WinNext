@@ -1,20 +1,19 @@
-package com.winlite.ui.shell
+package ui.shell
 
-import com.winlite.container.Shortcut
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.ui.platform.LocalConfiguration
-import android.content.res.Configuration
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -23,13 +22,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.winlite.ui.container.ContainerEditor
-import com.winlite.ui.library.GameDetailRoute
-import com.winlite.ui.settings.ComponentManagerRoute
-import com.winlite.ui.settings.ContainersSettingsRoute
+import app.resources.R
+import container.Shortcut
+import ui.container.ContainerEditor
+import ui.library.GameDetailRoute
+import ui.settings.ComponentManagerRoute
+import ui.settings.ContainersSettingsRoute
 
 // Detail screens — everything that used to be pushed as a Fragment onto FLFragmentContainer's
 // back stack. They now live in MainShell's own stack, drawn above the tabs:
@@ -120,7 +121,7 @@ private fun DetailContent(controller: MainShellController, detail: ShellDetail, 
             shortcutPath = detail.shortcutPath,
             preloaded = detail.preloaded,
             onClose = close,
-            onLibraryChanged = { controller.requestRefresh(com.winlite.R.id.main_menu_shortcuts) }
+            onLibraryChanged = { controller.requestRefresh(R.id.main_menu_shortcuts) }
         )
         ShellDetail.Containers -> ContainersSettingsRoute(
             isTop = isTop,

@@ -1,19 +1,18 @@
-package com.winlite.ui
+package ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.text.style.TextAlign
-import com.winlite.ui.theme.WinZSpinner
-import com.winlite.ui.theme.DialogScrimColor
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,16 +21,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.controlAccentColor
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.ui.input.pointer.pointerInput
-import com.winlite.ui.theme.WinZMotion
+import ui.theme.DialogScrimColor
+import ui.theme.ThemedDialogSurface
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZSpinner
+import ui.theme.controlAccentColor
 
 // Themed replacement for PreloaderDialog's "standard preloader" mode — an indeterminate
 // spinner + message card, matching ThemedDownloadProgressHost's card (the reinstall-imagefs/

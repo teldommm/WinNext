@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace winlite::session {
+namespace session {
 
 // The prefix remains reserved until after the optional save.
 enum class ShutdownStep : int32_t {
@@ -16,4 +16,4 @@ inline constexpr std::array shutdownOrder{
     ShutdownStep::SaveIfStopped, ShutdownStep::Release, ShutdownStep::Complete
 };
 
-} // namespace winlite::session
+} // namespace session

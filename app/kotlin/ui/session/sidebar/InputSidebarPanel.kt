@@ -1,6 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,14 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.controlAccentColor
+import ui.uiStr
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.TablerIcons
 
 // One entry in the controls-profile dropdown. Plain data holder so this file doesn't need
-// to depend on com.winlite.input.controls.ControlsProfile — Java builds this list from it.
+// to depend on input.controls.ControlsProfile — Java builds this list from it.
 data class InputProfileOption(val id: Int, val name: String)
 
 // Everything the panel needs to render one frame. Java rebuilds this fresh (from

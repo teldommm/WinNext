@@ -1,4 +1,4 @@
-package com.winlite.ui.library
+package ui.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -32,9 +32,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZShapes
+import ui.theme.DialogScrimColor
+import ui.theme.WinZMotion
+import ui.theme.WinZShapes
 import kotlin.math.roundToInt
 
 /** In-window overlay so the executable picker and local save manager can open above it. */

@@ -1,7 +1,7 @@
 #pragma once
 #include "windows_binary.h"
 
-namespace winlite::files {
+namespace files {
 using Text = std::u16string;
 using View = std::u16string_view;
 

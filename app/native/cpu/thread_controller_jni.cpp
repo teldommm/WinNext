@@ -2,12 +2,12 @@
 #include "cpu/thread_worker.h"
 #include <jni.h>
 
-using winlite::guest::AdpfApi;
-using winlite::guest::GuestWorker;
+using guest::AdpfApi;
+using guest::GuestWorker;
 
 // Java serializes commands and transfers the handle exactly once to the join thread.
-static winlite::NativeHandles<GuestWorker, winlite::Resource::Guest> workers;
-#define GUEST_JNI(type, name) extern "C" JNIEXPORT type JNICALL Java_com_winlite_runtime_cpu_ThreadAffinity_##name
+static platform::NativeHandles<GuestWorker, platform::Resource::Guest> workers;
+#define GUEST_JNI(type, name) extern "C" JNIEXPORT type JNICALL Java_runtime_cpu_ThreadAffinity_##name
 
 GUEST_JNI(jlong, create)(JNIEnv*, jclass, jint cpus) {
     try {

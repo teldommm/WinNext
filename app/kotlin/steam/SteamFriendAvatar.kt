@@ -1,6 +1,5 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.ui.theme.TablerIcons
 import android.widget.ImageView
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -12,6 +11,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ui.theme.TablerIcons
 import java.io.File
 import java.net.URL
 

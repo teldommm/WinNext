@@ -1,6 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.uiStr
 import android.graphics.Bitmap
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke
@@ -41,13 +40,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.settings.CpuSelectorChip
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.sidebarCardFillColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.settings.CpuSelectorChip
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.theme.sidebarCardFillColor
+import ui.uiStr
 
 // One process row. rawName is the exact name WinHandler/Windows reports (used for the
 // bring-to-front/kill calls); displayName additionally carries the " *32" suffix

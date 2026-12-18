@@ -8,8 +8,8 @@
 #include <dirent.h>
 #include <memory>
 
-namespace winlite::xinput {
-using namespace winlite::files;
+namespace xinput {
+using namespace files;
 constexpr std::array<string_view,6> dlls{"xinput1_1","xinput1_2","xinput1_3","xinput1_4","xinput9_1_0","xinputuap"};
 constexpr string_view marker="WINLITE-XInput";
 constexpr int directory=O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW;
@@ -235,11 +235,11 @@ void install(const string& prefix,const Plan& plan,bool arm,const VerifiedAssets
 }
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_winlite_input_xinput_DirectXInput_prepare(
+extern "C" JNIEXPORT jlong JNICALL Java_input_xinput_DirectXInput_prepare(
         JNIEnv* env,jclass,jbyteArray prefix,jbyteArray tmpDir,jbyteArray overrides,jbyteArray command,
         jboolean arm,jobject assets,jobjectArray values) {
-    using namespace winlite::files;
-    using namespace winlite::xinput;
+    using namespace files;
+    using namespace xinput;
     try {
         const auto root=path(env,prefix);
         try {
@@ -248,7 +248,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_winlite_input_xinput_DirectXInput_pr
             AAssetManager* manager=plan.direct ? AAssetManager_fromJava(env,assets) : nullptr;
             check(!plan.direct || manager,"Cannot access XInput assets");
             const VerifiedAssets libraries(manager);
-            auto session=plan.direct ? std::make_shared<winlite::pad::Session>(path(env,tmpDir)) : nullptr;
+            auto session=plan.direct ? std::make_shared<pad::Session>(path(env,tmpDir)) : nullptr;
             std::array<Fd,4> dirs;
             Replacements changes;
             install(root,plan,arm,libraries,changes,dirs);
@@ -259,7 +259,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_winlite_input_xinput_DirectXInput_pr
                 env->SetObjectArrayElement(values,1,array(env,session->environmentValue()));
                 check(!env->ExceptionCheck(),"Cannot return XInput slots");
             }
-            const auto handle=winlite::pad::sessions.add(std::move(session));
+            const auto handle=pad::sessions.add(std::move(session));
             changes.commit();
             return handle;
         } catch (const std::exception&) {

@@ -1,4 +1,4 @@
-package com.winlite.ui.library
+package ui.library
 
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
-import com.winlite.steam.artwork.ArtworkRepository
 import kotlinx.coroutines.isActive
+import steam.artwork.ArtworkRepository
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt

@@ -1,10 +1,10 @@
-package com.winlite.runtime.process
+package runtime.process
 
 import android.util.Log
-import com.winlite.platform.Callback
-import com.winlite.runtime.LaunchEnvironment
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.storage.NativeFiles
+import platform.Callback
+import runtime.LaunchEnvironment
+import runtime.guest.GuestProcesses
+import storage.NativeFiles
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList

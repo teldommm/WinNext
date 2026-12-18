@@ -1,10 +1,12 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,30 +18,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinLiteThemeManager
-import com.winlite.ui.theme.WinLiteThemeType
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.getValue
-import androidx.compose.animation.core.animateFloatAsState
-import com.winlite.ui.theme.hairlineColor
+import ui.theme.ThemeManager
+import ui.theme.ThemeType
+import ui.theme.WinZOverlayTheme
+import ui.theme.hairlineColor
 
 // The whole in-game sidebar (шторка) as ONE composition.
 //
@@ -102,7 +102,7 @@ object IngameSidebarHost {
 // Floating surface also used by the controls editor and magnifier.
 @Composable
 internal fun sidebarPanelColor(): Color =
-    if (WinLiteThemeManager.currentTheme() == WinLiteThemeType.BLACK) {
+    if (ThemeManager.currentTheme() == ThemeType.BLACK) {
         MaterialTheme.colorScheme.background.copy(alpha = 0.9f)
     } else {
         MaterialTheme.colorScheme.surface
@@ -117,10 +117,10 @@ private fun IngameSidebar(
     val shape = MaterialTheme.shapes.extraLarge // 22dp, same as sidebar_panel_bg
     val scrollStates = remember { HashMap<Int, ScrollState>() }
     val slideOffsetPx = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val backdropOpacity = when (WinLiteThemeManager.currentTheme()) {
-        WinLiteThemeType.WHITE -> 0.88f
-        WinLiteThemeType.BLACK -> 0.82f
-        WinLiteThemeType.AMOLED -> 0.88f
+    val backdropOpacity = when (ThemeManager.currentTheme()) {
+        ThemeType.WHITE -> 0.88f
+        ThemeType.BLACK -> 0.82f
+        ThemeType.AMOLED -> 0.88f
     }
 
     // Margins match the old IngameSidebarCard (start 6 / top 10 / end 10 / bottom 10).

@@ -1,15 +1,15 @@
-package com.winlite.runtime
+package runtime
 
 import android.content.Context
-import com.winlite.R
-import com.winlite.components.ProtonPackageManager
-import com.winlite.components.content.ContentProfile
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.platform.DefaultVersion
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.storage.NativeFileIndex
+import app.resources.R
+import components.ProtonPackageManager
+import components.content.ContentProfile
+import components.content.ContentsManager
+import container.Container
+import container.Shortcut
+import platform.DefaultVersion
+import runtime.wine.WineInfo
+import storage.NativeFileIndex
 import java.io.File
 
 internal object RuntimeSelection {

@@ -12,9 +12,9 @@
 #include "core/protocol_object.h"
 #include "core/display_runtime.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
-ClientSession::ClientSession(DisplayRuntime& server, winlite::OwnedDescriptor socket)
+ClientSession::ClientSession(DisplayRuntime& server, platform::OwnedDescriptor socket)
     : server(server), connection(std::move(socket)), requestStream(connection.Get()) {
     reply_buffer.reserve(256);
     rid_base = server.GetResourceIDs().Acquire();
@@ -338,4 +338,4 @@ bool ClientSession::CommandStreamReady() {
     return true;
 }
 
-} // namespace winlite::x11
+} // namespace x11

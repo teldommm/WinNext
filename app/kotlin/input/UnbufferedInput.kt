@@ -1,4 +1,4 @@
-package com.winlite.input
+package input
 
 import android.app.Activity
 import android.os.Build

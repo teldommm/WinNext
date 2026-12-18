@@ -1,6 +1,6 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
-import com.winlite.storage.FileUtils
+import storage.FileUtils
 import java.io.File
 
 class UnixSocketConfig private constructor(@JvmField val path: String) {

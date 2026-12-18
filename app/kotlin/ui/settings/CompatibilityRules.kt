@@ -1,4 +1,4 @@
-package com.winlite.ui.settings
+package ui.settings
 
 internal fun isVkd3dEnabled(version: String): Boolean =
     version.isNotBlank() && !version.equals("None", ignoreCase = true)

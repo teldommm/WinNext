@@ -1,10 +1,9 @@
-package com.winlite.steam.client
+package steam.client
 
-import com.winlite.storage.NativeFileIndex
 import android.content.Context
+import storage.NativeFileIndex
 import timber.log.Timber
 import java.io.File
-
 
 object CaBundleExtractor {
 

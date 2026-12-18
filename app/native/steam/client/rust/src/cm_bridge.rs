@@ -20,27 +20,27 @@ use std::time::{Duration, SystemTime};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct WinLiteCmRichPresenceKV {
+pub struct CmRichPresenceKV {
     pub key: *const c_char,
     pub value: *const c_char,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct WinLiteCmPersonaEvent {
+pub struct CmPersonaEvent {
     pub sid: u64,
     pub persona_state: u32,
     pub game_played_app: u32,
     pub name: *const c_char,
     pub avatar_hash: *const u8,
     pub avatar_hash_len: usize,
-    pub rp_pairs: *const WinLiteCmRichPresenceKV,
+    pub rp_pairs: *const CmRichPresenceKV,
     pub rp_count: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct WinLiteCmLicenseEntry {
+pub struct CmLicenseEntry {
     pub package_id: u32,
     pub owner_id: u32,
     pub time_created: u32,
@@ -53,7 +53,7 @@ pub struct WinLiteCmLicenseEntry {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct WinLiteCmAccountInfo {
+pub struct CmAccountInfo {
     pub persona_name: *const c_char,
     pub persona_name_len: usize,
     pub ip_country: *const c_char,
@@ -66,7 +66,7 @@ pub struct WinLiteCmAccountInfo {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct WinLiteCmLobbyEntry {
+pub struct CmLobbyEntry {
     pub steam_id: u64,
     pub max_members: i32,
     pub num_members: i32,
@@ -79,7 +79,7 @@ pub struct WinLiteCmLobbyEntry {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct WinLiteCmLobbyMember {
+pub struct CmLobbyMember {
     pub steam_id: u64,
     pub persona_name: *const c_char,
     pub metadata_bytes: *const u8,
@@ -88,7 +88,7 @@ pub struct WinLiteCmLobbyMember {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct WinLiteCmLobbyData {
+pub struct CmLobbyData {
     pub steam_id_lobby: u64,
     pub steam_id_owner: u64,
     pub app_id: u32,
@@ -98,50 +98,50 @@ pub struct WinLiteCmLobbyData {
     pub lobby_flags: i32,
     pub metadata_bytes: *const u8,
     pub metadata_len: usize,
-    pub members: *const WinLiteCmLobbyMember,
+    pub members: *const CmLobbyMember,
     pub member_count: usize,
 }
 
-pub type WinLiteCmPersonaObserverFn = Option<extern "C" fn(*const WinLiteCmPersonaEvent)>;
-pub type WinLiteCmLogonStateObserverFn = Option<extern "C" fn(bool)>;
-pub type WinLiteCmFriendsListObserverFn = Option<extern "C" fn(*const u64, usize)>;
-pub type WinLiteCmLicenseListObserverFn = Option<extern "C" fn(*const WinLiteCmLicenseEntry, usize)>;
-pub type WinLiteCmAccountInfoObserverFn = Option<extern "C" fn(*const WinLiteCmAccountInfo)>;
-pub type WinLiteCmServerRealTimeObserverFn = Option<extern "C" fn(u32)>;
-pub type WinLiteCmLobbyListCb = Option<extern "C" fn(u64, i32, *const WinLiteCmLobbyEntry, usize)>;
-pub type WinLiteCmLobbyDataObserverFn = Option<extern "C" fn(*const WinLiteCmLobbyData)>;
-pub type WinLiteCmLobbyCreatedCb = Option<extern "C" fn(u64, i32, u64)>;
-pub type WinLiteCmLobbyJoinedCb = Option<extern "C" fn(u64, i32, u64)>;
-pub type WinLiteCmLobbySetDataCb = Option<extern "C" fn(u64, i32)>;
-pub type WinLiteCmLobbySetOwnerCb = Option<extern "C" fn(u64, i32)>;
-pub type WinLiteCmLobbyChatMsgObserverFn = Option<extern "C" fn(u64, u64, *const u8, usize)>;
-pub type WinLiteCmLobbyMembershipObserverFn = Option<extern "C" fn(i32, u64, u64, *const c_char)>;
+pub type CmPersonaObserverFn = Option<extern "C" fn(*const CmPersonaEvent)>;
+pub type CmLogonStateObserverFn = Option<extern "C" fn(bool)>;
+pub type CmFriendsListObserverFn = Option<extern "C" fn(*const u64, usize)>;
+pub type CmLicenseListObserverFn = Option<extern "C" fn(*const CmLicenseEntry, usize)>;
+pub type CmAccountInfoObserverFn = Option<extern "C" fn(*const CmAccountInfo)>;
+pub type CmServerRealTimeObserverFn = Option<extern "C" fn(u32)>;
+pub type CmLobbyListCb = Option<extern "C" fn(u64, i32, *const CmLobbyEntry, usize)>;
+pub type CmLobbyDataObserverFn = Option<extern "C" fn(*const CmLobbyData)>;
+pub type CmLobbyCreatedCb = Option<extern "C" fn(u64, i32, u64)>;
+pub type CmLobbyJoinedCb = Option<extern "C" fn(u64, i32, u64)>;
+pub type CmLobbySetDataCb = Option<extern "C" fn(u64, i32)>;
+pub type CmLobbySetOwnerCb = Option<extern "C" fn(u64, i32)>;
+pub type CmLobbyChatMsgObserverFn = Option<extern "C" fn(u64, u64, *const u8, usize)>;
+pub type CmLobbyMembershipObserverFn = Option<extern "C" fn(i32, u64, u64, *const c_char)>;
 
 #[derive(Default)]
 pub struct CmBridgeObservers {
-    persona: Mutex<WinLiteCmPersonaObserverFn>,
-    logon_state: Mutex<WinLiteCmLogonStateObserverFn>,
-    friends_list: Mutex<WinLiteCmFriendsListObserverFn>,
-    license_list: Mutex<WinLiteCmLicenseListObserverFn>,
-    account_info: Mutex<WinLiteCmAccountInfoObserverFn>,
-    server_realtime: Mutex<WinLiteCmServerRealTimeObserverFn>,
-    lobby_data: Mutex<WinLiteCmLobbyDataObserverFn>,
-    lobby_chat_msg: Mutex<WinLiteCmLobbyChatMsgObserverFn>,
-    lobby_membership: Mutex<WinLiteCmLobbyMembershipObserverFn>,
+    persona: Mutex<CmPersonaObserverFn>,
+    logon_state: Mutex<CmLogonStateObserverFn>,
+    friends_list: Mutex<CmFriendsListObserverFn>,
+    license_list: Mutex<CmLicenseListObserverFn>,
+    account_info: Mutex<CmAccountInfoObserverFn>,
+    server_realtime: Mutex<CmServerRealTimeObserverFn>,
+    lobby_data: Mutex<CmLobbyDataObserverFn>,
+    lobby_chat_msg: Mutex<CmLobbyChatMsgObserverFn>,
+    lobby_membership: Mutex<CmLobbyMembershipObserverFn>,
 }
 
 impl CmBridgeObservers {
-    pub fn register_persona(&self, callback: WinLiteCmPersonaObserverFn) {
+    pub fn register_persona(&self, callback: CmPersonaObserverFn) {
         *self.persona.lock().expect("persona observer poisoned") = callback;
     }
 
-    pub fn dispatch_persona(&self, event: &WinLiteCmPersonaEvent) {
+    pub fn dispatch_persona(&self, event: &CmPersonaEvent) {
         if let Some(callback) = *self.persona.lock().expect("persona observer poisoned") {
             callback(event);
         }
     }
 
-    pub fn register_logon_state(&self, callback: WinLiteCmLogonStateObserverFn) {
+    pub fn register_logon_state(&self, callback: CmLogonStateObserverFn) {
         *self.logon_state.lock().expect("logon observer poisoned") = callback;
     }
 
@@ -151,7 +151,7 @@ impl CmBridgeObservers {
         }
     }
 
-    pub fn register_friends_list(&self, callback: WinLiteCmFriendsListObserverFn) {
+    pub fn register_friends_list(&self, callback: CmFriendsListObserverFn) {
         *self.friends_list.lock().expect("friends observer poisoned") = callback;
     }
 
@@ -161,27 +161,27 @@ impl CmBridgeObservers {
         }
     }
 
-    pub fn register_license_list(&self, callback: WinLiteCmLicenseListObserverFn) {
+    pub fn register_license_list(&self, callback: CmLicenseListObserverFn) {
         *self.license_list.lock().expect("license observer poisoned") = callback;
     }
 
-    pub fn dispatch_license_list(&self, licenses: &[WinLiteCmLicenseEntry]) {
+    pub fn dispatch_license_list(&self, licenses: &[CmLicenseEntry]) {
         if let Some(callback) = *self.license_list.lock().expect("license observer poisoned") {
             callback(licenses.as_ptr(), licenses.len());
         }
     }
 
-    pub fn register_account_info(&self, callback: WinLiteCmAccountInfoObserverFn) {
+    pub fn register_account_info(&self, callback: CmAccountInfoObserverFn) {
         *self.account_info.lock().expect("account observer poisoned") = callback;
     }
 
-    pub fn dispatch_account_info(&self, info: &WinLiteCmAccountInfo) {
+    pub fn dispatch_account_info(&self, info: &CmAccountInfo) {
         if let Some(callback) = *self.account_info.lock().expect("account observer poisoned") {
             callback(info);
         }
     }
 
-    pub fn register_server_realtime(&self, callback: WinLiteCmServerRealTimeObserverFn) {
+    pub fn register_server_realtime(&self, callback: CmServerRealTimeObserverFn) {
         *self
             .server_realtime
             .lock()
@@ -201,14 +201,14 @@ impl CmBridgeObservers {
         }
     }
 
-    pub fn register_lobby_data(&self, callback: WinLiteCmLobbyDataObserverFn) {
+    pub fn register_lobby_data(&self, callback: CmLobbyDataObserverFn) {
         *self
             .lobby_data
             .lock()
             .expect("lobby data observer poisoned") = callback;
     }
 
-    pub fn dispatch_lobby_data(&self, data: &WinLiteCmLobbyData) {
+    pub fn dispatch_lobby_data(&self, data: &CmLobbyData) {
         if let Some(callback) = *self
             .lobby_data
             .lock()
@@ -218,7 +218,7 @@ impl CmBridgeObservers {
         }
     }
 
-    pub fn register_lobby_chat_msg(&self, callback: WinLiteCmLobbyChatMsgObserverFn) {
+    pub fn register_lobby_chat_msg(&self, callback: CmLobbyChatMsgObserverFn) {
         *self
             .lobby_chat_msg
             .lock()
@@ -235,7 +235,7 @@ impl CmBridgeObservers {
         }
     }
 
-    pub fn register_lobby_membership(&self, callback: WinLiteCmLobbyMembershipObserverFn) {
+    pub fn register_lobby_membership(&self, callback: CmLobbyMembershipObserverFn) {
         *self
             .lobby_membership
             .lock()
@@ -315,7 +315,7 @@ impl CmBridge {
         let licenses = client
             .license_list()
             .iter()
-            .map(WinLiteCmLicenseEntry::from)
+            .map(CmLicenseEntry::from)
             .collect::<Vec<_>>();
         self.observers.dispatch_license_list(&licenses);
 
@@ -341,12 +341,12 @@ impl CmBridge {
             .collect::<Vec<_>>();
         let pairs = key_values
             .iter()
-            .map(|(key, value)| WinLiteCmRichPresenceKV {
+            .map(|(key, value)| CmRichPresenceKV {
                 key: key.as_ptr(),
                 value: value.as_ptr(),
             })
             .collect::<Vec<_>>();
-        let event = WinLiteCmPersonaEvent {
+        let event = CmPersonaEvent {
             sid: friend.friendid,
             persona_state: friend.persona_state,
             game_played_app: friend.game_played_app_id,
@@ -373,12 +373,12 @@ impl CmBridge {
             .collect::<Vec<_>>();
         let pairs = key_values
             .iter()
-            .map(|(key, value)| WinLiteCmRichPresenceKV {
+            .map(|(key, value)| CmRichPresenceKV {
                 key: key.as_ptr(),
                 value: value.as_ptr(),
             })
             .collect::<Vec<_>>();
-        let event = WinLiteCmPersonaEvent {
+        let event = CmPersonaEvent {
             sid: snapshot.sid,
             persona_state: snapshot.persona_state,
             game_played_app: snapshot.game_played_app_id,
@@ -402,7 +402,7 @@ impl CmBridge {
     pub fn dispatch_account_info_snapshot(&self, snapshot: &AccountInfoSnapshot) {
         let persona_name = CString::new(snapshot.persona_name.as_str()).unwrap_or_default();
         let ip_country = CString::new(snapshot.ip_country.as_str()).unwrap_or_default();
-        let info = WinLiteCmAccountInfo {
+        let info = CmAccountInfo {
             persona_name: if snapshot.persona_name.is_empty() {
                 ptr::null()
             } else {
@@ -470,14 +470,14 @@ impl CmBridge {
             .members
             .iter()
             .zip(member_names.iter())
-            .map(|(member, name)| WinLiteCmLobbyMember {
+            .map(|(member, name)| CmLobbyMember {
                 steam_id: member.steam_id,
                 persona_name: name.as_ptr(),
                 metadata_bytes: member.metadata.as_ptr(),
                 metadata_len: member.metadata.len(),
             })
             .collect::<Vec<_>>();
-        let data = WinLiteCmLobbyData {
+        let data = CmLobbyData {
             steam_id_lobby: msg.steam_id_lobby,
             steam_id_owner: msg.steam_id_owner,
             app_id: msg.app_id,
@@ -494,7 +494,7 @@ impl CmBridge {
     }
 }
 
-impl From<&License> for WinLiteCmLicenseEntry {
+impl From<&License> for CmLicenseEntry {
     fn from(license: &License) -> Self {
         Self {
             package_id: license.package_id,
@@ -740,19 +740,19 @@ pub unsafe extern "C" fn winlite_cm_store_user_stats(
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_persona_observer(callback: WinLiteCmPersonaObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_persona_observer(callback: CmPersonaObserverFn) {
     global_bridge().observers.register_persona(callback);
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn winlite_cm_bridge_dispatch_persona(event: *const WinLiteCmPersonaEvent) {
+pub unsafe extern "C" fn winlite_cm_bridge_dispatch_persona(event: *const CmPersonaEvent) {
     if let Some(event) = unsafe { event.as_ref() } {
         global_bridge().observers.dispatch_persona(event);
     }
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_logon_state_observer(callback: WinLiteCmLogonStateObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_logon_state_observer(callback: CmLogonStateObserverFn) {
     global_bridge().observers.register_logon_state(callback);
 }
 
@@ -767,7 +767,7 @@ pub extern "C" fn winlite_cm_bridge_inject_test_logon_state(logged_on: bool) {
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_friends_list_observer(callback: WinLiteCmFriendsListObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_friends_list_observer(callback: CmFriendsListObserverFn) {
     global_bridge().observers.register_friends_list(callback);
 }
 
@@ -790,13 +790,13 @@ pub unsafe extern "C" fn winlite_cm_bridge_inject_test_friends_list(sids: *const
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_license_list_observer(callback: WinLiteCmLicenseListObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_license_list_observer(callback: CmLicenseListObserverFn) {
     global_bridge().observers.register_license_list(callback);
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn winlite_cm_bridge_dispatch_license_list(
-    licenses: *const WinLiteCmLicenseEntry,
+    licenses: *const CmLicenseEntry,
     count: usize,
 ) {
     if count == 0 {
@@ -812,32 +812,32 @@ pub unsafe extern "C" fn winlite_cm_bridge_dispatch_license_list(
 
 #[no_mangle]
 pub unsafe extern "C" fn winlite_cm_bridge_inject_test_license_list(
-    licenses: *const WinLiteCmLicenseEntry,
+    licenses: *const CmLicenseEntry,
     count: usize,
 ) {
     unsafe { winlite_cm_bridge_dispatch_license_list(licenses, count) };
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_account_info_observer(callback: WinLiteCmAccountInfoObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_account_info_observer(callback: CmAccountInfoObserverFn) {
     global_bridge().observers.register_account_info(callback);
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn winlite_cm_bridge_dispatch_account_info(info: *const WinLiteCmAccountInfo) {
+pub unsafe extern "C" fn winlite_cm_bridge_dispatch_account_info(info: *const CmAccountInfo) {
     if let Some(info) = unsafe { info.as_ref() } {
         global_bridge().observers.dispatch_account_info(info);
     }
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn winlite_cm_bridge_inject_test_account_info(info: *const WinLiteCmAccountInfo) {
+pub unsafe extern "C" fn winlite_cm_bridge_inject_test_account_info(info: *const CmAccountInfo) {
     unsafe { winlite_cm_bridge_dispatch_account_info(info) };
 }
 
 #[no_mangle]
 pub extern "C" fn winlite_cm_bridge_register_server_realtime_observer(
-    callback: WinLiteCmServerRealTimeObserverFn,
+    callback: CmServerRealTimeObserverFn,
 ) {
     global_bridge().observers.register_server_realtime(callback);
 }
@@ -850,20 +850,20 @@ pub extern "C" fn winlite_cm_bridge_dispatch_server_realtime(server_realtime: u3
 }
 
 #[no_mangle]
-pub extern "C" fn winlite_cm_bridge_register_lobby_data_observer(callback: WinLiteCmLobbyDataObserverFn) {
+pub extern "C" fn winlite_cm_bridge_register_lobby_data_observer(callback: CmLobbyDataObserverFn) {
     global_bridge().observers.register_lobby_data(callback);
 }
 
 #[no_mangle]
 pub extern "C" fn winlite_cm_bridge_register_lobby_chat_msg_observer(
-    callback: WinLiteCmLobbyChatMsgObserverFn,
+    callback: CmLobbyChatMsgObserverFn,
 ) {
     global_bridge().observers.register_lobby_chat_msg(callback);
 }
 
 #[no_mangle]
 pub extern "C" fn winlite_cm_bridge_register_lobby_membership_observer(
-    callback: WinLiteCmLobbyMembershipObserverFn,
+    callback: CmLobbyMembershipObserverFn,
 ) {
     global_bridge()
         .observers
@@ -890,7 +890,7 @@ pub unsafe extern "C" fn winlite_cm_lobby_get_list(
     filter_comparisons: *const i32,
     filter_types: *const i32,
     filter_count: usize,
-    callback: WinLiteCmLobbyListCb,
+    callback: CmLobbyListCb,
 ) -> bool {
     let Some(callback) = callback else {
         return false;
@@ -961,7 +961,7 @@ pub extern "C" fn winlite_cm_lobby_create(
     app_id: u32,
     _lobby_type: i32,
     _max_members: i32,
-    callback: WinLiteCmLobbyCreatedCb,
+    callback: CmLobbyCreatedCb,
 ) -> bool {
     let Some(client) = global_bridge().active() else {
         return false;
@@ -988,7 +988,7 @@ pub extern "C" fn winlite_cm_lobby_join(
     hcall: u64,
     _app_id: u32,
     lobby_sid: u64,
-    callback: WinLiteCmLobbyJoinedCb,
+    callback: CmLobbyJoinedCb,
 ) -> bool {
     let Some(client) = global_bridge().active() else {
         return false;
@@ -1041,7 +1041,7 @@ pub unsafe extern "C" fn winlite_cm_lobby_set_data(
     _max_members: i32,
     _lobby_type: i32,
     _lobby_flags: i32,
-    callback: WinLiteCmLobbySetDataCb,
+    callback: CmLobbySetDataCb,
 ) -> bool {
     if lobby_sid == 0 || (metadata.is_null() && metadata_len != 0) {
         return false;
@@ -1078,7 +1078,7 @@ pub extern "C" fn winlite_cm_lobby_set_owner(
     _app_id: u32,
     lobby_sid: u64,
     new_owner_sid: u64,
-    callback: WinLiteCmLobbySetOwnerCb,
+    callback: CmLobbySetOwnerCb,
 ) -> bool {
     let Some(client) = global_bridge().active() else {
         return false;
@@ -1127,7 +1127,7 @@ pub fn write_lobby_list_to_file(
     dir: &Path,
     app_id: u32,
     eresult: i32,
-    entries: &[WinLiteCmLobbyEntry],
+    entries: &[CmLobbyEntry],
 ) -> std::io::Result<()> {
     fs::create_dir_all(dir)?;
     let final_path = lobby_state_path(dir, app_id);
@@ -1151,7 +1151,7 @@ pub fn write_lobby_list_to_file(
     fs::rename(tmp_path, final_path)
 }
 
-pub fn parse_lobby_state_file(path: &Path) -> std::io::Result<(i32, Vec<WinLiteCmLobbyEntry>)> {
+pub fn parse_lobby_state_file(path: &Path) -> std::io::Result<(i32, Vec<CmLobbyEntry>)> {
     let text = fs::read_to_string(path)?;
     let mut eresult = 0;
     let mut lobbies = Vec::new();
@@ -1173,7 +1173,7 @@ pub fn parse_lobby_state_file(path: &Path) -> std::io::Result<(i32, Vec<WinLiteC
                     .and_then(|value| value.parse::<i32>().ok())
                     .unwrap_or_default();
                 if steam_id != 0 {
-                    lobbies.push(WinLiteCmLobbyEntry {
+                    lobbies.push(CmLobbyEntry {
                         steam_id,
                         max_members,
                         ..Default::default()
@@ -1208,7 +1208,7 @@ pub fn write_lobby_request_file(dir: &Path, app_id: u32) -> std::io::Result<()> 
 fn try_lobby_list_from_file(
     hcall: u64,
     app_id: u32,
-    callback: extern "C" fn(u64, i32, *const WinLiteCmLobbyEntry, usize),
+    callback: extern "C" fn(u64, i32, *const CmLobbyEntry, usize),
 ) -> bool {
     let dir = state_dir();
     let path = lobby_state_path(&dir, app_id);
@@ -1254,19 +1254,19 @@ mod tests {
         FRIEND_COUNT.store(count, Ordering::SeqCst);
     }
 
-    extern "C" fn license_cb(licenses: *const WinLiteCmLicenseEntry, count: usize) {
+    extern "C" fn license_cb(licenses: *const CmLicenseEntry, count: usize) {
         if count != 0 {
             let first = unsafe { *licenses };
             LICENSE_PACKAGE.store(first.package_id as usize, Ordering::SeqCst);
         }
     }
 
-    extern "C" fn persona_cb(event: *const WinLiteCmPersonaEvent) {
+    extern "C" fn persona_cb(event: *const CmPersonaEvent) {
         let event = unsafe { event.as_ref() }.unwrap();
         PERSONA_ID.store(event.sid, Ordering::SeqCst);
     }
 
-    extern "C" fn account_cb(info: *const WinLiteCmAccountInfo) {
+    extern "C" fn account_cb(info: *const CmAccountInfo) {
         let info = unsafe { info.as_ref() }.unwrap();
         let mut flags = 0usize;
         if !info.persona_name.is_null() && info.persona_name_len == 3 {
@@ -1291,7 +1291,7 @@ mod tests {
     extern "C" fn lobby_cb(
         _hcall: u64,
         eresult: i32,
-        lobbies: *const WinLiteCmLobbyEntry,
+        lobbies: *const CmLobbyEntry,
         count: usize,
     ) {
         assert_eq!(eresult, 1);
@@ -1299,7 +1299,7 @@ mod tests {
         LOBBY_COUNT.store(count, Ordering::SeqCst);
     }
 
-    extern "C" fn lobby_data_cb(data: *const WinLiteCmLobbyData) {
+    extern "C" fn lobby_data_cb(data: *const CmLobbyData) {
         let data = unsafe { data.as_ref() }.unwrap();
         LOBBY_DATA_MEMBERS.store(data.member_count, Ordering::SeqCst);
     }
@@ -1363,7 +1363,7 @@ mod tests {
         bridge.observers().dispatch_server_realtime(1_700_000_000);
         bridge
             .observers()
-            .dispatch_license_list(&[WinLiteCmLicenseEntry {
+            .dispatch_license_list(&[CmLicenseEntry {
                 package_id: 480,
                 ..Default::default()
             }]);
@@ -1473,7 +1473,7 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
-        let entries = [WinLiteCmLobbyEntry {
+        let entries = [CmLobbyEntry {
             steam_id: 123,
             max_members: 8,
             ..Default::default()
@@ -1503,7 +1503,7 @@ mod tests {
             &dir,
             481,
             1,
-            &[WinLiteCmLobbyEntry {
+            &[CmLobbyEntry {
                 steam_id: 456,
                 max_members: 4,
                 ..Default::default()

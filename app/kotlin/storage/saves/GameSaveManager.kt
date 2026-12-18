@@ -1,12 +1,12 @@
-package com.winlite.storage.saves
+package storage.saves
 
 import android.os.Environment
 import android.util.Log
-import com.winlite.components.ImageFs
-import com.winlite.container.SaveProfiles
-import com.winlite.container.Shortcut
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.runtime.process.ProcessHelper
+import components.ImageFs
+import container.SaveProfiles
+import container.Shortcut
+import runtime.guest.GuestProcesses
+import runtime.process.ProcessHelper
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat

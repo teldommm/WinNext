@@ -1,4 +1,4 @@
-package com.winlite.ui.settings
+package ui.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,19 +24,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.audio.AudioOutputSettings
-import com.winlite.container.Container
-import com.winlite.platform.util.StringUtils
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.uiStr
+import app.resources.R
+import audio.AudioOutputSettings
+import container.Container
+import platform.util.StringUtils
+import ui.theme.DialogButtonTone
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.accentSliderColors
+import ui.uiStr
 import kotlin.math.roundToInt
 
 @Composable

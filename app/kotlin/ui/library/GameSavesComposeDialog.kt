@@ -1,28 +1,21 @@
-package com.winlite.ui.library
-
-import androidx.compose.ui.text.style.TextAlign
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.WinZSpinner
-import androidx.compose.ui.res.stringResource
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.WinZMotion
-import androidx.activity.compose.BackHandler
+package ui.library
 
 import android.app.Activity
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,7 +33,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -62,40 +55,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.container.SaveProfiles
-import com.winlite.container.Shortcut
-import com.winlite.storage.saves.GameSaveManager
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.filemanager.FileManagerController
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.hairlineColor
+import app.resources.R
+import container.SaveProfiles
+import container.Shortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import storage.saves.GameSaveManager
+import ui.ThemedAlertHost
+import ui.filemanager.FileManagerController
+import ui.shell.MainActivity
+import ui.theme.DialogButtonTone
+import ui.theme.DialogScrimColor
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZShapes
+import ui.theme.WinZSpinner
+import ui.theme.accentSwitchColors
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
+import ui.toast.WinToast
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.winlite.ui.theme.TablerIcons
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.togetherWith
 
 // "Backup" window of a game (the Backup button on the game page): backups of its saves in
 // Winlator/backups — the latest one, the automatic-backup switch, what a backup covers, Back up and
 // Restore (pick a backup) — plus where the live saves are (its save profile in Winlator/saves).
-// Hosted like WinLiteServicesDialog: a ComposeView added onto the activity's content root, so it
+// Hosted like ServicesDialog: a ComposeView added onto the activity's content root, so it
 // shares the themed dialog shell and scrim of every other window in the app.
 //
 // The window cannot be dismissed while a backup or restore is running, so the file work is never
@@ -362,7 +362,7 @@ private fun ColumnScope.GameSavesPanel(
                     .heightIn(min = 48.dp)
                     .toggleable(value = autoChecked, enabled = autoEnabled, role = Role.Switch) {
                         if (GameSaveManager.setAutoBackupEnabled(shortcut, it)) autoBackup = it
-                        else com.winlite.ui.toast.WinToast.show(activity, R.string.ui_shortcut_save_failed)
+                        else WinToast.show(activity, R.string.ui_shortcut_save_failed)
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {

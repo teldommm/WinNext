@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace winlite::launch {
+namespace launch {
 
 struct CompanionStage {
     std::string batchCommand;
@@ -18,4 +18,4 @@ struct CompanionStage {
 std::optional<CompanionStage> stageCompanion(std::string_view driveC, std::string_view target,
                                              std::string_view drives);
 
-} // namespace winlite::launch
+} // namespace launch

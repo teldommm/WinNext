@@ -1,13 +1,13 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
 import android.util.Log
-import com.winlite.components.ImageFs
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.runtime.EnvVars
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.storage.FileUtils
+import components.ImageFs
+import container.Container
+import container.Shortcut
+import runtime.EnvVars
+import runtime.x11.NativeX11View
+import storage.FileUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

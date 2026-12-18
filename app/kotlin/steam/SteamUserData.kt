@@ -1,10 +1,11 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.storage.NativeFileIndex
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONArray
 import org.json.JSONObject
+import steam.client.ClientSession
+import storage.NativeFileIndex
 import java.io.File
 
 /** Read-only account information. Cached per Steam account; never changes achievements. */
@@ -80,7 +81,7 @@ object SteamUserData {
             save(destination.resolve("achievements-$id.json"), raw)
         }
     }
-    @Synchronized private fun request(context: Context, key: String, action: (com.winlite.steam.client.WinLiteSteamSession, File) -> Unit) {
+    @Synchronized private fun request(context: Context, key: String, action: (ClientSession, File) -> Unit) {
         if (!SteamSession.signedIn || SteamSession.gameActive || pending.isNotEmpty() || !pending.add(key)) return
         val destination = root(context) ?: run { pending.remove(key); return }
         val transport = SteamSession.session

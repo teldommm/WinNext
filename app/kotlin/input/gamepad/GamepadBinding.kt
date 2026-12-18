@@ -1,6 +1,6 @@
-package com.winlite.input.gamepad
+package input.gamepad
 
-import com.winlite.input.controls.Binding
+import input.controls.Binding
 import kotlin.math.abs
 
 internal fun updateGamepadBinding(state: GamepadState, binding: Binding, pressed: Boolean, offset: Float): Boolean {

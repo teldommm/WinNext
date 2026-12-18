@@ -1,4 +1,4 @@
-package com.winlite.ui.dialogs
+package ui.dialogs
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,16 +8,16 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import androidx.activity.ComponentActivity
-import com.winlite.R
-import com.winlite.container.ContainerManager
-import com.winlite.platform.ScreenTasks
-import com.winlite.steam.artwork.ArtworkRepository
-import com.winlite.storage.FileUtils
-import com.winlite.storage.network.Downloader
-import com.winlite.storage.network.RemoteSources
-import com.winlite.ui.PreloaderOverlayHost
-import com.winlite.ui.PreloaderOverlayState
-import com.winlite.ui.library.LibraryImageCache
+import app.resources.R
+import container.ContainerManager
+import platform.ScreenTasks
+import steam.artwork.ArtworkRepository
+import storage.FileUtils
+import storage.network.Downloader
+import storage.network.RemoteSources
+import ui.PreloaderOverlayHost
+import ui.PreloaderOverlayState
+import ui.library.LibraryImageCache
 import java.io.File
 import java.net.URLEncoder
 import java.nio.file.Files

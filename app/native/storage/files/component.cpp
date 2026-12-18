@@ -3,8 +3,8 @@
 #include "archive_path.h"
 #include <strings.h>
 
-using namespace winlite::files;
-#define PREFIX(name) Java_com_winlite_components_offline_PrefixPlacer_##name
+using namespace files;
+#define PREFIX(name) Java_components_offline_PrefixPlacer_##name
 
 namespace {
 bool matchesName(JNIEnv* e,jclass type,const string& name,const char* other) {

@@ -1,9 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.components
+package ui.components
 
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.ThemedDialogDismissAction
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -47,23 +45,25 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.components.ComponentInstaller
-import com.winlite.components.LocalComponent
-import com.winlite.components.LocalComponents
-import com.winlite.container.Container
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.WinZProgressBar
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.toast.WinToast
-import com.winlite.ui.uiStr
+import app.resources.R
+import components.ComponentInstaller
+import components.LocalComponent
+import components.LocalComponents
+import container.Container
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.theme.DialogButtonTone
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogDismissAction
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZProgressBar
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.toast.WinToast
+import ui.uiStr
 
 /**
  * "Windows components" row for the container editor: opens the local component manager dialog.

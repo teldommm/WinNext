@@ -2,7 +2,7 @@
 
 #include <android/log.h>
 
-namespace winlite::diagnostics {
+namespace diagnostics {
 
 void Emit(Severity severity, const char* message) {
     int priority = ANDROID_LOG_INFO;
@@ -11,4 +11,4 @@ void Emit(Severity severity, const char* message) {
     __android_log_write(priority, "WinLiteX11", message);
 }
 
-} // namespace winlite::diagnostics
+} // namespace diagnostics

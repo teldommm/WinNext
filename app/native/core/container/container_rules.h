@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::container {
+namespace container {
 
 // "<user>-<id>" folder name under the ImageFs home directory.
 std::string containerDirectoryName(std::string_view user, int id);
@@ -59,4 +59,4 @@ std::optional<std::vector<CommonDllCopy>> commonDllCopyPlan(std::string_view lib
                                                             std::string_view source,
                                                             bool arm64EC);
 
-} // namespace winlite::container
+} // namespace container

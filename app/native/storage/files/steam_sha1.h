@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace winlite::files::cloud {
+namespace files::cloud {
 // Steam Cloud specifies SHA-1 for comparing save contents.
 class SteamSha1 {
     std::array<uint32_t,5> state{0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0};

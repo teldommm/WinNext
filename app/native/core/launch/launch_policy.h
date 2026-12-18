@@ -5,9 +5,9 @@
 
 #include "common/component_kind.h"
 
-namespace winlite::launch {
+namespace launch {
 
 // The audio components required for the selected driver, in registration order.
-std::vector<ComponentKind> audioComponentKinds(std::string_view audioDriver);
+std::vector<core::ComponentKind> audioComponentKinds(std::string_view audioDriver);
 
-} // namespace winlite::launch
+} // namespace launch

@@ -1,4 +1,4 @@
-package com.winlite.steam
+package steam
 
 /** Matches ordered relay acknowledgments without overwriting rapid sends to the same friend. */
 internal class SteamPendingMessages {

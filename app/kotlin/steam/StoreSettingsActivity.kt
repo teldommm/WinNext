@@ -1,28 +1,28 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.ui.theme.ThemedDialogDismissAction
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import com.winlite.ui.theme.WinZShapes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.uiStr
+import app.resources.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.filemanager.FilePickerDialog
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogDismissAction
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.WinZShapes
+import ui.uiStr
 import java.io.File
 
 class StoreSettingsActivity : ImmersiveSteamActivity() {

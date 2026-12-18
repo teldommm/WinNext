@@ -1,6 +1,6 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
-import com.winlite.runtime.x11.Pointer.Button
+import runtime.x11.Pointer.Button
 
 object MouseEventFlags {
     const val MOVE = 0x0001

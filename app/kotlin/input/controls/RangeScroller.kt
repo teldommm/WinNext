@@ -1,9 +1,9 @@
-package com.winlite.input.controls
+package input.controls
 
 import android.os.SystemClock
-import com.winlite.input.TouchpadView
-import com.winlite.input.math.NativeInput
-import com.winlite.ui.inputcontrols.InputControlsView
+import input.TouchpadView
+import input.math.NativeInput
+import ui.inputcontrols.InputControlsView
 
 class RangeScroller(private val controls: InputControlsView, private val element: ControlElement) {
     var scrollOffset = 0f

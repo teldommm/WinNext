@@ -10,7 +10,7 @@
 
 #include "process/process_identity.h"
 
-namespace winlite::guest {
+namespace guest {
 
 int setAffinity(pid_t tid, uint64_t mask);
 uint64_t getAffinity(pid_t tid);
@@ -89,4 +89,4 @@ private:
     void apply(Process& process, Task& task, uint64_t mask);
 };
 
-} // namespace winlite::guest
+} // namespace guest

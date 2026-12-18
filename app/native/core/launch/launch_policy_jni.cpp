@@ -10,16 +10,16 @@
 
 namespace {
 
-using JniFailure = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniFailure = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 } // namespace
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_winlite_runtime_GameLaunchPreparation_nativeAudioComponentKinds(
+Java_runtime_GameLaunchPreparation_nativeAudioComponentKinds(
         JNIEnv* env, jclass, jstring audioDriver) {
     try {
-        const auto kinds = winlite::launch::audioComponentKinds(UtfChars(env, audioDriver).view());
+        const auto kinds = launch::audioComponentKinds(UtfChars(env, audioDriver).view());
         auto result = env->NewIntArray(static_cast<jsize>(kinds.size()));
         if (!result) return nullptr;
         std::vector<jint> values;

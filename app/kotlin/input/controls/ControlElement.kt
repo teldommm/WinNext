@@ -1,4 +1,4 @@
-package com.winlite.input.controls
+package input.controls
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -15,16 +15,16 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.core.graphics.ColorUtils
-import com.winlite.input.TouchHaptics
-import com.winlite.input.controls.ControlAppearance.Layer
-import com.winlite.input.math.Mathf
-import com.winlite.input.math.NativeInput
-import com.winlite.input.math.PointerAccel
-import com.winlite.runtime.guest.MouseEventFlags
-import com.winlite.ui.inputcontrols.InputControlsView
+import input.TouchHaptics
+import input.controls.ControlAppearance.Layer
+import input.math.Mathf
+import input.math.NativeInput
+import input.math.PointerAccel
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import runtime.guest.MouseEventFlags
+import ui.inputcontrols.InputControlsView
 import kotlin.math.abs
 import kotlin.math.ceil
 

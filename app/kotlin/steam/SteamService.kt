@@ -1,14 +1,20 @@
-package com.winlite.steam
+package steam
 
 import android.app.*
 import android.content.*
 import android.os.*
-import com.winlite.R
-import com.winlite.steam.client.*
-import com.winlite.ui.uiStr
+import app.resources.R
 import org.json.JSONObject
+import platform.ApplicationTasks
+import steam.client.AuthCallback
+import steam.client.Authenticator
+import steam.client.CaBundleExtractor
+import steam.client.ClientSession
+import steam.client.DownloadListener
+import steam.client.QrCallback
+import steam.client.SteamStateObserver
+import ui.uiStr
 import java.io.File
-import com.winlite.platform.ApplicationTasks
 
 /** Owns the native session so navigation and screen rotation do not interrupt a download. */
 class SteamService : Service() {
@@ -54,7 +60,7 @@ object SteamSession {
     private const val LIBRARY_CACHE_TTL_MS = 6L * 60 * 60 * 1000
     private val worker = ApplicationTasks(1)
     private val main = Handler(Looper.getMainLooper())
-    @Volatile var session: WinLiteSteamSession? = null
+    @Volatile var session: ClientSession? = null
         private set
     @Volatile var status = "Connecting…"
         private set
@@ -264,13 +270,13 @@ object SteamSession {
         if (saved != null && library == "{}") library = runCatching { File(context.filesDir, "steam-library-cache.json").readText() }.getOrDefault("{}")
         ca = CaBundleExtractor.ensureBundle(context)
         check(ca.isNotEmpty()) { "No trusted CA bundle available" }
-        val s = WinLiteSteamSession()
+        val s = ClientSession()
         session = s
         if (saved != null) recovery.began(SystemClock.elapsedRealtime())
         s.setAutoPersonaOnline(SteamSocial.enabled(context))
         s.setCaBundlePath(ca)
         val connectionGate = SteamConnectionGate()
-        s.setStateObserver(object : WinLiteSteamStateObserver {
+        s.setStateObserver(object : SteamStateObserver {
             override fun onStateChanged(state: Int) {
                 connectionGate.observe(state)
                 if (session !== s || closing || recoveryBlocked || gameActive) return
@@ -317,7 +323,7 @@ object SteamSession {
             }
         })
         val cachedUrl = context.getSharedPreferences("steam-settings", 0).getString("last-cm-url", "").orEmpty()
-        val url = if (recovery.attemptNumber == 1 && cachedUrl.startsWith("wss://")) cachedUrl else WinLiteSteamSession.pickCmUrl(ca)
+        val url = if (recovery.attemptNumber == 1 && cachedUrl.startsWith("wss://")) cachedUrl else ClientSession.pickCmUrl(ca)
         check(!closing && !gameActive && !recoveryBlocked) { "Steam restoration canceled" }
         activeCmUrl = url
         restoreStage = "Connecting to Steam server"
@@ -342,7 +348,7 @@ object SteamSession {
                 guard.cancel(); s.cancelLogin()
                 val attempt = ++authAttempt
                 status = "Signing in…"
-                s.startLoginWithCredentials(username.trim(), password, true, object : WinLiteAuthenticator {
+                s.startLoginWithCredentials(username.trim(), password, true, object : Authenticator {
                     override fun acceptDeviceConfirmation(): java.util.concurrent.CompletableFuture<Boolean> {
                         if (session !== s || attempt != authAttempt) return java.util.concurrent.CompletableFuture.completedFuture(false)
                         status = "Approve this sign-in in your Steam mobile app"
@@ -357,7 +363,7 @@ object SteamSession {
             } catch (e: Exception) { signingIn = false; throw e }
         }
     }
-    private fun authCallback(context: Context, s: WinLiteSteamSession, attempt: Int): WinLiteAuthCallback = WinLiteAuthCallback { result ->
+    private fun authCallback(context: Context, s: ClientSession, attempt: Int): AuthCallback = AuthCallback { result ->
                     if (session === s && attempt == authAttempt) {
                         if (result.success && result.refreshToken.isNotBlank()) work {
                             if (session !== s || attempt != authAttempt) return@work
@@ -390,7 +396,7 @@ object SteamSession {
                 guard.cancel(); s.cancelLogin()
                 val attempt = ++authAttempt
                 status = "Scan the QR code with the Steam mobile app"
-                s.startLoginWithQr(WinLiteQrCallback { url ->
+                s.startLoginWithQr(QrCallback { url ->
                     if (session === s && attempt == authAttempt) qrUrl = url
                 }, authCallback(context, s, attempt))
             } catch (error: Exception) { signingIn = false; qrUrl = ""; throw error }
@@ -503,7 +509,7 @@ object SteamSession {
             s.downloadApp(id, depots.map { it.id }.toIntArray(), depots.map { it.manifest }.toLongArray(),
                 depots.map { if (freeToDownload || it.manifestAppId == 0) id else it.manifestAppId }.toIntArray(),
                 depots.map { it.manifestBranch }.toTypedArray(), dir.absolutePath, false, ca,
-                SteamDownloadSettings.network(tier), object : WinLiteDownloadListener {
+                SteamDownloadSettings.network(tier), object : DownloadListener {
                     @androidx.annotation.Keep
                     override fun onDepotsResolved(depotIds: IntArray) {
                         if (activeDownload !== token || session !== s) return
@@ -597,7 +603,7 @@ object SteamSession {
             downloading = false
             work { session?.cancelDownload() }
         }
-        SteamSocial.status.value = com.winlite.ui.uiStr(com.winlite.R.string.steam_friends_empty)
+        SteamSocial.status.value = uiStr(R.string.steam_friends_empty)
         try { beginGame(context) } catch (error: Exception) {
             // Steam is optional for a custom executable: never fail its launch on a CM timeout.
             gameActive = true

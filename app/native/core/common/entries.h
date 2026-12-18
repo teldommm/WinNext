@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite {
+namespace core {
 
 // Ordered key=value environment entries shared by the core launch and graphics rules.
 // A missing key and a key with an empty value remain distinguishable.
@@ -60,4 +60,4 @@ public:
     }
 };
 
-} // namespace winlite
+} // namespace core

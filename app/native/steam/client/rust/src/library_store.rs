@@ -73,13 +73,13 @@ pub struct OwnedApp {
 type SnapshotObserver = Arc<dyn Fn() + Send + Sync + 'static>;
 
 #[derive(Default)]
-pub struct WinLiteLibraryStore {
+pub struct LibraryStore {
     packages: Mutex<HashMap<u32, OwnedPackage>>,
     apps: Mutex<HashMap<u32, OwnedApp>>,
     observer: Mutex<Option<SnapshotObserver>>,
 }
 
-impl WinLiteLibraryStore {
+impl LibraryStore {
     pub fn ingest_license_list(&self, msg: &CMsgClientLicenseList) {
         {
             let mut packages = self.packages.lock().expect("library packages poisoned");
@@ -782,7 +782,7 @@ mod tests {
 
     #[test]
     fn ingests_license_and_emits_pending_package_request() {
-        let store = WinLiteLibraryStore::default();
+        let store = LibraryStore::default();
         store.ingest_license_list(&CMsgClientLicenseList {
             eresult: 1,
             licenses: vec![License {
@@ -799,7 +799,7 @@ mod tests {
 
     #[test]
     fn ingests_text_app_pics_and_links_parent_dlc() {
-        let store = WinLiteLibraryStore::default();
+        let store = LibraryStore::default();
         let text = br#""appinfo" {
             "common" { "name" "DLC" "type" "DLC" "parent" "480" }
             "extended" { "listofdlc" "481,482" }
@@ -822,7 +822,7 @@ mod tests {
 
     #[test]
     fn marks_unknown_packages_as_fetched() {
-        let store = WinLiteLibraryStore::default();
+        let store = LibraryStore::default();
         store.ingest_license_list(&CMsgClientLicenseList {
             eresult: 1,
             licenses: vec![License {

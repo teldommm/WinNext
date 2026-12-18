@@ -1,12 +1,12 @@
-package com.winlite.storage.windows
+package storage.windows
 
 import android.content.Context
 import android.util.Log
-import com.winlite.components.ImageFs
-import com.winlite.container.Container
-import com.winlite.container.NativeShortcut
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFiles
+import components.ImageFs
+import container.Container
+import container.NativeShortcut
+import storage.FileUtils
+import storage.NativeFiles
 import java.io.File
 import java.io.IOException
 

@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::metrics {
+namespace metrics {
 enum Mask { Cpu=1, Memory=2, Temperature=4, Gpu=8, Power=16, Frequency=32 };
 enum Field { Usage, TotalKiB, AvailableKiB, Celsius, Busy, Current, Voltage, Watts, MHz, Count };
 using Snapshot = std::array<int64_t, Count>;

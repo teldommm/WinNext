@@ -1,15 +1,16 @@
 // JNI symbols depend on this package path and class name.
-package com.winlite.steam.client
+package steam.client
 
+import storage.NativeZip
 import java.util.concurrent.atomic.AtomicLong
 
 // Production handle for the native Steam CM client and auth sessions.
-class WinLiteSteamSession : AutoCloseable {
+class ClientSession : AutoCloseable {
 
     private val nativeHandle: AtomicLong
 
     init {
-        WinLiteSteamClient.ensureLoaded()
+        SteamClient.ensureLoaded()
         val h = nativeCreate()
         require(h != 0L) { "winlitesteam: nativeCreate returned 0" }
         nativeHandle = AtomicLong(h)
@@ -20,7 +21,7 @@ class WinLiteSteamSession : AutoCloseable {
         nativeSetCaBundlePath(h, path)
     }
 
-    fun setStateObserver(observer: WinLiteSteamStateObserver?) {
+    fun setStateObserver(observer: SteamStateObserver?) {
         val h = nativeHandle.get(); if (h == 0L) return
         nativeSetStateObserver(h, observer)
     }
@@ -64,8 +65,8 @@ class WinLiteSteamSession : AutoCloseable {
         username: String,
         password: String,
         persistentSession: Boolean,
-        authenticator: WinLiteAuthenticator,
-        callback: WinLiteAuthCallback,
+        authenticator: Authenticator,
+        callback: AuthCallback,
     ) {
         val h = nativeHandle.get(); if (h == 0L) return
         nativeStartLoginWithCredentials(h, username, password, persistentSession,
@@ -74,8 +75,8 @@ class WinLiteSteamSession : AutoCloseable {
 
     // [resultCallback] may get a remote-approval update before the final token-bearing success when Steam Guard approves the QR.
     fun startLoginWithQr(
-        qrCallback: WinLiteQrCallback,
-        resultCallback: WinLiteAuthCallback,
+        qrCallback: QrCallback,
+        resultCallback: AuthCallback,
     ) {
         val h = nativeHandle.get(); if (h == 0L) return
         nativeStartLoginWithQr(h, qrCallback, resultCallback)
@@ -93,7 +94,7 @@ class WinLiteSteamSession : AutoCloseable {
     }
 
     // Pre-warm app and DLC PICS metadata before launching a game.
-    fun prepareApp(appId: Int, dlcAppIds: IntArray, callback: WinLitePrepareAppCallback) {
+    fun prepareApp(appId: Int, dlcAppIds: IntArray, callback: PrepareAppCallback) {
         val h = nativeHandle.get()
         if (h == 0L) {
             callback.onPrepareResult(false, "session closed")
@@ -113,7 +114,7 @@ class WinLiteSteamSession : AutoCloseable {
         fresh: Boolean,
         caBundlePath: String,
         maxWorkers: Int,
-        listener: WinLiteDownloadListener,
+        listener: DownloadListener,
         decompressWorkers: Int = 2,
         bytesPerSecond: Long = 0L,
     ) {
@@ -278,23 +279,23 @@ class WinLiteSteamSession : AutoCloseable {
                         raw = conn.inputStream.use { it.readBytes() }
                         break
                     }
-                    android.util.Log.w("WinLiteSteamSession", "cloud GET $filename → HTTP $lastCode (attempt ${attempt + 1})")
+                    android.util.Log.w("ClientSession", "cloud GET $filename → HTTP $lastCode (attempt ${attempt + 1})")
                 } catch (e: Exception) {
-                    android.util.Log.w("WinLiteSteamSession", "cloud GET $filename failed (attempt ${attempt + 1})", e)
+                    android.util.Log.w("ClientSession", "cloud GET $filename failed (attempt ${attempt + 1})", e)
                 } finally {
                     conn.disconnect()
                 }
                 if (attempt < 2) Thread.sleep(400L * (attempt + 1))
             }
             if (raw == null) {
-                android.util.Log.w("WinLiteSteamSession", "cloud file $filename: download failed (last HTTP $lastCode)")
+                android.util.Log.w("ClientSession", "cloud file $filename: download failed (last HTTP $lastCode)")
                 return null
             }
 
             val body = decodeCloudPayload(raw, rawFileSize)
             if (body == null || body.size != rawFileSize) {
                 android.util.Log.w(
-                    "WinLiteSteamSession",
+                    "ClientSession",
                     "cloud file $filename: could not decode to expected size " +
                         "(got ${body?.size ?: -1}, expected $rawFileSize, encrypted=$encrypted) — rejecting",
                 )
@@ -302,7 +303,7 @@ class WinLiteSteamSession : AutoCloseable {
             }
             body
         } catch (e: Exception) {
-            android.util.Log.w("WinLiteSteamSession", "cloud file download failed: $filename", e)
+            android.util.Log.w("ClientSession", "cloud file download failed: $filename", e)
             null
         }
     }
@@ -316,7 +317,7 @@ class WinLiteSteamSession : AutoCloseable {
         // PKZip single-entry wrapper ("PK").
         if (raw.size >= 4 && raw[0] == 0x50.toByte() && raw[1] == 0x4B.toByte()) {
             runCatching {
-                com.winlite.storage.NativeZip.single(raw, rawFileSize)
+                NativeZip.single(raw, rawFileSize)
             }.getOrNull()?.let { if (it.size == rawFileSize) return it }
         }
         // gzip (0x1f 0x8b).
@@ -395,13 +396,13 @@ class WinLiteSteamSession : AutoCloseable {
             val blocks0 = org.json.JSONObject(beginJson).optJSONArray("blocks")
             if (blocks0 == null || blocks0.length() == 0) {
                 android.util.Log.i(
-                    "WinLiteSteamSession",
+                    "ClientSession",
                     "cloud upload short-circuit: blocks=0 for $filename — file already in cloud, treating as success"
                 )
                 return nativeCloudCommitFileUpload(h, true, appId, fileShaHex, filename)
             }
         } catch (e: Exception) {
-            android.util.Log.w("WinLiteSteamSession", "uploadCloudFile early-parse failed: $filename", e)
+            android.util.Log.w("ClientSession", "uploadCloudFile early-parse failed: $filename", e)
         }
         var allOk = true
         try {
@@ -436,18 +437,18 @@ class WinLiteSteamSession : AutoCloseable {
                         val code = conn.responseCode
                         if (code !in 200..299) {
                             allOk = false
-                            android.util.Log.w("WinLiteSteamSession", "cloud PUT block $i → HTTP $code")
+                            android.util.Log.w("ClientSession", "cloud PUT block $i → HTTP $code")
                         }
                     } catch (e: Exception) {
                         allOk = false
-                        android.util.Log.w("WinLiteSteamSession", "cloud PUT block $i failed", e)
+                        android.util.Log.w("ClientSession", "cloud PUT block $i failed", e)
                     } finally {
                         conn.disconnect()
                     }
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("WinLiteSteamSession", "uploadCloudFile parse failed: $filename", e)
+            android.util.Log.w("ClientSession", "uploadCloudFile parse failed: $filename", e)
             allOk = false
         }
         return nativeCloudCommitFileUpload(h, allOk, appId, fileShaHex, filename)
@@ -643,7 +644,7 @@ class WinLiteSteamSession : AutoCloseable {
     }
 
     // Install or clear the native library-store observer.
-    fun setLibraryObserver(observer: WinLiteLibraryObserver?) {
+    fun setLibraryObserver(observer: LibraryObserver?) {
         val h = nativeHandle.get(); if (h == 0L) return
         nativeSetLibraryObserver(h, observer)
     }
@@ -675,7 +676,7 @@ class WinLiteSteamSession : AutoCloseable {
     companion object {
         // Blocking Steam CM WSS resolver; returns empty string on failure.
         fun pickCmUrl(caBundlePath: String): String {
-            WinLiteSteamClient.ensureLoaded()
+            SteamClient.ensureLoaded()
             return nativePickCmUrl(caBundlePath)
         }
 
@@ -685,7 +686,7 @@ class WinLiteSteamSession : AutoCloseable {
         @JvmStatic private external fun nativeCreate(): Long
         @JvmStatic private external fun nativeDestroy(handle: Long)
         @JvmStatic private external fun nativeSetCaBundlePath(handle: Long, path: String)
-        @JvmStatic private external fun nativeSetStateObserver(handle: Long, observer: WinLiteSteamStateObserver?)
+        @JvmStatic private external fun nativeSetStateObserver(handle: Long, observer: SteamStateObserver?)
         @JvmStatic private external fun nativeSetAutoPopulateLibrary(handle: Long, enabled: Boolean)
         @JvmStatic private external fun nativeConnect(handle: Long, url: String): Boolean
         @JvmStatic private external fun nativeDisconnect(handle: Long)
@@ -701,13 +702,13 @@ class WinLiteSteamSession : AutoCloseable {
             username: String,
             password: String,
             persistentSession: Boolean,
-            authenticator: WinLiteAuthenticator,
-            callback: WinLiteAuthCallback,
+            authenticator: Authenticator,
+            callback: AuthCallback,
         )
         @JvmStatic private external fun nativeStartLoginWithQr(
             handle: Long,
-            qrCallback: WinLiteQrCallback,
-            resultCallback: WinLiteAuthCallback,
+            qrCallback: QrCallback,
+            resultCallback: AuthCallback,
         )
         @JvmStatic private external fun nativeCancelLogin(handle: Long)
         @JvmStatic private external fun nativeLogonWithRefreshToken(
@@ -720,7 +721,7 @@ class WinLiteSteamSession : AutoCloseable {
             handle: Long,
             appId: Int,
             dlcAppIds: IntArray,
-            callback: WinLitePrepareAppCallback,
+            callback: PrepareAppCallback,
         )
         @JvmStatic private external fun nativeDownloadApp(
             handle: Long,
@@ -735,7 +736,7 @@ class WinLiteSteamSession : AutoCloseable {
             maxWorkers: Int,
             decompressWorkers: Int,
             bytesPerSecond: Long,
-            listener: WinLiteDownloadListener,
+            listener: DownloadListener,
         )
         @JvmStatic private external fun nativeCancelDownload(handle: Long)
         @JvmStatic private external fun nativeStartWineBridge(
@@ -807,7 +808,7 @@ class WinLiteSteamSession : AutoCloseable {
         @JvmStatic private external fun nativeGetLibrarySnapshot(handle: Long): String
         @JvmStatic private external fun nativeSetLibraryObserver(
             handle: Long,
-            observer: WinLiteLibraryObserver?,
+            observer: LibraryObserver?,
         )
         @JvmStatic private external fun nativeState(handle: Long): Int
         @JvmStatic private external fun nativeSteamId(handle: Long): Long

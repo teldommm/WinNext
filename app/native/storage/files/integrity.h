@@ -4,7 +4,7 @@
 
 #include "sha_bridge.h"
 
-namespace winlite::files {
+namespace files {
 class Sha256 {
     std::unique_ptr<void,decltype(&std::free)> state{wl_hash_new(),std::free};
 public:

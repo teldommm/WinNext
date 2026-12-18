@@ -3,7 +3,7 @@
 #include <charconv>
 #include <string>
 
-namespace winlite::launch {
+namespace launch {
 namespace {
 
 int positiveValue(std::string_view value, int maximum) {
@@ -28,7 +28,7 @@ int audioLatencyMs(std::string_view value) {
     return positiveValue(value, MaxAudioLatencyMs);
 }
 
-void applyAudioOutput(Entries& env, std::string_view driver, std::string_view api,
+void applyAudioOutput(core::Entries& env, std::string_view driver, std::string_view api,
                       std::string_view buffer, std::string_view latency) {
     if (driver == "alsa-oboe") {
         if (api == "opensles") env.put("ALSA_USE_SLES", "1");
@@ -43,4 +43,4 @@ void applyAudioOutput(Entries& env, std::string_view driver, std::string_view ap
     }
 }
 
-} // namespace winlite::launch
+} // namespace launch

@@ -3,7 +3,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-namespace winlite::guest {
+namespace guest {
 
 // The controller only enables placement for up to 62 CPUs.
 int setAffinity(pid_t tid, uint64_t mask) {
@@ -17,4 +17,4 @@ uint64_t getAffinity(pid_t tid) {
     return mask;
 }
 
-} // namespace winlite::guest
+} // namespace guest

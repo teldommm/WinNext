@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace winlite::x11 {
+namespace x11 {
 
 using std::int16_t;
 using std::int32_t;
@@ -24,4 +24,4 @@ using s64 = int64_t;
 template<class T>
 using sp = std::shared_ptr<T>;
 
-} // namespace winlite::x11
+} // namespace x11

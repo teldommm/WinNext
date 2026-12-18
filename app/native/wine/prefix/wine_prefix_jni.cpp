@@ -10,8 +10,8 @@
 
 namespace {
 
-using JniFailure = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniFailure = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
     auto type = env->FindClass("java/lang/String");
@@ -29,7 +29,7 @@ jobjectArray toJava(JNIEnv* env, const std::vector<std::string>& values) {
     return result;
 }
 
-jobjectArray toJava(JNIEnv* env, const winlite::wine::Rows& rows) {
+jobjectArray toJava(JNIEnv* env, const wine::Rows& rows) {
     const auto type = env->FindClass("[Ljava/lang/String;");
     if (!type) return nullptr;
     const auto result = env->NewObjectArray(static_cast<jsize>(rows.size()), type, nullptr);
@@ -56,13 +56,13 @@ void outOfMemory(JNIEnv* env) {
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_wine_WineUtils_nativePreparationPlan(
+Java_runtime_wine_WineUtils_nativePreparationPlan(
         JNIEnv* env, jclass, jstring wrapper, jstring dxvk, jstring vkd3d, jstring ddraw,
         jstring components, jstring previous, jboolean firstBoot, jboolean arm64EC) {
     try {
         const UtfChars wrapperName(env, wrapper), dxvkVersion(env, dxvk), vkd3dVersion(env, vkd3d);
         const UtfChars ddrawName(env, ddraw), selected(env, components), installed(env, previous);
-        const auto plan = winlite::wine::preparationPlan(wrapperName.view(), dxvkVersion.view(),
+        const auto plan = wine::preparationPlan(wrapperName.view(), dxvkVersion.view(),
                 vkd3dVersion.view(), ddrawName.view(), selected.view(), installed.view(), firstBoot, arm64EC);
         return toJava(env, plan);
     } catch (const std::bad_alloc&) {
@@ -73,7 +73,7 @@ Java_com_winlite_runtime_wine_WineUtils_nativePreparationPlan(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_wine_WineUtils_nativeRegistryPlan(
+Java_runtime_wine_WineUtils_nativeRegistryPlan(
         JNIEnv* env, jclass, jint update, jint option, jstring selection, jobjectArray libraries) {
     try {
         const UtfChars selected(env, selection);
@@ -91,8 +91,8 @@ Java_com_winlite_runtime_wine_WineUtils_nativeRegistryPlan(
                 env->DeleteLocalRef(name);
             }
         }
-        return toJava(env, winlite::wine::registryPlan(
-                static_cast<winlite::wine::RegistryUpdate>(update), option, selected.view(), names));
+        return toJava(env, wine::registryPlan(
+                static_cast<wine::RegistryUpdate>(update), option, selected.view(), names));
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
     } catch (const JniFailure&) {

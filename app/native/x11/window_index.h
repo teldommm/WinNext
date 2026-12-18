@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 
-namespace winlite::tasks {
+namespace tasks {
 using Key = std::array<int64_t,4>;
 struct Plane {
     int64_t id{}, revision{};

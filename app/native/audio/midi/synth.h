@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 
-namespace winlite::midi {
+namespace midi {
 class Synth {
     std::unique_ptr<tsf,decltype(&tsf_close)> bank{nullptr,tsf_close};
     std::vector<uint8_t> message;

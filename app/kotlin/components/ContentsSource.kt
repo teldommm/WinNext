@@ -1,15 +1,15 @@
-package com.winlite.components
+package components
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.R
-import com.winlite.components.content.ContentProfile
-import com.winlite.components.content.ContentProfile.ContentType
-import com.winlite.components.content.ContentsManager
-import com.winlite.runtime.wine.WineRuntimeGuard
-import com.winlite.storage.network.Downloader
-import com.winlite.storage.network.RemoteSources
-import com.winlite.storage.network.VersionOrder
+import app.resources.R
+import components.content.ContentProfile
+import components.content.ContentProfile.ContentType
+import components.content.ContentsManager
+import runtime.wine.WineRuntimeGuard
+import storage.network.Downloader
+import storage.network.RemoteSources
+import storage.network.VersionOrder
 import java.io.File
 import java.util.IdentityHashMap
 import java.util.Locale

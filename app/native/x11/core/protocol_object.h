@@ -3,7 +3,7 @@
 #include <type_traits>
 #include "base/native_types.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 enum class ObjectKind : u8 {
     WindowNode,
@@ -36,4 +36,4 @@ private:
     ObjectKind type;
 };
 
-}  // namespace winlite::x11
+}  // namespace x11

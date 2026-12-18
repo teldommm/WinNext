@@ -1,4 +1,4 @@
-package com.winlite.input.gamepad
+package input.gamepad
 
 import kotlin.math.abs
 

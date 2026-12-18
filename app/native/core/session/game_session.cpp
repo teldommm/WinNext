@@ -16,11 +16,11 @@
 #include <unordered_set>
 
 namespace {
-using winlite::guest::processRuntime;
-namespace proc = winlite::guest::proc;
-namespace pipeline = winlite::guest::pipeline;
+using guest::processRuntime;
+namespace proc = guest::proc;
+namespace pipeline = guest::pipeline;
 
-using winlite::session::GameSessionCommand;
+using session::GameSessionCommand;
 using Command = GameSessionCommand;
 enum class State { Preparing, Starting, Running, Stopping, Draining, Stopped };
 
@@ -133,7 +133,7 @@ bool drain(const std::function<bool()>& interrupted, int64_t token, std::unique_
 }
 }
 
-namespace winlite::session {
+namespace session {
 
 std::int64_t openGameSession(std::int32_t container) {
     std::lock_guard lock(guard);
@@ -210,4 +210,4 @@ void releaseContainerEdit(std::int32_t container) {
     edits.erase(container);
 }
 
-} // namespace winlite::session
+} // namespace session

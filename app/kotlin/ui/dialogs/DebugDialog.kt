@@ -1,11 +1,11 @@
-package com.winlite.ui.dialogs
+package ui.dialogs
 
 import android.app.Activity
 import android.view.View
-import com.winlite.platform.Callback
-import com.winlite.platform.logging.DebugLogFile
-import com.winlite.ui.DebugLogDialogHost
-import com.winlite.ui.DebugLogState
+import platform.Callback
+import platform.logging.DebugLogFile
+import ui.DebugLogDialogHost
+import ui.DebugLogState
 import java.io.BufferedWriter
 import java.io.FileWriter
 import java.io.IOException

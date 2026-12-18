@@ -1,4 +1,4 @@
-package com.winlite.ui
+package ui
 
 import android.app.Activity
 import android.view.View
@@ -53,16 +53,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import com.winlite.R
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.DialogSystemBarsPolicy
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZMonoFontFamily
+import app.resources.R
+import ui.theme.DialogScrimColor
+import ui.theme.DialogSystemBarsPolicy
+import ui.theme.TablerIcons
+import ui.theme.WinZMonoFontFamily
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
 
 // Backing store for DebugDialog's live log stream. append() only grows the list when not
 // paused (matches the old LogView.append/DebugDialog.paused gating) — the file write in

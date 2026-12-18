@@ -6,8 +6,8 @@
 #include <algorithm>
 #include <array>
 
-namespace winlite::midi {
-using namespace winlite::files;
+namespace midi {
+using namespace files;
 class OutputStream {
     AAudioStream* stream=nullptr;
     std::array<float,2048> buffer{};
@@ -75,22 +75,22 @@ static Synth assetBank(JNIEnv* e,jobject assets,const string& name) {
     return Synth({data,size});
 }
 }
-using namespace winlite::midi;
-#define MIDI(name) Java_com_winlite_audio_midi_MidiHandler_##name
-static winlite::NativeHandles<Server, winlite::Resource::Midi> servers;
+using namespace midi;
+#define MIDI(name) Java_audio_midi_MidiHandler_##name
+static platform::NativeHandles<Server, platform::Resource::Midi> servers;
 extern "C" JNIEXPORT jlong JNICALL MIDI(create)(JNIEnv* e,jclass) {
     try { return servers.create(); }
-    catch (const std::exception& ex) { winlite::files::fail(e,ex.what()); return 0; }
+    catch (const std::exception& ex) { files::fail(e,ex.what()); return 0; }
 }
 extern "C" JNIEXPORT void JNICALL MIDI(run)(JNIEnv* e,jclass,jlong handle,jobject assets,jbyteArray name) {
     try {
         auto server = servers.get(handle);
         if (!server) return;
-        auto filename=winlite::files::path(e,name);
+        auto filename=files::path(e,name);
         auto synth=assets ? assetBank(e,assets,filename) : fileBank(filename);
         OutputStream out;
         server->run(synth,out);
-    } catch (const std::exception& ex) { winlite::files::fail(e,ex.what()); }
+    } catch (const std::exception& ex) { files::fail(e,ex.what()); }
 }
 extern "C" JNIEXPORT void JNICALL MIDI(signal)(JNIEnv*,jclass,jlong handle) {
     if (auto server = servers.get(handle)) server->stop();
@@ -99,6 +99,6 @@ extern "C" JNIEXPORT void JNICALL MIDI(destroy)(JNIEnv*,jclass,jlong handle) {
     if (auto server = servers.take(handle)) server->stop();
 }
 extern "C" JNIEXPORT jboolean JNICALL MIDI(valid)(JNIEnv* e,jclass,jbyteArray name) {
-    try { fileBank(winlite::files::path(e,name)); return true; }
+    try { fileBank(files::path(e,name)); return true; }
     catch (const std::exception&) { return false; }
 }

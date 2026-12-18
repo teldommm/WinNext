@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdint>
 
+namespace renderer {
+
 // A frame-slot fence is recycled across different swapchain images. Once it is
 // known complete, drop all old image associations before resetting/reusing it;
 // otherwise an old image can wait for an unrelated, newer submission.
@@ -38,3 +40,5 @@ struct NativeVulkanMetrics {
         stages[stage].Add(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count());
     }
 };
+
+} // namespace renderer

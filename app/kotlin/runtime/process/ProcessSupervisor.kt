@@ -1,15 +1,15 @@
-package com.winlite.runtime.process
+package runtime.process
 
 import android.util.Log
-import com.winlite.platform.Callback
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.IOException
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import platform.Callback
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlin.math.abs
 
 object ProcessSupervisor {

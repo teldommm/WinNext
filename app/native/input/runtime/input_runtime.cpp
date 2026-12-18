@@ -3,11 +3,11 @@
 #include <jni.h>
 #include <string>
 
-using winlite::input::Runtime;
-using winlite::input::Packet;
-#define INPUT_JNI(method) Java_com_winlite_runtime_guest_WinHandler_##method
+using input::Runtime;
+using input::Packet;
+#define INPUT_JNI(method) Java_runtime_guest_WinHandler_##method
 
-static winlite::NativeHandles<Runtime, winlite::Resource::Input> runtimes;
+static platform::NativeHandles<Runtime, platform::Resource::Input> runtimes;
 extern "C" JNIEXPORT jlong JNICALL INPUT_JNI(nativeCreate)(JNIEnv*, jclass) {
     try { return runtimes.create(); } catch (...) { return 0; }
 }
@@ -30,7 +30,7 @@ extern "C" JNIEXPORT jboolean JNICALL INPUT_JNI(nativeCommand)(JNIEnv* env, jcla
         std::string text(n, 0);
         if (n) env->GetByteArrayRegion(name, 0, n, reinterpret_cast<jbyte*>(text.data()));
         Packet p;
-        return !env->ExceptionCheck() && winlite::input::encode(p,code,text,pid,mask,window)
+        return !env->ExceptionCheck() && input::encode(p,code,text,pid,mask,window)
                 && runtime->command(p);
     } catch (const std::bad_alloc&) { return false; }
 }
@@ -42,7 +42,7 @@ extern "C" JNIEXPORT jint JNICALL INPUT_JNI(nativePoll)(JNIEnv* env, jclass, jlo
     if (!n) return 0;
     if (n == 1 && p[0] == 5) return 5; // Completed process batch.
     if (!feedback || env->GetArrayLength(feedback) < 4) return 0;
-    using winlite::input::get;
+    using input::get;
     jint values[4];
     if (n == 8) {
         // Local evdev feedback carries the guest's full duration, including zero.

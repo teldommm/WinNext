@@ -1,11 +1,5 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.ui.theme.WinZSpinner
-import com.winlite.ui.uiStr
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
@@ -22,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,38 +44,44 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.components.BundledComponents
-import com.winlite.components.ComponentCatalog
-import com.winlite.components.InstallOutcome
-import com.winlite.components.ProtonPackageManager
-import com.winlite.components.content.AdrenotoolsManager
-import com.winlite.components.content.ContentProfile
-import com.winlite.container.Container
-import com.winlite.graphics.GPUInformation
-import com.winlite.platform.DefaultVersion
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.runtime.wine.WineRuntimeGuard
-import com.winlite.runtime.wine.WineThemeManager
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import components.BundledComponents
+import components.ComponentCatalog
+import components.InstallOutcome
+import components.ProtonPackageManager
+import components.content.AdrenotoolsManager
+import components.content.ContentProfile
+import container.Container
+import graphics.GPUInformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.hairlineColor
+import platform.DefaultVersion
+import runtime.wine.WineInfo
+import runtime.wine.WineRuntimeGuard
+import runtime.wine.WineThemeManager
+import storage.network.VersionOrder
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.WinZSpinner
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
 
 /** Newest version first, so every DXVK / VKD3D / FEXCore / Box64 / WOWBox64 list reads the same way. */
 internal fun List<String>.newestFirst(): List<String> =
-    sortedWith { left, right -> com.winlite.storage.network.VersionOrder.compareNewestFirst(left, right) }
+    sortedWith { left, right -> VersionOrder.compareNewestFirst(left, right) }
 
 /**
  * What a version picker shows: the versions already on the device first, then the ones that still

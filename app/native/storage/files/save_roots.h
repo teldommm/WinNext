@@ -5,7 +5,7 @@
 #include <numeric>
 #include <set>
 
-namespace winlite::files::zip {
+namespace files::zip {
 class RootFinder {
     using Text=std::wstring;
     std::vector<Text> ids;

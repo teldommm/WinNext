@@ -11,7 +11,7 @@
 #include "core/window_node.h"
 #include "core/display_runtime.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 class DrawableManager;
 class WindowNode;
@@ -171,4 +171,4 @@ private:
     std::vector<CompositeRedirect> composite_redirects;
 };
 
-}  // namespace winlite::x11
+}  // namespace x11

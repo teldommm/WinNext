@@ -1,11 +1,11 @@
-package com.winlite.platform.logging
+package platform.logging
 
 import android.content.Context
 import android.net.Uri
 import android.text.format.DateFormat
 import androidx.preference.PreferenceManager
-import com.winlite.container.AppDefaults
-import com.winlite.storage.FileUtils
+import container.AppDefaults
+import storage.FileUtils
 import java.io.File
 import java.util.Date
 import java.util.Locale
@@ -22,7 +22,7 @@ object DebugLogFile {
     fun getLogFile(context: Context): File = buildLogFile(context, "")
 
     @JvmStatic
-    fun getWinLiteLogFile(context: Context): File = buildLogFile(context, "_winlite")
+    fun getAppLogFile(context: Context): File = buildLogFile(context, "_winlite")
 
     private fun buildLogFile(context: Context, suffix: String): File {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)

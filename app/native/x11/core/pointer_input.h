@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace winlite::x11 {
+namespace x11 {
 
 class DisplayRuntime;
 
@@ -36,4 +36,4 @@ private:
     bool rawInput{true};
 };
 
-} // namespace winlite::x11
+} // namespace x11

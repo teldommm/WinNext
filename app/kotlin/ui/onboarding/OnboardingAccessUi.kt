@@ -1,9 +1,7 @@
-package com.winlite.ui.onboarding
+package ui.onboarding
 
-import com.winlite.R
-import com.winlite.ui.uiStr
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.theme.TablerIcons
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 @Composable
 internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {

@@ -1,7 +1,7 @@
 #include "file_access.h"
 #include <charconv>
 
-namespace winlite::files::library {
+namespace files::library {
 enum Kind { Containers, Desktop, Installed, SteamShortcut };
 
 bool numeric(string_view value) {
@@ -82,9 +82,9 @@ struct Scan {
     }
 };
 }
-using namespace winlite::files;
+using namespace files;
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlite_storage_NativeLibraryIndex_scan(JNIEnv* e,jclass,jbyteArray folder,jint kind,
+Java_storage_NativeLibraryIndex_scan(JNIEnv* e,jclass,jbyteArray folder,jint kind,
         jbyteArray filter,jboolean strict,jobject sink) {
     try {
         auto root=path(e,folder);

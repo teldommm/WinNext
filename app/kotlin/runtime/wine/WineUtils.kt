@@ -1,18 +1,18 @@
-package com.winlite.runtime.wine
+package runtime.wine
 
 import android.content.Context
 import android.util.Log
-import com.winlite.container.Container
-import com.winlite.graphics.GPUInformation
-import com.winlite.storage.FileUtils
-import com.winlite.storage.windows.MSLogFont
+import container.Container
+import graphics.GPUInformation
+import storage.FileUtils
+import storage.windows.MSLogFont
 import java.io.File
 import java.io.IOException
-import java.util.Locale
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.Locale
 
 object WineUtils {
     init {

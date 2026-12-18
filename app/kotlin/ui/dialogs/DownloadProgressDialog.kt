@@ -1,10 +1,10 @@
-package com.winlite.ui.dialogs
+package ui.dialogs
 
 import android.app.Activity
 import android.view.View
-import com.winlite.R
-import com.winlite.input.math.Mathf
-import com.winlite.ui.ThemedDownloadProgressHost
+import app.resources.R
+import input.math.Mathf
+import ui.ThemedDownloadProgressHost
 
 class DownloadProgressDialog(private val activity: Activity) {
     private var overlay: View? = null

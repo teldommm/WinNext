@@ -1,7 +1,7 @@
-package com.winlite.storage.network
+package storage.network
 
 import android.content.Context
-import com.winlite.storage.NativeFiles
+import storage.NativeFiles
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

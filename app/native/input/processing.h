@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace winlite::input {
+namespace input {
 struct Pair { float x, y; };
 inline float finite(float x) { return std::isfinite(x) ? x : 0.f; }
 inline float axis(float x) { return std::clamp(finite(x),-1.f,1.f); }

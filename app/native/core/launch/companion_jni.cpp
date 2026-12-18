@@ -9,19 +9,19 @@
 
 namespace {
 
-using JniFailure = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniFailure = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 } // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_process_ShortcutCompanionProgram_nativeStage(
+Java_runtime_process_ShortcutCompanionProgram_nativeStage(
         JNIEnv* env, jclass, jstring driveC, jstring target, jstring drives) {
     try {
         const UtfChars driveChars(env, driveC);
         const UtfChars targetChars(env, target);
         const UtfChars drivesChars(env, drives);
-        const auto staged = winlite::launch::stageCompanion(
+        const auto staged = launch::stageCompanion(
                 driveChars.view(), targetChars.view(), drivesChars.view());
         if (!staged) return nullptr;
         auto type = env->FindClass("java/lang/String");

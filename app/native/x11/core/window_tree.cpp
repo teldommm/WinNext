@@ -10,7 +10,7 @@
 #include "core/client_session.h"
 #include "native_screen.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 WindowTree::WindowTree(DisplayRuntime& server, DisplayDimensions screen_info)
         : server(server) {
@@ -139,4 +139,4 @@ void WindowTree::ChangeWindowAttributes(ClientSession* client,
 
 NativeScreen& WindowTree::GetScreen() const { return server.GetScreen(); }
 
-} // namespace winlite::x11
+} // namespace x11

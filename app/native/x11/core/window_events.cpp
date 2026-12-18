@@ -5,7 +5,7 @@
 #include "core/window_tree.h"
 #include "core/client_session.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 u32 MotionMask(u32 state) {
@@ -205,4 +205,4 @@ void WindowNode::NotifyRelocation(WindowNode& previous, s16 x, s16 y) {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

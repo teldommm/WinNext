@@ -1,6 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,17 +59,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveColor
-import com.winlite.ui.theme.SlidingPillHost
-import com.winlite.ui.theme.SlidingPillState
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.rememberSlidingPillState
-import com.winlite.ui.theme.sidebarRailHighlightColor
-import com.winlite.ui.theme.slidingPillTarget
+import app.resources.R
 import kotlinx.coroutines.launch
+import ui.theme.SlidingPillHost
+import ui.theme.SlidingPillState
+import ui.theme.WinZMotion
+import ui.theme.controlAccentColor
+import ui.theme.destructiveColor
+import ui.theme.dividerColor
+import ui.theme.rememberSlidingPillState
+import ui.theme.sidebarRailHighlightColor
+import ui.theme.slidingPillTarget
+import ui.uiStr
 
 // One selectable rail entry (Graphics/Screen/Input/FPS/TaskManager). `id` reuses the
 // panel's R.id.LLSubXxx id (res/values/ids_sidebar.xml) as its identity, so there's no separate

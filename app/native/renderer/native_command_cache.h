@@ -4,6 +4,8 @@
 #include <cstring>
 #include <type_traits>
 
+namespace renderer {
+
 // Bounded, allocation-free metadata. Handles belong to their Vulkan frame slot;
 // callers must finish that slot's fence before recording/resetting any entry.
 inline constexpr size_t NATIVE_COMMAND_MAX_LAYERS = 4;
@@ -47,3 +49,5 @@ private:
     std::array<std::array<Entry, Capacity>, Slots> entries{};
     std::array<size_t, Slots> next{};
 };
+
+} // namespace renderer

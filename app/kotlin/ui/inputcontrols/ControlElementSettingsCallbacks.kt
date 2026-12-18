@@ -1,4 +1,4 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
 interface ControlElementSettingsCallbacks {
     fun onTypeChanged(index: Int)

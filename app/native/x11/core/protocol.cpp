@@ -11,7 +11,7 @@
 #include "core/window_tree.h"
 #include "core/display_runtime.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 constexpr std::string_view vendor = "LudashiX11";
@@ -199,4 +199,4 @@ void ClientSession::ApplyCatalogCommand(u8 opcode) {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

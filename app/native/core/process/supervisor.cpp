@@ -15,9 +15,9 @@
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 
-namespace winlite::guest {
+namespace guest {
 namespace {
-using namespace winlite::files;
+using namespace files;
 
 struct Pipe {
     Fd reader, writer;

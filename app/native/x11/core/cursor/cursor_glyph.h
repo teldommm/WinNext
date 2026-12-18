@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <span>
 
-namespace winlite::x11 {
+namespace x11 {
 
 struct CursorGlyph {
     std::span<const uint8_t> bits;
@@ -21,4 +21,4 @@ struct CursorGlyph {
 
 const CursorGlyph& GetCursorGlyph(uint32_t code);
 
-} // namespace winlite::x11
+} // namespace x11

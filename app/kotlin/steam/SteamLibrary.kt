@@ -1,23 +1,24 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFileIndex
-import com.winlite.storage.NativeLibraryIndex
 import android.content.Context
 import android.content.Intent
 import com.bumptech.glide.Glide
-import com.winlite.ui.library.LibraryItem
+import container.Shortcut
 import org.json.JSONObject
+import platform.ApplicationTasks
+import storage.FileUtils
+import storage.NativeFileIndex
+import storage.NativeLibraryIndex
+import ui.library.LibraryItem
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import com.winlite.platform.ApplicationTasks
 
 object SteamLibrary {
     private val artworkRevision = androidx.compose.runtime.mutableIntStateOf(0)
     val artworkVersion get() = artworkRevision.intValue
     private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     private val invalidateArtwork = Runnable { artworkRevision.intValue++ }
-    @JvmStatic fun shortcutAppId(shortcut: com.winlite.container.Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
+    @JvmStatic fun shortcutAppId(shortcut: Shortcut): Int? = shortcut.getExtra("steamAppId").toIntOrNull()
     private val images = ApplicationTasks(2)
     private val requested = ConcurrentHashMap.newKeySet<String>()
     fun appId(path: String): Int? = path.removePrefix("steam://").takeIf { path.startsWith("steam://") }?.toIntOrNull()

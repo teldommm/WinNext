@@ -6,6 +6,8 @@
 #include <time.h>
 #include <unistd.h>
 
+namespace renderer {
+
 namespace {
 int64_t threadCpuTimeNs() {
     timespec time{};
@@ -121,3 +123,5 @@ void PerfHint::closeSession() {
         session = nullptr;
     }
 }
+
+} // namespace renderer

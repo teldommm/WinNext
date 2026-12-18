@@ -3,15 +3,15 @@
 #include "storage/files/io.h"
 #include <csignal>
 
-using namespace winlite::guest;
-#define PROCESS(name) Java_com_winlite_runtime_guest_GuestProcesses_##name
+using namespace guest;
+#define PROCESS(name) Java_runtime_guest_GuestProcesses_##name
 
 // A stale audio daemon can outlive the app. Require a same-UID identity
 // and an exact argv[0] match before targeting it, even for a cached PID.
 extern "C" JNIEXPORT jboolean JNICALL PROCESS(daemon)(
         JNIEnv* env, jclass, jint pid, jbyteArray executable, jboolean stop) {
     try {
-        auto path = winlite::files::path(env, executable);
+        auto path = files::path(env, executable);
         proc::Directory root(opendir("/proc"));
         if (!root) return false;
         int fd = dirfd(root.get());
@@ -23,7 +23,7 @@ extern "C" JNIEXPORT jboolean JNICALL PROCESS(daemon)(
             if (id > 1 && ProcessRuntime::daemon(fd, id, path, true)) killed = true;
         }
         return killed;
-    } catch (const std::exception& ex) { winlite::files::fail(env, ex.what()); return false; }
+    } catch (const std::exception& ex) { files::fail(env, ex.what()); return false; }
 }
 
 extern "C" JNIEXPORT void JNICALL PROCESS(killLauncher)(JNIEnv*, jclass, jint pid) {

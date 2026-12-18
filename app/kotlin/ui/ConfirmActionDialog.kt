@@ -1,27 +1,28 @@
-package com.winlite.ui
+package ui
 
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.theme.WinZProgressBar
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import com.winlite.R
-import com.winlite.ui.theme.WinZTheme
+import androidx.compose.ui.unit.dp
+import app.resources.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.theme.DialogButtonTone
+import ui.theme.DialogSystemBarsPolicy
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZProgressBar
+import ui.theme.WinZTheme
 
 /** Shared destructive action UI; filesystem work stays off the UI thread. */
 object ConfirmActionDialog {
@@ -36,7 +37,7 @@ object ConfirmActionDialog {
             var error by remember { mutableStateOf("") }
             val scope = rememberCoroutineScope()
             ThemedDialog(onDismissRequest = { if (!busy) close() }, cardWidth = 320.dp) {
-                com.winlite.ui.theme.DialogSystemBarsPolicy()
+                DialogSystemBarsPolicy()
                 ThemedDialogTitle(title, showDivider = false)
                 ThemedDialogScrollBody {
                     ThemedDialogMessage(message)

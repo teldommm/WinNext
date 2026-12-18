@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace winlite::session {
+namespace session {
 
 // Command values shared with GameSession.kt.
 enum class GameSessionCommand : int32_t {
@@ -27,4 +27,4 @@ bool gameSessionCommand(std::int64_t token, GameSessionCommand command,
 bool acquireContainerEdit(std::int32_t container);
 void releaseContainerEdit(std::int32_t container);
 
-} // namespace winlite::session
+} // namespace session

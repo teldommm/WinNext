@@ -1,7 +1,7 @@
 #pragma once
 #include "file_access.h"
 
-namespace winlite::files {
+namespace files {
 struct Entry {
     Fd parent;
     string name;

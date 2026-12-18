@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace winlite::save {
+namespace save {
 
 enum class BackupKind : std::int32_t {
     Manual = 0,
@@ -67,4 +67,4 @@ std::vector<std::string> rediscoverSaveRoots(std::string_view directory,
 int renameBackupDirectory(std::string_view backupsRoot, std::string_view oldName,
                           std::string_view newName);
 
-} // namespace winlite::save
+} // namespace save

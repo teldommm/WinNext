@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::graphics {
+namespace graphics {
 namespace {
 
 std::string_view trimView(std::string_view text) {
@@ -140,7 +140,7 @@ float resolveLodBias(std::string_view value, float autoLodBias) {
 }
 
 // Rebuilds the "key=value;key=value" form of a parsed graphicsDriverConfig.
-std::string serialize(const Entries& entries) {
+std::string serialize(const core::Entries& entries) {
     std::string result;
     for (const auto& [name, value] : entries.items()) {
         if (!result.empty()) result += ';';
@@ -162,7 +162,7 @@ bool isSpoofKey(std::string_view key) {
     return false;
 }
 
-void applyDxvkEnvironment(Entries& env, const Entries& config, float autoLodBias, std::string_view stateCachePath) {
+void applyDxvkEnvironment(core::Entries& env, const core::Entries& config, float autoLodBias, std::string_view stateCachePath) {
     std::vector<std::string> options;
     const auto framerate = config.get("framerate");
     if (!framerate.empty() && framerate != "0") {
@@ -208,7 +208,7 @@ void applyDxvkEnvironment(Entries& env, const Entries& config, float autoLodBias
     env.put("DXVK_STATE_CACHE_PATH", stateCachePath);
 }
 
-void applyWineD3DEnvironment(Entries& env, const Entries& config, const Entries& graphicsConfig) {
+void applyWineD3DEnvironment(core::Entries& env, const core::Entries& config, const core::Entries& graphicsConfig) {
     auto spoof = GpuSpoof::fromConfig(serialize(graphicsConfig));
     const auto vendorId = GpuSpoof::parseId(spoof.vendorId);
     const auto deviceId = GpuSpoof::parseId(spoof.deviceId);
@@ -231,7 +231,7 @@ void applyWineD3DEnvironment(Entries& env, const Entries& config, const Entries&
     env.put("WINE_D3D_CONFIG", settings);
 }
 
-void configureBcn(Entries& env, const Entries& graphicsConfig, std::uint32_t gpuVendorId) {
+void configureBcn(core::Entries& env, const core::Entries& graphicsConfig, std::uint32_t gpuVendorId) {
     const auto mode = graphicsConfig.get("bcnEmulation");
     if ((mode == "auto" || mode == "full") && graphicsConfig.get("bcnEmulationType") == "compute" &&
             gpuVendorId != 0x5143) {
@@ -247,7 +247,7 @@ void configureBcn(Entries& env, const Entries& graphicsConfig, std::uint32_t gpu
             ? graphicsConfig.get("bcnEmulationCache") : std::string_view("null"));
 }
 
-void configureVkBasalt(Entries& env, bool hasShortcut, std::string_view effect,
+void configureVkBasalt(core::Entries& env, bool hasShortcut, std::string_view effect,
                        std::string_view sharpnessLevel, std::string_view sharpnessDenoise) {
     if (!hasShortcut || effect == "None") return;
     double level = 100.0, denoise = 100.0;
@@ -334,7 +334,7 @@ std::string GpuSpoof::sanitizeText(std::string_view value) {
 }
 
 GpuSpoof GpuSpoof::fromConfig(std::string_view config) {
-    Entries values;
+    core::Entries values;
     for (auto token : split(config, ';')) {
         auto separator = token.find('=');
         if (separator == std::string_view::npos || separator == 0) continue;
@@ -405,7 +405,7 @@ std::string GpuSpoof::writeTo(std::string_view config) const {
     return joined;
 }
 
-void GpuSpoof::applyEnv(Entries& env) const {
+void GpuSpoof::applyEnv(core::Entries& env) const {
     const auto n = normalized();
     if (!n.vendorId.empty() && isValidId(n.vendorId)) env.put("WRAPPER_VENDOR_ID", n.vendorId);
     if (!n.deviceId.empty() && isValidId(n.deviceId)) env.put("WRAPPER_DEVICE_ID", n.deviceId);
@@ -429,7 +429,7 @@ static std::string vulkanPatch(std::string_view version) {
     return std::string(candidate);
 }
 
-bool applyVulkanDriver(Entries& env, const Entries& graphicsConfig, bool customRequested,
+bool applyVulkanDriver(core::Entries& env, const core::Entries& graphicsConfig, bool customRequested,
                        std::string_view customVersion, std::string_view systemVersion) {
     auto patch = vulkanPatch(customVersion);
     const bool fallback = customRequested && patch.empty();
@@ -458,8 +458,8 @@ float autoTextureLodBias(int gameWidth, int gameHeight, int panelWidth, int pane
     return std::max(bias, -2.0f);
 }
 
-void applyGraphicsEnvironment(Entries& env, std::string_view wrapper, const Entries& wrapperConfig,
-                              const Entries& graphicsConfig, float lodBias, bool useDri3,
+void applyGraphicsEnvironment(core::Entries& env, std::string_view wrapper, const core::Entries& wrapperConfig,
+                              const core::Entries& graphicsConfig, float lodBias, bool useDri3,
                               std::string_view shareDir, std::string_view stateCachePath,
                               bool hasShortcut, std::string_view sharpnessEffect,
                               std::string_view sharpnessLevel, std::string_view sharpnessDenoise,
@@ -508,4 +508,4 @@ void applyGraphicsEnvironment(Entries& env, std::string_view wrapper, const Entr
     configureVkBasalt(env, hasShortcut, sharpnessEffect, sharpnessLevel, sharpnessDenoise);
 }
 
-} // namespace winlite::graphics
+} // namespace graphics

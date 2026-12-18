@@ -1,21 +1,21 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
-import com.winlite.runtime.EnvVars
-import com.winlite.steam.client.WinLiteSteamSession
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.ServerSocket
-import java.net.Socket
-import java.net.InetAddress
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import runtime.EnvVars
+import steam.client.ClientSession
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One account connection: native Android outside games, resident client during Client games. */
@@ -29,7 +29,7 @@ object SteamSocial {
     val messages = _messages.asStateFlow()
     val status = MutableStateFlow("")
     private val queued = AtomicBoolean(false)
-    private var requestedPersonas: WinLiteSteamSession? = null
+    private var requestedPersonas: ClientSession? = null
     private val relayLock = Any()
     private val relayWrites = Dispatchers.IO.limitedParallelism(1)
     private var relayScope: CoroutineScope? = null

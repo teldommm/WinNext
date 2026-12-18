@@ -1,11 +1,11 @@
-package com.winlite.storage.network
+package storage.network
 
-import com.winlite.storage.NativeFiles
-import com.winlite.storage.readLimited
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import storage.NativeFiles
+import storage.readLimited
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

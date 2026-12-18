@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <X11/X.h>
 
-namespace winlite::x11 {
+namespace x11 {
 
 // Core requests and extensions share the same wire error packet. The value
 // field may contain either a resource ID or a rejected argument.
@@ -31,4 +31,4 @@ using BadGCError = RequestFailure<BadGC>;
 using BadIdChoiceError = RequestFailure<BadIDChoice>;
 using BadLengthError = RequestFailure<BadLength>;
 
-} // namespace winlite::x11
+} // namespace x11

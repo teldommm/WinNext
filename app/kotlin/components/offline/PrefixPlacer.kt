@@ -1,4 +1,4 @@
-package com.winlite.components.offline
+package components.offline
 
 import java.io.File
 import java.io.IOException

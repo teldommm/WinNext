@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace winlite::save {
+namespace save {
 
 std::string backupKind(std::string_view fileName) {
     constexpr std::string_view autoPrefix = "auto_";
@@ -71,4 +71,4 @@ std::string uniqueBackupFileName(std::string_view directory, std::string_view pr
     return name;
 }
 
-} // namespace winlite::save
+} // namespace save

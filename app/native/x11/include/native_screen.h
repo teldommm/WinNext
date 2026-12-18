@@ -12,7 +12,7 @@
 #include "native_drawable.h"
 #include "renderer/pacer/pacer_state.h"
 
-namespace winlite::x11 {
+namespace x11 {
 class ClientSession;
 class DisplayRuntime;
 class WindowNode;

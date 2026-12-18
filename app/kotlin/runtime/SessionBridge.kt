@@ -1,4 +1,4 @@
-package com.winlite.runtime
+package runtime
 
 /** Process-wide immutable instructions. Only the native token identifies a running session. */
 internal object SessionBridge {

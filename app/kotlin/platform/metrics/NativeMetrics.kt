@@ -1,4 +1,4 @@
-package com.winlite.platform.metrics
+package platform.metrics
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope

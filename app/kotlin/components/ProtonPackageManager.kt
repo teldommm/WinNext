@@ -1,10 +1,10 @@
-package com.winlite.components
+package components
 
 import android.content.Context
-import com.winlite.platform.Callback
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFileIndex
-import com.winlite.storage.network.Downloader
+import platform.Callback
+import storage.FileUtils
+import storage.NativeFileIndex
+import storage.network.Downloader
 import java.io.File
 
 object ProtonPackageManager {

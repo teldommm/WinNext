@@ -1,4 +1,4 @@
-package com.winlite.platform
+package platform
 
 class KeyValueSet @JvmOverloads constructor(value: String? = null) : Iterable<Array<String>> {
     private var data = value.orEmpty()

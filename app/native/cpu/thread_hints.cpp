@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace winlite::guest {
+namespace guest {
 void Controller::resetHints() {
     rateCount = cursor = steady = 0;
     lastHint = 0;
@@ -64,4 +64,4 @@ Selection Controller::select(double fps, double refreshRate, bool limited, const
         std::swap(best[0], best[1]);
     return {best[0].identity, best[1].identity};
 }
-} // namespace winlite::guest
+} // namespace guest

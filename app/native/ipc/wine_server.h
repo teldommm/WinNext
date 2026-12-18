@@ -14,8 +14,8 @@
 #include <unordered_map>
 #include <vector>
 
-namespace winlite::ipc {
-using winlite::OwnedDescriptor;
+namespace ipc {
+using platform::OwnedDescriptor;
 using Bytes = std::vector<uint8_t>;
 using Clock = std::chrono::steady_clock;
 constexpr size_t MaxText = 1024 * 1024, MaxUrl = 8192, MaxClients = 16;

@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 struct Context final : ProtocolObject {
     Context(u32 id, u32 visual, u32 config, bool direct, u32 major = 1, u32 minor = 0,

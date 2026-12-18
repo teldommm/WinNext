@@ -1,4 +1,4 @@
-package com.winlite.ui.toast
+package ui.toast
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.winlite.R
+import app.resources.R
 import java.lang.ref.WeakReference
 
 object WinToast {

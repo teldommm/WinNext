@@ -1,9 +1,5 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.accentCheckboxColors
-import com.winlite.ui.uiStr
-import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,11 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogTitle
+import ui.theme.accentCheckboxColors
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 @Composable
 internal fun WineDebugChannelsRow(

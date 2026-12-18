@@ -1,4 +1,4 @@
-package com.winlite.platform
+package platform
 
 fun interface Callback<T> {
     fun call(value: T)

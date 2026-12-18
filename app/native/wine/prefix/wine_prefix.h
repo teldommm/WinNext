@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace winlite::wine {
+namespace wine {
 
 using Rows = std::vector<std::vector<std::string>>;
 
@@ -19,4 +19,4 @@ enum class RegistryUpdate { System, Component, Services, Joysticks, Audio };
 Rows registryPlan(RegistryUpdate update, int option, std::string_view selection,
                   const std::vector<std::string>& libraries);
 
-} // namespace winlite::wine
+} // namespace wine

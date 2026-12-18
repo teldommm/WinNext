@@ -5,7 +5,7 @@
 #include "native_drawable.h"
 #include "core/request_error.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 constexpr u32 allowed = (1u << (GCLastBit + 1)) - 1;
 }
@@ -67,4 +67,4 @@ void PaintState::PaintRectangle(NativeDrawable& image, const Rect& bounds, u32 c
     for (const auto& r : *rectangleClip)
         fill(clipped.Intersection({r.left + x, r.top + y, r.right + x, r.bottom + y}));
 }
-} // namespace winlite::x11
+} // namespace x11

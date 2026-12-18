@@ -1,8 +1,8 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
-import com.winlite.storage.FileUtils
-import com.winlite.storage.TarCompressorUtils
+import storage.FileUtils
+import storage.TarCompressorUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

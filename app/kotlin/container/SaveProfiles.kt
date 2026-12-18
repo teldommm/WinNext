@@ -1,13 +1,13 @@
-package com.winlite.container
+package container
 
 import android.content.Context
 import android.os.Environment
 import android.util.Log
-import com.winlite.components.ImageFs
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFileIndex
-import com.winlite.storage.windows.NativeWindows
+import components.ImageFs
 import org.json.JSONObject
+import storage.FileUtils
+import storage.NativeFileIndex
+import storage.windows.NativeWindows
 import java.io.File
 import java.io.IOException
 import java.util.Locale

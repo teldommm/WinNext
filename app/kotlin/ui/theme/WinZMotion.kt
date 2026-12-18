@@ -1,4 +1,4 @@
-package com.winlite.ui.theme
+package ui.theme
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition

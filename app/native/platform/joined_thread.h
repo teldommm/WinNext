@@ -3,7 +3,7 @@
 #include <pthread.h>
 #include <exception>
 
-namespace winlite {
+namespace platform {
 // Owners must signal their own wait primitive before join, while state is alive.
 class JoinedThread {
     pthread_t id{};

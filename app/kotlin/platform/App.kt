@@ -1,15 +1,15 @@
-package com.winlite.platform
+package platform
 
 import android.app.Application
 import android.content.Intent
-import com.winlite.input.gamepad.ExternalController
-import com.winlite.platform.services.NotificationHost
-import com.winlite.ui.UiStrings
-import com.winlite.ui.session.XServerDisplayActivity
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.toast.ForegroundActivityTracker
+import input.gamepad.ExternalController
+import platform.services.NotificationHost
+import ui.UiStrings
+import ui.session.XServerDisplayActivity
+import ui.shell.MainActivity
+import ui.toast.ForegroundActivityTracker
 
-class WinLiteApp : Application(), NotificationHost {
+class App : Application(), NotificationHost {
     override fun openIntent(session: Boolean): Intent = if (session) {
         Intent(this, XServerDisplayActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

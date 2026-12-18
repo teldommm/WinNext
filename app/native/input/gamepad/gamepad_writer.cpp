@@ -15,7 +15,7 @@
 
 #include "input/xinput/host/direct_xinput.h"
 
-namespace winlite::pad {
+namespace pad {
 struct Event {
     int64_t seconds, micros;
     uint16_t type, code;
@@ -54,7 +54,7 @@ struct Writer {
     std::mutex mutex;
     bool closed = false;
     std::string path;
-    winlite::OwnedDescriptor fd;
+    platform::OwnedDescriptor fd;
     State previous{};
     explicit Writer(std::string name) : path(std::move(name)) {}
 
@@ -101,12 +101,12 @@ struct Writer {
     }
 };
 }
-using winlite::pad::Writer;
-#define PAD_JNI(name) Java_com_winlite_input_fakeinput_FakeInputWriter_##name
-static winlite::NativeHandles<Writer, winlite::Resource::Writer> writers;
+using pad::Writer;
+#define PAD_JNI(name) Java_input_fakeinput_FakeInputWriter_##name
+static platform::NativeHandles<Writer, platform::Resource::Writer> writers;
 extern "C" JNIEXPORT jlong JNICALL PAD_JNI(nativeCreate)(JNIEnv* env, jclass, jbyteArray path) {
     try {
-        return writers.create(winlite::files::path(env,path));
+        return writers.create(files::path(env,path));
     } catch (const std::exception&) {
         return 0;
     }
@@ -114,11 +114,11 @@ extern "C" JNIEXPORT jlong JNICALL PAD_JNI(nativeCreate)(JNIEnv* env, jclass, jb
 extern "C" JNIEXPORT jboolean JNICALL PAD_JNI(nativeWrite)(JNIEnv*, jclass, jlong handle,
         jlong direct, jint slot, jint buttons, jfloat lx, jfloat ly, jfloat rx, jfloat ry, jfloat lt,
         jfloat rt, jint hx, jint hy, jfloat sensitivity, jfloat dead) {
-    auto session = winlite::pad::sessions.get(direct);
+    auto session = pad::sessions.get(direct);
     auto writer = writers.get(handle);
     if (!writer) return false;
     std::lock_guard lock(writer->mutex);
-    return !writer->closed && writer->publish(session ? session->at(slot) : nullptr, winlite::pad::convert(
+    return !writer->closed && writer->publish(session ? session->at(slot) : nullptr, pad::convert(
             buttons, lx, ly, rx, ry, lt, rt, hx, hy, sensitivity, dead));
 }
 extern "C" JNIEXPORT void JNICALL PAD_JNI(nativeDestroy)(JNIEnv*, jclass, jlong handle, jlong direct, jint slot) {
@@ -126,8 +126,8 @@ extern "C" JNIEXPORT void JNICALL PAD_JNI(nativeDestroy)(JNIEnv*, jclass, jlong 
     if (!writer) return;
     std::lock_guard lock(writer->mutex);
     writer->closed = true;
-    if (auto session = winlite::pad::sessions.get(direct))
-        winlite::pad::publish(session->at(slot), false, 0, {});
+    if (auto session = pad::sessions.get(direct))
+        pad::publish(session->at(slot), false, 0, {});
     writer->publish(0, {});
     unlink(writer->path.c_str());
 }

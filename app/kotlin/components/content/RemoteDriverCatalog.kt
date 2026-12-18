@@ -1,18 +1,18 @@
-package com.winlite.components.content
+package components.content
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.storage.network.Downloader
-import com.winlite.storage.network.DriverRepo
-import com.winlite.storage.network.RemoteSources
-import com.winlite.storage.network.Sha256Util
-import com.winlite.storage.readLimited
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import storage.network.Downloader
+import storage.network.DriverRepo
+import storage.network.RemoteSources
+import storage.network.Sha256Util
+import storage.readLimited
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

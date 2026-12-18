@@ -1,11 +1,11 @@
-package com.winlite.ui
+package ui
 
 import android.app.Activity
 import android.os.Build
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,19 +16,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.theme.WinZSystemBars
-import com.winlite.ui.theme.setLegacySystemBarColors
+import ui.shell.MainActivity
+import ui.theme.WinZSystemBars
+import ui.theme.setLegacySystemBarColors
 
 fun applyAppFullscreen(activity: Activity?) {
     if (activity == null) return

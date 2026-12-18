@@ -1,11 +1,11 @@
-package com.winlite.input.controls
+package input.controls
 
 import android.util.JsonReader
 import android.util.JsonToken
-import java.io.IOException
-import java.util.EnumMap
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
+import java.util.EnumMap
 
 class ControlAppearance private constructor(private val colors: EnumMap<Layer, Int>) {
     enum class Layer(internal val key: String) {

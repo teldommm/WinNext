@@ -1,11 +1,5 @@
-package com.winlite.ui.shortcut
+package ui.shortcut
 
-import com.winlite.R
-import androidx.compose.runtime.SideEffect
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.theme.AppearOnAdd
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,14 +30,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.container.Container
-import com.winlite.storage.FileUtils
-import com.winlite.ui.settings.SettingsCard
-import com.winlite.ui.settings.SettingsDivider
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import container.Container
 import kotlinx.coroutines.delay
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
+import storage.FileUtils
+import ui.filemanager.FilePickerDialog
+import ui.settings.SettingsCard
+import ui.settings.SettingsDivider
+import ui.theme.AppearOnAdd
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.uiStr
 
 private data class ShortcutDriveEntry(
     val letter: String,

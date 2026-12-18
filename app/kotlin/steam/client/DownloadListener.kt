@@ -1,7 +1,7 @@
-package com.winlite.steam.client
+package steam.client
 
 // Native depot download callbacks; methods run on a worker thread.
-interface WinLiteDownloadListener {
+interface DownloadListener {
     fun onDepotsResolved(depotIds: IntArray) {}
 
 

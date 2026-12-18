@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace winlite::launch {
+namespace launch {
 
 // Ordered LD_PRELOAD candidates present on this system.
 std::vector<std::string> guestPreloadList(std::string_view guestLibraryDirectory,
@@ -20,4 +20,4 @@ std::int32_t translatorInstallPlan(bool arm64EC, std::string_view storedBox, std
                                    bool boxPresent, std::string_view storedFex, std::string_view requestedFex,
                                    bool fexPrefixReady, bool fexUnixReady);
 
-} // namespace winlite::launch
+} // namespace launch

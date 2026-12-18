@@ -1,7 +1,7 @@
 #include "windows_binary.h"
 #include <bit>
 
-namespace winlite::files::bmp {
+namespace files::bmp {
 using namespace binary;
 void dimensions(int w,int h) {
     check(w>0 && h>0 && w<=65536 && h<=65536 && int64_t(w)*h<=32*1024*1024,
@@ -40,9 +40,9 @@ void writeBitmap(JNIEnv* e,int fd,jobject bitmap,int width,int height) {
     }
 }
 }
-using namespace winlite::files;
+using namespace files;
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlite_storage_windows_MSBitmap_encode(JNIEnv* e,jclass,jbyteArray file,jobject bitmap,jint w,jint h) {
+Java_storage_windows_MSBitmap_encode(JNIEnv* e,jclass,jbyteArray file,jobject bitmap,jint w,jint h) {
     try {
         binary::save(path(e,file),[&](int fd){ bmp::writeBitmap(e,fd,bitmap,w,h); });
     } catch (const std::exception& ex) { fail(e,ex.what()); }

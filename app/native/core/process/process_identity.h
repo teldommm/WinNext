@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <sys/types.h>
 
-namespace winlite::guest {
+namespace guest {
 
 constexpr int MaxCpus = 62;
 constexpr int MaxProcesses = 3;
@@ -27,4 +27,4 @@ struct Sample : Identity {
 
 bool parseStat(const char* text, Sample& result);
 
-} // namespace winlite::guest
+} // namespace guest

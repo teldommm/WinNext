@@ -1,6 +1,6 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
-import com.winlite.storage.OnExtractFileListener
+import storage.OnExtractFileListener
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

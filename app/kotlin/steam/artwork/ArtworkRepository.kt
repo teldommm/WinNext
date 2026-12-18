@@ -1,4 +1,4 @@
-package com.winlite.steam.artwork
+package steam.artwork
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -10,14 +10,16 @@ import android.util.Log
 import androidx.preference.PreferenceManager
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
-import com.winlite.container.ContainerManager
-import com.winlite.platform.ApplicationTasks
-import com.winlite.storage.FileUtils
-import com.winlite.storage.network.Downloader
-import com.winlite.storage.network.RemoteSources
-import com.winlite.storage.readLimited
-import com.winlite.storage.windows.ExeIconExtractor
-import com.winlite.storage.windows.NativeWindows
+import container.ContainerManager
+import platform.ApplicationTasks
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import storage.FileUtils
+import storage.network.Downloader
+import storage.network.RemoteSources
+import storage.readLimited
+import storage.windows.ExeIconExtractor
+import storage.windows.NativeWindows
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -29,8 +31,6 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 
 object ArtworkRepository {
     private const val TAG = "ArtworkRepository"

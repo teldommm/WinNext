@@ -1,15 +1,15 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import org.json.JSONObject
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import org.json.JSONObject
 
 /** Refresh tokens stay in private storage encrypted with an Android Keystore key. */
 object SteamCredentials {

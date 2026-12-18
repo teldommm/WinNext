@@ -1,10 +1,5 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import com.winlite.R
-import com.winlite.input.controls.ControlAppearance.Layer
-import com.winlite.input.controls.ControlElement
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.uiStr
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.RectF
@@ -17,6 +12,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,17 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.ripple
-import com.winlite.ui.session.sidebar.SidebarChoiceItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -55,14 +49,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.winlite.ui.session.sidebar.SidebarMenu
-import com.winlite.ui.session.sidebar.sidebarPanelColor
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import input.controls.ControlAppearance.Layer
+import input.controls.ControlElement
+import ui.session.sidebar.SidebarChoiceItem
+import ui.session.sidebar.SidebarMenu
+import ui.session.sidebar.sidebarPanelColor
+import ui.theme.TablerIcons
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 import kotlin.math.hypot
 import kotlin.math.max
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.hairlineColor
 
 // Toolbar actions the Activity handles (all of them touch the profile / InputControlsView).
 interface ControlsEditorActions {

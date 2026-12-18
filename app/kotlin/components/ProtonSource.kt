@@ -1,10 +1,10 @@
-package com.winlite.components
+package components
 
 import android.content.Context
-import com.winlite.R
-import com.winlite.components.ProtonPackageManager.PackageInfo
-import com.winlite.runtime.wine.WineRuntimeGuard
-import com.winlite.storage.network.Downloader
+import app.resources.R
+import components.ProtonPackageManager.PackageInfo
+import runtime.wine.WineRuntimeGuard
+import storage.network.Downloader
 import java.io.File
 
 /** The bundled Proton package and installed packages absent from the catalog. */

@@ -12,7 +12,7 @@
 #include "core/window_tree.h"
 #include "core/display_runtime.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 void CheckValues(size_t bytes, size_t header, u32 mask, u32 allowed) {
@@ -355,4 +355,4 @@ void ClientSession::ApplyWindowCommand(u8 opcode) {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

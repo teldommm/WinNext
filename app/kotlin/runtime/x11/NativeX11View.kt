@@ -1,4 +1,4 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -12,9 +12,9 @@ import android.view.SurfaceHolder
 import android.widget.FrameLayout
 import androidx.annotation.Keep
 import androidx.preference.PreferenceManager
-import com.winlite.graphics.XServerRendererView
-import com.winlite.ui.hud.FrameRating
-import com.winlite.ui.hud.WinLiteHUD
+import graphics.XServerRendererView
+import ui.hud.FrameRating
+import ui.hud.HudView
 import java.io.File
 import java.util.TreeSet
 
@@ -67,7 +67,7 @@ class NativeX11View(
     private var reportedRefresh = -1f
     private var reportedRequest = -1f
     private var classicHud: FrameRating? = null
-    private var modernHud: WinLiteHUD? = null
+    private var modernHud: HudView? = null
     private var hudMode = 0
     private var hudWindow = 0L
     private var hudSourceFrames = 0L
@@ -508,7 +508,7 @@ class NativeX11View(
     @Synchronized
     override fun setFrameRating(frameRating: Any?) {
         classicHud = frameRating as? FrameRating
-        modernHud = frameRating as? WinLiteHUD
+        modernHud = frameRating as? HudView
         setHudMode(when {
             classicHud != null -> 1
             modernHud != null -> 2

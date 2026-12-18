@@ -1,42 +1,43 @@
-package com.winlite.ui.shortcut
+package ui.shortcut
 
-import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.graphics.DXVKConfig
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.winlite.ui.toast.WinToast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.winlite.R
-import com.winlite.audio.AudioOutputSettings
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Container
-import com.winlite.container.SaveProfiles
-import com.winlite.container.Shortcut
-import com.winlite.graphics.GPUInformation
-import com.winlite.graphics.GpuTurbo
-import com.winlite.graphics.VulkanPacer
-import com.winlite.input.xinput.DirectXInput
-import com.winlite.platform.DefaultVersion
-import com.winlite.platform.util.StringUtils
-import com.winlite.runtime.LaunchEnvironment
-import com.winlite.runtime.RuntimeSelection
-import com.winlite.runtime.cpu.GameThreadHints
-import com.winlite.runtime.guest.WinHandler
-import com.winlite.runtime.process.ShortcutCompanionProgram
-import com.winlite.ui.settings.DxvkAsyncMode
-import com.winlite.ui.settings.dxvkAsyncMode
-import com.winlite.ui.settings.envPut
-import com.winlite.ui.settings.envValue
-import com.winlite.ui.settings.normalizeResolution
-import com.winlite.ui.settings.readConfig
-import com.winlite.ui.settings.writeConfig
+import app.resources.R
+import audio.AudioOutputSettings
+import audio.direct.DirectAudioDriver
+import components.content.ContentsManager
+import container.Container
+import container.SaveProfiles
+import container.Shortcut
+import graphics.DXVKConfig
+import graphics.GPUInformation
+import graphics.GpuTurbo
+import graphics.VulkanPacer
+import input.xinput.DirectXInput
 import kotlinx.coroutines.launch
+import platform.DefaultVersion
+import platform.util.StringUtils
+import runtime.LaunchEnvironment
+import runtime.RuntimeSelection
+import runtime.cpu.GameThreadHints
+import runtime.guest.WinHandler
+import runtime.process.ShortcutCompanionProgram
+import steam.SteamGames
+import ui.settings.DxvkAsyncMode
+import ui.settings.dxvkAsyncMode
+import ui.settings.envPut
+import ui.settings.envValue
+import ui.settings.normalizeResolution
+import ui.settings.readConfig
+import ui.settings.writeConfig
+import ui.toast.WinToast
 
 internal val shortcutComponentRows = listOf(
     "direct3d" to "Direct3D",
@@ -56,7 +57,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     private val translators = RuntimeSelection.translators(arm64, container, shortcut)
     val containerEmulator64 = RuntimeSelection.translators(arm64, container, null).emulator64
 
-    var name by mutableStateOf(com.winlite.steam.SteamGames.displayName(shortcut))
+    var name by mutableStateOf(SteamGames.displayName(shortcut))
     var executablePath by mutableStateOf(shortcut.targetPath)
     val canChangeExecutable = shortcut.getExtra("steamAppId").toIntOrNull() == null
     var companionExecutable by mutableStateOf(shortcut.getExtra(ShortcutCompanionProgram.EXTRA_PATH))

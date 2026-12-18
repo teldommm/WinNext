@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace winlite::input {
+namespace input {
 // UI-thread owned. The list for each finger stays sorted in layout order,
 // including overlaps. A move visits only captured controls unless a swipe exits.
 class TouchRouter {

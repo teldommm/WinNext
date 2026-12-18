@@ -1,4 +1,4 @@
-package com.winlite.ui.session
+package ui.session
 
 import android.app.Activity
 import android.app.ActivityManager
@@ -28,77 +28,77 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceManager
-import com.winlite.R
-import com.winlite.audio.midi.MidiHandler
-import com.winlite.components.ImageFs
-import com.winlite.components.content.AdrenotoolsManager
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Container
-import com.winlite.container.ContainerManager
-import com.winlite.container.Shortcut
-import com.winlite.graphics.XServerRendererView
-import com.winlite.graphics.GraphicsDriverConfig
-import com.winlite.graphics.DXVKConfig
-import com.winlite.graphics.GPUInformation
-import com.winlite.graphics.GpuTurbo
-import com.winlite.input.CapturedMouseInput
-import com.winlite.input.TouchpadView
-import com.winlite.input.UnbufferedInput
-import com.winlite.input.controls.ControlsProfile
-import com.winlite.input.controls.InputControlsManager
-import com.winlite.input.gamepad.ExternalController
-import com.winlite.input.math.Mathf
-import com.winlite.input.math.MotionAccumulator
-import com.winlite.platform.AppUtils
-import com.winlite.platform.Callback
-import com.winlite.platform.logging.DebugLogFile
-import com.winlite.platform.logging.WinLiteLogcatLogger
-import com.winlite.platform.services.NotificationService
-import com.winlite.runtime.GameLaunchPreparation
-import com.winlite.runtime.GameSession
-import com.winlite.runtime.LaunchEnvironment
-import com.winlite.runtime.RuntimeSelection
-import com.winlite.runtime.SessionPlaytime
-import com.winlite.runtime.cpu.SessionThreads
-import com.winlite.runtime.guest.GamepadMode
-import com.winlite.runtime.guest.WinHandler
-import com.winlite.runtime.guest.XEnvironment
-import com.winlite.runtime.process.ProcessHelper
-import com.winlite.runtime.wine.WineRequestHandler
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.runtime.x11.ScreenInfo
-import com.winlite.runtime.x11.XServer
-import com.winlite.steam.SteamAchievements
-import com.winlite.steam.SteamCloud
-import com.winlite.steam.SteamLaunch
-import com.winlite.steam.SteamService
-import com.winlite.steam.SteamSession
-import com.winlite.steam.SteamSocial
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.ThemedLoadingOverlayHost
-import com.winlite.ui.UiStrings
-import com.winlite.ui.dialogs.DebugDialog
-import com.winlite.ui.dialogs.PreloaderDialog
-import com.winlite.ui.inputcontrols.InputControlsView
-import com.winlite.ui.session.sidebar.IngameSidebarController
-import com.winlite.ui.session.sidebar.IngameSidebarHost
-import com.winlite.ui.session.sidebar.InputPanelCallbacks
-import com.winlite.ui.session.sidebar.InputPanelState
-import com.winlite.ui.session.sidebar.InputProfileOption
-import com.winlite.ui.session.sidebar.InputSidebarPanelHost
-import com.winlite.ui.session.sidebar.ScreenPanelCallbacks
-import com.winlite.ui.session.sidebar.ScreenSidebarPanelHost
-import com.winlite.ui.session.sidebar.ScreenSidebarState
-import com.winlite.ui.session.sidebar.SidebarRailCallbacks
-import com.winlite.ui.session.sidebar.SidebarRailItemData
-import com.winlite.ui.session.sidebar.SidebarRailState
-import com.winlite.ui.session.sidebar.SidebarTextInputFocus
-import com.winlite.ui.session.sidebar.TaskManagerCallbacks
-import com.winlite.ui.session.sidebar.TaskManagerPanelHost
-import com.winlite.ui.session.sidebar.TaskManagerSidebar
-import com.winlite.ui.settings.graphics.RendererOptions
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import audio.midi.MidiHandler
+import components.ImageFs
+import components.content.AdrenotoolsManager
+import components.content.ContentsManager
+import container.Container
+import container.ContainerManager
+import container.Shortcut
+import graphics.DXVKConfig
+import graphics.GPUInformation
+import graphics.GpuTurbo
+import graphics.GraphicsDriverConfig
+import graphics.XServerRendererView
+import input.CapturedMouseInput
+import input.TouchpadView
+import input.UnbufferedInput
+import input.controls.ControlsProfile
+import input.controls.InputControlsManager
+import input.gamepad.ExternalController
+import input.math.Mathf
+import input.math.MotionAccumulator
+import platform.AppUtils
+import platform.Callback
+import platform.logging.DebugLogFile
+import platform.logging.LogcatLogger
+import platform.services.NotificationService
+import runtime.GameLaunchPreparation
+import runtime.GameSession
+import runtime.LaunchEnvironment
+import runtime.RuntimeSelection
+import runtime.SessionPlaytime
+import runtime.cpu.SessionThreads
+import runtime.guest.GamepadMode
+import runtime.guest.WinHandler
+import runtime.guest.XEnvironment
+import runtime.process.ProcessHelper
+import runtime.wine.WineRequestHandler
+import runtime.x11.NativeX11View
+import runtime.x11.ScreenInfo
+import runtime.x11.XServer
+import steam.SteamAchievements
+import steam.SteamCloud
+import steam.SteamLaunch
+import steam.SteamService
+import steam.SteamSession
+import steam.SteamSocial
+import ui.ThemedAlertHost
+import ui.ThemedLoadingOverlayHost
+import ui.UiStrings
+import ui.dialogs.DebugDialog
+import ui.dialogs.PreloaderDialog
+import ui.inputcontrols.InputControlsView
+import ui.session.sidebar.IngameSidebarController
+import ui.session.sidebar.IngameSidebarHost
+import ui.session.sidebar.InputPanelCallbacks
+import ui.session.sidebar.InputPanelState
+import ui.session.sidebar.InputProfileOption
+import ui.session.sidebar.InputSidebarPanelHost
+import ui.session.sidebar.ScreenPanelCallbacks
+import ui.session.sidebar.ScreenSidebarPanelHost
+import ui.session.sidebar.ScreenSidebarState
+import ui.session.sidebar.SidebarRailCallbacks
+import ui.session.sidebar.SidebarRailItemData
+import ui.session.sidebar.SidebarRailState
+import ui.session.sidebar.SidebarTextInputFocus
+import ui.session.sidebar.TaskManagerCallbacks
+import ui.session.sidebar.TaskManagerPanelHost
+import ui.session.sidebar.TaskManagerSidebar
+import ui.settings.graphics.RendererOptions
+import ui.shell.MainActivity
+import ui.toast.WinToast
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -144,7 +144,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var editorResultProfileId = -1
     private var shortcut: Shortcut? = null
     private var debugDialog: DebugDialog? = null
-    private var logcatLogger: WinLiteLogcatLogger? = null
+    private var logcatLogger: LogcatLogger? = null
     private var graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER
     private lateinit var graphicsDriverConfig: HashMap<String, String>
     private var taskAffinityMask: Short = 0
@@ -380,7 +380,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             debugDialog = DebugDialog(this).also { ProcessHelper.addDebugCallback(it) }
         }
         if (captureLogcat) {
-            val logger = WinLiteLogcatLogger(DebugLogFile.getWinLiteLogFile(this))
+            val logger = LogcatLogger(DebugLogFile.getAppLogFile(this))
             logcatLogger = logger
             logger.start()
             ProcessHelper.addDebugCallback(logger)

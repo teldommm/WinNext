@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-namespace winlite::tasks {
+namespace tasks {
 constexpr size_t RecordBytes = 58;
 constexpr size_t NameOffset = 26;
 constexpr size_t MaxProcesses = 4096;

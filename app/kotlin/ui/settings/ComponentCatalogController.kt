@@ -1,4 +1,4 @@
-package com.winlite.ui.settings
+package ui.settings
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -7,27 +7,27 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
-import com.winlite.R
-import com.winlite.components.ComponentCatalog
-import com.winlite.components.ComponentEntry
-import com.winlite.components.ComponentException
-import com.winlite.components.ContentsSource
-import com.winlite.components.ImageFs
-import com.winlite.components.ImageFsInstaller
-import com.winlite.components.ProtonPackageManager
-import com.winlite.components.content.AdrenotoolsManager
-import com.winlite.components.content.ContentsManager
-import com.winlite.platform.AppUtils
-import com.winlite.platform.ScreenTasks
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.runtime.wine.WineRuntimeGuard
-import com.winlite.storage.network.VersionOrder
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.UiStrings
-import com.winlite.ui.onboarding.OnboardingCallbacks
-import com.winlite.ui.onboarding.OnboardingComponent
-import com.winlite.ui.onboarding.OnboardingComposeController
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import components.ComponentCatalog
+import components.ComponentEntry
+import components.ComponentException
+import components.ContentsSource
+import components.ImageFs
+import components.ImageFsInstaller
+import components.ProtonPackageManager
+import components.content.AdrenotoolsManager
+import components.content.ContentsManager
+import platform.AppUtils
+import platform.ScreenTasks
+import runtime.wine.WineInfo
+import runtime.wine.WineRuntimeGuard
+import storage.network.VersionOrder
+import ui.ThemedAlertHost
+import ui.UiStrings
+import ui.onboarding.OnboardingCallbacks
+import ui.onboarding.OnboardingComponent
+import ui.onboarding.OnboardingComposeController
+import ui.toast.WinToast
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -118,7 +118,7 @@ class ComponentCatalogController(private val host: Host) {
         override fun onCloseComponents() = host.close()
 
         override fun onOpenServers() {
-            WinLiteServicesDialog.show(host.hostActivity()) {
+            ServicesDialog.show(host.hostActivity()) {
                 if (host.isAlive()) loadCatalog()
             }
         }

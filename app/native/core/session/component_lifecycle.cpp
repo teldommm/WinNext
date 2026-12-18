@@ -3,22 +3,22 @@
 #include <algorithm>
 #include <array>
 
-namespace winlite::session {
+namespace session {
 namespace {
 
-bool dependsOn(ComponentKind kind, ComponentKind prerequisite) {
+bool dependsOn(core::ComponentKind kind, core::ComponentKind prerequisite) {
     switch (kind) {
-    case ComponentKind::NativeX11:
-        return prerequisite == ComponentKind::SharedMemory;
-    case ComponentKind::PulseAudio:
-        return prerequisite == ComponentKind::Alsa;
-    case ComponentKind::GuestLauncher:
-        return prerequisite == ComponentKind::SharedMemory ||
-               prerequisite == ComponentKind::NativeX11 ||
-               prerequisite == ComponentKind::Alsa ||
-               prerequisite == ComponentKind::PulseAudio;
-    case ComponentKind::SharedMemory:
-    case ComponentKind::Alsa:
+    case core::ComponentKind::NativeX11:
+        return prerequisite == core::ComponentKind::SharedMemory;
+    case core::ComponentKind::PulseAudio:
+        return prerequisite == core::ComponentKind::Alsa;
+    case core::ComponentKind::GuestLauncher:
+        return prerequisite == core::ComponentKind::SharedMemory ||
+               prerequisite == core::ComponentKind::NativeX11 ||
+               prerequisite == core::ComponentKind::Alsa ||
+               prerequisite == core::ComponentKind::PulseAudio;
+    case core::ComponentKind::SharedMemory:
+    case core::ComponentKind::Alsa:
         return false;
     }
     return false;
@@ -26,7 +26,7 @@ bool dependsOn(ComponentKind kind, ComponentKind prerequisite) {
 
 } // namespace
 
-std::vector<int> componentStartOrder(const std::vector<ComponentKind>& registered) {
+std::vector<int> componentStartOrder(const std::vector<core::ComponentKind>& registered) {
     const int count = static_cast<int>(registered.size());
     std::vector<int> order;
     order.reserve(registered.size());
@@ -65,4 +65,4 @@ std::vector<int> componentStartOrder(const std::vector<ComponentKind>& registere
     return order;
 }
 
-} // namespace winlite::session
+} // namespace session

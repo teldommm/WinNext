@@ -1,4 +1,4 @@
-package com.winlite.runtime.process
+package runtime.process
 
 internal object ProcessIcons {
     init {

@@ -1,8 +1,8 @@
-package com.winlite.components
+package components
 
 import android.content.Context
-import com.winlite.R
-import com.winlite.platform.DefaultVersion
+import app.resources.R
+import platform.DefaultVersion
 
 /** Versions shipped in the APK, in picker order. */
 object BundledComponents {

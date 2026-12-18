@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace winlite {
+namespace platform {
 
 class OwnedDescriptor {
 public:
@@ -27,4 +27,4 @@ private:
     int fd{-1};
 };
 
-} // namespace winlite
+} // namespace platform

@@ -1,8 +1,8 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.storage.windows.NativeWindows
-import org.json.JSONObject
 import android.content.Context
+import org.json.JSONObject
+import storage.windows.NativeWindows
 import java.io.File
 
 /** Windows game/DLC depot selection and Steam install metadata. */

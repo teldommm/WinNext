@@ -1,24 +1,24 @@
-package com.winlite.runtime.wine
+package runtime.wine
 
 import android.content.Context
-import com.winlite.components.ImageFs
-import com.winlite.components.content.ContentsManager
-import com.winlite.components.content.D7VKManager
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.platform.DefaultVersion
-import com.winlite.platform.KeyValueSet
-import com.winlite.runtime.EnvVars
-import com.winlite.runtime.x11.ScreenInfo
-import com.winlite.storage.FileUtils
-import com.winlite.storage.OnExtractFileListener
-import com.winlite.storage.TarCompressorUtils
+import components.ImageFs
+import components.content.ContentsManager
+import components.content.D7VKManager
+import container.Container
+import container.Shortcut
+import org.json.JSONObject
+import platform.DefaultVersion
+import platform.KeyValueSet
+import runtime.EnvVars
+import runtime.x11.ScreenInfo
+import storage.FileUtils
+import storage.OnExtractFileListener
+import storage.TarCompressorUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.Path
 import java.nio.file.LinkOption
-import org.json.JSONObject
+import java.nio.file.Path
 
 internal class WinePrefixPreparation(
     private val context: Context,

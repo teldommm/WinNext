@@ -1,15 +1,15 @@
-package com.winlite.container
+package container
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
 import android.util.Log
-import com.winlite.runtime.LaunchEnvironment
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.runtime.x11.SurfaceFormat
-import com.winlite.storage.FileUtils
 import org.json.JSONException
 import org.json.JSONObject
+import runtime.LaunchEnvironment
+import runtime.guest.GuestProcesses
+import runtime.x11.SurfaceFormat
+import storage.FileUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

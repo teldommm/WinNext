@@ -1,4 +1,4 @@
-package com.winlite.ui.theme
+package ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity

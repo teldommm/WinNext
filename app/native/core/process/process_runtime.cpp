@@ -4,7 +4,7 @@
 #include <csignal>
 #include <dlfcn.h>
 
-namespace winlite::guest {
+namespace guest {
 using namespace proc;
 // Field 2 (comm) may contain spaces and parentheses. The start tick in field
 // 22 prevents a recycled PID/TID inheriting another task's affinity or hint.

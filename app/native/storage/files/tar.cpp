@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace winlite::files {
+namespace files {
 namespace fs=std::filesystem;
 namespace {
 constexpr int Tar=0, Xz=1, Zstd=2;
@@ -171,8 +171,8 @@ void create(JNIEnv* e,jobject owner,jobjectArray files,const fs::path& target,in
 }
 }
 }
-#define TAR(name) Java_com_winlite_storage_NativeArchive_##name
-using namespace winlite::files;
+#define TAR(name) Java_storage_NativeArchive_##name
+using namespace files;
 extern "C" JNIEXPORT void JNICALL TAR(read)(JNIEnv* e,jobject o,jobject src,jbyteArray dest,jint codec,jint links,jboolean map) {
     try { extract(e,o,src,path(e,dest),codec,links,map); }
     catch (const std::exception& ex) { fail(e,ex.what()); }

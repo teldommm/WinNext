@@ -1,4 +1,4 @@
-package com.winlite.ui.settings.graphics
+package ui.settings.graphics
 
 object RendererOptions {
     private const val VK_PRESENT_MODE_MAILBOX = 1

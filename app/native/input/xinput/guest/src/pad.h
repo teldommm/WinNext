@@ -5,7 +5,7 @@
 #include <bit>
 #include <optional>
 
-namespace winlite::xinput {
+namespace xinput {
 using Snapshot = std::array<uint32_t, layout::CopyWords>;
 using Counts = std::array<uint32_t, layout::ButtonCount>;
 

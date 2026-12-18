@@ -1,7 +1,7 @@
 #pragma once
 #include "file_entry.h"
 
-namespace winlite::files {
+namespace files {
 inline struct stat statusOf(const Entry& file) {
     struct stat st{};
     if (!file.parent) return st;

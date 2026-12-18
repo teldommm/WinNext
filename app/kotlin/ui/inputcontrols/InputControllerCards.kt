@@ -1,6 +1,5 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import com.winlite.ui.theme.WinZSectionTitle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.theme.TablerIcons
+import ui.theme.WinZSectionTitle
+import ui.theme.WinZShapes
+import ui.theme.hairlineColor
+import ui.uiStr
 
 internal fun LazyListScope.controllerItems(
     controllers: List<InputControllerItem>,

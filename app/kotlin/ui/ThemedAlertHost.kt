@@ -1,24 +1,7 @@
-package com.winlite.ui
+package ui
 
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogDismissAction
-import com.winlite.ui.theme.ThemedDialogMessage
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
-import com.winlite.ui.theme.accentCheckboxColors
-import com.winlite.R
-import androidx.compose.ui.res.stringResource
-import com.winlite.ui.theme.DialogScrimColor
-import com.winlite.ui.theme.WinZMotion
-import androidx.activity.compose.BackHandler
-
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.ThemedDialogScrollBody
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -39,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,14 +44,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialogSurface
-import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import ui.theme.DialogButtonTone
+import ui.theme.DialogScrimColor
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogDismissAction
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogSurface
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
+import ui.theme.WinZOverlayTheme
+import ui.theme.WinZShapes
+import ui.theme.accentCheckboxColors
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
 import java.util.function.Consumer
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.dividerColor
 
 // Native bridge so plain Java call sites (component/driver/runtime delete confirmations,
 // "in use" warnings, etc.) get the exact same card look and button styling as every

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace winlite::x11 {
+namespace x11 {
 
 using CorePacket = std::array<uint8_t, 32>;
 
@@ -18,4 +18,4 @@ inline void PutWire32(CorePacket& packet, size_t offset, uint32_t value) {
     PutWire16(packet, offset + 2, static_cast<uint16_t>(value >> 16));
 }
 
-} // namespace winlite::x11
+} // namespace x11

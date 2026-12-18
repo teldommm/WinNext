@@ -1,4 +1,4 @@
-package com.winlite.components.offline
+package components.offline
 
 /** One value to write to a Wine registry file. */
 class RegValue(

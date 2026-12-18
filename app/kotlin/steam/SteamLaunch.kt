@@ -1,27 +1,29 @@
-package com.winlite.steam
-
-import com.winlite.container.NativeShortcut
-import com.winlite.storage.NativeLibraryIndex
-import com.winlite.storage.windows.NativeWindows
+package steam
 
 import android.content.Context
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.runtime.EnvVars
-import com.winlite.runtime.guest.GuestProcesses
-import com.winlite.runtime.wine.WineRegistryEditor
-import com.winlite.storage.FileUtils
-import com.winlite.storage.TarCompressorUtils
-import org.json.JSONObject
-import java.io.File
-import java.nio.file.Files
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.mutableStateMapOf
+import app.resources.R
+import container.Container
+import container.NativeShortcut
+import container.Shortcut
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import runtime.EnvVars
+import runtime.guest.GuestProcesses
+import runtime.wine.WineRegistryEditor
+import storage.FileUtils
+import storage.NativeLibraryIndex
+import storage.TarCompressorUtils
+import storage.windows.NativeWindows
+import ui.session.XServerDisplayActivity
+import ui.uiStr
+import java.io.File
+import java.nio.file.Files
 
 /** Adapts WinLite's resident Steam launcher to WinLite's existing Wine launch path. */
 object SteamLaunch {
@@ -203,7 +205,7 @@ object SteamLaunch {
         return shortcut.getExtra("steamConfigured") == "1" && !SteamNativeCloud.busy && shortcut.getExtra("steamLaunchMode", "RealSteam") == SteamSettings.mode(context, shortcut.getExtra("steamAppId").toInt()) && SteamSettings.enabled(context) && (shortcut.getExtra("steamLaunchMode", "RealSteam") != "RealSteam" || SteamCredentials.load(context) != null)
     }
     @JvmStatic fun apply(context: Context, shortcut: Shortcut?, env: EnvVars) {
-        val owner = context as? com.winlite.ui.session.XServerDisplayActivity
+        val owner = context as? XServerDisplayActivity
         val id = shortcut?.getExtra("steamAppId")?.toIntOrNull() ?: run {
             if (owner != null && SteamSession.pauseForCustomGame(context)) owner.markSteamSessionPaused()
             return
@@ -216,7 +218,7 @@ object SteamLaunch {
         // Also covers pinned/home shortcuts and a different container sharing this install.
         SteamGoldberg.restore(game)
         if (shortcut!!.getExtra("steamLaunchMode") == "Goldberg") SteamGoldberg.prepare(context, game, id)
-        if (shortcut.getExtra("steamLaunchMode", "RealSteam") != "RealSteam") { SteamSocial.status.value = com.winlite.ui.uiStr(com.winlite.R.string.steam_friends_empty); return }
+        if (shortcut.getExtra("steamLaunchMode", "RealSteam") != "RealSteam") { SteamSocial.status.value = uiStr(R.string.steam_friends_empty); return }
         val steam = File(shortcut.container.rootDir, ".wine/drive_c/Program Files (x86)/Steam")
         if (File(steam, ".winlite-steam").isFile) ensureLauncher(context, steam)
         gameArguments(shortcut).takeIf { it.isNotBlank() }?.let { env.put("WINLITE_STEAM_USER_ARGS", it) }

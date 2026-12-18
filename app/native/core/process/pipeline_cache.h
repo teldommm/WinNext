@@ -6,7 +6,7 @@
 #include <poll.h>
 #include <sys/inotify.h>
 
-namespace winlite::guest::pipeline {
+namespace guest::pipeline {
 using files::Fd;
 using std::string;
 using std::string_view;

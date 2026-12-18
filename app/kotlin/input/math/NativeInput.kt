@@ -1,4 +1,4 @@
-package com.winlite.input.math
+package input.math
 
 /** Reusable caller-owned buffers. Both axes of a source always cross JNI together. */
 object NativeInput {

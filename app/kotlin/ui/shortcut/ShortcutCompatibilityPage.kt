@@ -1,36 +1,36 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.shortcut
+package ui.shortcut
 
-import com.winlite.runtime.cpu.ForceSsbs
-import com.winlite.ui.settings.graphics.WrapperChoices
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.container.Container
-import com.winlite.platform.util.StringUtils
-import com.winlite.runtime.RuntimeSelection
-import com.winlite.ui.settings.DDrawWrapperChoice
-import com.winlite.ui.settings.DxvkAsyncMode
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.settings.SettingInstallChoice
-import com.winlite.ui.settings.SettingMappedChoice
-import com.winlite.ui.settings.SettingText
-import com.winlite.ui.settings.SettingToggle
-import com.winlite.ui.settings.SettingsCard
-import com.winlite.ui.settings.SettingsCatalog
-import com.winlite.ui.settings.SettingsDivider
-import com.winlite.ui.settings.dxvkAsyncMode
-import com.winlite.ui.settings.emulator64Labels
-import com.winlite.ui.settings.filterDxvkForVkd3d
-import com.winlite.ui.settings.isDxvkCompatibleWithVkd3d
-import com.winlite.ui.settings.isVkd3dEnabled
-import com.winlite.ui.settings.pickCompatibleInstalledDxvk
-import com.winlite.ui.settings.readConfig
+import app.resources.R
+import container.Container
+import platform.util.StringUtils
+import runtime.RuntimeSelection
+import runtime.cpu.ForceSsbs
+import ui.settings.DDrawWrapperChoice
+import ui.settings.DxvkAsyncMode
+import ui.settings.SettingChoice
+import ui.settings.SettingInstallChoice
+import ui.settings.SettingMappedChoice
+import ui.settings.SettingText
+import ui.settings.SettingToggle
+import ui.settings.SettingsCard
+import ui.settings.SettingsCatalog
+import ui.settings.SettingsDivider
+import ui.settings.dxvkAsyncMode
+import ui.settings.emulator64Labels
+import ui.settings.filterDxvkForVkd3d
+import ui.settings.graphics.WrapperChoices
+import ui.settings.isDxvkCompatibleWithVkd3d
+import ui.settings.isVkd3dEnabled
+import ui.settings.pickCompatibleInstalledDxvk
+import ui.settings.readConfig
+import ui.theme.RevealSection
+import ui.uiStr
 
 @Composable
 internal fun ShortcutCompatibilityPage(

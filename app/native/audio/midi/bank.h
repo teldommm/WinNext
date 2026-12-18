@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
-namespace winlite::midi {
+namespace midi {
 using Bytes=std::span<const uint8_t>;
 inline void ensure(bool ok) {
     if (!ok) throw std::runtime_error("Invalid SF2 sound bank");

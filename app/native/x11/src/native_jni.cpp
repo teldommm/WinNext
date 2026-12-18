@@ -15,7 +15,7 @@
 #include "x11/window_index.h"
 
 namespace {
-winlite::NativeHandles<winlite::x11::DisplayRuntime, winlite::Resource::Display> sessions;
+platform::NativeHandles<x11::DisplayRuntime, platform::Resource::Display> sessions;
 auto session(jlong handle) { return sessions.get(handle); }
 void fail(JNIEnv* env, const char* message) {
     if (env->ExceptionCheck()) return;
@@ -45,7 +45,7 @@ struct WindowListener {
         env->DeleteGlobalRef(view);
         if (attached) vm->DetachCurrentThread();
     }
-    void notify(winlite::x11::WindowNode* window, const winlite::x11::AtomCatalog& atoms) {
+    void notify(x11::WindowNode* window, const x11::AtomCatalog& atoms) {
         auto property = [&](const char* name) {
             auto atom = atoms.Find(name);
             return atom >= 0 ? window->GetProperty(atom) : nullptr;
@@ -72,7 +72,7 @@ struct WindowListener {
     }
 };
 }
-#define JNI_NAME(name) Java_com_winlite_runtime_x11_NativeX11View_##name
+#define JNI_NAME(name) Java_runtime_x11_NativeX11View_##name
 extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeWindowListener)(JNIEnv* env, jclass, jlong handle, jobject view) {
     auto server = session(handle); if (!server) return;
     try {
@@ -87,7 +87,7 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeWindowListener)(JNIEnv* env, jc
         listener->view = env->NewGlobalRef(view);
         if (!listener->view) return fail(env, "Cannot retain X11 listener");
         auto lock = server->Lock();
-        server->Windows().onWindowMapped = [listener, &atoms = server->Atoms()](winlite::x11::WindowNode* window) {
+        server->Windows().onWindowMapped = [listener, &atoms = server->Atoms()](x11::WindowNode* window) {
             listener->notify(window, atoms);
         };
     } catch (const std::exception& e) { fail(env, e.what()); }
@@ -99,10 +99,10 @@ extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeCreate)(JNIEnv* env, jclass, j
             throw std::runtime_error("Invalid native X11 resolution");
         JavaString path(env, driverPath), library(env, libraryName), nativeLib(env, nativeLibDir);
         if (!path.text || !library.text || !nativeLib.text) return 0;
-        winlite::x11::NativeRendererConfig config;
+        x11::NativeRendererConfig config;
         config.driverPath = path.text; config.libraryName = library.text; config.nativeLibDir = nativeLib.text;
         config.swapRB = swapRB == JNI_TRUE; config.presentMode = presentMode >= 0 && presentMode <= 3 ? presentMode : 2;
-        auto server = std::make_shared<winlite::x11::DisplayRuntime>(winlite::x11::DisplayDimensions(width, height),
+        auto server = std::make_shared<x11::DisplayRuntime>(x11::DisplayDimensions(width, height),
                 validation == JNI_TRUE, std::move(config));
         return sessions.add(std::move(server));
     } catch (const std::exception& e) { fail(env, e.what()); return 0; }
@@ -196,7 +196,7 @@ extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeVisualOptions)(JNIEnv* env, jc
         jstring cachePath,
         jint multiplier, jint targetRate, jint flowScale, jfloat refresh) {
     auto server = session(handle); if (!server) return 0;
-    winlite::x11::NativeVisualOptions options;
+    x11::NativeVisualOptions options;
     options.perfHint = perfHint == JNI_TRUE;
     options.filter = filter; options.postFX = postFX; options.stretch = stretch; options.sharpness = sharpness;
     options.effectStrength = effectStrength;
@@ -269,15 +269,15 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jl
     auto lock = server->Lock();
     server->GetScreen().SetHudEnabled(enabled);
 }
-static winlite::x11::WindowNode* mappedHudWindow(winlite::x11::DisplayRuntime& server) {
+static x11::WindowNode* mappedHudWindow(x11::DisplayRuntime& server) {
     auto& screen = server.GetScreen();
     auto* r = server.GetResource(screen.HudWindow());
-    auto* window = r && r->GetType() == winlite::x11::ObjectKind::WindowNode ? r->As<winlite::x11::WindowNode>() : nullptr;
+    auto* window = r && r->GetType() == x11::ObjectKind::WindowNode ? r->As<x11::WindowNode>() : nullptr;
     for (auto* w = window; w; w = w->GetParent()) if (!w->IsMapped()) { window = nullptr; break; }
     return window;
 }
 
-std::optional<winlite::guest::Frame> winlite::guest::readFrame(int64_t display) {
+std::optional<guest::Frame> guest::readFrame(int64_t display) {
     auto server = session(display);
     if (!server) return std::nullopt;
     auto lock = server->Lock();
@@ -325,7 +325,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
     return 1;
 }
 
-namespace winlite::input {
+namespace input {
 void cursor(int64_t display, int x, int y) {
     if (auto server = session(display)) {
         auto lock = server->Lock();
@@ -336,10 +336,10 @@ void cursor(int64_t display, int x, int y) {
 
 
 namespace {
-std::vector<winlite::tasks::Window> captureTaskWindows(winlite::x11::DisplayRuntime& server) {
-    using namespace winlite::x11;
-    using winlite::tasks::Plane;
-    std::vector<winlite::tasks::Window> result;
+std::vector<tasks::Window> captureTaskWindows(x11::DisplayRuntime& server) {
+    using namespace x11;
+    using tasks::Plane;
+    std::vector<tasks::Window> result;
     auto guard = server.Lock();
     const auto cls = server.Atoms().Find("WM_CLASS"), hints = server.Atoms().Find("WM_HINTS");
     if (cls < 0 || hints < 0) return result;
@@ -372,16 +372,16 @@ std::vector<winlite::tasks::Window> captureTaskWindows(winlite::x11::DisplayRunt
         if (!mask.valid() || mask.width!=color.width || mask.height!=color.height) mask = {};
         remaining -= data.size();
         result.push_back({uint32_t(w->id),std::string(data.begin(),data.end()),{color,mask}});
-        if (result.size() >= winlite::tasks::MaxProcesses) break;
+        if (result.size() >= tasks::MaxProcesses) break;
     }
     return result;
 }
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_winlite_runtime_process_ProcessIcons_nativeIcons(
+extern "C" JNIEXPORT void JNICALL Java_runtime_process_ProcessIcons_nativeIcons(
         JNIEnv* env, jclass, jlong handle, jbyteArray records, jlongArray cached,
         jlongArray keys, jobjectArray icons) {
-    using namespace winlite::tasks;
+    using namespace tasks;
     auto server = session(handle);
     if (!server || !records || !cached || !keys || !icons) return;
     size_t n = env->GetArrayLength(icons), old = env->GetArrayLength(cached);

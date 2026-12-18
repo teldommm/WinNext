@@ -1,4 +1,4 @@
-package com.winlite.platform
+package platform
 
 import android.app.Activity
 import android.content.Context
@@ -16,7 +16,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
-import com.winlite.steam.SteamService
+import steam.SteamService
 import kotlin.system.exitProcess
 
 @Suppress("DEPRECATION")

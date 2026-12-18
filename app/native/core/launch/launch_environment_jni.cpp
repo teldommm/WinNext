@@ -15,23 +15,23 @@
 #include "launch/translator_presets.h"
 
 namespace {
-using winlite::Entries;
-using winlite::launch::addGuestDefaults;
-using winlite::launch::applyDriver;
-using winlite::launch::asciiLower;
-using winlite::launch::clearDriverEnvironment;
-using winlite::launch::configured;
-using winlite::launch::configurePreloads;
-using winlite::launch::emulator32;
-using winlite::launch::fileName;
-using winlite::launch::removeDisplayX;
-using winlite::launch::splitCommand;
-using winlite::launch::trim;
-using winlite::launch::videoOverride;
-using winlite::launch::videoOverrideDisabled;
+using core::Entries;
+using launch::addGuestDefaults;
+using launch::applyDriver;
+using launch::asciiLower;
+using launch::clearDriverEnvironment;
+using launch::configured;
+using launch::configurePreloads;
+using launch::emulator32;
+using launch::fileName;
+using launch::removeDisplayX;
+using launch::splitCommand;
+using launch::trim;
+using launch::videoOverride;
+using launch::videoOverrideDisabled;
 
-using JniReadError = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniReadError = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 Entries readEntries(JNIEnv* env, jobjectArray array) {
     Entries entries;
@@ -92,7 +92,7 @@ std::string arrayValue(JNIEnv* env, jobjectArray array, jsize index, std::string
 }
 
 void configurePipelineCache(JNIEnv* env, Entries& entries, std::string_view wrapperCache, jobject cacheDirectory) {
-    if (!winlite::launch::pipelineCacheRequested(entries, wrapperCache)) return;
+    if (!launch::pipelineCacheRequested(entries, wrapperCache)) return;
 
     auto supplier = env->FindClass("java/util/function/Supplier");
     if (!supplier) throw JniReadError{};
@@ -107,7 +107,7 @@ void configurePipelineCache(JNIEnv* env, Entries& entries, std::string_view wrap
         directory.emplace(UtfChars(env, result).view());
         env->DeleteLocalRef(result);
     }
-    winlite::launch::applyPipelineCache(entries, wrapperCache, directory ? &*directory : nullptr);
+    launch::applyPipelineCache(entries, wrapperCache, directory ? &*directory : nullptr);
 }
 
 jobjectArray stringsToJava(JNIEnv* env, const std::vector<std::string>& values) {
@@ -135,7 +135,7 @@ void outOfMemory(JNIEnv* env) {
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativeConfigured(
+Java_runtime_LaunchEnvironment_nativeConfigured(
         JNIEnv* env, jclass, jobjectArray container, jobjectArray shortcut, jboolean automaticMesa) {
     try {
         const auto containerEntries = readEntries(env, container);
@@ -152,7 +152,7 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeConfigured(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativePrepare(
+Java_runtime_LaunchEnvironment_nativePrepare(
         JNIEnv* env, jclass, jobjectArray base, jobjectArray container, jobjectArray shortcut,
         jboolean automaticMesa, jstring locale, jstring prefix, jstring debugChannels,
         jstring driverDirectory, jstring fallbackLibraryPath, jboolean freedreno, jstring cpuTopology) {
@@ -193,7 +193,7 @@ Java_com_winlite_runtime_LaunchEnvironment_nativePrepare(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativeGuest(
+Java_runtime_LaunchEnvironment_nativeGuest(
         JNIEnv* env, jclass, jobjectArray configured, jobjectArray boxPreset, jobjectArray fexPreset,
         jstring root, jstring home, jstring user, jstring wineBin, jstring box64Path,
         jstring sharedMemorySocket, jstring inputDirectory, jobjectArray preloads,
@@ -276,13 +276,13 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeGuest(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativeTranslatorPreset(
+Java_runtime_LaunchEnvironment_nativeTranslatorPreset(
         JNIEnv* env, jclass, jstring box64Prefix, jstring id) {
     try {
         UtfChars presetId(env, id);
         auto entries = box64Prefix
-                ? winlite::launch::box64Preset(UtfChars(env, box64Prefix).view(), presetId.view())
-                : winlite::launch::fexPreset(presetId.view());
+                ? launch::box64Preset(UtfChars(env, box64Prefix).view(), presetId.view())
+                : launch::fexPreset(presetId.view());
         return stringsToJava(env, entries);
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
@@ -292,7 +292,7 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeTranslatorPreset(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jstring command) {
+Java_runtime_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jstring command) {
     try {
         return stringsToJava(env, splitCommand(UtfChars(env, command).view()));
     } catch (const std::bad_alloc&) {
@@ -303,7 +303,7 @@ Java_com_winlite_runtime_LaunchEnvironment_splitCommand(JNIEnv* env, jclass, jst
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* env, jclass, jstring value) {
+Java_runtime_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* env, jclass, jstring value) {
     try {
         return videoOverrideDisabled(UtfChars(env, value).view());
     } catch (const JniReadError&) {
@@ -312,12 +312,12 @@ Java_com_winlite_runtime_LaunchEnvironment_isVideoOverrideDisabled(JNIEnv* env, 
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_ssbs(
+Java_runtime_LaunchEnvironment_ssbs(
         JNIEnv* env, jclass, jboolean supported, jboolean containerEnabled, jstring shortcut) {
     if (!supported) return nullptr;
     try {
         const UtfChars override(env, shortcut);
-        const auto value = winlite::launch::ssbsValue(true, containerEnabled, override.view());
+        const auto value = launch::ssbsValue(true, containerEnabled, override.view());
         return env->NewStringUTF(value ? value->c_str() : "");
     } catch (const JniReadError&) {
         return nullptr;
@@ -325,7 +325,7 @@ Java_com_winlite_runtime_LaunchEnvironment_ssbs(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, jstring cpus) {
+Java_runtime_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, jstring cpus) {
     if (!cpus) return 0;
     try {
         const auto size = env->GetStringLength(cpus);
@@ -333,7 +333,7 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, js
         std::u16string units(static_cast<std::size_t>(size), u'\0');
         env->GetStringRegion(cpus, 0, size, reinterpret_cast<jchar*>(units.data()));
         if (env->ExceptionCheck()) return 0;
-        const auto mask = winlite::launch::cpuMask(units);
+        const auto mask = launch::cpuMask(units);
         if (!mask) {
             if (auto type = env->FindClass("java/lang/NumberFormatException")) {
                 env->ThrowNew(type, "Invalid CPU index in affinity list");
@@ -349,12 +349,12 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeCpuMask(JNIEnv* env, jclass, js
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_winlite_runtime_LaunchEnvironment_nativeCpuTopology(
+Java_runtime_LaunchEnvironment_nativeCpuTopology(
         JNIEnv* env, jclass, jstring cpus, jboolean sync) {
     if (!cpus) return env->NewStringUTF("");
     try {
         UtfChars input(env, cpus);
-        return env->NewStringUTF(winlite::launch::cpuTopology(input.view(), sync).c_str());
+        return env->NewStringUTF(launch::cpuTopology(input.view(), sync).c_str());
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
     } catch (const JniReadError&) {
@@ -363,7 +363,7 @@ Java_com_winlite_runtime_LaunchEnvironment_nativeCpuTopology(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_RuntimeSelection_nativeTranslators(
+Java_runtime_RuntimeSelection_nativeTranslators(
         JNIEnv* env, jclass, jboolean arm64, jobjectArray container, jobjectArray shortcut) {
     try {
         std::array<std::string, 6> containerValues;
@@ -379,7 +379,7 @@ Java_com_winlite_runtime_RuntimeSelection_nativeTranslators(
                 }
             }
         }
-        const auto resolved = winlite::runtime::resolveTranslators(arm64, containerValues, shortcutValues);
+        const auto resolved = runtime::resolveTranslators(arm64, containerValues, shortcutValues);
         return stringsToJava(env, std::vector<std::string>(resolved.begin(), resolved.end()));
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
@@ -389,7 +389,7 @@ Java_com_winlite_runtime_RuntimeSelection_nativeTranslators(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_runtime_RuntimeSelection_nativeInstalledTranslator(
+Java_runtime_RuntimeSelection_nativeInstalledTranslator(
         JNIEnv* env, jclass, jstring entry, jstring version, jobjectArray entries,
         jobjectArray versions, jintArray revisions) {
     try {
@@ -405,7 +405,7 @@ Java_com_winlite_runtime_RuntimeSelection_nativeInstalledTranslator(
             entryValues[i] = arrayValue(env, entries, i);
             versionValues[i] = arrayValue(env, versions, i);
         }
-        return winlite::runtime::installedTranslatorIndex(
+        return runtime::installedTranslatorIndex(
                 requestedEntry.view(), requestedVersion.view(), entryValues, versionValues, codes);
     } catch (const std::bad_alloc&) {
         outOfMemory(env);

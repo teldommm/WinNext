@@ -10,7 +10,7 @@
 
 namespace {
 
-using winlite::session::GameSessionCommand;
+using session::GameSessionCommand;
 
 void outOfMemory(JNIEnv* env, const char* message) {
     if (env->ExceptionCheck()) return;
@@ -35,9 +35,9 @@ std::function<bool()> interruptionCheck(JNIEnv* env, jobject caller) {
 } // namespace
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_winlite_runtime_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint container) {
+Java_runtime_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint container) {
     try {
-        return static_cast<jlong>(winlite::session::openGameSession(container));
+        return static_cast<jlong>(session::openGameSession(container));
     } catch (const std::bad_alloc&) {
         outOfMemory(env, "Could not open game session");
     } catch (const std::exception&) {
@@ -46,10 +46,10 @@ Java_com_winlite_runtime_SessionBridge_nativeOpen(JNIEnv* env, jclass, jint cont
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlite_runtime_SessionBridge_nativeCommand(
+Java_runtime_SessionBridge_nativeCommand(
         JNIEnv* env, jclass, jlong token, jint command, jobject caller) {
     try {
-        return winlite::session::gameSessionCommand(
+        return session::gameSessionCommand(
                 token, static_cast<GameSessionCommand>(command), interruptionCheck(env, caller));
     } catch (const std::bad_alloc&) {
         outOfMemory(env, "Could not run game session command");
@@ -59,9 +59,9 @@ Java_com_winlite_runtime_SessionBridge_nativeCommand(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlite_runtime_guest_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* env, jclass, jint container) {
+Java_runtime_guest_GuestProcesses_nativeAcquireContainerEdit(JNIEnv* env, jclass, jint container) {
     try {
-        return winlite::session::acquireContainerEdit(container);
+        return session::acquireContainerEdit(container);
     } catch (const std::bad_alloc&) {
         outOfMemory(env, "Could not reserve container access");
     }
@@ -69,14 +69,14 @@ Java_com_winlite_runtime_guest_GuestProcesses_nativeAcquireContainerEdit(JNIEnv*
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_winlite_runtime_guest_GuestProcesses_nativeReleaseContainerEdit(JNIEnv*, jclass, jint container) {
-    winlite::session::releaseContainerEdit(container);
+Java_runtime_guest_GuestProcesses_nativeReleaseContainerEdit(JNIEnv*, jclass, jint container) {
+    session::releaseContainerEdit(container);
 }
 
 // Called once during SessionBridge initialization. No mutable session state crosses JNI.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_runtime_SessionBridge_nativePlans(JNIEnv* env, jclass) {
-    using namespace winlite::launch;
+Java_runtime_SessionBridge_nativePlans(JNIEnv* env, jclass) {
+    using namespace launch;
     auto type = env->FindClass("[I");
     if (!type) return nullptr;
     auto plans = env->NewObjectArray(4, type, nullptr);
@@ -98,6 +98,6 @@ Java_com_winlite_runtime_SessionBridge_nativePlans(JNIEnv* env, jclass) {
     auto all = [](auto) { return true; };
     if (!put(0, preparationOrder, [](auto s) { return enabled(s, false); }) ||
         !put(1, preparationOrder, [](auto s) { return enabled(s, true); }) ||
-        !put(2, rollbackOrder, all) || !put(3, winlite::session::shutdownOrder, all)) return nullptr;
+        !put(2, rollbackOrder, all) || !put(3, session::shutdownOrder, all)) return nullptr;
     return plans;
 }

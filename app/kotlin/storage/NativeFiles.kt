@@ -1,6 +1,6 @@
-package com.winlite.storage
+package storage
 
-import com.winlite.platform.Callback
+import platform.Callback
 import java.io.File
 import java.io.IOException
 import java.io.InputStream

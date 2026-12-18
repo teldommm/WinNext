@@ -1,11 +1,11 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
 import androidx.compose.runtime.*
-import com.winlite.ui.library.LibraryItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import ui.library.LibraryItem
 
 // Last list / snapshot read, kept for the process: a screen that opens again starts from it (and refreshes it behind),
 // so the library, the profile and the playtimes are there on the first frame instead of popping in and shifting the page.

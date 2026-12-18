@@ -1,20 +1,15 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.R
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.accentCheckboxColors
-import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,14 +23,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.hud.WinLiteHUD
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import ui.hud.HudView
+import ui.theme.RevealSection
+import ui.theme.accentCheckboxColors
+import ui.theme.controlAccentColor
+import ui.uiStr
 import kotlin.math.roundToInt
 
 // What the panel needs to render one frame. The scale/alpha percents must be the actually-persisted
-// values (WinLiteHUD / FrameRating .getSavedScalePercent/getSavedAlphaPercent) — they used to be
+// values (HudView / FrameRating .getSavedScalePercent/getSavedAlphaPercent) — they used to be
 // seeded at 0 regardless of the saved value, causing the sliders to always open at 0%. Fixed at the
 // call site in XServerDisplayActivity.setupSidebarHudControls(). Modern and Classic keep separate
 // size/opacity settings, so each has its own pair.
@@ -68,22 +68,22 @@ object HudSidebarPanelHost {
 
 private val HUD_STYLE_LABELS = listOf("Classic", "Modern")
 
-// Slider positions for the default HUD layout (WinLiteHUD / FrameRating .resetLayout): size 50% =
+// Slider positions for the default HUD layout (HudView / FrameRating .resetLayout): size 50% =
 // 1.0x.
 private const val HUD_DEFAULT_SCALE_PERCENT = 50f
-private val HUD_DEFAULT_ALPHA_PERCENT = WinLiteHUD.DEFAULT_ALPHA_PERCENT.toFloat()
+private val HUD_DEFAULT_ALPHA_PERCENT = HudView.DEFAULT_ALPHA_PERCENT.toFloat()
 
 @Composable
 private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences(WinLiteHUD.PREFS, Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences(HudView.PREFS, Context.MODE_PRIVATE) }
     var hudOn by remember { mutableStateOf(state.hudOn) }
     var isModern by remember { mutableStateOf(state.isModernStyle) }
     // Hoisted (not inside the cards) so "Reset HUD Layout" can snap the sliders back and they keep
     // their value while the HUD is toggled off and on, or the style is switched back and forth.
     var modernScale by remember { mutableStateOf(state.hudScalePercent.toFloat()) }
     var modernAlpha by remember { mutableStateOf(state.hudAlphaPercent.toFloat()) }
-    var modernOutline by remember(prefs) { mutableStateOf(prefs.getBoolean(WinLiteHUD.KEY_OUTLINE, true)) }
+    var modernOutline by remember(prefs) { mutableStateOf(prefs.getBoolean(HudView.KEY_OUTLINE, true)) }
     var classicScale by remember { mutableStateOf(state.classicScalePercent.toFloat()) }
     var classicAlpha by remember { mutableStateOf(state.classicAlphaPercent.toFloat()) }
     val scale = if (isModern) modernScale else classicScale
@@ -169,7 +169,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                         checked = modernOutline,
                         onCheckedChange = {
                             modernOutline = it
-                            prefs.edit().putBoolean(WinLiteHUD.KEY_OUTLINE, it).apply()
+                            prefs.edit().putBoolean(HudView.KEY_OUTLINE, it).apply()
                         }
                     )
                 }
@@ -200,18 +200,18 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
     }
 }
 
-// Fully self-contained: reads/writes WinLiteHUD's own static prefs directly — no Java
-// round-trip needed since WinLiteHUD's rendering already reacts to the same prefs key
+// Fully self-contained: reads/writes HudView's own static prefs directly — no Java
+// round-trip needed since HudView's rendering already reacts to the same prefs key
 // through its own SharedPreferences.OnSharedPreferenceChangeListener.
 @Composable
 private fun HudMetricsGrid() {
     val context = LocalContext.current
-    MetricCheckboxRow(context, "FPS", WinLiteHUD.SHOW_FPS, uiStr(R.string.ui_renderer), WinLiteHUD.SHOW_RENDERER)
-    MetricCheckboxRow(context, "AVG ms", WinLiteHUD.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), WinLiteHUD.SHOW_FRAME_GRAPH)
-    MetricCheckboxRow(context, uiStr(R.string.ui_gpu_usage), WinLiteHUD.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), WinLiteHUD.SHOW_GPU_NAME)
-    MetricCheckboxRow(context, uiStr(R.string.ui_cpu_usage), WinLiteHUD.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), WinLiteHUD.SHOW_CPU_TEMP)
-    MetricCheckboxRow(context, "RAM", WinLiteHUD.SHOW_RAM, uiStr(R.string.ui_power), WinLiteHUD.SHOW_POWER)
-    MetricCheckboxRow(context, uiStr(R.string.ui_battery_temp), WinLiteHUD.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), WinLiteHUD.SHOW_CHARGE_STATE)
+    MetricCheckboxRow(context, "FPS", HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
+    MetricCheckboxRow(context, "AVG ms", HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
+    MetricCheckboxRow(context, uiStr(R.string.ui_gpu_usage), HudView.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), HudView.SHOW_GPU_NAME)
+    MetricCheckboxRow(context, uiStr(R.string.ui_cpu_usage), HudView.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), HudView.SHOW_CPU_TEMP)
+    MetricCheckboxRow(context, "RAM", HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
+    MetricCheckboxRow(context, uiStr(R.string.ui_battery_temp), HudView.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), HudView.SHOW_CHARGE_STATE)
     Spacer(Modifier.height(6.dp))
     DualCellRow(context)
 }
@@ -231,7 +231,7 @@ private fun MetricCheckboxRow(context: Context, leftLabel: String, leftBit: Int,
 
 @Composable
 private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: Modifier) {
-    var checked by remember { mutableStateOf(WinLiteHUD.isOptionEnabled(context, bit)) }
+    var checked by remember { mutableStateOf(HudView.isOptionEnabled(context, bit)) }
     // The whole cell is the touch target, so the Checkbox itself takes no click handler: that
     // drops Material's forced 48dp touch box around it (it drew only ~20dp but reserved 48),
     // which is what squeezed "Battery Temp" / "CPU Usage" into "…" in half the sidebar width.
@@ -240,7 +240,7 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
             .heightIn(min = 40.dp)
             .toggleable(value = checked, role = Role.Checkbox) {
                 checked = it
-                WinLiteHUD.setOptionPreference(context, bit, it)
+                HudView.setOptionPreference(context, bit, it)
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -263,14 +263,14 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
 
 @Composable
 private fun DualCellRow(context: Context) {
-    val prefs = remember { context.getSharedPreferences(WinLiteHUD.PREFS, Context.MODE_PRIVATE) }
-    var checked by remember { mutableStateOf(prefs.getBoolean(WinLiteHUD.KEY_DUAL_CELL, false)) }
+    val prefs = remember { context.getSharedPreferences(HudView.PREFS, Context.MODE_PRIVATE) }
+    var checked by remember { mutableStateOf(prefs.getBoolean(HudView.KEY_DUAL_CELL, false)) }
     SidebarInlineToggle(
         label = uiStr(R.string.ui_dual_cell_correction),
         checked = checked,
         onCheckedChange = {
             checked = it
-            prefs.edit().putBoolean(WinLiteHUD.KEY_DUAL_CELL, it).apply()
+            prefs.edit().putBoolean(HudView.KEY_DUAL_CELL, it).apply()
         }
     )
 }

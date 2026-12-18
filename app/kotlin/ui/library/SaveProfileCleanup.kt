@@ -1,17 +1,17 @@
-package com.winlite.ui.library
+package ui.library
 
-import com.winlite.R
-import com.winlite.runtime.guest.GuestProcesses
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.winlite.container.SaveProfiles
-import com.winlite.container.Shortcut
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import container.SaveProfiles
+import container.Shortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import runtime.guest.GuestProcesses
+import ui.ThemedAlertHost
+import ui.toast.WinToast
 
 // After a shortcut is removed: offer to delete its save folder in Winlator/saves too. Only for a
 // game's own profile that no other shortcut (a copy in another container) still uses; the shared

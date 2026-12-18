@@ -126,7 +126,7 @@ std::string query(void* loader, bool negotiate) {
 }
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL Java_com_winlite_graphics_GPUInformation_probe(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_graphics_GPUInformation_probe(
         JNIEnv* env, jclass, jbyteArray config, jboolean negotiate) {
     try {
         auto loader = openLoader(env, config);

@@ -1,6 +1,6 @@
-package com.winlite.audio
+package audio
 
-import com.winlite.runtime.EnvVars
+import runtime.EnvVars
 
 /** Optional overrides for the audio backend used by the guest. */
 object AudioOutputSettings {

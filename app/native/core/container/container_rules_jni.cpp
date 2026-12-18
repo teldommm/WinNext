@@ -9,8 +9,8 @@
 
 namespace {
 
-using JniFailure = winlite::jni::ReadError;
-using UtfChars = winlite::jni::StringChars;
+using JniFailure = jni::ReadError;
+using UtfChars = jni::StringChars;
 
 jstring newString(JNIEnv* env, const std::string& value) {
     return env->NewStringUTF(value.c_str());
@@ -35,10 +35,10 @@ jobjectArray stringArray(JNIEnv* env, const std::vector<std::string>& values) {
 } // namespace
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_container_ContainerManager_nativeContainerIdFromDirectoryName(
+Java_container_ContainerManager_nativeContainerIdFromDirectoryName(
         JNIEnv* env, jclass, jstring user, jstring directoryName) {
     try {
-        return winlite::container::containerIdFromDirectoryName(
+        return container::containerIdFromDirectoryName(
                 UtfChars(env, user).view(), UtfChars(env, directoryName).view());
     } catch (const JniFailure&) {
         return -1;
@@ -46,62 +46,62 @@ Java_com_winlite_container_ContainerManager_nativeContainerIdFromDirectoryName(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_container_ContainerManager_nativeNextAvailableContainerId(
+Java_container_ContainerManager_nativeNextAvailableContainerId(
         JNIEnv* env, jclass, jstring home, jstring user, jint maximumId) {
     try {
         const UtfChars homeChars(env, home);
         const UtfChars userChars(env, user);
-        return winlite::container::nextAvailableContainerId(homeChars.view(), userChars.view(), maximumId);
+        return container::nextAvailableContainerId(homeChars.view(), userChars.view(), maximumId);
     } catch (const JniFailure&) {
         return 0;
     }
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_container_ContainerManager_nativeReserveContainerDirectory(
+Java_container_ContainerManager_nativeReserveContainerDirectory(
         JNIEnv* env, jclass, jstring home, jstring user, jint maximumId) {
     try {
         const UtfChars homeChars(env, home);
         const UtfChars userChars(env, user);
-        return winlite::container::reserveContainerDirectory(homeChars.view(), userChars.view(), maximumId);
+        return container::reserveContainerDirectory(homeChars.view(), userChars.view(), maximumId);
     } catch (const JniFailure&) {
         return 0;
     }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_winlite_container_ContainerManager_nativeRemoveContainerDirectory(
+Java_container_ContainerManager_nativeRemoveContainerDirectory(
         JNIEnv* env, jclass, jstring path) {
     try {
-        return winlite::container::removeContainerDirectory(UtfChars(env, path).view());
+        return container::removeContainerDirectory(UtfChars(env, path).view());
     } catch (const JniFailure&) {
         return false;
     }
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_container_ContainerManager_nativeActivateContainerAlias(
+Java_container_ContainerManager_nativeActivateContainerAlias(
         JNIEnv* env, jclass, jstring home, jstring user, jstring containerName) {
     try {
         const UtfChars homeChars(env, home);
         const UtfChars userChars(env, user);
         const UtfChars nameChars(env, containerName);
-        return static_cast<jint>(winlite::container::activateContainerAlias(
+        return static_cast<jint>(container::activateContainerAlias(
                 homeChars.view(), userChars.view(), nameChars.view()));
     } catch (const JniFailure&) {
-        return static_cast<jint>(winlite::container::ContainerAliasResult::CleanupFailed);
+        return static_cast<jint>(container::ContainerAliasResult::CleanupFailed);
     }
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_container_ContainerManager_nativeCommonDllCopyPlan(
+Java_container_ContainerManager_nativeCommonDllCopyPlan(
         JNIEnv* env, jclass, jstring libraryDirectory, jstring targetDirectory,
         jstring source, jboolean arm64EC) {
     try {
         const UtfChars library(env, libraryDirectory);
         const UtfChars target(env, targetDirectory);
         const UtfChars sourceName(env, source);
-        const auto plan = winlite::container::commonDllCopyPlan(
+        const auto plan = container::commonDllCopyPlan(
                 library.view(), target.view(), sourceName.view(), arm64EC);
         if (!plan) return nullptr;
         std::vector<std::string> flat;
@@ -117,9 +117,9 @@ Java_com_winlite_container_ContainerManager_nativeCommonDllCopyPlan(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_winlite_container_Container_nativeParseDrives(JNIEnv* env, jclass, jstring drives) {
+Java_container_Container_nativeParseDrives(JNIEnv* env, jclass, jstring drives) {
     try {
-        const auto pairs = winlite::container::parseDrives(UtfChars(env, drives).view());
+        const auto pairs = container::parseDrives(UtfChars(env, drives).view());
         std::vector<std::string> flat;
         flat.reserve(pairs.size() * 2);
         for (const auto& [letter, path] : pairs) {

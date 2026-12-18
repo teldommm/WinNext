@@ -5,10 +5,10 @@
 #include <cstring>
 #include <memory>
 
-#define SHM_JNI(name) Java_com_winlite_runtime_x11_SysVSharedMemoryComponent_##name
-using winlite::x11::SysvServer;
+#define SHM_JNI(name) Java_runtime_x11_SysVSharedMemoryComponent_##name
+using x11::SysvServer;
 
-static winlite::NativeHandles<SysvServer, winlite::Resource::SysV> servers;
+static platform::NativeHandles<SysvServer, platform::Resource::SysV> servers;
 extern "C" JNIEXPORT jlong JNICALL SHM_JNI(nativeStart)(JNIEnv* env, jclass, jstring path) {
     auto text = env->GetStringUTFChars(path, nullptr);
     if (!text) return 0;

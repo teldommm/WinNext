@@ -1,6 +1,6 @@
-package com.winlite.steam.client
+package steam.client
 
 
-fun interface WinLiteAuthCallback {
-    fun onAuthResult(result: WinLiteAuthResult)
+fun interface AuthCallback {
+    fun onAuthResult(result: AuthResult)
 }

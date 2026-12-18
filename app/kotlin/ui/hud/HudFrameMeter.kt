@@ -1,4 +1,4 @@
-package com.winlite.ui.hud
+package ui.hud
 
 /** Uses the native source and generated frame deltas for the selected game window. */
 internal class HudFrameMeter {

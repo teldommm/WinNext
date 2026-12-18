@@ -4,6 +4,8 @@
 #include <cmath>
 #include <stdexcept>
 
+namespace renderer {
+
 bool VulkanRendererContext::needsPostFXPass() const {
     if (effectStrength <= 0.f) return false;
     switch (postFXMode) {
@@ -468,3 +470,5 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
         throw std::runtime_error("end cb");
     }
 }
+
+} // namespace renderer

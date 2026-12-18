@@ -2,8 +2,8 @@
 #include <set>
 #include <strings.h>
 
-using namespace winlite::files;
-#define STEAM(name) Java_com_winlite_steam_SteamGoldberg_##name
+using namespace files;
+#define STEAM(name) Java_steam_SteamGoldberg_##name
 namespace {
 constexpr string_view suffix=".winlite-original";
 

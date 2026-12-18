@@ -1,6 +1,5 @@
-package com.winlite.ui.onboarding
+package ui.onboarding
 
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,8 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.theme.TablerIcons
+import ui.uiStr
 
 @Composable
 internal fun ClassicWelcomeLandscape(

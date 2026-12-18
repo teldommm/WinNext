@@ -1,4 +1,4 @@
-package com.winlite.storage.windows
+package storage.windows
 
 import java.io.IOException
 

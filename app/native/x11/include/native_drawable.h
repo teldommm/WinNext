@@ -6,7 +6,7 @@
 #include <X11/Xprotostr.h>
 #include "base/native_types.h"
 
-namespace winlite::x11 {
+namespace x11 {
 class NativeDrawable final {
 public:
     NativeDrawable(u16 w, u16 h, u8 depth, AHardwareBuffer* buffer = nullptr);

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace winlite::launch {
+namespace launch {
 namespace {
 template<size_t Size>
 struct Preset {

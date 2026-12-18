@@ -1,4 +1,4 @@
-package com.winlite.platform.util
+package platform.util
 
 import org.json.JSONArray
 import org.json.JSONException

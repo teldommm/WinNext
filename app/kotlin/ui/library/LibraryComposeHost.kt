@@ -1,24 +1,24 @@
-package com.winlite.ui.library
+package ui.library
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.winlite.ui.applyAppFullscreen
-import com.winlite.ui.shell.MainActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.winlite.ui.theme.FadeInOnShow
+import androidx.compose.ui.Modifier
+import ui.applyAppFullscreen
+import ui.shell.MainActivity
+import ui.theme.FadeInOnShow
 
 @Immutable
 data class LibraryItem(

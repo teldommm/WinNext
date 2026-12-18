@@ -1,8 +1,8 @@
-package com.winlite.input.gamepad
+package input.gamepad
 
 import android.view.KeyEvent
 import android.view.MotionEvent
-import com.winlite.input.controls.Binding
+import input.controls.Binding
 import org.json.JSONException
 import org.json.JSONObject
 

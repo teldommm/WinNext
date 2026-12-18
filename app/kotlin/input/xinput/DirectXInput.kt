@@ -1,12 +1,12 @@
-package com.winlite.input.xinput
+package input.xinput
 
 import android.content.Context
 import android.content.res.AssetManager
 import android.util.Log
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.runtime.EnvVars
-import com.winlite.runtime.guest.GamepadMode
+import container.Container
+import container.Shortcut
+import runtime.EnvVars
+import runtime.guest.GamepadMode
 import java.io.File
 import java.io.IOException
 

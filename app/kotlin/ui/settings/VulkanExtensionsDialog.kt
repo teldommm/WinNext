@@ -1,9 +1,5 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.accentCheckboxColors
-import com.winlite.R
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,12 +37,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import app.resources.R
+import ui.theme.TablerIcons
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZShapes
+import ui.theme.accentCheckboxColors
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.uiStr
 
 /** Parses the stored "A,B,C" blacklist. */
 internal fun parseExtensionBlacklist(blacklisted: String): Set<String> =

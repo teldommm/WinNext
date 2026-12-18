@@ -1,4 +1,4 @@
-package com.winlite.steam.artwork
+package steam.artwork
 
 import com.google.gson.annotations.SerializedName
 

@@ -1,4 +1,4 @@
-package com.winlite.runtime.x11
+package runtime.x11
 
 /** Pixel order shared by the X server, guest swapchain, and container settings. */
 enum class SurfaceFormat(

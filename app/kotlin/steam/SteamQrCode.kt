@@ -1,6 +1,5 @@
-package com.winlite.steam
+package steam
 
-import androidx.compose.ui.draw.clip
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,15 +9,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.resources.R
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ui.theme.WinZShapes
+import ui.theme.WinZSpinner
+import ui.theme.hairlineColor
+import ui.uiStr
 
 internal fun encodeSteamQr(url: String): Bitmap {
     require(url.startsWith("https://s.team/q/")) { "Invalid Steam QR challenge" }
@@ -34,9 +39,9 @@ internal fun encodeSteamQr(url: String): Bitmap {
         value = null
         if (url.isNotBlank()) value = withContext(Dispatchers.Default) { runCatching { encodeSteamQr(url) }.getOrNull() }
     }
-    Box(Modifier.padding(top = 4.dp).size(qrSize).clip(com.winlite.ui.theme.WinZShapes.Large).border(1.dp, com.winlite.ui.theme.hairlineColor(), com.winlite.ui.theme.WinZShapes.Large).background(Color.White).padding(14.dp),
+    Box(Modifier.padding(top = 4.dp).size(qrSize).clip(WinZShapes.Large).border(1.dp, hairlineColor(), WinZShapes.Large).background(Color.White).padding(14.dp),
         contentAlignment = androidx.compose.ui.Alignment.Center) {
-        bitmap?.let { Image(it.asImageBitmap(), com.winlite.ui.uiStr(com.winlite.R.string.steam_login_qr), Modifier.fillMaxSize()) }
-            ?: com.winlite.ui.theme.WinZSpinner(32.dp, 3.dp)
+        bitmap?.let { Image(it.asImageBitmap(), uiStr(R.string.steam_login_qr), Modifier.fillMaxSize()) }
+            ?: WinZSpinner(32.dp, 3.dp)
     }
 }

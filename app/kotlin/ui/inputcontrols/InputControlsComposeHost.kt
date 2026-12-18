@@ -1,8 +1,5 @@
-package com.winlite.ui.inputcontrols
+package ui.inputcontrols
 
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.uiStr
-import com.winlite.ui.theme.tabularNumbers
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,19 +39,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.LandscapeScreenHeader
-import com.winlite.ui.PortraitMainHeader
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import ui.LandscapeScreenHeader
+import ui.PortraitMainHeader
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.accentSliderColors
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
+import ui.theme.tabularNumbers
+import ui.uiStr
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
-import androidx.compose.ui.graphics.vector.ImageVector
 
 @Immutable
 data class InputProfileItem(val id: Int, val name: String)

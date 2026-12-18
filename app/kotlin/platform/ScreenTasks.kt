@@ -1,9 +1,7 @@
-package com.winlite.platform
+package platform
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import java.util.function.BooleanSupplier
-import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 
 /** Keeps work and UI callbacks within the lifetime of a screen controller. */
 @OptIn(ExperimentalCoroutinesApi::class)

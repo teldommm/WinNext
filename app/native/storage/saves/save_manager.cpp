@@ -15,11 +15,11 @@
 #include "storage/files/save_archive.h"
 #include "save_rules.h"
 
-namespace winlite::save {
+namespace save {
 namespace {
 
 namespace fs = std::filesystem;
-namespace archive = winlite::files::zip;
+namespace archive = files::zip;
 
 std::string readFile(const fs::path& path) {
     std::ifstream input(path.string(), std::ios::binary);
@@ -497,4 +497,4 @@ int renameBackupDirectory(std::string_view backupsRoot, std::string_view oldName
     return error ? 3 : 1;
 }
 
-} // namespace winlite::save
+} // namespace save

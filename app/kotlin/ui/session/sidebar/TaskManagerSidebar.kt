@@ -1,21 +1,21 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
-import com.winlite.platform.metrics.NativeMetrics
-import com.winlite.platform.util.StringUtils
-import com.winlite.runtime.cpu.CPUStatus
-import com.winlite.runtime.guest.OnGetProcessInfoListener
-import com.winlite.runtime.guest.ProcessInfo
-import com.winlite.runtime.process.ProcessIcons
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.ui.session.XServerDisplayActivity
+import kotlinx.coroutines.Job
+import platform.metrics.NativeMetrics
+import platform.util.StringUtils
+import runtime.cpu.CPUStatus
+import runtime.guest.OnGetProcessInfoListener
+import runtime.guest.ProcessInfo
+import runtime.process.ProcessIcons
+import runtime.x11.NativeX11View
+import ui.session.XServerDisplayActivity
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.LongBuffer
 import java.util.Locale
-import kotlinx.coroutines.Job
 
 class TaskManagerSidebar(
     private val activity: XServerDisplayActivity,

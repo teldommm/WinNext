@@ -1,6 +1,6 @@
 #pragma once
 #include "native_io.h"
-namespace winlite::files {
+namespace files {
 inline string clean(string_view input) {
     check(!input.starts_with('/') && input.size()<4096,"Invalid archive path");
     string result;

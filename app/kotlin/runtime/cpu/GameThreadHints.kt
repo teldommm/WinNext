@@ -1,4 +1,4 @@
-package com.winlite.runtime.cpu
+package runtime.cpu
 
 import android.annotation.TargetApi
 import android.content.BroadcastReceiver

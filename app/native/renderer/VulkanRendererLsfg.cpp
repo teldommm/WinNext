@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace renderer {
+
 void VulkanRendererContext::processFrameGeneration(VkCommandBuffer cb, VkImage source,
                                                     uint32_t generatedCount) {
     vkr_lsfg_process(frameGen, cb, source, swapchainExt.width, swapchainExt.height, generatedCount);
@@ -297,3 +299,5 @@ bool VulkanRendererContext::isFrameGenerationEnabled() const {
 uint64_t VulkanRendererContext::getGeneratedFrameCount() const {
     return frameGenGeneratedFrames.load(std::memory_order_relaxed);
 }
+
+} // namespace renderer

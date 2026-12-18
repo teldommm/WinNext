@@ -4,7 +4,7 @@
 #include "synth.h"
 #include <algorithm>
 
-namespace winlite::midi {
+namespace midi {
 Synth::Synth(Bytes data) {
     validate(data);
     bank.reset(tsf_load_memory(data.data(),int(data.size())));

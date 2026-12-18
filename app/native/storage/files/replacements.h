@@ -1,7 +1,7 @@
 #pragma once
 #include "native_io.h"
 
-namespace winlite::files {
+namespace files {
 // Retain the previous inode until the whole batch succeeds. All directory
 // descriptors are borrowed and must outlive the transaction.
 class Replacements {

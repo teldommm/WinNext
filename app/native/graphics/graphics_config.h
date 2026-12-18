@@ -7,7 +7,7 @@
 
 #include "common/entries.h"
 
-namespace winlite::graphics {
+namespace graphics {
 
 // GPU identity written to the WRAPPER_* variables instead of the real device.
 // Empty fields keep the driver value. Stored in graphicsDriverConfig as
@@ -21,7 +21,7 @@ struct GpuSpoof {
     [[nodiscard]] bool isValid() const;
     [[nodiscard]] GpuSpoof normalized() const;
     [[nodiscard]] std::string writeTo(std::string_view config) const;
-    void applyEnv(Entries& env) const;
+    void applyEnv(core::Entries& env) const;
 
     static GpuSpoof fromConfig(std::string_view config);
     static bool isValidId(std::string_view value);
@@ -31,7 +31,7 @@ struct GpuSpoof {
     static std::string sanitizeText(std::string_view value);
 };
 
-bool applyVulkanDriver(Entries& env, const Entries& graphicsConfig, bool customRequested,
+bool applyVulkanDriver(core::Entries& env, const core::Entries& graphicsConfig, bool customRequested,
                        std::string_view customVersion, std::string_view systemVersion);
 
 // Trimmed VKD3D feature level, or "Auto" when unsupported.
@@ -45,11 +45,11 @@ float autoTextureLodBias(int gameWidth, int gameHeight, int panelWidth, int pane
 // emulation and VkBasalt. Platform lookups (installed driver, assets) stay in
 // the Kotlin bridge; "null" for absent graphicsConfig keys mirrors the map
 // lookup of the former Kotlin implementation.
-void applyGraphicsEnvironment(Entries& env, std::string_view wrapper, const Entries& wrapperConfig,
-                              const Entries& graphicsConfig, float lodBias, bool useDri3,
+void applyGraphicsEnvironment(core::Entries& env, std::string_view wrapper, const core::Entries& wrapperConfig,
+                              const core::Entries& graphicsConfig, float lodBias, bool useDri3,
                               std::string_view shareDir, std::string_view stateCachePath,
                               bool hasShortcut, std::string_view sharpnessEffect,
                               std::string_view sharpnessLevel, std::string_view sharpnessDenoise,
                               std::uint32_t gpuVendorId);
 
-} // namespace winlite::graphics
+} // namespace graphics

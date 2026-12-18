@@ -1,11 +1,8 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.R
-import com.winlite.ui.library.HomeShortcuts
-import com.winlite.ui.uiStr
 import android.content.Intent
 import android.widget.Toast
-import com.winlite.ui.toast.WinToast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,30 +41,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.appcompat.app.AppCompatActivity
-import com.winlite.container.Container
-import com.winlite.container.ContainerManager
-import com.winlite.container.ShortcutBatch
-import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.session.XServerDisplayActivity
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveListColor
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.resources.R
+import container.Container
+import container.ContainerManager
+import container.ShortcutBatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.findActivity
-import com.winlite.ui.theme.fitSingleLineLabels
-import com.winlite.ui.theme.hairlineColor
+import ui.ThemedAlertHost
+import ui.library.HomeShortcuts
+import ui.session.XServerDisplayActivity
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.destructiveListColor
+import ui.theme.findActivity
+import ui.theme.fitSingleLineLabels
+import ui.theme.hairlineColor
+import ui.toast.WinToast
+import ui.uiStr
 
 // Containers list as a MainShell detail entry (replaces ContainersSettingsFragment). The
 // container editor opens as another detail entry on top (onOpenEditor); when it closes and this

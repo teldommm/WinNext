@@ -1,4 +1,4 @@
-package com.winlite.input.xinput
+package input.xinput
 
 /** Owns the native shared-slot session for the WinLite Direct XInput DLLs. */
 class DirectXInputSlots internal constructor(private var session: Long) : AutoCloseable {

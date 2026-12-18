@@ -4,7 +4,7 @@
 #include <memory>
 
 namespace {
-using namespace winlite::ipc;
+using namespace ipc;
 // The calling Java thread stays attached for the lifetime of the loop.
 struct AndroidBridge final : Bridge {
     JNIEnv* env;
@@ -38,8 +38,8 @@ struct AndroidBridge final : Bridge {
 };
 
 }
-#define WINE(name) Java_com_winlite_runtime_wine_WineRequestHandler_##name
-static winlite::NativeHandles<WineServer, winlite::Resource::Wine> servers;
+#define WINE(name) Java_runtime_wine_WineRequestHandler_##name
+static platform::NativeHandles<WineServer, platform::Resource::Wine> servers;
 extern "C" JNIEXPORT jlong JNICALL WINE(nativeCreate)(JNIEnv*,jclass) {
     try {
         auto s = std::make_shared<WineServer>();

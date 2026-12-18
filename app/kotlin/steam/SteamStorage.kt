@@ -1,9 +1,9 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeLibraryIndex
 import android.content.Context
 import org.json.JSONObject
+import storage.FileUtils
+import storage.NativeLibraryIndex
 import java.io.File
 
 /** Installation records stay private; content may live on any directly writable filesystem. */

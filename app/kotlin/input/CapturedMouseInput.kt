@@ -1,12 +1,12 @@
-package com.winlite.input
+package input
 
 import android.view.MotionEvent
-import com.winlite.input.math.MotionAccumulator
-import com.winlite.input.math.XForm
-import com.winlite.runtime.guest.MouseEventFlags
-import com.winlite.runtime.guest.WinHandler
-import com.winlite.runtime.x11.Pointer.Button
-import com.winlite.runtime.x11.XServer
+import input.math.MotionAccumulator
+import input.math.XForm
+import runtime.guest.MouseEventFlags
+import runtime.guest.WinHandler
+import runtime.x11.Pointer.Button
+import runtime.x11.XServer
 
 internal class CapturedMouseInput(
     private val xServer: XServer,

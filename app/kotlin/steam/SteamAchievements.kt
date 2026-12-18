@@ -1,4 +1,4 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
 import android.view.Gravity
@@ -12,13 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.winlite.container.Shortcut
-import com.winlite.ui.theme.WinZTheme
+import container.Shortcut
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.BufferOverflow
-import org.json.JSONObject
+import kotlinx.coroutines.channels.Channel
 import org.json.JSONArray
+import org.json.JSONObject
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.WinZTheme
+import ui.theme.controlAccentColor
+import ui.theme.hairlineColor
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -103,9 +107,9 @@ object SteamAchievements {
                     val view = ComposeView(activity)
                     overlay = view
                     view.setContent { WinZTheme {
-                        Surface(shape = com.winlite.ui.theme.WinZShapes.Medium, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, com.winlite.ui.theme.hairlineColor()), modifier = Modifier.padding(12.dp)) {
+                        Surface(shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, hairlineColor()), modifier = Modifier.padding(12.dp)) {
                             Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                com.winlite.ui.theme.TablerIcons.Trophy.let { Icon(it, null, Modifier.size(20.dp), tint = com.winlite.ui.theme.controlAccentColor()) }
+                                TablerIcons.Trophy.let { Icon(it, null, Modifier.size(20.dp), tint = controlAccentColor()) }
                                 Text(message, style = MaterialTheme.typography.titleSmall)
                             }
                         }

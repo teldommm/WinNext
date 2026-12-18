@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include "platform/owned_descriptor.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 struct MappedSegment final {
     MappedSegment(int id, void* address, size_t bytes) : id(id), addr(address), size(bytes) {}
@@ -33,15 +33,15 @@ public:
 
 private:
     bool Connect();
-    winlite::OwnedDescriptor RequestDescriptor(int systemId);
+    platform::OwnedDescriptor RequestDescriptor(int systemId);
     std::shared_ptr<const MappedSegment> Map(int systemId);
     void RemoveUnused(int systemId);
 
     const std::string path;
-    winlite::OwnedDescriptor channel;
+    platform::OwnedDescriptor channel;
     mutable std::mutex mutex;
     std::unordered_map<uint32_t, std::shared_ptr<const MappedSegment>> segments;
     std::unordered_map<int, std::weak_ptr<const MappedSegment>> mappings;
 };
 
-} // namespace winlite::x11
+} // namespace x11

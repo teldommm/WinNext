@@ -2,7 +2,7 @@
 #include "pad.h"
 #include <atomic>
 
-namespace winlite::xinput {
+namespace xinput {
 // The mapping is read-only. Individual 32-bit atomic loads never write, including on i386.
 struct SlotView {
     const uint32_t* words{};

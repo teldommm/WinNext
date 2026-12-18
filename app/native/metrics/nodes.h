@@ -1,5 +1,5 @@
 #pragma once
-namespace winlite::metrics {
+namespace metrics {
 inline constexpr const char* GPU_STATIC_PATHS[] = {
             "/sys/class/kgsl/kgsl-3d0/gpubusy",
             "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",

@@ -1,9 +1,8 @@
-package com.winlite.steam.client
+package steam.client
 
 import java.util.concurrent.CompletableFuture
 
-
-interface WinLiteAuthenticator {
+interface Authenticator {
 
     /**
      * Steam pushed a "tap to approve" prompt to the user's mobile authenticator.

@@ -1,7 +1,7 @@
-package com.winlite.steam
+package steam
 
 import android.content.Context
-import com.winlite.storage.TarCompressorUtils
+import storage.TarCompressorUtils
 import java.io.File
 
 /** Optional Goldberg regular mode. Never modifies an original without keeping a backup. */

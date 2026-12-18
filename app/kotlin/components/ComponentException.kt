@@ -1,4 +1,4 @@
-package com.winlite.components
+package components
 
 /** A component operation failed with a user-facing message. */
 class ComponentException : Exception {

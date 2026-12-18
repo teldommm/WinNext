@@ -1,4 +1,4 @@
-package com.winlite.storage.windows
+package storage.windows
 
 /** Wine WindowMetrics uses the fixed-width LOGFONTW record. */
 object MSLogFont {

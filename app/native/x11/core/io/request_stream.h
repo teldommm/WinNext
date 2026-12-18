@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace winlite::x11 {
+namespace x11 {
 
 class RequestStream {
 public:
@@ -34,4 +34,4 @@ private:
     size_t frameEnd{};
 };
 
-} // namespace winlite::x11
+} // namespace x11

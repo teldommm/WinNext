@@ -1,7 +1,7 @@
-package com.winlite.runtime.guest
+package runtime.guest
 
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
+import container.Container
+import container.Shortcut
 
 /** Which Windows gamepad APIs see the controllers for this launch. */
 object GamepadMode {

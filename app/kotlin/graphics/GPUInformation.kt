@@ -1,9 +1,9 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
 import android.os.Build
-import com.winlite.components.content.AdrenotoolsManager
-import com.winlite.platform.AppUtils
+import components.content.AdrenotoolsManager
+import platform.AppUtils
 import java.io.File
 import java.util.Locale
 import java.util.regex.Pattern

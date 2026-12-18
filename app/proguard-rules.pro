@@ -19,10 +19,10 @@
 #-dontobfuscate
 
 # Steam JNI looks up the result class and constructor by their JVM names.
--keep,allowoptimization class com.winlite.steam.client.WinLiteAuthResult {
+-keep,allowoptimization class steam.client.AuthResult {
     public <init>(boolean,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,long,boolean,java.lang.String);
 }
 
--keepclassmembers,allowoptimization class * implements com.winlite.steam.client.WinLiteAuthCallback {
-    public void onAuthResult(com.winlite.steam.client.WinLiteAuthResult);
+-keepclassmembers,allowoptimization class * implements steam.client.AuthCallback {
+    public void onAuthResult(steam.client.AuthResult);
 }

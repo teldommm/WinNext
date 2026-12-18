@@ -1,7 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.uiStr
-import com.winlite.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +9,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.resources.R
+import ui.uiStr
 
 // Java-friendly callback surface (plain interface, not a Kotlin function type) so
 // XServerDisplayActivity.java can implement it with a normal anonymous class, the same

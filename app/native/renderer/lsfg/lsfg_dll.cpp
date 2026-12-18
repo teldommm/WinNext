@@ -8,7 +8,7 @@
 #include <tuple>
 
 namespace {
-using namespace winlite::files;
+using namespace files;
 constexpr uint32_t Magic=0x4746534c, Version=2, Spirv=0x07230203;
 constexpr size_t MaxModule=64u<<20, MaxCache=256u<<20;
 using Resources=std::array<pe::Resource,LSFG_SHADER_PERF_LAST+99>;

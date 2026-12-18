@@ -1,9 +1,9 @@
-package com.winlite.input.fakeinput
+package input.fakeinput
 
 import android.util.Log
-import com.winlite.input.controls.ControlElement
-import com.winlite.input.gamepad.GamepadState
-import com.winlite.input.xinput.DirectXInputSlots
+import input.controls.ControlElement
+import input.gamepad.GamepadState
+import input.xinput.DirectXInputSlots
 import java.io.File
 
 /** One owner per slot. Both readers receive the same native snapshot. */

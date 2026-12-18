@@ -1,4 +1,4 @@
-package com.winlite.graphics
+package graphics
 
 import android.util.Log
 import java.io.File

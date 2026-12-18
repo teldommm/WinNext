@@ -1,36 +1,38 @@
-package com.winlite.steam
+package steam
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.Modifier
-import com.winlite.ui.theme.DialogButtonTone
-import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Arrangement
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.ThemedDialogTitle
 import android.content.Context
+import android.os.FileObserver
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
-import com.winlite.R
-import com.winlite.container.Shortcut
-import com.winlite.runtime.GameSession
-import com.winlite.ui.library.GameSavesComposeDialog
-import com.winlite.ui.theme.WinZTheme
-import com.winlite.ui.uiStr
+import app.resources.R
+import container.Shortcut
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import android.os.FileObserver
-import androidx.lifecycle.LifecycleEventObserver
+import runtime.GameSession
+import ui.library.GameSavesComposeDialog
+import ui.session.XServerDisplayActivity
+import ui.theme.DialogButtonTone
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogButton
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZTheme
+import ui.toast.WinToast
+import ui.uiStr
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -110,7 +112,7 @@ object SteamCloud {
                                             temp.writeText(choice)
                                             check(temp.renameTo(File(root, "winlite-steam-cloud-conflict-answer.txt")))
                                         } }
-                                        result.onSuccess { close() }.onFailure { com.winlite.ui.toast.WinToast.show(activity, uiStr(R.string.steam_cloud_pending)) }
+                                        result.onSuccess { close() }.onFailure { WinToast.show(activity, uiStr(R.string.steam_cloud_pending)) }
                                     }
                                 }
                                 SteamDialog(onDismissRequest = { answer("cancel") }, cardWidth = 340.dp) {
@@ -127,7 +129,7 @@ object SteamCloud {
                         }
                         if (reportText != previous && parse(reportText)?.let { it.id == id && it.phase == "launch" && it.state !in listOf(0, 2, 3, 5, 7) } == true) {
                             panel(activity, "steam-cloud-error") { close ->
-                                val host = activity as? com.winlite.ui.session.XServerDisplayActivity
+                                val host = activity as? XServerDisplayActivity
                                 // Cancel returns to the game page; Retry and Launch without syncing start the same launch again.
                                 val cancel = { close(); host?.exitSteamLaunchFailure(false); Unit }
                                 val retry = { close(); host?.exitSteamLaunchFailure(true); Unit }

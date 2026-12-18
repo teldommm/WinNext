@@ -1,10 +1,10 @@
-package com.winlite.ui.library
+package ui.library
 
-import com.winlite.storage.NativeFileIndex
-import com.winlite.ui.formatBinarySize
 import android.content.Context
 import android.os.Environment
-import com.winlite.container.Shortcut
+import container.Shortcut
+import storage.NativeFileIndex
+import ui.formatBinarySize
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar

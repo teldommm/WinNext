@@ -1,7 +1,7 @@
-package com.winlite.steam.client
+package steam.client
 
 
-data class WinLiteAuthResult(
+data class AuthResult(
     val success: Boolean,
     val errorCode: Int,
     val errorMessage: String,

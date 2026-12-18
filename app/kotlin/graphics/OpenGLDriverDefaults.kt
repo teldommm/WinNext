@@ -1,11 +1,11 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
-import com.winlite.container.Container
-import com.winlite.platform.DefaultVersion
-import com.winlite.runtime.guest.GuestProcesses
+import container.Container
 import org.json.JSONException
 import org.json.JSONObject
+import platform.DefaultVersion
+import runtime.guest.GuestProcesses
 
 internal object OpenGLDriverDefaults {
     private const val INITIALIZED = "openGlDefaultInitialized"

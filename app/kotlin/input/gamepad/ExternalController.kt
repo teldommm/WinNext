@@ -1,4 +1,4 @@
-package com.winlite.input.gamepad
+package input.gamepad
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -6,9 +6,9 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.preference.PreferenceManager
-import com.winlite.input.controls.Binding
-import com.winlite.input.controls.ControlElement
-import com.winlite.input.math.NativeInput
+import input.controls.Binding
+import input.controls.ControlElement
+import input.math.NativeInput
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

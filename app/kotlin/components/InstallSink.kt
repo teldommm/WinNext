@@ -1,4 +1,4 @@
-package com.winlite.components
+package components
 
 /** Receives progress on the worker thread. */
 fun interface InstallSink {

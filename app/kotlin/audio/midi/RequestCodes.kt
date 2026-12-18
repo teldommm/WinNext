@@ -1,4 +1,4 @@
-package com.winlite.audio.midi
+package audio.midi
 
 object RequestCodes {
     const val MIDI_SHORT: Byte = 1

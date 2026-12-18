@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace winlite::xinput::layout {
+namespace xinput::layout {
 inline constexpr uint32_t MagicLow = 0x4c4e4957, MagicHigh = 0x31455449;
 inline constexpr uint32_t Major = 1, FileBytes = 4096, HeaderBytes = 256;
 inline constexpr uint32_t CopyBytes = 128, Copies = 4, JournalLength = 256, Slots = 4;

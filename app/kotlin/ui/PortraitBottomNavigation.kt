@@ -1,6 +1,5 @@
-package com.winlite.ui
+package ui
 
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -29,18 +28,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.SlidingPillState
-import com.winlite.ui.theme.SlidingPillHost
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.rememberSlidingPillState
-import com.winlite.ui.theme.slidingPillTarget
-import com.winlite.ui.theme.TablerIcons
-import androidx.compose.ui.graphics.vector.ImageVector
+import app.resources.R
+import ui.theme.SlidingPillHost
+import ui.theme.SlidingPillState
+import ui.theme.TablerIcons
+import ui.theme.WinZMotion
+import ui.theme.WinZShapes
+import ui.theme.hairlineColor
+import ui.theme.rememberSlidingPillState
+import ui.theme.slidingPillTarget
 
 // Portrait bottom navigation (Library / Input Controls / Settings). Rendered by MainShell
 // (ui/shell/MainShell.kt) as a floating bar over the tab content; it no longer has its own

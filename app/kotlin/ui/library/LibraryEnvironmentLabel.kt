@@ -1,9 +1,9 @@
-package com.winlite.ui.library
+package ui.library
 
 import android.content.Context
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Shortcut
-import com.winlite.runtime.RuntimeSelection
+import components.content.ContentsManager
+import container.Shortcut
+import runtime.RuntimeSelection
 
 private fun environmentText(
     context: Context,

@@ -1,18 +1,18 @@
-package com.winlite.ui.session
+package ui.session
 
 import android.content.Context
-import com.winlite.R
-import com.winlite.container.Container
-import com.winlite.container.Shortcut
-import com.winlite.graphics.XServerRendererView
-import com.winlite.graphics.LosslessScaling
-import com.winlite.runtime.x11.NativeX11View
-import com.winlite.ui.session.sidebar.GraphicsPanelCallbacks
-import com.winlite.ui.session.sidebar.GraphicsPanelState
-import com.winlite.ui.session.sidebar.GraphicsSidebarPanelHost
-import com.winlite.ui.session.sidebar.IngameSidebarController
-import com.winlite.ui.session.sidebar.LsfgPanelState
-import com.winlite.ui.toast.WinToast
+import app.resources.R
+import container.Container
+import container.Shortcut
+import graphics.LosslessScaling
+import graphics.XServerRendererView
+import runtime.x11.NativeX11View
+import ui.session.sidebar.GraphicsPanelCallbacks
+import ui.session.sidebar.GraphicsPanelState
+import ui.session.sidebar.GraphicsSidebarPanelHost
+import ui.session.sidebar.IngameSidebarController
+import ui.session.sidebar.LsfgPanelState
+import ui.toast.WinToast
 
 internal class SessionGraphicsSettings(
     private val context: Context,

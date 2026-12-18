@@ -1,11 +1,11 @@
 #include "launch_policy.h"
 
-namespace winlite::launch {
+namespace launch {
 
-std::vector<ComponentKind> audioComponentKinds(std::string_view audioDriver) {
-    std::vector<ComponentKind> kinds{ComponentKind::Alsa};
-    if (audioDriver == "pulseaudio-oboe") kinds.push_back(ComponentKind::PulseAudio);
+std::vector<core::ComponentKind> audioComponentKinds(std::string_view audioDriver) {
+    std::vector<core::ComponentKind> kinds{core::ComponentKind::Alsa};
+    if (audioDriver == "pulseaudio-oboe") kinds.push_back(core::ComponentKind::PulseAudio);
     return kinds;
 }
 
-} // namespace winlite::launch
+} // namespace launch

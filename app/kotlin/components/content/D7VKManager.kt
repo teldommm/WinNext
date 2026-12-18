@@ -1,12 +1,12 @@
-package com.winlite.components.content
+package components.content
 
 import android.content.Context
 import android.util.Log
-import com.winlite.components.content.ContentProfile.ContentType.CONTENT_TYPE_D7VK
-import com.winlite.runtime.wine.WineInfo
-import com.winlite.storage.FileUtils
-import com.winlite.storage.TarCompressorUtils
-import com.winlite.storage.windows.NativeWindows
+import components.content.ContentProfile.ContentType.CONTENT_TYPE_D7VK
+import runtime.wine.WineInfo
+import storage.FileUtils
+import storage.TarCompressorUtils
+import storage.windows.NativeWindows
 import java.io.File
 import java.util.Locale
 

@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace winlite::files {
+namespace files {
 namespace {
 using namespace pe;
 struct IconImage : Image {
@@ -102,9 +102,9 @@ jobject decode(JNIEnv* e,jobject decoder,jmethodID png,jmethodID argb,const Byte
 }
 }
 
-extern "C" JNIEXPORT jobject JNICALL Java_com_winlite_storage_windows_NativePe_read(
+extern "C" JNIEXPORT jobject JNICALL Java_storage_windows_NativePe_read(
         JNIEnv* e,jclass,jbyteArray filename,jobject decoder) {
-    using namespace winlite::files;
+    using namespace files;
     try {
         IconImage image(path(e,filename));
         auto type=e->GetObjectClass(decoder);

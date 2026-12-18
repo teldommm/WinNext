@@ -1,8 +1,5 @@
-package com.winlite.ui.session.sidebar
+package ui.session.sidebar
 
-import com.winlite.ui.uiStr
-import com.winlite.R
-import com.winlite.ui.theme.RevealSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +21,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.resources.R
+import ui.theme.RevealSection
+import ui.uiStr
 import kotlin.math.roundToInt
 
 // ---------- Graphics panel ----------

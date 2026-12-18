@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <locale.h>
 
-namespace winlite::files::zip {
+namespace files::zip {
 namespace fs=std::filesystem;
 
 constexpr int Regular=O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC;
@@ -350,9 +350,9 @@ int extract(int input,int root,bool saves,const Strings& required) {
     return batch.apply(saves,audio);
 }
 }
-using namespace winlite::files;
-namespace z=winlite::files::zip;
-#define ZIP_FN(name) Java_com_winlite_storage_NativeZip_##name
+using namespace files;
+namespace z=files::zip;
+#define ZIP_FN(name) Java_storage_NativeZip_##name
 extern "C" JNIEXPORT void JNICALL ZIP_FN(unpackNative)(JNIEnv* e,jclass,jobject stream,
         jbyteArray destination,jobjectArray wanted) {
     try {
@@ -396,7 +396,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL ZIP_FN(single)(JNIEnv* e,jclass,jbyteArr
     } catch (const std::exception& ex) { fail(e,ex.what()); return nullptr; }
 }
 
-namespace winlite::files::zip {
+namespace files::zip {
 
 WINLITE_SAVE_ARCHIVE_API int backupSave(std::string_view profile,
                                        const std::vector<std::string>& roots,
@@ -450,4 +450,4 @@ WINLITE_SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
     return roots;
 }
 
-} // namespace winlite::files::zip
+} // namespace files::zip

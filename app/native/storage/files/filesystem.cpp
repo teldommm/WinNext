@@ -3,7 +3,7 @@
 #include <dirent.h>
 #include <memory>
 
-namespace winlite::files {
+namespace files {
 namespace {
 struct stat inspect(int dir,const char* name) {
     struct stat st{};
@@ -201,8 +201,8 @@ void selectFolder(const string& local,const string& backup,const string& target)
 }
 }
 }
-using namespace winlite::files;
-#define FS(name) Java_com_winlite_storage_NativeFiles_##name
+using namespace files;
+#define FS(name) Java_storage_NativeFiles_##name
 #define IO_ERROR(result) catch(const std::exception& ex) { fail(e,ex.what()); return result; }
 extern "C" JNIEXPORT void JNICALL FS(copyTree)(JNIEnv* e,jclass,jbyteArray a,jbyteArray b,jobject cb,jint mode,jobject progress) {
     try {
@@ -323,7 +323,7 @@ extern "C" JNIEXPORT void JNICALL FS(linkTo)(JNIEnv* e,jclass,jbyteArray a,jbyte
     } IO_ERROR()
 }
 
-#define PROFILE(name) Java_com_winlite_container_SaveProfiles_##name
+#define PROFILE(name) Java_container_SaveProfiles_##name
 extern "C" JNIEXPORT void JNICALL PROFILE(selectFolder)(JNIEnv* e,jclass,jbyteArray local,
         jbyteArray stash,jbyteArray target) {
     try {

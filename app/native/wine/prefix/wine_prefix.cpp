@@ -6,7 +6,7 @@
 #include <limits>
 #include <string>
 
-namespace winlite::wine {
+namespace wine {
 namespace {
 
 bool equalsIgnoreCase(std::string_view left, std::string_view right) {
@@ -458,4 +458,4 @@ Rows registryPlan(RegistryUpdate update, int option, std::string_view selection,
     return rows;
 }
 
-} // namespace winlite::wine
+} // namespace wine

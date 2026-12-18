@@ -1,7 +1,7 @@
 #include "native_drawable.h"
 #include "core/request_error.h"
 
-namespace winlite::x11 {
+namespace x11 {
 static std::atomic<u64> next_drawable{1};
 NativeDrawable::NativeDrawable(u16 w, u16 h, u8 d, AHardwareBuffer* ahb)
     : width(w), height(h), depth(d), stride(u32(w) * 4), id(next_drawable.fetch_add(1, std::memory_order_relaxed)) {

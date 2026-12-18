@@ -3,7 +3,7 @@
 #include <iterator>
 #include "core/request_error.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 #include "font_data.inc"
@@ -15,4 +15,4 @@ const CursorGlyph& GetCursorGlyph(uint32_t code) {
     return glyphs[code];
 }
 
-} // namespace winlite::x11
+} // namespace x11

@@ -1,6 +1,5 @@
-package com.winlite.ui.settings
+package ui.settings
 
-import com.winlite.ui.uiStr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,13 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.destructiveListColor
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.DialogSystemBarsPolicy
+import app.resources.R
+import ui.theme.DialogSystemBarsPolicy
+import ui.theme.TablerIcons
+import ui.theme.WinZShapes
+import ui.theme.controlAccentColor
+import ui.theme.destructiveListColor
+import ui.theme.dividerColor
+import ui.uiStr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

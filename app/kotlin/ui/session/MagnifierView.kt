@@ -1,4 +1,4 @@
-package com.winlite.ui.session
+package ui.session
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,11 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
-import com.winlite.platform.Callback
-import com.winlite.ui.session.sidebar.sidebarPanelColor
-import com.winlite.ui.theme.WinZOverlayTheme
+import platform.Callback
+import ui.session.sidebar.sidebarPanelColor
+import ui.theme.TablerIcons
+import ui.theme.WinZOverlayTheme
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.TablerIcons
 
 // Floating magnifier toolbar (shown over the X server surface from the in-game sidebar).
 // Layout/shape follows WinLite's Compose panel — narrow rounded column, Material outlined
@@ -161,7 +161,7 @@ private fun MagnifierPanel(
     onHide: () -> Unit,
     onDragEvent: (MotionEvent) -> Boolean
 ) {
-    val shape = MaterialTheme.shapes.large // 18dp, WinLiteShapes scale
+    val shape = MaterialTheme.shapes.large // 18dp, AppShapes scale
     val colors = MaterialTheme.colorScheme
 
     Surface(

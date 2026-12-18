@@ -1,12 +1,12 @@
-package com.winlite.ui.shell
+package ui.shell
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,8 +15,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,27 +31,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.winlite.R
-import com.winlite.ui.PortraitBottomNavigation
-import com.winlite.ui.ShellChrome
-import com.winlite.ui.filemanager.FileManagerRoute
-import com.winlite.ui.inputcontrols.InputControlsRoute
-import com.winlite.ui.library.LibraryRoute
-import com.winlite.ui.settings.SettingsRoute
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.WinZTheme
+import app.resources.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.winlite.ui.settings.loadWineRuntimeOptions
-import androidx.compose.ui.platform.LocalContext
+import ui.PortraitBottomNavigation
+import ui.ShellChrome
+import ui.filemanager.FileManagerRoute
+import ui.inputcontrols.InputControlsRoute
+import ui.library.LibraryRoute
+import ui.settings.SettingsRoute
+import ui.settings.loadWineRuntimeOptions
+import ui.theme.WinZMotion
+import ui.theme.WinZTheme
 
 // MainShell — the single Compose root of MainActivity's main screens.
 //

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <unistd.h>
 
-namespace winlite::guest::proc {
+namespace guest::proc {
 class File {
 public:
     File(int dir, const char* name, int extra = 0)

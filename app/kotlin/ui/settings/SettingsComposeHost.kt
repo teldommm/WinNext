@@ -1,22 +1,7 @@
-package com.winlite.ui.settings
+package ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.rememberCoroutineScope
-import com.winlite.graphics.LosslessScaling
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogMessage
-import com.winlite.ui.theme.ThemedDialogScrollBody
-import com.winlite.ui.theme.accentSliderColors
-import com.winlite.ui.theme.tabularNumbers
-import com.winlite.ui.uiStr
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,23 +44,38 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.LandscapeScreenHeader
-import com.winlite.ui.PortraitMainHeader
-import com.winlite.ui.shell.MainActivity
-import com.winlite.ui.theme.ThemedDialog
-import com.winlite.ui.theme.WinLiteThemePreferenceCard
-import com.winlite.ui.theme.accentSwitchColors
-import com.winlite.ui.theme.controlAccentColor
+import app.resources.R
+import graphics.LosslessScaling
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import steam.SteamActivity
+import ui.LandscapeScreenHeader
+import ui.PortraitMainHeader
+import ui.shell.MainActivity
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
+import ui.theme.ThemePreferenceCard
+import ui.theme.ThemedDialog
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogMessage
+import ui.theme.ThemedDialogScrollBody
+import ui.theme.ThemedDialogTitle
+import ui.theme.WinZSectionTitle
+import ui.theme.WinZShapes
+import ui.theme.accentSliderColors
+import ui.theme.accentSwitchColors
+import ui.theme.controlAccentColor
+import ui.theme.dividerColor
+import ui.theme.hairlineColor
+import ui.theme.tabularNumbers
+import ui.toast.WinToast
+import ui.uiStr
 import kotlin.math.roundToInt
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.toast.WinToast
 
 @Immutable
 data class SettingChoice(val id: String, val name: String)
@@ -190,11 +192,11 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             item("appearance-title") { SectionTitle("APPEARANCE") }
-            item("theme") { WinLiteThemePreferenceCard() }
+            item("theme") { ThemePreferenceCard() }
 
             item("steam") {
                 NavigationRow(TablerIcons.BrandSteam, "Steam", uiStr(R.string.steam_ui_account_downloads)) {
-                    context.startActivity(android.content.Intent(context, com.winlite.steam.SteamActivity::class.java))
+                    context.startActivity(android.content.Intent(context, SteamActivity::class.java))
                 }
             }
 
@@ -354,7 +356,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
 }
 
 @Composable
-private fun SectionTitle(text: String) = com.winlite.ui.theme.WinZSectionTitle(text)
+private fun SectionTitle(text: String) = WinZSectionTitle(text)
 
 @Composable
 private fun GroupCard(content: @Composable () -> Unit) {

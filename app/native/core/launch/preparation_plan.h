@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <array>
 
-namespace winlite::launch {
+namespace launch {
 
 // Stable IDs shared with the Android launch adapter.
 enum class PreparationStep : int32_t {
@@ -65,4 +65,4 @@ constexpr bool enabled(PreparationStep step, bool directAudio) {
     return directAudio || step != PreparationStep::DirectAudio;
 }
 
-} // namespace winlite::launch
+} // namespace launch

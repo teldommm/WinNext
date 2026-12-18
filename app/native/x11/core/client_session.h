@@ -16,7 +16,7 @@
 #include "core/protocol_object.h"
 #include "io/request_stream.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 class DisplayRuntime;
 class ProtocolObject;
@@ -28,7 +28,7 @@ class PaintState;
 
 class ClientSession {
 public:
-    explicit ClientSession(DisplayRuntime& server, winlite::OwnedDescriptor connection);
+    explicit ClientSession(DisplayRuntime& server, platform::OwnedDescriptor connection);
 
     ~ClientSession();
 
@@ -85,7 +85,7 @@ private:
     void ProcDRI3();
     void FinishDRI3Import();
     struct BufferImport {
-        winlite::OwnedDescriptor transfer;
+        platform::OwnedDescriptor transfer;
         std::thread worker;
         std::atomic<bool> done{false};
         AHardwareBuffer* buffer{};
@@ -108,7 +108,7 @@ private:
     bool batchReplies{};
     bool inputSuspended{};
     DisplayRuntime& server;
-    winlite::OwnedDescriptor connection;
+    platform::OwnedDescriptor connection;
     bool is_dead{};
     bool established{};
     bool big_request{};
@@ -190,4 +190,4 @@ private:
     void DownloadImage(u8);
 };
 
-}  // namespace winlite::x11
+}  // namespace x11

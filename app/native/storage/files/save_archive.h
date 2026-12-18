@@ -10,7 +10,7 @@
 #define WINLITE_SAVE_ARCHIVE_API
 #endif
 
-namespace winlite::files::zip {
+namespace files::zip {
 
 // C++ entry points around the existing save ZIP implementation. They keep the
 // same behavior as the JNI wrappers and let WinLite Core own save management.
@@ -26,4 +26,4 @@ WINLITE_SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
         std::string_view wmClass);
 
-} // namespace winlite::files::zip
+} // namespace files::zip

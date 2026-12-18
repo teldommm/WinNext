@@ -1,4 +1,4 @@
-package com.winlite.storage
+package storage
 
 import android.content.Context
 import android.net.Uri

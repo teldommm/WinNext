@@ -1,7 +1,7 @@
-package com.winlite.steam
+package steam
 
-import com.winlite.R
-import com.winlite.ui.uiStr
+import app.resources.R
+import ui.uiStr
 
 private val statuses = mapOf(
     "Scan the QR code with the Steam mobile app" to R.string.steam_qr_help,

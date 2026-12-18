@@ -1,4 +1,4 @@
-package com.winlite.input.math
+package input.math
 
 import kotlin.math.floor
 

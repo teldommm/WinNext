@@ -1,4 +1,4 @@
-package com.winlite.ui.hud
+package ui.hud
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -8,11 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.winlite.R
-import com.winlite.graphics.GPUInformation
-import com.winlite.platform.metrics.NativeMetrics
-import com.winlite.platform.util.StringUtils
+import app.resources.R
+import graphics.GPUInformation
 import kotlinx.coroutines.Job
+import platform.metrics.NativeMetrics
+import platform.util.StringUtils
 import java.util.Locale
 
 /** Classic HUD showing the native renderer's frame rate and system memory. */
@@ -22,7 +22,7 @@ class FrameRating @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
 ) : FrameLayout(context, attrs, defStyleAttr) {
-    private val prefs = WinLiteHUD.preferences(context)
+    private val prefs = HudView.preferences(context)
     private val rowBackgrounds = ArrayList<Drawable>()
     private val content = LayoutInflater.from(context).inflate(R.layout.frame_rating, this, false)
     private val fpsView = content.findViewById<TextView>(R.id.TVFPS)
@@ -52,7 +52,7 @@ class FrameRating @JvmOverloads constructor(
             }
         }
         pivotY = 0f
-        applyBackgroundAlpha(prefs.getInt(KEY_ALPHA, WinLiteHUD.DEFAULT_ALPHA_PERCENT) / 100f)
+        applyBackgroundAlpha(prefs.getInt(KEY_ALPHA, HudView.DEFAULT_ALPHA_PERCENT) / 100f)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -70,7 +70,7 @@ class FrameRating @JvmOverloads constructor(
         val rtl = host.layoutDirection == LAYOUT_DIRECTION_RTL
         pivotX = if (rtl) width.toFloat() else 0f
         val availableWidth = if (rtl) right else host.width - left
-        val scale = WinLiteHUD.fitScale(requestedScale, width, height, availableWidth, host.height - top)
+        val scale = HudView.fitScale(requestedScale, width, height, availableWidth, host.height - top)
         scaleX = scale
         scaleY = scale
     }
@@ -125,7 +125,7 @@ class FrameRating @JvmOverloads constructor(
 
     fun enableByUser() {
         userEnabled = true
-        prefs.edit().putBoolean(WinLiteHUD.KEY_VIS, true).apply()
+        prefs.edit().putBoolean(HudView.KEY_VIS, true).apply()
         visibility = VISIBLE
         refreshMemory()
     }
@@ -133,7 +133,7 @@ class FrameRating @JvmOverloads constructor(
     @JvmOverloads
     fun disableByUser(savePrefs: Boolean = true) {
         userEnabled = false
-        if (savePrefs) prefs.edit().putBoolean(WinLiteHUD.KEY_VIS, false).apply()
+        if (savePrefs) prefs.edit().putBoolean(HudView.KEY_VIS, false).apply()
         visibility = GONE
         stopMemory()
         resetNativeFrameCounter()
@@ -188,7 +188,7 @@ class FrameRating @JvmOverloads constructor(
     fun resetLayout() {
         resetSavedLayout(context)
         setHudScale(1f, false)
-        applyBackgroundAlpha(WinLiteHUD.DEFAULT_ALPHA_PERCENT / 100f)
+        applyBackgroundAlpha(HudView.DEFAULT_ALPHA_PERCENT / 100f)
     }
 
     private fun applyBackgroundAlpha(alpha: Float) {
@@ -204,15 +204,15 @@ class FrameRating @JvmOverloads constructor(
 
         @JvmStatic
         fun resetSavedLayout(context: Context) {
-            WinLiteHUD.preferences(context).edit().remove(KEY_SCALE).remove(KEY_ALPHA).apply()
+            HudView.preferences(context).edit().remove(KEY_SCALE).remove(KEY_ALPHA).apply()
         }
 
         @JvmStatic
         fun getSavedScalePercent(context: Context): Int =
-            Math.round(WinLiteHUD.preferences(context).getFloat(KEY_SCALE, 1f) * 50f)
+            Math.round(HudView.preferences(context).getFloat(KEY_SCALE, 1f) * 50f)
 
         @JvmStatic
         fun getSavedAlphaPercent(context: Context): Int =
-            WinLiteHUD.preferences(context).getInt(KEY_ALPHA, WinLiteHUD.DEFAULT_ALPHA_PERCENT)
+            HudView.preferences(context).getInt(KEY_ALPHA, HudView.DEFAULT_ALPHA_PERCENT)
     }
 }

@@ -1,4 +1,4 @@
-package com.winlite.steam
+package steam
 
 /** Bounded reconnects; a brief successful logon must not reset an endless retry loop. */
 class SteamSessionRecovery {

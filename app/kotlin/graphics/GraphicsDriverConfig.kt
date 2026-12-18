@@ -1,4 +1,4 @@
-package com.winlite.graphics
+package graphics
 
 /** Codec for the graphics settings stored in containers and shortcuts. */
 object GraphicsDriverConfig {

@@ -2,7 +2,7 @@ use crate::cmsg_protobuf_header::{CMsgProtoBufHeader, INVALID_JOB_ID};
 use crate::crypto::generate_session_key;
 use crate::emsg::EMsg;
 use crate::job_manager::JobResult;
-use crate::library_store::WinLiteLibraryStore;
+use crate::library_store::LibraryStore;
 use crate::pb::ccloud::{
     CCloudAppExitSyncDoneNotification, CCloudAppLaunchIntentRequest,
     CCloudBeginAppUploadBatchRequest, CCloudClientBeginFileUploadRequest,
@@ -57,7 +57,7 @@ use crate::pb::cplayer::{
 use crate::pb::cpublishedfile::CPublishedFileGetUserFilesRequest;
 use crate::pb::cuseraccount::CUserAccountCreateFriendInviteTokenRequest;
 use crate::proto_envelope::encode_proto_envelope;
-use crate::ticket_cache::WinLiteTicketCache;
+use crate::ticket_cache::TicketCache;
 use flate2::read::{GzDecoder, ZlibDecoder};
 use std::collections::HashMap;
 use std::io::Read;
@@ -156,8 +156,8 @@ pub struct CMClientCore {
     self_persona: Mutex<Option<PersonaStateFriend>>,
     friend_personas: Mutex<HashMap<u64, FriendPersonaSnapshot>>,
     incoming_messages: Mutex<Vec<IncomingFriendMessage>>,
-    library: WinLiteLibraryStore,
-    tickets: WinLiteTicketCache,
+    library: LibraryStore,
+    tickets: TicketCache,
     outbound_wires: Mutex<Vec<Vec<u8>>>,
 }
 
@@ -186,8 +186,8 @@ impl Default for CMClientCore {
             self_persona: Mutex::new(None),
             friend_personas: Mutex::new(HashMap::new()),
             incoming_messages: Mutex::new(Vec::new()),
-            library: WinLiteLibraryStore::default(),
-            tickets: WinLiteTicketCache::default(),
+            library: LibraryStore::default(),
+            tickets: TicketCache::default(),
             outbound_wires: Mutex::new(Vec::new()),
         }
     }
@@ -242,11 +242,11 @@ impl CMClientCore {
         self.playing_blocked.store(true, Ordering::Relaxed);
     }
 
-    pub fn library(&self) -> &WinLiteLibraryStore {
+    pub fn library(&self) -> &LibraryStore {
         &self.library
     }
 
-    pub fn tickets(&self) -> &WinLiteTicketCache {
+    pub fn tickets(&self) -> &TicketCache {
         &self.tickets
     }
 

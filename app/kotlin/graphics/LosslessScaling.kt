@@ -1,8 +1,8 @@
-package com.winlite.graphics
+package graphics
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.storage.FileUtils
+import storage.FileUtils
 import java.io.File
 
 object LosslessScaling {

@@ -1,11 +1,11 @@
-package com.winlite.components
+package components
 
 import android.content.Context
 import android.util.Log
-import com.winlite.storage.FileUtils
-import com.winlite.storage.NativeFileIndex
-import com.winlite.storage.TarCompressorUtils
 import org.json.JSONObject
+import storage.FileUtils
+import storage.NativeFileIndex
+import storage.TarCompressorUtils
 import java.io.File
 
 /** One installable Windows component from the bundle shipped inside the APK. */

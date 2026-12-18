@@ -73,7 +73,7 @@ abstract class GenerateSessionProtocol extends DefaultTask {
 
     @TaskAction
     void generate() {
-        def source = new StringBuilder("package com.winlite.runtime\n")
+        def source = new StringBuilder("package runtime\n")
         headers.each { header ->
             def declarations = header.getText('UTF-8') =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
             declarations.each { declaration, name, body ->
@@ -161,7 +161,7 @@ tasks.named('preBuild') {
 }
 
 android {
-    namespace 'com.winlite'
+    namespace 'app.resources'
     compileSdk libs.versions.compileSdk.get().toInteger()
     buildToolsVersion libs.versions.buildTools.get()
     ndkVersion libs.versions.ndk.get()

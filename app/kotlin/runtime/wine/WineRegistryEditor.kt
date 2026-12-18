@@ -1,6 +1,6 @@
-package com.winlite.runtime.wine
+package runtime.wine
 
-import com.winlite.components.offline.WineRegistryFile
+import components.offline.WineRegistryFile
 import java.io.Closeable
 import java.io.File
 import java.io.IOException

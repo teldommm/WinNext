@@ -10,7 +10,7 @@
 struct APerformanceHintManager;
 struct APerformanceHintSession;
 
-namespace winlite::guest {
+namespace guest {
 struct Frame {
     uint64_t frames{};
     uint32_t window{};
@@ -54,10 +54,10 @@ private:
     const AdpfApi api_;
     std::mutex mutex_;
     pthread_cond_t wake_{};
-    JoinedThread thread_;
+    platform::JoinedThread thread_;
     std::atomic_bool cancelPlacement_{false};
     bool quit_{}, placement_{}, limited_{};
     int64_t display_{};
     uint64_t placementEpoch_{}, hintsEpoch_{};
 };
-} // namespace winlite::guest
+} // namespace guest

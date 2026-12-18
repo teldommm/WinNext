@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cstdio>
 
+namespace renderer {
+
 // Render-thread only. Times describe successful vkQueuePresentKHR returns.
 // Preserve the preceding timestamp across reports but never across swapchains.
 class NativePresentHistory {
@@ -39,3 +41,5 @@ public:
     }
     void reset() { initialized=false; count=0; }
 };
+
+} // namespace renderer

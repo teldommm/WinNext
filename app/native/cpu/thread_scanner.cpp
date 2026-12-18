@@ -13,7 +13,7 @@
 #include <string_view>
 #include <unistd.h>
 
-namespace winlite::guest {
+namespace guest {
 using namespace proc;
 namespace {
 bool background(const char* name) {
@@ -151,4 +151,4 @@ void Controller::scan(bool placement, bool hints, int64_t now) {
         placeThreads(elapsed);
     }
 }
-} // namespace winlite::guest
+} // namespace guest

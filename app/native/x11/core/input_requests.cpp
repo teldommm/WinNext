@@ -8,7 +8,7 @@
 #include "core/window_tree.h"
 #include "core/display_runtime.h"
 
-namespace winlite::x11 {
+namespace x11 {
 namespace {
 
 void CheckGrabModes(u8 ownerEvents, u8 pointerMode, u8 keyboardMode) {
@@ -184,4 +184,4 @@ void ClientSession::ApplyPointerCommand(u8 opcode) {
     }
 }
 
-} // namespace winlite::x11
+} // namespace x11

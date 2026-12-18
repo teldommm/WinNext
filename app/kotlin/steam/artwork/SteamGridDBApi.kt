@@ -1,4 +1,4 @@
-package com.winlite.steam.artwork
+package steam.artwork
 
 import retrofit2.Call
 import retrofit2.http.GET

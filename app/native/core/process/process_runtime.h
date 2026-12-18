@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace winlite::guest {
+namespace guest {
 int openPidDescriptor(pid_t pid);
 class ProcessRuntime {
     std::mutex guard;

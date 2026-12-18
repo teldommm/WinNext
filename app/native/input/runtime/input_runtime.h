@@ -16,7 +16,7 @@
 #include "input/gamepad/rumble_server.h"
 #include "platform/owned_descriptor.h"
 
-namespace winlite::input {
+namespace input {
 static_assert(std::endian::native == std::endian::little);
 using Packet = std::array<uint8_t, 64>;
 template<class T> T get(const Packet& p, int offset) {
@@ -46,7 +46,7 @@ class Runtime {
     std::mutex lock;
     tasks::Batch processes;
     RumbleServer rumble;
-    winlite::OwnedDescriptor socketFd, wakeFd, pollFd;
+    platform::OwnedDescriptor socketFd, wakeFd, pollFd;
     sockaddr_in guest{};
     int64_t display = 0;
     bool ready = false, stopped = false, enabled = true;

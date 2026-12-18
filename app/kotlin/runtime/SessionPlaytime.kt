@@ -1,4 +1,4 @@
-package com.winlite.runtime
+package runtime
 
 import android.content.Context
 import android.os.Handler

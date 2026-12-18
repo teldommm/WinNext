@@ -1,16 +1,10 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.container
+package ui.container
 
-import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.ui.session.sidebar.displayModeLabels
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
-import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.toast.WinToast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,30 +21,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.container.Container
-import com.winlite.graphics.GpuTurbo
-import com.winlite.runtime.cpu.GameThreadHints
-import com.winlite.runtime.wine.WineThemeManager
-import com.winlite.storage.ImageUtils
-import com.winlite.ui.components.EditorHudModeChoice
-import com.winlite.ui.components.EditorStartupChoice
-import com.winlite.ui.components.WindowsComponentsRow
-import com.winlite.ui.settings.AudioDriverOptions
-import com.winlite.ui.settings.CpuSelectorRow
-import com.winlite.ui.settings.DriverOption
-import com.winlite.ui.settings.EnvironmentVariablesEditor
-import com.winlite.ui.settings.SettingChoice
-import com.winlite.ui.settings.SettingText
-import com.winlite.ui.settings.SettingToggle
-import com.winlite.ui.settings.SettingWineRuntimeChoice
-import com.winlite.ui.settings.SettingsCard
-import com.winlite.ui.settings.SettingsCatalog
-import com.winlite.ui.settings.SettingsDivider
-import com.winlite.ui.settings.WineRuntimeOption
-import com.winlite.ui.settings.localeDisplayValue
-import com.winlite.ui.settings.normalizeLocaleValue
-import com.winlite.ui.shortcut.DriveLettersEditor
+import app.resources.R
+import audio.direct.DirectAudioDriver
+import container.Container
+import graphics.GpuTurbo
+import runtime.cpu.GameThreadHints
+import runtime.wine.WineThemeManager
+import storage.ImageUtils
+import ui.components.EditorHudModeChoice
+import ui.components.EditorStartupChoice
+import ui.components.WindowsComponentsRow
+import ui.filemanager.FilePickerDialog
+import ui.session.sidebar.displayModeLabels
+import ui.settings.AudioDriverOptions
+import ui.settings.CpuSelectorRow
+import ui.settings.DriverOption
+import ui.settings.EnvironmentVariablesEditor
+import ui.settings.SettingChoice
+import ui.settings.SettingText
+import ui.settings.SettingToggle
+import ui.settings.SettingWineRuntimeChoice
+import ui.settings.SettingsCard
+import ui.settings.SettingsCatalog
+import ui.settings.SettingsDivider
+import ui.settings.WineRuntimeOption
+import ui.settings.localeDisplayValue
+import ui.settings.normalizeLocaleValue
+import ui.shortcut.DriveLettersEditor
+import ui.theme.RevealSection
+import ui.toast.WinToast
+import ui.uiStr
 
 @Suppress("LongParameterList")
 @Composable
@@ -271,7 +271,7 @@ private fun ContainerAdvancedPage(
             }
         }
         SettingsCard {
-            com.winlite.ui.components.WindowsComponentsRow(s.editing)
+            WindowsComponentsRow(s.editing)
         }
     }
 }

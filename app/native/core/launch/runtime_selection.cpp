@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace winlite::runtime {
+namespace runtime {
 namespace {
 
 bool asciiLowerContainsArm64EC(std::string_view text) {
@@ -166,12 +166,12 @@ std::array<std::string, 7> resolveTranslators(
     };
     auto saved64 = container[1];
     const auto override64 = shortcut[1] ? *shortcut[1] : std::string{};
-    if (!winlite::launch::trim(override64).empty()) {
-        saved64 = std::string(winlite::launch::trim(override64));
+    if (!launch::trim(override64).empty()) {
+        saved64 = std::string(launch::trim(override64));
     }
     return {
-        winlite::launch::emulator32(arm64, selected(0)),
-        winlite::launch::asciiLower(winlite::launch::trim(saved64)) == "box64ec" ? "Box64EC" : "FEXCore",
+        launch::emulator32(arm64, selected(0)),
+        launch::asciiLower(launch::trim(saved64)) == "box64ec" ? "Box64EC" : "FEXCore",
         saved64.empty() ? "0" : "1",
         selected(2), selected(3), selected(4), selected(5)
     };
@@ -274,7 +274,7 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
 }
 
 std::string storedEmulator(bool arm64, std::string_view choice) {
-    return std::string_view(winlite::launch::emulator32(arm64, choice)) == "FEXCore" ? "FEXCore" : "Box64";
+    return std::string_view(launch::emulator32(arm64, choice)) == "FEXCore" ? "FEXCore" : "Box64";
 }
 
-} // namespace winlite::runtime
+} // namespace runtime

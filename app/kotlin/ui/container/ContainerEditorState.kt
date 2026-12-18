@@ -1,10 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.winlite.ui.container
+package ui.container
 
-import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.graphics.DXVKConfig
-import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,28 +10,31 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import com.winlite.R
-import com.winlite.audio.AudioOutputSettings
-import com.winlite.components.content.ContentsManager
-import com.winlite.container.Container
-import com.winlite.container.ContainerManager
-import com.winlite.graphics.GPUInformation
-import com.winlite.graphics.GpuTurbo
-import com.winlite.graphics.VulkanPacer
-import com.winlite.input.xinput.DirectXInput
-import com.winlite.platform.DefaultVersion
-import com.winlite.runtime.LaunchEnvironment
-import com.winlite.runtime.RuntimeSelection
-import com.winlite.runtime.TranslatorPresets
-import com.winlite.runtime.cpu.GameThreadHints
-import com.winlite.runtime.guest.WinHandler
-import com.winlite.runtime.wine.WineThemeManager
-import com.winlite.runtime.x11.SurfaceFormat
-import com.winlite.ui.settings.DxvkAsyncMode
-import com.winlite.ui.settings.dxvkAsyncMode
-import com.winlite.ui.settings.normalizeLocaleValue
-import com.winlite.ui.settings.readConfig
-import com.winlite.ui.settings.writeConfig
+import app.resources.R
+import audio.AudioOutputSettings
+import audio.direct.DirectAudioDriver
+import components.content.ContentsManager
+import container.Container
+import container.ContainerManager
+import graphics.DXVKConfig
+import graphics.GPUInformation
+import graphics.GpuTurbo
+import graphics.VulkanPacer
+import input.xinput.DirectXInput
+import platform.DefaultVersion
+import runtime.LaunchEnvironment
+import runtime.RuntimeSelection
+import runtime.TranslatorPresets
+import runtime.cpu.GameThreadHints
+import runtime.guest.WinHandler
+import runtime.wine.WineThemeManager
+import runtime.x11.SurfaceFormat
+import ui.settings.DxvkAsyncMode
+import ui.settings.dxvkAsyncMode
+import ui.settings.normalizeLocaleValue
+import ui.settings.readConfig
+import ui.settings.writeConfig
+import ui.uiStr
 import java.util.Locale
 
 internal val containerComponentRows = listOf(

@@ -5,7 +5,7 @@
 
 #include <string_view>
 
-namespace winlite::jni {
+namespace jni {
 
 // Thrown after a pending Java exception or when a required string is null.
 // Bridges catch it without clearing the pending exception.
@@ -45,4 +45,4 @@ public:
     explicit operator bool() const { return chars != nullptr; }
 };
 
-} // namespace winlite::jni
+} // namespace jni

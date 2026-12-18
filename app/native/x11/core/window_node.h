@@ -10,7 +10,7 @@
 
 #define VisibilityNotViewable 3
 
-namespace winlite::x11 {
+namespace x11 {
 
 class ClientSession;
 class NativeDrawable;
@@ -220,4 +220,4 @@ private:
     std::unordered_map<u32, WindowMetadata> properties;
 };
 
-}  // namespace winlite::x11
+}  // namespace x11

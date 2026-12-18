@@ -1,7 +1,7 @@
 #include "windows_text.h"
 #include <strings.h>
 
-namespace winlite::files {
+namespace files {
 namespace {
 // Keep JNI modified UTF-8 end to end. All delimiters are ASCII.
 string readText(JNIEnv* e, jstring value) {
@@ -164,7 +164,7 @@ struct Desktop {
     }
 };
 }
-#define SHORTCUT(name) Java_com_winlite_container_NativeShortcut_##name
+#define SHORTCUT(name) Java_container_NativeShortcut_##name
 #define ON_ERROR catch (const std::exception& ex) { fail(e, ex.what()); return nullptr; }
 extern "C" JNIEXPORT jobjectArray JNICALL SHORTCUT(parse)(JNIEnv* e, jclass, jstring text) {
     try {

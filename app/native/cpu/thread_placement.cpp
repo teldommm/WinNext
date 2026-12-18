@@ -5,7 +5,7 @@
 #include <climits>
 #include <utility>
 
-namespace winlite::guest {
+namespace guest {
 uint64_t Controller::visibleMask(uint64_t mask) const {
     auto v = mask & visible;
     return v ? v : mask;
@@ -195,4 +195,4 @@ void Controller::placeThreads(double dt) {
         }
     }
 }
-} // namespace winlite::guest
+} // namespace guest

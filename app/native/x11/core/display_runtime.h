@@ -14,7 +14,7 @@
 #include "core/display_dimensions.h"
 #include "core/selection_owners.h"
 
-namespace winlite::x11 {
+namespace x11 {
 
 class ClientSession;
 class WindowTree;
@@ -88,7 +88,7 @@ private:
 
     void RunLoop();
 
-    void OnClientConnection(winlite::OwnedDescriptor socket);
+    void OnClientConnection(platform::OwnedDescriptor socket);
 
     u64 GetSystemTime() const;
 
@@ -98,10 +98,10 @@ private:
     size_t syncWaiters{};
     bool localInput{true};
     std::recursive_mutex mutex;
-    winlite::OwnedDescriptor server_fd{};
-    winlite::OwnedDescriptor epoll_fd{};
-    winlite::OwnedDescriptor shutdown_fd{};
-    winlite::OwnedDescriptor completion_fd{};
+    platform::OwnedDescriptor server_fd{};
+    platform::OwnedDescriptor epoll_fd{};
+    platform::OwnedDescriptor shutdown_fd{};
+    platform::OwnedDescriptor completion_fd{};
     std::string bound_path;
     dev_t bound_device{};
     ino_t bound_inode{};
@@ -121,4 +121,4 @@ private:
     std::unordered_map<u32, sp<ProtocolObject>> resources;
 };
 
-}  // namespace winlite::x11
+}  // namespace x11

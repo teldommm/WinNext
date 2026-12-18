@@ -1,4 +1,4 @@
-package com.winlite.ui.components
+package ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -23,14 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.winlite.R
-import com.winlite.ui.uiStr
-import com.winlite.ui.theme.AnimatedCategoryContent
-import com.winlite.ui.theme.CategoryNavColumn
-import com.winlite.ui.theme.CategoryNavEntry
-import com.winlite.ui.theme.CategoryNavRow
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
+import app.resources.R
+import ui.theme.AnimatedCategoryContent
+import ui.theme.CategoryNavColumn
+import ui.theme.CategoryNavEntry
+import ui.theme.CategoryNavRow
+import ui.theme.WinZShapes
+import ui.theme.hairlineColor
+import ui.uiStr
 
 @Composable
 internal fun EditorCategoryLayout(

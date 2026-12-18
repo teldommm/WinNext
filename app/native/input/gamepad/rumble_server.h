@@ -12,11 +12,11 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-namespace winlite::input {
+namespace input {
 // fakeinput.cpp sends one little-endian record per abstract stream connection.
 // Only the input consumer accesses the listener and clients after setup.
 class RumbleServer {
-    using Fd = winlite::OwnedDescriptor;
+    using Fd = platform::OwnedDescriptor;
     using Clock = std::chrono::steady_clock;
     struct Client {
         Fd socket;

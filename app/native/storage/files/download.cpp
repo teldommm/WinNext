@@ -1,13 +1,13 @@
 #include "integrity.h"
 #include "file_entry.h"
 
-using namespace winlite::files;
+using namespace files;
 namespace {
 enum Status { Ok, Canceled, SizeMismatch, HashMismatch, StorageError };
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_winlite_storage_network_Downloader_00024Transfer_save(
+Java_storage_network_Downloader_00024Transfer_save(
         JNIEnv* e,jobject self,jbyteArray file,jlongArray sizes,jlong total,jbyteArray expected) try {
     auto type=e->GetObjectClass(self);
     check(type,"Missing transfer");
