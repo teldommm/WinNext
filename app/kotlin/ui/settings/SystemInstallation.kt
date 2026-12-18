@@ -3,14 +3,14 @@ package com.winlite.ui.settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.winlite.R
-import com.winlite.core.AppUtils
-import com.winlite.core.ApplicationTasks
-import com.winlite.core.DownloadProgressDialog
+import com.winlite.components.ImageFs
+import com.winlite.components.ImageFsInstaller
+import com.winlite.components.ImageFsInstaller.Stage
+import com.winlite.platform.AppUtils
+import com.winlite.platform.ApplicationTasks
+import com.winlite.ui.dialogs.DownloadProgressDialog
 import com.winlite.ui.toast.WinToast
 import com.winlite.ui.uiStr
-import com.winlite.xenvironment.ImageFs
-import com.winlite.xenvironment.ImageFsInstaller
-import com.winlite.xenvironment.ImageFsInstaller.Stage
 
 internal object SystemInstallation {
     fun installIfNeeded(activity: AppCompatActivity, finished: () -> Unit): Boolean {

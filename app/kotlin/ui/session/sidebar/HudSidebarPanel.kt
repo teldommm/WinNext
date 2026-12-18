@@ -1,9 +1,9 @@
 package com.winlite.ui.session.sidebar
 
-import com.winlite.ui.uiStr
-import com.winlite.ui.theme.accentCheckboxColors
 import com.winlite.R
 import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.theme.accentCheckboxColors
+import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -30,8 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.winlite.ui.hud.WinLiteHUD
 import com.winlite.ui.theme.controlAccentColor
-import com.winlite.widget.WinLiteHUD
 import kotlin.math.roundToInt
 
 // What the panel needs to render one frame. The scale/alpha percents must be the actually-persisted

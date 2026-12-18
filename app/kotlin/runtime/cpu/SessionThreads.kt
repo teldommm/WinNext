@@ -1,10 +1,8 @@
-package com.winlite
+package com.winlite.runtime.cpu
 
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
-import com.winlite.core.GameThreadHints
-import com.winlite.core.ThreadPlacementController
-import com.winlite.widget.NativeX11View
+import com.winlite.runtime.x11.NativeX11View
 
 /** Owns the placement controller shared by placement and frame hints for one display session. */
 internal class SessionThreads {

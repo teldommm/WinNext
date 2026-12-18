@@ -3,8 +3,8 @@ package com.winlite.ui.components
 import android.content.Context
 import androidx.compose.runtime.Composable
 import com.winlite.R
-import com.winlite.core.NativeFileIndex
-import com.winlite.midi.MidiManager
+import com.winlite.audio.midi.MidiManager
+import com.winlite.storage.NativeFileIndex
 import com.winlite.ui.settings.SettingChoice
 import com.winlite.ui.uiStr
 

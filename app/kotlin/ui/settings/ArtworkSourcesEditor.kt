@@ -23,7 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.winlite.R
-import com.winlite.core.RemoteSources
+import com.winlite.storage.network.RemoteSources
 
 @Composable
 internal fun ArtworkSourcesEditor(model: SettingsModel, callbacks: SettingsCallbacks) {

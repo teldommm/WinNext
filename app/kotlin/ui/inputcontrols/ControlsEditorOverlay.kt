@@ -1,10 +1,10 @@
 package com.winlite.ui.inputcontrols
 
 import com.winlite.R
-import com.winlite.inputcontrols.ControlAppearance.Layer
-import com.winlite.inputcontrols.ControlElement
-import com.winlite.ui.uiStr
+import com.winlite.input.controls.ControlAppearance.Layer
+import com.winlite.input.controls.ControlElement
 import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.uiStr
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.RectF
@@ -59,11 +59,10 @@ import com.winlite.ui.session.sidebar.SidebarMenu
 import com.winlite.ui.session.sidebar.sidebarPanelColor
 import com.winlite.ui.theme.WinZOverlayTheme
 import com.winlite.ui.theme.controlAccentColor
-import com.winlite.widget.InputControlsView
 import kotlin.math.hypot
 import kotlin.math.max
-import com.winlite.ui.theme.hairlineColor
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.hairlineColor
 
 // Toolbar actions the Activity handles (all of them touch the profile / InputControlsView).
 interface ControlsEditorActions {

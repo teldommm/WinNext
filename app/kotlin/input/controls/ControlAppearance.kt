@@ -1,4 +1,4 @@
-package com.winlite.inputcontrols
+package com.winlite.input.controls
 
 import android.util.JsonReader
 import android.util.JsonToken

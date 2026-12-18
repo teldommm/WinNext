@@ -38,8 +38,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.rememberInitialListFade
@@ -205,7 +205,7 @@ import java.io.File
         value = if (!installed) null else withContext(Dispatchers.IO) {
             runCatching {
                 val shortcut = SteamGames.shortcut(context, id) ?: return@runCatching null
-                val name = com.winlite.core.FileUtils.getBasename(shortcut.file.path)
+                val name = com.winlite.storage.FileUtils.getBasename(shortcut.file.path)
                 val root = android.os.Environment.getExternalStorageDirectory()
                 fun pick(dir: String, file: String, wideOnly: Boolean): Pair<android.graphics.Bitmap, Boolean>? {
                     val f = File(File(root, dir), file)

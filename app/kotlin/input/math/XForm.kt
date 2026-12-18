@@ -1,4 +1,4 @@
-package com.winlite.math
+package com.winlite.input.math
 
 object XForm {
     private val temporary = getInstance()

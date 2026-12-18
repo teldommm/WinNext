@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.winlite.components.offline.RegValue
 import com.winlite.container.Container
-import com.winlite.core.GuestProcesses
+import com.winlite.runtime.guest.GuestProcesses
 import java.io.File
 import java.nio.file.Files
 

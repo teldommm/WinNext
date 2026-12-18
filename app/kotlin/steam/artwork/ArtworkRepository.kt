@@ -1,4 +1,4 @@
-package com.winlite.steamgrid
+package com.winlite.steam.artwork
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -10,14 +10,14 @@ import android.util.Log
 import androidx.preference.PreferenceManager
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
-import com.winlite.core.readLimited
 import com.winlite.container.ContainerManager
-import com.winlite.core.ApplicationTasks
-import com.winlite.core.Downloader
-import com.winlite.core.ExeIconExtractor
-import com.winlite.core.FileUtils
-import com.winlite.core.NativeWindows
-import com.winlite.core.RemoteSources
+import com.winlite.platform.ApplicationTasks
+import com.winlite.storage.FileUtils
+import com.winlite.storage.network.Downloader
+import com.winlite.storage.network.RemoteSources
+import com.winlite.storage.readLimited
+import com.winlite.storage.windows.ExeIconExtractor
+import com.winlite.storage.windows.NativeWindows
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

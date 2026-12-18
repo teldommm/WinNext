@@ -1,8 +1,11 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import android.content.Context
 import android.util.Log
 import com.winlite.container.Container
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.storage.FileUtils
+import com.winlite.storage.windows.MSLogFont
 import java.io.File
 import java.io.IOException
 import java.util.Locale

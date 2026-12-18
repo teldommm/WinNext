@@ -1,9 +1,8 @@
-package com.winlite.widget
+package com.winlite.graphics
 
 import android.content.Context
 import android.view.SurfaceView
-import com.winlite.renderer.ViewTransformation
-import com.winlite.xserver.XServer
+import com.winlite.runtime.x11.XServer
 
 /** Surface and input contract shared by the activity and the X server's renderer. */
 abstract class XServerRendererView protected constructor(

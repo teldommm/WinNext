@@ -10,11 +10,11 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.os.Build
 import com.winlite.R
-import com.winlite.XServerDisplayActivity
 import com.winlite.container.Shortcut
 import com.winlite.steam.SteamGames
-import com.winlite.core.FileUtils
-import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.steam.artwork.ArtworkRepository
+import com.winlite.storage.FileUtils
+import com.winlite.ui.session.XServerDisplayActivity
 import java.io.File
 
 // The launcher (home screen) icon of a library game: pin it, find out whether it is there, take it

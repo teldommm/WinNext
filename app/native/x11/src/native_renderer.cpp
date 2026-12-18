@@ -1,10 +1,10 @@
 #include "native_screen.h"
-#include "VulkanRendererContext.h"
+#include "graphics/vulkan/renderer/VulkanRendererContext.h"
 #include "native_magnifier.h"
 #include <type_traits>
 #include <cmath>
 #ifdef __ANDROID__
-#include "VulkanDriver.h"
+#include "graphics/vulkan/driver/VulkanDriver.h"
 #endif
 
 

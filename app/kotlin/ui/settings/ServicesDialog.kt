@@ -1,16 +1,16 @@
 package com.winlite.ui.settings
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.ThemedDialogTitle
-import com.winlite.ui.theme.ThemedDialogMessage
 import com.winlite.R
+import com.winlite.ui.theme.ThemedDialogActionRow
+import com.winlite.ui.theme.ThemedDialogMessage
+import com.winlite.ui.theme.ThemedDialogTitle
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
 import com.winlite.ui.theme.AppearOnAdd
-import com.winlite.ui.theme.RevealSection
-import com.winlite.ui.uiStr
 import com.winlite.ui.theme.DialogScrimColor
+import com.winlite.ui.theme.RevealSection
 import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.uiStr
 import androidx.activity.compose.BackHandler
 
 import com.winlite.ui.theme.ThemedDialogScrollBody
@@ -75,16 +75,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.core.DriverRepo
-import com.winlite.core.RemoteSources
+import com.winlite.storage.network.DriverRepo
+import com.winlite.storage.network.RemoteSources
+import com.winlite.ui.theme.TablerIcons
 import com.winlite.ui.theme.ThemedDialogSurface
 import com.winlite.ui.theme.WinZOverlayTheme
-import com.winlite.ui.toast.WinToast
 import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.dividerColor
 import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.toast.WinToast
 
 // "Winlator servers" (the button in the component manager): one window for the remote addresses of
 // components, drivers and input controls (component catalog, driver repositories, input-controls

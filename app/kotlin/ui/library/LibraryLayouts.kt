@@ -85,11 +85,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.winlite.R
 import com.winlite.ui.KeepLandscapeChromeHidden
 import com.winlite.ui.ShellChrome
 import com.winlite.ui.shell.LandscapeStatusCluster
-import com.winlite.MainActivity
-import com.winlite.R
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.destructiveListColor
 import kotlinx.coroutines.Dispatchers
@@ -103,10 +103,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.dividerColor
 import com.winlite.ui.theme.FadeInOnShow
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -118,13 +118,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import com.winlite.ui.theme.DialogSystemBarsPolicy
 import com.winlite.ui.theme.FilterPillChip
 import com.winlite.ui.theme.FilterPillRow
 import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.TablerIcons
 import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.theme.rememberSlidingPillState
-import com.winlite.ui.theme.TablerIcons
-import com.winlite.ui.theme.DialogSystemBarsPolicy
 
 internal fun Bitmap.asImageBitmap(): ImageBitmap = this.composeAsImageBitmap()
 

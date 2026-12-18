@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime.guest
 
 internal object GuestProcesses {
     init {

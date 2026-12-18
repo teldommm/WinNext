@@ -1,0 +1,223 @@
+package com.winlite.storage.saves
+
+import android.os.Environment
+import android.util.Log
+import com.winlite.components.ImageFs
+import com.winlite.container.SaveProfiles
+import com.winlite.container.Shortcut
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.runtime.process.ProcessHelper
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Per-game snapshots of the live save profile or the detected save folders in a shared profile. */
+@Suppress("DEPRECATION")
+object GameSaveManager {
+    init {
+        System.loadLibrary("winlite_core")
+    }
+
+    private const val TAG = "GameSaveManager"
+    const val EXTRA_ENABLED = "gameSavesEnabled"
+    const val EXTRA_AUTO_BACKUP = "autoSaveBackup"
+    const val AUTO_KEEP = 5
+    const val KIND_MANUAL = "manual"
+    const val KIND_AUTO = "auto"
+    const val KIND_BEFORE_RESTORE = "before-restore"
+
+    private const val BACKUP_KIND_MANUAL = 0
+    private const val BACKUP_KIND_AUTO = 1
+    private const val BACKUP_KIND_BEFORE_RESTORE = 2
+
+    class BackupResult internal constructor(
+        @JvmField val ok: Boolean,
+        @JvmField val path: String?,
+        @JvmField val fileCount: Int,
+        @JvmField val wholeProfile: Boolean,
+        @JvmField val error: String?,
+    )
+
+    class RestoreResult internal constructor(
+        @JvmField val ok: Boolean,
+        @JvmField val fileCount: Int,
+        @JvmField val error: String?,
+    )
+
+    @JvmStatic
+    fun getBackupsRoot(): File = File(Environment.getExternalStorageDirectory(), "Winlator/backups")
+
+    @JvmStatic
+    fun getGameDir(shortcut: Shortcut): File = File(getBackupsRoot(), sanitize(shortcut.name))
+
+    @JvmStatic
+    fun isEnabled(shortcut: Shortcut): Boolean = shortcut.getExtra(EXTRA_ENABLED, "0") == "1"
+
+    @JvmStatic
+    fun setEnabled(shortcut: Shortcut, enabled: Boolean): Boolean =
+        if (enabled) shortcut.saveOptions(EXTRA_ENABLED to "1")
+        else shortcut.saveOptions(EXTRA_ENABLED to "0", EXTRA_AUTO_BACKUP to "0")
+
+    @JvmStatic
+    fun isAutoBackupEnabled(shortcut: Shortcut): Boolean = shortcut.getExtra(EXTRA_AUTO_BACKUP, "0") == "1"
+
+    @JvmStatic
+    fun setAutoBackupEnabled(shortcut: Shortcut, enabled: Boolean): Boolean =
+        if (enabled) shortcut.saveOptions(EXTRA_ENABLED to "1", EXTRA_AUTO_BACKUP to "1")
+        else shortcut.saveOptions(EXTRA_AUTO_BACKUP to "0")
+
+    @JvmStatic
+    fun shouldAutoBackup(shortcut: Shortcut): Boolean = isAutoBackupEnabled(shortcut)
+
+    @JvmStatic
+    fun listBackups(shortcut: Shortcut): List<File> = listBackups(getGameDir(shortcut))
+
+    // File paths cross JNI as standard UTF-8, including supplementary characters.
+    private fun String.utf8(): ByteArray = encodeToByteArray(throwOnInvalidSequence = true)
+    private fun Array<ByteArray>.decoded() = map { it.decodeToString(throwOnInvalidSequence = true) }
+
+    private fun listBackups(dir: File): List<File> =
+        nativeListBackups(dir.path.utf8())?.decoded()?.map { File(dir, it) } ?: emptyList()
+
+    @JvmStatic
+    fun getLatestBackup(shortcut: Shortcut): File? = listBackups(shortcut).firstOrNull()
+
+    @JvmStatic
+    fun kindOf(backup: File): String = nativeKindOf(backup.name)
+
+    @JvmStatic
+    @Synchronized
+    fun onShortcutRenamed(oldName: String?, newName: String?) {
+        val root = getBackupsRoot()
+        when (nativeRenameBackupDirectory(root.path.utf8(), oldName?.utf8(), newName?.utf8())) {
+            2 -> Log.w(TAG, "Backups of $newName already exist, keeping ${sanitize(oldName)}")
+            3 -> Log.w(TAG, "Could not rename backups ${sanitize(oldName)} -> ${sanitize(newName)}")
+        }
+    }
+
+    @JvmStatic
+    @Synchronized
+    fun getSaveRoots(shortcut: Shortcut): List<String> = saveRoots(shortcut, false)
+
+    @JvmStatic
+    @Synchronized
+    fun rediscoverSaveRoots(shortcut: Shortcut): List<String> = saveRoots(shortcut, true)
+
+    private fun saveRoots(shortcut: Shortcut, rediscover: Boolean): List<String> {
+        val profile = profileDir(shortcut, false)?.path.orEmpty()
+        val directory = getGameDir(shortcut).path.utf8()
+        val game = shortcut.name.utf8()
+        val executable = shortcut.path.utf8()
+        val wmClass = shortcut.wmClass.utf8()
+        val values = if (rediscover) {
+            nativeRediscoverSaveRoots(directory, profile.utf8(), game, executable, wmClass)
+        } else {
+            nativeGetSaveRoots(directory, profile.utf8(), game, executable, wmClass)
+        }
+        return values?.decoded().orEmpty()
+    }
+
+    @JvmStatic
+    @Synchronized
+    fun backup(shortcut: Shortcut, automatic: Boolean): BackupResult =
+        backup(shortcut, if (automatic) BACKUP_KIND_AUTO else BACKUP_KIND_MANUAL, null)
+
+    private fun backup(shortcut: Shortcut, kind: Int, protect: File?): BackupResult {
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+        val values = nativeBackup(
+            profileDir(shortcut, false)?.path.orEmpty().utf8(),
+            getGameDir(shortcut).path.utf8(),
+            SaveProfiles.isOwn(shortcut),
+            kind,
+            protect?.absolutePath?.utf8(),
+            stamp.utf8(),
+            shortcut.name.utf8(),
+            shortcut.path.utf8(),
+            shortcut.wmClass.utf8(),
+        )?.decoded() ?: return BackupResult(false, null, 0, false, "Backup failed")
+        return BackupResult(
+            values[0] == "1",
+            values[1].takeIf { it.isNotEmpty() },
+            values[2].toIntOrNull() ?: 0,
+            values[3] == "1",
+            values[4].takeIf { it.isNotEmpty() },
+        )
+    }
+
+    @JvmStatic
+    @Synchronized
+    fun restore(shortcut: Shortcut, archive: File?): RestoreResult =
+        GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
+            restoreWithinLease(shortcut, archive)
+        } ?: RestoreResult(false, 0, "Close the running container before restoring saves")
+
+    private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
+        if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
+        val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive)
+        if (!safety.ok) Log.i(TAG, "No before-restore backup: ${safety.error}")
+
+        try {
+            val profile = profileDir(shortcut, true)
+            if (profile == null || (!profile.exists() && !profile.mkdirs())) {
+                return RestoreResult(false, 0, "Could not create Wine profile")
+            }
+            val values = nativeRestore(
+                profile.path.utf8(),
+                getGameDir(shortcut).path.utf8(),
+                SaveProfiles.isOwn(shortcut),
+                archive.absolutePath.utf8(),
+                shortcut.name.utf8(),
+                shortcut.path.utf8(),
+                shortcut.wmClass.utf8(),
+            )?.decoded() ?: return RestoreResult(false, 0, "Restore failed")
+            return RestoreResult(
+                values[0] == "1",
+                values[1].toIntOrNull() ?: 0,
+                values[2].takeIf { it.isNotEmpty() },
+            )
+        } catch (error: Exception) {
+            Log.e(TAG, "Restore failed", error)
+            return RestoreResult(false, 0, error.message ?: error.javaClass.simpleName)
+        }
+    }
+
+    private fun profileDir(shortcut: Shortcut, create: Boolean): File? {
+        if (SaveProfiles.isEnabled(shortcut)) {
+            return if (create) SaveProfiles.obtainProfileDir(shortcut, sessionOwned = true) else SaveProfiles.findProfileDir(shortcut)
+        }
+        if (!ProcessHelper.hasRunningWineProcesses()) {
+            try {
+                SaveProfiles.prepareLocal(shortcut.container)
+            } catch (error: IOException) {
+                Log.e(TAG, "Cannot restore local saves", error)
+                return null
+            }
+        }
+        return File(shortcut.container.rootDir, ".wine/drive_c/users/${ImageFs.USER}")
+    }
+
+    private fun sanitize(name: String?): String = nativeSanitizeName(name)
+
+    @JvmStatic private external fun nativeKindOf(fileName: String): String
+    @JvmStatic private external fun nativeSanitizeName(name: String?): String
+    @JvmStatic private external fun nativeListBackups(directory: ByteArray): Array<ByteArray>?
+    @JvmStatic private external fun nativeRenameBackupDirectory(
+        backupsRoot: ByteArray, oldName: ByteArray?, newName: ByteArray?
+    ): Int
+    @JvmStatic private external fun nativeGetSaveRoots(
+        directory: ByteArray, profile: ByteArray, game: ByteArray, executable: ByteArray, wmClass: ByteArray
+    ): Array<ByteArray>?
+    @JvmStatic private external fun nativeRediscoverSaveRoots(
+        directory: ByteArray, profile: ByteArray, game: ByteArray, executable: ByteArray, wmClass: ByteArray
+    ): Array<ByteArray>?
+    @JvmStatic private external fun nativeBackup(
+        profile: ByteArray, backupDirectory: ByteArray, ownProfile: Boolean, kind: Int,
+        protectedArchive: ByteArray?, timestamp: ByteArray, game: ByteArray, executable: ByteArray, wmClass: ByteArray
+    ): Array<ByteArray>?
+    @JvmStatic private external fun nativeRestore(
+        profile: ByteArray, backupDirectory: ByteArray, ownProfile: Boolean, archive: ByteArray,
+        game: ByteArray, executable: ByteArray, wmClass: ByteArray
+    ): Array<ByteArray>?
+}

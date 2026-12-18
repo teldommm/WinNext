@@ -2,7 +2,7 @@
 #include "pipeline_cache.h"
 #include "proc_reader.h"
 #include "supervisor.h"
-#include "files/native_io.h"
+#include "storage/files/native_io.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdint>

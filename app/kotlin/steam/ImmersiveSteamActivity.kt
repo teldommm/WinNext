@@ -3,7 +3,7 @@ package com.winlite.steam
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import com.winlite.core.AppUtils
+import com.winlite.platform.AppUtils
 import com.winlite.ui.applyAppFullscreen
 import com.winlite.ui.theme.DialogSystemBarsPolicy
 

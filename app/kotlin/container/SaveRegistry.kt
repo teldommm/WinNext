@@ -2,7 +2,7 @@ package com.winlite.container
 
 import android.content.Context
 import android.util.Log
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException

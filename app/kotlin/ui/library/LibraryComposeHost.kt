@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.winlite.MainActivity
 import com.winlite.ui.applyAppFullscreen
+import com.winlite.ui.shell.MainActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.winlite.ui.theme.FadeInOnShow

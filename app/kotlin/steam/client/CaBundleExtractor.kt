@@ -1,6 +1,6 @@
-package com.winlite.feature.stores.steam.winlitesteam
+package com.winlite.steam.client
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import android.content.Context
 import timber.log.Timber
 import java.io.File

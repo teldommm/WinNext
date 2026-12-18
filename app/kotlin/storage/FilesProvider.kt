@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.storage
 
 import android.content.Context
 import android.content.pm.ProviderInfo

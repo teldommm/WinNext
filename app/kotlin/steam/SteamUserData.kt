@@ -1,6 +1,6 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONArray
@@ -80,7 +80,7 @@ object SteamUserData {
             save(destination.resolve("achievements-$id.json"), raw)
         }
     }
-    @Synchronized private fun request(context: Context, key: String, action: (com.winlite.feature.stores.steam.winlitesteam.WinLiteSteamSession, File) -> Unit) {
+    @Synchronized private fun request(context: Context, key: String, action: (com.winlite.steam.client.WinLiteSteamSession, File) -> Unit) {
         if (!SteamSession.signedIn || SteamSession.gameActive || pending.isNotEmpty() || !pending.add(key)) return
         val destination = root(context) ?: run { pending.remove(key); return }
         val transport = SteamSession.session

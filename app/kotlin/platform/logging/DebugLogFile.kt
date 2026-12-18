@@ -1,9 +1,11 @@
-package com.winlite.core
+package com.winlite.platform.logging
 
 import android.content.Context
 import android.net.Uri
 import android.text.format.DateFormat
 import androidx.preference.PreferenceManager
+import com.winlite.container.AppDefaults
+import com.winlite.storage.FileUtils
 import java.io.File
 import java.util.Date
 import java.util.Locale

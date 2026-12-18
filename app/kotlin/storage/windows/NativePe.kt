@@ -1,5 +1,6 @@
-package com.winlite.core
+package com.winlite.storage.windows
 
+import com.winlite.storage.NativeFiles
 import java.io.File
 
 object NativePe {

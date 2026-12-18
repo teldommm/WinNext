@@ -1,4 +1,6 @@
-package com.winlite.core
+package com.winlite.runtime.cpu
+
+import com.winlite.platform.ApplicationTasks
 
 /** Serializes lifecycle commands and transfers ownership once on release. */
 class ThreadPlacementController private constructor(private var handle: Long) {

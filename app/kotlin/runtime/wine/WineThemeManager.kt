@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,8 +8,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import com.winlite.R
-import com.winlite.xenvironment.ImageFs
-import com.winlite.xserver.ScreenInfo
+import com.winlite.components.ImageFs
+import com.winlite.runtime.x11.ScreenInfo
+import com.winlite.storage.FileUtils
+import com.winlite.storage.windows.MSBitmap
 import java.io.File
 import java.util.regex.Pattern
 

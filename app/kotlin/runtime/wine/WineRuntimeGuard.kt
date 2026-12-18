@@ -1,10 +1,12 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import android.content.Context
+import com.winlite.components.ImageFs
+import com.winlite.components.content.ContentProfile
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.ContainerManager
-import com.winlite.contents.ContentProfile
-import com.winlite.contents.ContentsManager
-import com.winlite.xenvironment.ImageFs
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
 import java.io.File
 
 object WineRuntimeGuard {

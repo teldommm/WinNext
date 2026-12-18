@@ -1,4 +1,6 @@
-package com.winlite.core
+package com.winlite.runtime.cpu
+
+import com.winlite.platform.metrics.NativeMetrics
 
 /** A missing counter or an unprimed baseline is not a CPU frequency estimate. */
 internal object CPUStatus {

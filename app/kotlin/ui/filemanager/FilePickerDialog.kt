@@ -1,9 +1,9 @@
 package com.winlite.ui.filemanager
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
+import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.ThemedDialogTitle
 import android.app.Activity
 import android.content.Context

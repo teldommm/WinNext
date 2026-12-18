@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
-import com.winlite.core.Callback
+import com.winlite.platform.Callback
 import com.winlite.ui.session.sidebar.sidebarPanelColor
 import com.winlite.ui.theme.WinZOverlayTheme
 import kotlin.math.roundToInt

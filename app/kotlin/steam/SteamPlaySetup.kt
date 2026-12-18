@@ -1,8 +1,8 @@
 package com.winlite.steam
 
-import com.winlite.core.GuestProcesses
-import com.winlite.core.NativeLibraryIndex
-import com.winlite.core.NativeFileIndex
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.NativeLibraryIndex
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*

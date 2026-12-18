@@ -1,4 +1,4 @@
-package com.winlite
+package com.winlite.ui.shell
 
 import android.Manifest
 import android.content.Intent
@@ -18,21 +18,20 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
+import com.winlite.R
+import com.winlite.container.AppDefaults
 import com.winlite.container.ContainerManager
 import com.winlite.container.Shortcut
-import com.winlite.core.AppDefaults
-import com.winlite.core.AppUtils
-import com.winlite.core.ImageUtils
-import com.winlite.core.PreloaderDialog
-import com.winlite.core.WineThemeManager
-import com.winlite.services.NotificationService
+import com.winlite.platform.AppUtils
+import com.winlite.platform.services.NotificationService
+import com.winlite.runtime.wine.WineThemeManager
+import com.winlite.storage.ImageUtils
 import com.winlite.ui.AboutDialogHost
 import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.shell.MainShellController
-import com.winlite.ui.shell.MainShellHost
-import com.winlite.ui.shell.ShellDetail
-import com.winlite.ui.theme.WinZSystemBars
+import com.winlite.ui.dialogs.PreloaderDialog
+import com.winlite.ui.onboarding.OnboardingActivity
 import com.winlite.ui.settings.SystemInstallation
+import com.winlite.ui.theme.WinZSystemBars
 import java.io.File
 
 class MainActivity : AppCompatActivity() {

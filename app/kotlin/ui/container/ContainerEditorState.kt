@@ -2,9 +2,9 @@
 
 package com.winlite.ui.container
 
+import com.winlite.audio.direct.DirectAudioDriver
+import com.winlite.graphics.dxvk.DXVKConfig
 import com.winlite.ui.uiStr
-import com.winlite.core.DXVKConfig
-import com.winlite.directaudio.DirectAudioDriver
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,27 +14,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.winlite.R
-import com.winlite.core.TranslatorPresets
+import com.winlite.audio.AudioOutputSettings
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.xserver.SurfaceFormat
-import com.winlite.contents.ContentsManager
-import com.winlite.core.DefaultVersion
-import com.winlite.core.GPUInformation
-import com.winlite.core.LaunchEnvironment
-import com.winlite.core.GpuTurbo
-import com.winlite.core.DirectXInput
-import com.winlite.core.GameThreadHints
-import com.winlite.core.AudioOutputSettings
-import com.winlite.core.VulkanPacer
-import com.winlite.core.RuntimeSelection
-import com.winlite.core.WineThemeManager
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.input.xinput.DirectXInput
+import com.winlite.platform.DefaultVersion
+import com.winlite.runtime.LaunchEnvironment
+import com.winlite.runtime.RuntimeSelection
+import com.winlite.runtime.TranslatorPresets
+import com.winlite.runtime.cpu.GameThreadHints
+import com.winlite.runtime.guest.WinHandler
+import com.winlite.runtime.wine.WineThemeManager
+import com.winlite.runtime.x11.SurfaceFormat
 import com.winlite.ui.settings.DxvkAsyncMode
 import com.winlite.ui.settings.dxvkAsyncMode
 import com.winlite.ui.settings.normalizeLocaleValue
 import com.winlite.ui.settings.readConfig
 import com.winlite.ui.settings.writeConfig
-import com.winlite.winhandler.WinHandler
 import java.util.Locale
 
 internal val containerComponentRows = listOf(

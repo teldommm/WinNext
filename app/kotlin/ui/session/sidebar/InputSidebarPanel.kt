@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 import com.winlite.ui.theme.TablerIcons
 
 // One entry in the controls-profile dropdown. Plain data holder so this file doesn't need
-// to depend on com.winlite.inputcontrols.ControlsProfile — Java builds this list from it.
+// to depend on com.winlite.input.controls.ControlsProfile — Java builds this list from it.
 data class InputProfileOption(val id: Int, val name: String)
 
 // Everything the panel needs to render one frame. Java rebuilds this fresh (from

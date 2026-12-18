@@ -1,10 +1,12 @@
-package com.winlite
+package com.winlite.platform
 
 import android.app.Application
 import android.content.Intent
-import com.winlite.services.NotificationHost
-import com.winlite.inputcontrols.ExternalController
+import com.winlite.input.gamepad.ExternalController
+import com.winlite.platform.services.NotificationHost
 import com.winlite.ui.UiStrings
+import com.winlite.ui.session.XServerDisplayActivity
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.toast.ForegroundActivityTracker
 
 class WinLiteApp : Application(), NotificationHost {

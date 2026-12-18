@@ -4,10 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
 import android.util.Log
-import com.winlite.core.FileUtils
-import com.winlite.core.GuestProcesses
-import com.winlite.core.LaunchEnvironment
-import com.winlite.xserver.SurfaceFormat
+import com.winlite.runtime.LaunchEnvironment
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.runtime.x11.SurfaceFormat
+import com.winlite.storage.FileUtils
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File

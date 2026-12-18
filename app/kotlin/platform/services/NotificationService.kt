@@ -1,4 +1,4 @@
-package com.winlite.services
+package com.winlite.platform.services
 
 import android.app.ActivityManager
 import android.app.Notification
@@ -13,7 +13,7 @@ import android.os.IBinder
 import android.os.Process
 import androidx.core.app.NotificationCompat
 import com.winlite.R
-import com.winlite.core.GameSession
+import com.winlite.runtime.GameSession
 import com.winlite.steam.SteamService
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope

@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.ui.dialogs
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,7 +10,11 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import com.winlite.R
 import com.winlite.container.ContainerManager
-import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.platform.ScreenTasks
+import com.winlite.steam.artwork.ArtworkRepository
+import com.winlite.storage.FileUtils
+import com.winlite.storage.network.Downloader
+import com.winlite.storage.network.RemoteSources
 import com.winlite.ui.PreloaderOverlayHost
 import com.winlite.ui.PreloaderOverlayState
 import com.winlite.ui.library.LibraryImageCache

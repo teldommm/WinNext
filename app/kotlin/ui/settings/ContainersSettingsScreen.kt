@@ -50,11 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.appcompat.app.AppCompatActivity
-import com.winlite.XServerDisplayActivity
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
 import com.winlite.container.ShortcutBatch
 import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.session.XServerDisplayActivity
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.destructiveListColor
 import kotlinx.coroutines.CoroutineScope
@@ -63,11 +63,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.ui.theme.findActivity
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.fitSingleLineLabels
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.findActivity
+import com.winlite.ui.theme.fitSingleLineLabels
+import com.winlite.ui.theme.hairlineColor
 
 // Containers list as a MainShell detail entry (replaces ContainersSettingsFragment). The
 // container editor opens as another detail entry on top (onOpenEditor); when it closes and this

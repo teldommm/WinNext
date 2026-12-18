@@ -55,32 +55,32 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.winlite.R
-import com.winlite.contents.AdrenotoolsManager
-import com.winlite.contents.ContentProfile
+import com.winlite.components.BundledComponents
 import com.winlite.components.ComponentCatalog
 import com.winlite.components.InstallOutcome
-import com.winlite.core.BundledComponents
+import com.winlite.components.ProtonPackageManager
+import com.winlite.components.content.AdrenotoolsManager
+import com.winlite.components.content.ContentProfile
 import com.winlite.container.Container
-import com.winlite.core.DefaultVersion
-import com.winlite.core.GPUInformation
-import com.winlite.core.ProtonPackageManager
-import com.winlite.core.WineInfo
-import com.winlite.core.WineRuntimeGuard
-import com.winlite.core.WineThemeManager
-import com.winlite.ui.theme.controlAccentColor
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.platform.DefaultVersion
+import com.winlite.runtime.wine.WineInfo
+import com.winlite.runtime.wine.WineRuntimeGuard
+import com.winlite.runtime.wine.WineThemeManager
 import com.winlite.ui.theme.accentSwitchColors
+import com.winlite.ui.theme.controlAccentColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.dividerColor
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
 
 internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
 
 /** Newest version first, so every DXVK / VKD3D / FEXCore / Box64 / WOWBox64 list reads the same way. */
 internal fun List<String>.newestFirst(): List<String> =
-    sortedWith { left, right -> com.winlite.core.VersionOrder.compareNewestFirst(left, right) }
+    sortedWith { left, right -> com.winlite.storage.network.VersionOrder.compareNewestFirst(left, right) }
 
 /**
  * What a version picker shows: the versions already on the device first, then the ones that still

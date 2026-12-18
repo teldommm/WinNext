@@ -1,6 +1,7 @@
-package com.winlite.core
+package com.winlite.storage.windows
 
 import android.graphics.Bitmap
+import com.winlite.storage.NativeFiles
 import java.io.File
 import java.io.IOException
 

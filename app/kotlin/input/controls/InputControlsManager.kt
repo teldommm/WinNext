@@ -1,14 +1,14 @@
-package com.winlite.inputcontrols
+package com.winlite.input.controls
 
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.util.JsonReader
 import androidx.preference.PreferenceManager
-import com.winlite.core.AppDefaults
-import com.winlite.core.AppUtils
-import com.winlite.core.FileUtils
-import com.winlite.core.NativeFileIndex
+import com.winlite.container.AppDefaults
+import com.winlite.platform.AppUtils
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File

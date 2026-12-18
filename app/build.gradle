@@ -73,7 +73,7 @@ abstract class GenerateSessionProtocol extends DefaultTask {
 
     @TaskAction
     void generate() {
-        def source = new StringBuilder("package com.winlite.core\n")
+        def source = new StringBuilder("package com.winlite.runtime\n")
         headers.each { header ->
             def declarations = header.getText('UTF-8') =~ /enum class (\w+)\s*:\s*int32_t\s*\{([^}]+)\}/
             declarations.each { declaration, name, body ->
@@ -108,7 +108,7 @@ def hasReleaseKey = releaseKeystorePath != null && file(releaseKeystorePath).isF
         signingValue("WINLITE_KEY_ALIAS") != null &&
         signingValue("WINLITE_KEY_PASSWORD") != null
 
-def winLiteXInputSource = file("native/xinput")
+def winLiteXInputSource = file("native/input/xinput/guest")
 def winLiteXInputAssets = layout.buildDirectory.dir("generated/xinput/assets")
 def winLiteXInputDlls = winLiteXInputAssets.map { it.dir("xinput") }
 
@@ -116,6 +116,7 @@ def buildWinLiteXInput = tasks.register("buildWinLiteXInput", Exec) {
     inputs.file(new File(winLiteXInputSource, "build.sh"))
     inputs.file(file("native/third_party/llvm-mingw/toolchain.sh"))
     inputs.dir(new File(winLiteXInputSource, "src"))
+    inputs.dir(file("native/input/xinput/shared"))
     inputs.dir(new File(winLiteXInputSource, "def"))
     outputs.dir(winLiteXInputDlls)
     commandLine "bash", new File(winLiteXInputSource, "build.sh").absolutePath,

@@ -1,7 +1,7 @@
-package com.winlite.xenvironment.components
+package com.winlite.runtime.x11
 
-import com.winlite.xconnector.UnixSocketConfig
-import com.winlite.xenvironment.EnvironmentComponent
+import com.winlite.runtime.guest.EnvironmentComponent
+import com.winlite.runtime.guest.UnixSocketConfig
 
 /** One native SysV namespace for the lifetime of the guest environment. */
 class SysVSharedMemoryComponent(@JvmField val socketConfig: UnixSocketConfig) : EnvironmentComponent() {

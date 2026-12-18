@@ -1,7 +1,7 @@
 package com.winlite.ui.library
 
-import com.winlite.core.GuestProcesses
 import com.winlite.R
+import com.winlite.runtime.guest.GuestProcesses
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope

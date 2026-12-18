@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.storage.network
 
 /** Bounded text downloads for profile indexes and profile files. */
 object HttpUtils {

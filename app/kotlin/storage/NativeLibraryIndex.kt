@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.storage
 
 import android.util.Log
 import java.io.File

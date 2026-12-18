@@ -1,4 +1,4 @@
-package com.winlite.contents
+package com.winlite.components.content
 
 import java.util.Locale
 

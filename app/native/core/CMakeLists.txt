@@ -1,9 +1,8 @@
-add_library(winlite_core SHARED
+target_sources(winlite_core PRIVATE
     launch/launch_engine.cpp
-    ../jni/launch_environment_jni.cpp
+    launch/launch_environment_jni.cpp
     launch/translator_presets.cpp
     launch/runtime_selection.cpp
-    launch/audio_settings.cpp
     launch/gamepad_mode.cpp
     launch/launch_policy.cpp
     launch/companion.cpp
@@ -12,25 +11,16 @@ add_library(winlite_core SHARED
     session/component_lifecycle.cpp
     process/process_runtime.cpp
     process/supervisor.cpp
-    ../jni/process_jni.cpp
-    graphics/graphics_config.cpp
-    wine/wine_prefix.cpp
-    save/save_rules.cpp
-    save/save_manager.cpp
+    process/process_jni.cpp
     container/container_rules.cpp
-    ../jni/graphics_jni.cpp
-    ../jni/wine_prefix_jni.cpp
-    ../jni/runtime_selection_jni.cpp
-    ../jni/audio_settings_jni.cpp
-    ../jni/save_rules_jni.cpp
-    ../jni/save_manager_jni.cpp
-    ../jni/container_rules_jni.cpp
-    ../jni/component_lifecycle_jni.cpp
-    ../jni/launch_policy_jni.cpp
-    ../jni/companion_jni.cpp
-    ../jni/guest_launcher_jni.cpp
-    ../jni/game_session_jni.cpp
-    ../jni/process_supervisor_jni.cpp
+    launch/runtime_selection_jni.cpp
+    container/container_rules_jni.cpp
+    session/component_lifecycle_jni.cpp
+    launch/launch_policy_jni.cpp
+    launch/companion_jni.cpp
+    launch/guest_launcher_jni.cpp
+    session/game_session_jni.cpp
+    process/process_supervisor_jni.cpp
 )
 
 target_compile_features(winlite_core PRIVATE cxx_std_20)

@@ -1,17 +1,17 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeWindows
 import com.winlite.container.NativeShortcut
-import com.winlite.core.NativeLibraryIndex
+import com.winlite.storage.NativeLibraryIndex
+import com.winlite.storage.windows.NativeWindows
 
 import android.content.Context
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
-import com.winlite.core.EnvVars
-import com.winlite.core.FileUtils
-import com.winlite.core.GuestProcesses
-import com.winlite.core.TarCompressorUtils
-import com.winlite.core.WineRegistryEditor
+import com.winlite.runtime.EnvVars
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.runtime.wine.WineRegistryEditor
+import com.winlite.storage.FileUtils
+import com.winlite.storage.TarCompressorUtils
 import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
@@ -203,7 +203,7 @@ object SteamLaunch {
         return shortcut.getExtra("steamConfigured") == "1" && !SteamNativeCloud.busy && shortcut.getExtra("steamLaunchMode", "RealSteam") == SteamSettings.mode(context, shortcut.getExtra("steamAppId").toInt()) && SteamSettings.enabled(context) && (shortcut.getExtra("steamLaunchMode", "RealSteam") != "RealSteam" || SteamCredentials.load(context) != null)
     }
     @JvmStatic fun apply(context: Context, shortcut: Shortcut?, env: EnvVars) {
-        val owner = context as? com.winlite.XServerDisplayActivity
+        val owner = context as? com.winlite.ui.session.XServerDisplayActivity
         val id = shortcut?.getExtra("steamAppId")?.toIntOrNull() ?: run {
             if (owner != null && SteamSession.pauseForCustomGame(context)) owner.markSteamSessionPaused()
             return

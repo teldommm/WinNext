@@ -1,4 +1,4 @@
-package com.winlite.steamgrid
+package com.winlite.steam.artwork
 
 import retrofit2.Call
 import retrofit2.http.GET

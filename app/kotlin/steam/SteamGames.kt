@@ -1,9 +1,9 @@
 package com.winlite.steam
 
 import com.winlite.container.NativeShortcut
-import com.winlite.core.NativeLibraryIndex
-import com.winlite.core.FileUtils
-import com.winlite.core.GuestProcesses
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeLibraryIndex
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import com.winlite.container.ContainerManager

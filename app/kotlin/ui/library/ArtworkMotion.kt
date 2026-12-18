@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
-import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.steam.artwork.ArtworkRepository
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.cos

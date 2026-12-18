@@ -1,4 +1,4 @@
-package com.winlite.winhandler
+package com.winlite.runtime.guest
 
 import android.content.Context
 import android.hardware.input.InputManager
@@ -11,11 +11,11 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.preference.PreferenceManager
-import com.winlite.inputcontrols.SessionInput
-import com.winlite.inputcontrols.DirectXInputSlots
-import com.winlite.inputcontrols.ExternalController
-import com.winlite.inputcontrols.FakeInputWriter
-import com.winlite.widget.TouchHaptics
+import com.winlite.input.TouchHaptics
+import com.winlite.input.controls.SessionInput
+import com.winlite.input.fakeinput.FakeInputWriter
+import com.winlite.input.gamepad.ExternalController
+import com.winlite.input.xinput.DirectXInputSlots
 import java.util.concurrent.ConcurrentHashMap
 
 class WinHandler(

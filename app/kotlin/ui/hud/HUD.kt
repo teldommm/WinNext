@@ -1,4 +1,4 @@
-package com.winlite.widget
+package com.winlite.ui.hud
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,8 +9,9 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.winlite.core.GPUInformation
-import com.winlite.core.NativeMetrics
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.platform.metrics.NativeMetrics
+import com.winlite.runtime.x11.NativeX11View
 import kotlinx.coroutines.Job
 import java.util.Locale
 import kotlin.math.hypot

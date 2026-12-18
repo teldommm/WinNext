@@ -65,22 +65,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.LineHeightStyle
-import com.winlite.core.ProtonPackageManager
+import com.winlite.components.ProtonPackageManager
 import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.fitSingleLineLabels
 import com.winlite.ui.theme.destructiveColor
+import com.winlite.ui.theme.fitSingleLineLabels
 import androidx.compose.material3.IconButton
 import com.winlite.ui.theme.SlidingPillHost
 import com.winlite.ui.theme.SlidingPillState
+import com.winlite.ui.theme.TablerIcons
 import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.WinZProgressBar
 import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.WinZSpinner
+import com.winlite.ui.theme.hairlineColor
 import com.winlite.ui.theme.keepInViewWhen
 import com.winlite.ui.theme.rememberSlidingPillState
 import com.winlite.ui.theme.slidingPillTarget
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.WinZProgressBar
-import com.winlite.ui.theme.WinZSpinner
-import com.winlite.ui.theme.TablerIcons
 
 private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIER}"
 private val bundledRuntimeName = ProtonPackageManager.getPackage(ProtonPackageManager.DEFAULT_IDENTIFIER)?.title

@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.winlite.R
+import com.winlite.audio.AudioOutputSettings
 import com.winlite.container.Container
-import com.winlite.core.AudioOutputSettings
-import com.winlite.core.StringUtils
+import com.winlite.platform.util.StringUtils
 import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.TablerIcons
 import com.winlite.ui.theme.ThemedDialog

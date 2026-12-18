@@ -14,10 +14,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.winlite.XServerDisplayActivity
 import com.winlite.container.ContainerManager
 import com.winlite.ui.library.GameSavesComposeDialog
 import com.winlite.ui.library.HomeShortcuts
+import com.winlite.ui.session.XServerDisplayActivity
 import com.winlite.ui.shortcut.ShortcutSettingsComposeDialog
 
 /** Launch and management actions shared by the Steam game's sheet entry points. */

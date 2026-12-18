@@ -1,12 +1,12 @@
 package com.winlite.components
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import android.util.Log
-import com.winlite.core.FileUtils
-import com.winlite.core.Sha256Util
 import com.winlite.components.offline.PrefixPlacer
 import com.winlite.components.offline.RegValue
 import com.winlite.components.offline.WineRegistryFile
+import com.winlite.storage.FileUtils
+import com.winlite.storage.network.Sha256Util
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File

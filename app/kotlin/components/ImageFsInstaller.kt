@@ -1,18 +1,18 @@
-package com.winlite.xenvironment
+package com.winlite.components
 
 import android.content.Context
 import android.os.SystemClock
 import com.winlite.R
+import com.winlite.audio.ALSAComponent
+import com.winlite.components.content.AdrenotoolsManager
+import com.winlite.container.AppDefaults
 import com.winlite.container.ContainerManager
-import com.winlite.contents.AdrenotoolsManager
-import com.winlite.core.WineRuntimeGuard
-import com.winlite.core.AppDefaults
-import com.winlite.core.ApplicationTasks
-import com.winlite.core.FileUtils
-import com.winlite.core.NativeFileIndex
-import com.winlite.core.OnExtractFileListener
-import com.winlite.core.TarCompressorUtils
-import com.winlite.xenvironment.components.ALSAComponent
+import com.winlite.platform.ApplicationTasks
+import com.winlite.runtime.wine.WineRuntimeGuard
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.OnExtractFileListener
+import com.winlite.storage.TarCompressorUtils
 import java.io.File
 
 object ImageFsInstaller {

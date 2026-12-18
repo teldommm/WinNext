@@ -1,15 +1,15 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeWindows
+import com.winlite.storage.windows.NativeWindows
 import android.content.Context
+import com.winlite.components.ImageFs
 import com.winlite.container.Container
-import com.winlite.core.GuestProcesses
-import com.winlite.feature.stores.steam.winlitesteam.WinLiteSteamSession
-import com.winlite.xenvironment.ImageFs
+import com.winlite.runtime.guest.GuestProcesses
+import com.winlite.steam.client.WinLiteSteamSession
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
-import com.winlite.core.NativeCloudFiles
+import com.winlite.storage.NativeCloudFiles
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit

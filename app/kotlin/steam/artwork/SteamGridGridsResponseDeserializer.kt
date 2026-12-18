@@ -1,4 +1,4 @@
-package com.winlite.steamgrid
+package com.winlite.steam.artwork
 
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer

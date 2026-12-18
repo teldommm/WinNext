@@ -1,14 +1,14 @@
 package com.winlite.ui.settings
 
-import com.winlite.ui.theme.ThemedDialogActionRow
-import com.winlite.ui.theme.WinZMotion
-import com.winlite.ui.theme.accentCheckboxColors
 import com.winlite.R
-import com.winlite.core.EnvVars
-import com.winlite.core.WineVideoSettings
-import com.winlite.ui.uiStr
+import com.winlite.graphics.WineVideoSettings
+import com.winlite.runtime.EnvVars
+import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.theme.ThemedDialogScrollBody
 import com.winlite.ui.theme.ThemedDialogTitle
+import com.winlite.ui.theme.WinZMotion
+import com.winlite.ui.theme.accentCheckboxColors
+import com.winlite.ui.uiStr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -65,9 +65,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.ThemedDialog
 import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.hairlineColor
 
 enum class EnvValueKind { CHECKBOX, SELECT, MULTI, TEXT, NUMBER }

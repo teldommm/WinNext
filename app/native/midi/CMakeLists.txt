@@ -1,6 +1,0 @@
-add_library(winlite_midi SHARED android.cpp synth.cpp)
-target_compile_features(winlite_midi PRIVATE cxx_std_20)
-target_include_directories(winlite_midi PRIVATE ../third_party/tinysoundfont)
-target_compile_options(winlite_midi PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
-target_link_libraries(winlite_midi PRIVATE winlite_descriptor aaudio android)
-target_link_options(winlite_midi PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined)

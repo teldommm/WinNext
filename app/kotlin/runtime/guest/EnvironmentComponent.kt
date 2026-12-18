@@ -1,4 +1,4 @@
-package com.winlite.xenvironment
+package com.winlite.runtime.guest
 
 abstract class EnvironmentComponent {
     protected lateinit var environment: XEnvironment

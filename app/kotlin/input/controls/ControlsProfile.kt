@@ -1,9 +1,12 @@
-package com.winlite.inputcontrols
+package com.winlite.input.controls
 
 import android.content.Context
 import android.view.InputDevice
-import com.winlite.core.FileUtils
-import com.winlite.widget.InputControlsView
+import com.winlite.input.gamepad.ExternalController
+import com.winlite.input.gamepad.ExternalControllerBinding
+import com.winlite.input.gamepad.GamepadState
+import com.winlite.storage.FileUtils
+import com.winlite.ui.inputcontrols.InputControlsView
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

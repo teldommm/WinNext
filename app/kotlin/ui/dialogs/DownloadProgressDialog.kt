@@ -1,9 +1,9 @@
-package com.winlite.core
+package com.winlite.ui.dialogs
 
 import android.app.Activity
 import android.view.View
 import com.winlite.R
-import com.winlite.math.Mathf
+import com.winlite.input.math.Mathf
 import com.winlite.ui.ThemedDownloadProgressHost
 
 class DownloadProgressDialog(private val activity: Activity) {

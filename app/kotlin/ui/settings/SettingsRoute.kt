@@ -1,6 +1,6 @@
 package com.winlite.ui.settings
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import com.winlite.ui.uiStr
 import android.net.Uri
 import android.widget.Toast
@@ -21,17 +21,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.preference.PreferenceManager
-import com.winlite.MainActivity
 import com.winlite.R
-import com.winlite.core.TranslatorPresets
-import com.winlite.core.AppDefaults
-import com.winlite.core.FileUtils
-import com.winlite.core.PreloaderDialog
-import com.winlite.core.RemoteSources
-import com.winlite.steamgrid.ArtworkRepository
-import com.winlite.midi.MidiManager
+import com.winlite.audio.midi.MidiManager
+import com.winlite.container.AppDefaults
+import com.winlite.runtime.TranslatorPresets
+import com.winlite.steam.artwork.ArtworkRepository
+import com.winlite.storage.FileUtils
+import com.winlite.storage.network.RemoteSources
 import com.winlite.ui.ThemedAlertHost
+import com.winlite.ui.dialogs.PreloaderDialog
 import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.theme.findActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

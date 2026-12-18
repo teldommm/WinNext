@@ -2,15 +2,15 @@
 
 package com.winlite.ui.container
 
-import com.winlite.ui.uiStr
+import com.winlite.audio.direct.DirectAudioDriver
 import com.winlite.ui.session.sidebar.displayModeLabels
 import com.winlite.ui.theme.RevealSection
-import com.winlite.directaudio.DirectAudioDriver
+import com.winlite.ui.uiStr
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
-import com.winlite.ui.toast.WinToast
 import com.winlite.ui.filemanager.FilePickerDialog
+import com.winlite.ui.toast.WinToast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,13 +29,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.winlite.R
 import com.winlite.container.Container
-import com.winlite.core.GpuTurbo
-import com.winlite.core.GameThreadHints
-import com.winlite.core.ImageUtils
-import com.winlite.core.WineThemeManager
+import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.runtime.cpu.GameThreadHints
+import com.winlite.runtime.wine.WineThemeManager
+import com.winlite.storage.ImageUtils
+import com.winlite.ui.components.EditorHudModeChoice
+import com.winlite.ui.components.EditorStartupChoice
+import com.winlite.ui.components.WindowsComponentsRow
 import com.winlite.ui.settings.AudioDriverOptions
 import com.winlite.ui.settings.CpuSelectorRow
-import com.winlite.ui.shortcut.DriveLettersEditor
 import com.winlite.ui.settings.DriverOption
 import com.winlite.ui.settings.EnvironmentVariablesEditor
 import com.winlite.ui.settings.SettingChoice
@@ -48,9 +50,7 @@ import com.winlite.ui.settings.SettingsDivider
 import com.winlite.ui.settings.WineRuntimeOption
 import com.winlite.ui.settings.localeDisplayValue
 import com.winlite.ui.settings.normalizeLocaleValue
-import com.winlite.ui.components.WindowsComponentsRow
-import com.winlite.ui.components.EditorHudModeChoice
-import com.winlite.ui.components.EditorStartupChoice
+import com.winlite.ui.shortcut.DriveLettersEditor
 
 @Suppress("LongParameterList")
 @Composable

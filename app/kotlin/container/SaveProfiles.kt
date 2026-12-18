@@ -3,10 +3,10 @@ package com.winlite.container
 import android.content.Context
 import android.os.Environment
 import android.util.Log
-import com.winlite.core.FileUtils
-import com.winlite.core.NativeFileIndex
-import com.winlite.core.NativeWindows
-import com.winlite.xenvironment.ImageFs
+import com.winlite.components.ImageFs
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.windows.NativeWindows
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException

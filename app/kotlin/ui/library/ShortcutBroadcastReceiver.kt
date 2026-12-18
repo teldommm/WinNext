@@ -1,4 +1,4 @@
-package com.winlite
+package com.winlite.ui.library
 
 import android.content.BroadcastReceiver
 import android.content.Context

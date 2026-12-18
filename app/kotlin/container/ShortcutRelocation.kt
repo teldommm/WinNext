@@ -1,11 +1,11 @@
 package com.winlite.container
 
 import android.content.Context
-import com.winlite.contents.ContentsManager
-import com.winlite.core.MSLink
-import com.winlite.core.RuntimeSelection
-import com.winlite.core.WineInfo
-import com.winlite.directaudio.DirectAudioDriver
+import com.winlite.audio.direct.DirectAudioDriver
+import com.winlite.components.content.ContentsManager
+import com.winlite.runtime.RuntimeSelection
+import com.winlite.runtime.wine.WineInfo
+import com.winlite.storage.windows.MSLink
 import java.io.File
 import java.io.IOException
 

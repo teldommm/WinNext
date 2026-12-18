@@ -1,7 +1,7 @@
 package com.winlite.ui.onboarding
 
-import com.winlite.ui.theme.WinZProgressBar
 import com.winlite.R
+import com.winlite.ui.theme.WinZProgressBar
 import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +36,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.core.ProtonPackageManager
-import com.winlite.ui.theme.controlAccentColor
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
+import com.winlite.components.ProtonPackageManager
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.controlAccentColor
+import com.winlite.ui.theme.hairlineColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn

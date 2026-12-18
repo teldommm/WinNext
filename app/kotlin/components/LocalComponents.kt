@@ -2,9 +2,9 @@ package com.winlite.components
 
 import android.content.Context
 import android.util.Log
-import com.winlite.core.NativeFileIndex
-import com.winlite.core.TarCompressorUtils
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.TarCompressorUtils
 import org.json.JSONObject
 import java.io.File
 

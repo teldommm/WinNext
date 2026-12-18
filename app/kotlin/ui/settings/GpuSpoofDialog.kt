@@ -2,9 +2,9 @@
 
 package com.winlite.ui.settings
 
-import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.R
-import com.winlite.core.GpuSpoof
+import com.winlite.graphics.gpu.GpuSpoof
+import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement

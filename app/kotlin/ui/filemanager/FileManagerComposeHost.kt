@@ -1,7 +1,7 @@
 package com.winlite.ui.filemanager
 
+import com.winlite.storage.NativeFileIndex
 import com.winlite.ui.formatBinarySize
-import com.winlite.core.NativeFileIndex
 import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.theme.WinZProgressBar
 import com.winlite.ui.uiStr
@@ -57,11 +57,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.MainActivity
 import com.winlite.R
-import com.winlite.core.ExeIconExtractor
+import com.winlite.storage.windows.ExeIconExtractor
 import com.winlite.ui.LandscapeScreenHeader
 import com.winlite.ui.PortraitMainHeader
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.theme.controlAccentColor
 import com.winlite.ui.theme.destructiveListColor
 import kotlinx.coroutines.Dispatchers
@@ -73,11 +73,11 @@ import java.util.Date
 import java.util.Locale
 import com.winlite.ui.ShellChrome
 import com.winlite.ui.library.LibraryImageCache
-import com.winlite.ui.theme.WinZShapes
-import com.winlite.ui.theme.hairlineColor
-import com.winlite.ui.theme.dividerColor
-import com.winlite.ui.theme.TablerIcons
 import com.winlite.ui.theme.DialogSystemBarsPolicy
+import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
+import com.winlite.ui.theme.dividerColor
+import com.winlite.ui.theme.hairlineColor
 import androidx.compose.animation.AnimatedContent
 import com.winlite.ui.theme.FadeInOnShow
 import androidx.compose.animation.scaleOut

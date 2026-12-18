@@ -2,10 +2,10 @@ package com.winlite.ui.shortcut
 
 import com.winlite.R
 import androidx.compose.runtime.SideEffect
+import com.winlite.ui.filemanager.FilePickerDialog
 import com.winlite.ui.theme.AppearOnAdd
 import com.winlite.ui.theme.RevealSection
 import com.winlite.ui.uiStr
-import com.winlite.ui.filemanager.FilePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,13 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.winlite.container.Container
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
 import com.winlite.ui.settings.SettingsCard
 import com.winlite.ui.settings.SettingsDivider
 import com.winlite.ui.theme.controlAccentColor
 import kotlinx.coroutines.delay
-import com.winlite.ui.theme.WinZShapes
 import com.winlite.ui.theme.TablerIcons
+import com.winlite.ui.theme.WinZShapes
 
 private data class ShortcutDriveEntry(
     val letter: String,

@@ -1,7 +1,7 @@
 package com.winlite.ui.library
 
+import com.winlite.storage.NativeFileIndex
 import com.winlite.ui.formatBinarySize
-import com.winlite.core.NativeFileIndex
 import android.content.Context
 import android.os.Environment
 import com.winlite.container.Shortcut

@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.platform
 
 import android.app.Activity
 import android.content.Context

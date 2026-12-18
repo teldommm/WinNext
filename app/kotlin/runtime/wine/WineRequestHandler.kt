@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import android.app.Activity
 import android.content.ClipData
@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.winlite.storage.windows.NativeWindows
 
 /** One instance per activity. Native code owns the listener and every accepted socket. */
 class WineRequestHandler(private val activity: Activity) {

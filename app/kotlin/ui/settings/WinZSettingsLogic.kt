@@ -1,6 +1,6 @@
 package com.winlite.ui.settings
 
-import com.winlite.core.EnvVars
+import com.winlite.runtime.EnvVars
 
 internal enum class DxvkAsyncMode { NONE, ASYNC, GPL_ASYNC }
 

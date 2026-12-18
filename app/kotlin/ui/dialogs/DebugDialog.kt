@@ -1,9 +1,9 @@
-package com.winlite.contentdialog
+package com.winlite.ui.dialogs
 
 import android.app.Activity
 import android.view.View
-import com.winlite.core.Callback
-import com.winlite.core.DebugLogFile
+import com.winlite.platform.Callback
+import com.winlite.platform.logging.DebugLogFile
 import com.winlite.ui.DebugLogDialogHost
 import com.winlite.ui.DebugLogState
 import java.io.BufferedWriter

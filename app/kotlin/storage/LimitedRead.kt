@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.storage
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream

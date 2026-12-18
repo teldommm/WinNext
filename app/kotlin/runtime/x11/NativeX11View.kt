@@ -1,4 +1,4 @@
-package com.winlite.widget
+package com.winlite.runtime.x11
 
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -12,8 +12,9 @@ import android.view.SurfaceHolder
 import android.widget.FrameLayout
 import androidx.annotation.Keep
 import androidx.preference.PreferenceManager
-import com.winlite.xserver.Pointer
-import com.winlite.xserver.XServer
+import com.winlite.graphics.XServerRendererView
+import com.winlite.ui.hud.FrameRating
+import com.winlite.ui.hud.WinLiteHUD
 import java.io.File
 import java.util.TreeSet
 

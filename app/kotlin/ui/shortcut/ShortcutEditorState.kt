@@ -1,7 +1,7 @@
 package com.winlite.ui.shortcut
 
-import com.winlite.core.DXVKConfig
-import com.winlite.directaudio.DirectAudioDriver
+import com.winlite.audio.direct.DirectAudioDriver
+import com.winlite.graphics.dxvk.DXVKConfig
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -13,21 +13,22 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.winlite.R
+import com.winlite.audio.AudioOutputSettings
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.SaveProfiles
 import com.winlite.container.Shortcut
-import com.winlite.core.VulkanPacer
-import com.winlite.core.DefaultVersion
-import com.winlite.core.GPUInformation
-import com.winlite.core.GpuTurbo
-import com.winlite.core.DirectXInput
-import com.winlite.core.GameThreadHints
-import com.winlite.core.LaunchEnvironment
-import com.winlite.core.RuntimeSelection
-import com.winlite.contents.ContentsManager
-import com.winlite.core.AudioOutputSettings
-import com.winlite.core.StringUtils
-import com.winlite.core.ShortcutCompanionProgram
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.input.xinput.DirectXInput
+import com.winlite.platform.DefaultVersion
+import com.winlite.platform.util.StringUtils
+import com.winlite.runtime.LaunchEnvironment
+import com.winlite.runtime.RuntimeSelection
+import com.winlite.runtime.cpu.GameThreadHints
+import com.winlite.runtime.guest.WinHandler
+import com.winlite.runtime.process.ShortcutCompanionProgram
 import com.winlite.ui.settings.DxvkAsyncMode
 import com.winlite.ui.settings.dxvkAsyncMode
 import com.winlite.ui.settings.envPut
@@ -35,7 +36,6 @@ import com.winlite.ui.settings.envValue
 import com.winlite.ui.settings.normalizeResolution
 import com.winlite.ui.settings.readConfig
 import com.winlite.ui.settings.writeConfig
-import com.winlite.winhandler.WinHandler
 import kotlinx.coroutines.launch
 
 internal val shortcutComponentRows = listOf(

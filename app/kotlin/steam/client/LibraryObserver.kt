@@ -1,4 +1,4 @@
-package com.winlite.feature.stores.steam.winlitesteam
+package com.winlite.steam.client
 
 /**
  * Fired by [WinLiteSteamSession]'s native library store whenever its snapshot

@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime
 
 import android.content.Context
 import com.winlite.R

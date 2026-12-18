@@ -1,8 +1,8 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeFileIndex
-import com.winlite.core.NativeLibraryIndex
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.NativeLibraryIndex
 import android.content.Context
 import android.content.Intent
 import com.bumptech.glide.Glide
@@ -10,7 +10,7 @@ import com.winlite.ui.library.LibraryItem
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import com.winlite.core.ApplicationTasks
+import com.winlite.platform.ApplicationTasks
 
 object SteamLibrary {
     private val artworkRevision = androidx.compose.runtime.mutableIntStateOf(0)

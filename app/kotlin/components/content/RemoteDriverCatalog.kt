@@ -1,12 +1,12 @@
-package com.winlite.contents
+package com.winlite.components.content
 
 import android.content.Context
 import android.net.Uri
-import com.winlite.core.readLimited
-import com.winlite.core.DriverRepo
-import com.winlite.core.Downloader
-import com.winlite.core.RemoteSources
-import com.winlite.core.Sha256Util
+import com.winlite.storage.network.Downloader
+import com.winlite.storage.network.DriverRepo
+import com.winlite.storage.network.RemoteSources
+import com.winlite.storage.network.Sha256Util
+import com.winlite.storage.readLimited
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request

@@ -1,7 +1,9 @@
-package com.winlite.core
+package com.winlite.platform.logging
 
 import android.os.Process as AndroidProcess
 import android.util.Log
+import com.winlite.platform.ApplicationTasks
+import com.winlite.platform.Callback
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter

@@ -1,4 +1,4 @@
-package com.winlite
+package com.winlite.ui.settings
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -7,27 +7,27 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
+import com.winlite.R
 import com.winlite.components.ComponentCatalog
 import com.winlite.components.ComponentEntry
 import com.winlite.components.ComponentException
 import com.winlite.components.ContentsSource
-import com.winlite.contents.AdrenotoolsManager
-import com.winlite.contents.ContentsManager
-import com.winlite.core.ProtonPackageManager
-import com.winlite.core.AppUtils
-import com.winlite.core.ScreenTasks
-import com.winlite.core.VersionOrder
-import com.winlite.core.WineInfo
-import com.winlite.core.WineRuntimeGuard
+import com.winlite.components.ImageFs
+import com.winlite.components.ImageFsInstaller
+import com.winlite.components.ProtonPackageManager
+import com.winlite.components.content.AdrenotoolsManager
+import com.winlite.components.content.ContentsManager
+import com.winlite.platform.AppUtils
+import com.winlite.platform.ScreenTasks
+import com.winlite.runtime.wine.WineInfo
+import com.winlite.runtime.wine.WineRuntimeGuard
+import com.winlite.storage.network.VersionOrder
 import com.winlite.ui.ThemedAlertHost
 import com.winlite.ui.UiStrings
 import com.winlite.ui.onboarding.OnboardingCallbacks
 import com.winlite.ui.onboarding.OnboardingComponent
 import com.winlite.ui.onboarding.OnboardingComposeController
-import com.winlite.ui.settings.WinLiteServicesDialog
 import com.winlite.ui.toast.WinToast
-import com.winlite.xenvironment.ImageFs
-import com.winlite.xenvironment.ImageFsInstaller
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 

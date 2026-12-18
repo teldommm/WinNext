@@ -1,10 +1,15 @@
-package com.winlite.core
+package com.winlite.graphics
 
 import android.content.Context
 import android.util.Log
+import com.winlite.components.ImageFs
+import com.winlite.components.content.AdrenotoolsManager
 import com.winlite.container.Shortcut
-import com.winlite.contents.AdrenotoolsManager
-import com.winlite.xenvironment.ImageFs
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.platform.KeyValueSet
+import com.winlite.runtime.EnvVars
+import com.winlite.storage.FileUtils
+import com.winlite.storage.TarCompressorUtils
 import java.io.File
 import java.io.IOException
 

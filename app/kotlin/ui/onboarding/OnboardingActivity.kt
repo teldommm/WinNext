@@ -1,4 +1,4 @@
-package com.winlite
+package com.winlite.ui.onboarding
 
 import android.Manifest
 import android.content.Context
@@ -15,22 +15,24 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.winlite.core.TranslatorPresets
+import com.winlite.R
+import com.winlite.components.ContentsSource
+import com.winlite.components.ProtonPackageManager
+import com.winlite.components.content.ContentProfile
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.components.ContentsSource
-import com.winlite.contents.ContentProfile
-import com.winlite.contents.ContentsManager
-import com.winlite.core.AppUtils
-import com.winlite.core.DefaultVersion
-import com.winlite.core.OpenGLDriverDefaults
-import com.winlite.core.ProtonPackageManager
-import com.winlite.core.RuntimeSelection
-import com.winlite.core.WineInfo
-import com.winlite.core.WineRuntimeGuard
+import com.winlite.graphics.drivers.OpenGLDriverDefaults
+import com.winlite.platform.AppUtils
+import com.winlite.platform.DefaultVersion
+import com.winlite.runtime.RuntimeSelection
+import com.winlite.runtime.TranslatorPresets
+import com.winlite.runtime.wine.WineInfo
+import com.winlite.runtime.wine.WineRuntimeGuard
 import com.winlite.ui.UiStrings
 import com.winlite.ui.filemanager.FilePickerDialog
-import com.winlite.ui.onboarding.OnboardingComposeHost
+import com.winlite.ui.settings.ComponentCatalogController
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.toast.WinToast
 import org.json.JSONObject
 

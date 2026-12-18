@@ -1,8 +1,7 @@
 package com.winlite.ui.session
 
 import android.widget.FrameLayout
-import com.winlite.XServerDisplayActivity
-import com.winlite.inputcontrols.ControlsProfile
+import com.winlite.input.controls.ControlsProfile
 import com.winlite.ui.inputcontrols.ControlsEditorController
 
 internal class SessionControlsEditor(

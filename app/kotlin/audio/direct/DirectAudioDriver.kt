@@ -1,4 +1,4 @@
-package com.winlite.directaudio
+package com.winlite.audio.direct
 
 import android.Manifest
 import android.app.Activity
@@ -8,12 +8,12 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.winlite.core.StringUtils
-import com.winlite.core.WineInfo
-import com.winlite.xenvironment.ImageFs
+import com.winlite.components.ImageFs
+import com.winlite.platform.util.StringUtils
+import com.winlite.runtime.wine.WineInfo
 import java.io.File
-import com.winlite.core.NativeZip
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeZip
 
 /**
  * Host side of DirectAudio (Wine mmdevapi -> Android AAudio driver, by The412Banner,

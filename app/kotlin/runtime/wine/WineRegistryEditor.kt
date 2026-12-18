@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import com.winlite.components.offline.WineRegistryFile
 import java.io.Closeable

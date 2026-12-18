@@ -1,4 +1,4 @@
-package com.winlite.widget
+package com.winlite.ui.hud
 
 import android.graphics.Canvas
 import android.graphics.Color

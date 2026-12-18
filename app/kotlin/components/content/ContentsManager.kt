@@ -1,14 +1,14 @@
-package com.winlite.contents
+package com.winlite.components.content
 
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.winlite.contents.ContentProfile.ContentType
-import com.winlite.core.Downloader
-import com.winlite.core.FileUtils
-import com.winlite.core.NativeFileIndex
-import com.winlite.core.TarCompressorUtils
-import com.winlite.xenvironment.ImageFs
+import com.winlite.components.ImageFs
+import com.winlite.components.content.ContentProfile.ContentType
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.TarCompressorUtils
+import com.winlite.storage.network.Downloader
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

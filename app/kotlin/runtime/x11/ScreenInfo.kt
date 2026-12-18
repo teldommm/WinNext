@@ -1,4 +1,4 @@
-package com.winlite.xserver
+package com.winlite.runtime.x11
 
 class ScreenInfo {
     @JvmField val width: Short

@@ -15,20 +15,20 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.winlite.MainActivity
-import com.winlite.XServerDisplayActivity
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.ContainerManager
 import com.winlite.container.Shortcut
-import com.winlite.contents.ContentsManager
-import com.winlite.core.FileUtils
+import com.winlite.storage.FileUtils
 import com.winlite.ui.ThemedAlertHost
-import com.winlite.ui.toast.WinToast
+import com.winlite.ui.session.XServerDisplayActivity
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.shortcut.ShortcutSettingsComposeDialog
 import com.winlite.ui.theme.findActivity
+import com.winlite.ui.toast.WinToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.winlite.steamgrid.ArtworkRepository
+import com.winlite.steam.artwork.ArtworkRepository
 
 // Game detail as a MainShell detail entry (replaces GameDetailFragment). Same actions; the
 // runtime subtitle (which syncs ContentsManager — disk work) is now resolved off the main thread

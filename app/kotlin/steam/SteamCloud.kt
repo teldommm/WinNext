@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
-import com.winlite.ui.theme.ThemedDialogTitle
 import com.winlite.ui.theme.ThemedDialog
+import com.winlite.ui.theme.ThemedDialogTitle
 import android.content.Context
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -23,7 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.winlite.R
 import com.winlite.container.Shortcut
-import com.winlite.core.GameSession
+import com.winlite.runtime.GameSession
 import com.winlite.ui.library.GameSavesComposeDialog
 import com.winlite.ui.theme.WinZTheme
 import com.winlite.ui.uiStr
@@ -127,7 +127,7 @@ object SteamCloud {
                         }
                         if (reportText != previous && parse(reportText)?.let { it.id == id && it.phase == "launch" && it.state !in listOf(0, 2, 3, 5, 7) } == true) {
                             panel(activity, "steam-cloud-error") { close ->
-                                val host = activity as? com.winlite.XServerDisplayActivity
+                                val host = activity as? com.winlite.ui.session.XServerDisplayActivity
                                 // Cancel returns to the game page; Retry and Launch without syncing start the same launch again.
                                 val cancel = { close(); host?.exitSteamLaunchFailure(false); Unit }
                                 val retry = { close(); host?.exitSteamLaunchFailure(true); Unit }

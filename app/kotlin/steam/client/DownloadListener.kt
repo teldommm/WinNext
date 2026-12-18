@@ -1,4 +1,4 @@
-package com.winlite.feature.stores.steam.winlitesteam
+package com.winlite.steam.client
 
 // Native depot download callbacks; methods run on a worker thread.
 interface WinLiteDownloadListener {

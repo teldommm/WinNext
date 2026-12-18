@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.platform
 
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope

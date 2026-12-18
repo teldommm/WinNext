@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
-        android:name="com.winlite.WinLiteApp"
+        android:name="com.winlite.platform.WinLiteApp"
         android:label="WinLite"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -38,25 +38,25 @@
         android:supportsRtl="true"
         tools:ignore="DataExtractionRules,GoogleAppIndexingWarning">
 
-        <activity android:name=".steam.SteamFriendsActivity" android:screenOrientation="sensor" android:exported="false" android:theme="@style/AppThemeFullscreen" android:configChanges="orientation|screenSize|keyboardHidden" />
-        <activity android:name=".steam.StoreSettingsActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />
-        <activity android:name=".steam.SteamActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />
-        <service android:name=".steam.SteamService" android:foregroundServiceType="dataSync" android:exported="false" />
+        <activity android:name="com.winlite.steam.SteamFriendsActivity" android:screenOrientation="sensor" android:exported="false" android:theme="@style/AppThemeFullscreen" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name="com.winlite.steam.StoreSettingsActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />
+        <activity android:name="com.winlite.steam.SteamActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />
+        <service android:name="com.winlite.steam.SteamService" android:foregroundServiceType="dataSync" android:exported="false" />
 
         <service
-            android:name="com.winlite.services.NotificationService"
+            android:name="com.winlite.platform.services.NotificationService"
             android:foregroundServiceType="specialUse"
             android:exported="false" />
 
         <activity
-            android:name="com.winlite.OnboardingActivity"
+            android:name="com.winlite.ui.onboarding.OnboardingActivity"
             android:theme="@style/AppThemeFullscreen.Dark"
             android:screenOrientation="behind"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation"
             android:exported="false" />
 
         <activity
-            android:name="com.winlite.MainActivity"
+            android:name="com.winlite.ui.shell.MainActivity"
             android:theme="@style/AppTheme.Dark"
             android:screenOrientation="sensor"
             android:exported="true"
@@ -68,7 +68,7 @@
         </activity>
 
         <activity
-            android:name="com.winlite.XServerDisplayActivity"
+            android:name="com.winlite.ui.session.XServerDisplayActivity"
             android:theme="@style/AppThemeFullscreen"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
@@ -77,18 +77,18 @@
             android:exported="true" />
 
         <activity
-            android:name="com.winlite.ControlsEditorActivity"
+            android:name="com.winlite.ui.inputcontrols.ControlsEditorActivity"
             android:theme="@style/AppThemeFullscreen"
             android:screenOrientation="sensorLandscape"
             android:exported="false" />
 
         <activity
-            android:name="com.winlite.ExternalControllerBindingsActivity"
+            android:name="com.winlite.ui.inputcontrols.ExternalControllerBindingsActivity"
             android:theme="@style/AppTheme"
             android:screenOrientation="sensor"
             android:exported="false" />
 
-        <receiver android:name=".ShortcutBroadcastReceiver" android:exported="true">
+        <receiver android:name="com.winlite.ui.library.ShortcutBroadcastReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="com.winlite.SHORTCUT_ADDED" />
             </intent-filter>
@@ -103,7 +103,7 @@
         </provider>
 
         <provider
-            android:name=".core.WinLiteFilesProvider"
+            android:name="com.winlite.storage.WinLiteFilesProvider"
             android:authorities="com.winlite.core.WinlatorFilesProvider"
             android:exported="true"
             android:grantUriPermissions="true"

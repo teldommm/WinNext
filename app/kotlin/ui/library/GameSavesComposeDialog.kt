@@ -1,9 +1,9 @@
 package com.winlite.ui.library
 
 import androidx.compose.ui.text.style.TextAlign
+import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.theme.ThemedDialogButton
-import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.ThemedDialogTitle
 import com.winlite.ui.theme.WinZSpinner
 import androidx.compose.ui.res.stringResource
@@ -67,13 +67,13 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.winlite.MainActivity
 import com.winlite.R
 import com.winlite.container.SaveProfiles
 import com.winlite.container.Shortcut
-import com.winlite.core.GameSaveManager
+import com.winlite.storage.saves.GameSaveManager
 import com.winlite.ui.ThemedAlertHost
 import com.winlite.ui.filemanager.FileManagerController
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.theme.ThemedDialogSurface
 import com.winlite.ui.theme.WinZOverlayTheme
 import com.winlite.ui.theme.WinZShapes

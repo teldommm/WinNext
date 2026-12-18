@@ -1,8 +1,7 @@
-package com.winlite.xenvironment.components
+package com.winlite.runtime.x11
 
-import com.winlite.widget.NativeX11View
-import com.winlite.xconnector.UnixSocketConfig
-import com.winlite.xenvironment.EnvironmentComponent
+import com.winlite.runtime.guest.EnvironmentComponent
+import com.winlite.runtime.guest.UnixSocketConfig
 import java.io.File
 
 /** Owns the X11 and shared memory sockets for display :0. */

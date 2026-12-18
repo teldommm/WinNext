@@ -1,4 +1,7 @@
-package com.winlite.core
+package com.winlite.graphics
+
+import com.winlite.runtime.EnvVars
+import com.winlite.runtime.LaunchEnvironment
 
 object WineVideoSettings {
     const val DXGI_DEVICE_MANAGER_WORKAROUND = "WINE_DO_NOT_CREATE_DXGI_DEVICE_MANAGER"

@@ -1,8 +1,10 @@
-package com.winlite.core
+package com.winlite.components
 
 import android.content.Context
-import com.winlite.xenvironment.ImageFs
-import com.winlite.xenvironment.ImageFsInstaller
+import com.winlite.platform.Callback
+import com.winlite.storage.FileUtils
+import com.winlite.storage.NativeFileIndex
+import com.winlite.storage.network.Downloader
 import java.io.File
 
 object ProtonPackageManager {

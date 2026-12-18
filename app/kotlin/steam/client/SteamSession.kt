@@ -1,5 +1,5 @@
 // JNI symbols depend on this package path and class name.
-package com.winlite.feature.stores.steam.winlitesteam
+package com.winlite.steam.client
 
 import java.util.concurrent.atomic.AtomicLong
 
@@ -316,7 +316,7 @@ class WinLiteSteamSession : AutoCloseable {
         // PKZip single-entry wrapper ("PK").
         if (raw.size >= 4 && raw[0] == 0x50.toByte() && raw[1] == 0x4B.toByte()) {
             runCatching {
-                com.winlite.core.NativeZip.single(raw, rawFileSize)
+                com.winlite.storage.NativeZip.single(raw, rawFileSize)
             }.getOrNull()?.let { if (it.size == rawFileSize) return it }
         }
         // gzip (0x1f 0x8b).

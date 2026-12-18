@@ -1,6 +1,6 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeWindows
+import com.winlite.storage.windows.NativeWindows
 import org.json.JSONObject
 import android.content.Context
 import java.io.File

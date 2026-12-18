@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.winlite.MainActivity
+import com.winlite.ui.shell.MainActivity
 import com.winlite.ui.theme.WinZSystemBars
 import com.winlite.ui.theme.setLegacySystemBarColors
 

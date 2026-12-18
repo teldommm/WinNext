@@ -5,7 +5,7 @@ import com.winlite.ui.uiStr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.winlite.contents.D7VKManager
+import com.winlite.components.content.D7VKManager
 
 @Composable
 internal fun DDrawWrapperChoice(selected: String, onSelected: (String) -> Unit) {

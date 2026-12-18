@@ -4,18 +4,17 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
 import com.winlite.R
-import com.winlite.XServerDisplayActivity
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
+import com.winlite.runtime.x11.NativeX11View
+import com.winlite.ui.UiStrings
+import com.winlite.ui.hud.FrameRating
+import com.winlite.ui.hud.WinLiteHUD
 import com.winlite.ui.session.sidebar.HudPanelCallbacks
 import com.winlite.ui.session.sidebar.HudPanelState
 import com.winlite.ui.session.sidebar.HudSidebarPanelHost
 import com.winlite.ui.session.sidebar.IngameSidebarController
-import com.winlite.ui.UiStrings
 import com.winlite.ui.toast.WinToast
-import com.winlite.widget.FrameRating
-import com.winlite.widget.NativeX11View
-import com.winlite.widget.WinLiteHUD
 
 internal class SessionHud(
     private val activity: XServerDisplayActivity,

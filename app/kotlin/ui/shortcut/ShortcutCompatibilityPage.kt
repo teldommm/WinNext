@@ -2,34 +2,34 @@
 
 package com.winlite.ui.shortcut
 
-import com.winlite.ui.uiStr
-import com.winlite.ui.theme.RevealSection
+import com.winlite.runtime.cpu.ForceSsbs
 import com.winlite.ui.settings.graphics.WrapperChoices
-import com.winlite.ssbs.ForceSsbs
+import com.winlite.ui.theme.RevealSection
+import com.winlite.ui.uiStr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.winlite.R
 import com.winlite.container.Container
-import com.winlite.core.RuntimeSelection
-import com.winlite.core.StringUtils
-import com.winlite.ui.settings.DxvkAsyncMode
+import com.winlite.platform.util.StringUtils
+import com.winlite.runtime.RuntimeSelection
 import com.winlite.ui.settings.DDrawWrapperChoice
+import com.winlite.ui.settings.DxvkAsyncMode
 import com.winlite.ui.settings.SettingChoice
 import com.winlite.ui.settings.SettingInstallChoice
 import com.winlite.ui.settings.SettingMappedChoice
-import com.winlite.ui.settings.emulator64Labels
 import com.winlite.ui.settings.SettingText
 import com.winlite.ui.settings.SettingToggle
 import com.winlite.ui.settings.SettingsCard
 import com.winlite.ui.settings.SettingsCatalog
 import com.winlite.ui.settings.SettingsDivider
 import com.winlite.ui.settings.dxvkAsyncMode
+import com.winlite.ui.settings.emulator64Labels
 import com.winlite.ui.settings.filterDxvkForVkd3d
 import com.winlite.ui.settings.isDxvkCompatibleWithVkd3d
-import com.winlite.ui.settings.pickCompatibleInstalledDxvk
 import com.winlite.ui.settings.isVkd3dEnabled
+import com.winlite.ui.settings.pickCompatibleInstalledDxvk
 import com.winlite.ui.settings.readConfig
 
 @Composable

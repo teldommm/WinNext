@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.platform.util
 
 import android.content.Context
 import java.util.Locale

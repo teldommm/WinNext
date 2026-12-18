@@ -9,10 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import com.winlite.ComponentCatalogController
 import com.winlite.R
-import com.winlite.core.WineInfo
-import com.winlite.core.WineRuntimeGuard
+import com.winlite.runtime.wine.WineInfo
+import com.winlite.runtime.wine.WineRuntimeGuard
 import com.winlite.ui.filemanager.FilePickerDialog
 import com.winlite.ui.onboarding.ComponentManagerContent
 import com.winlite.ui.onboarding.OnboardingComposeHost

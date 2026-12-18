@@ -1,14 +1,14 @@
-package com.winlite.xenvironment.components
+package com.winlite.audio
 
 import android.content.Context
 import android.util.Log
-import com.winlite.core.EnvVars
-import com.winlite.core.FileUtils
-import com.winlite.core.ProcessHelper
-import com.winlite.core.Sha256Util
-import com.winlite.core.TarCompressorUtils
-import com.winlite.xconnector.UnixSocketConfig
-import com.winlite.xenvironment.EnvironmentComponent
+import com.winlite.runtime.EnvVars
+import com.winlite.runtime.guest.EnvironmentComponent
+import com.winlite.runtime.guest.UnixSocketConfig
+import com.winlite.runtime.process.ProcessHelper
+import com.winlite.storage.FileUtils
+import com.winlite.storage.TarCompressorUtils
+import com.winlite.storage.network.Sha256Util
 import java.io.File
 import java.io.IOException
 

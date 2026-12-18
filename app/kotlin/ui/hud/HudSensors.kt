@@ -1,13 +1,13 @@
-package com.winlite.widget
+package com.winlite.ui.hud
 
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.BatteryManager
-import com.winlite.core.CPUStatus
-import com.winlite.core.NativeMetrics
-import com.winlite.widget.WinLiteHUD.Companion as Options
+import com.winlite.platform.metrics.NativeMetrics
+import com.winlite.runtime.cpu.CPUStatus
+import com.winlite.ui.hud.WinLiteHUD.Companion as Options
 import java.util.Locale
 import kotlin.math.abs
 

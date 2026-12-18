@@ -1,4 +1,4 @@
-package com.winlite.winhandler
+package com.winlite.runtime.guest
 
 import com.winlite.container.Container
 import com.winlite.container.Shortcut

@@ -63,7 +63,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.winlite.R
-import com.winlite.inputcontrols.ControlAppearance.Layer
+import com.winlite.input.controls.ControlAppearance.Layer
 import com.winlite.ui.theme.DialogButtonTone
 import com.winlite.ui.theme.FilterPillChip
 import com.winlite.ui.theme.FilterPillRow

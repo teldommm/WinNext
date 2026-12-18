@@ -1,5 +1,7 @@
-package com.winlite.core
+package com.winlite.storage.network
 
+import com.winlite.storage.NativeFiles
+import com.winlite.storage.readLimited
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request

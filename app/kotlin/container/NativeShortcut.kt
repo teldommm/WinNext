@@ -1,6 +1,6 @@
 package com.winlite.container
 
-import com.winlite.core.LaunchEnvironment
+import com.winlite.runtime.LaunchEnvironment
 import java.io.IOException
 
 object NativeShortcut {

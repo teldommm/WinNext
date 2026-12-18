@@ -1,6 +1,6 @@
 package com.winlite.container
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

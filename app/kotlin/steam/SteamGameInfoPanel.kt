@@ -1,6 +1,6 @@
 package com.winlite.steam
 
-import com.winlite.core.NativeFileIndex
+import com.winlite.storage.NativeFileIndex
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -10,8 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.winlite.R
-import com.winlite.ui.library.GameStats
 import com.winlite.ui.formatBinarySize
+import com.winlite.ui.library.GameStats
 import com.winlite.ui.library.formatLastPlayed
 import com.winlite.ui.library.formatPlaytime
 import com.winlite.ui.theme.dividerColor

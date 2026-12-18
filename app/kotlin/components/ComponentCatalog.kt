@@ -1,11 +1,11 @@
 package com.winlite.components
 
 import android.content.Context
-import com.winlite.contents.AdrenotoolsManager
-import com.winlite.contents.ContentProfile.ContentType
-import com.winlite.contents.ContentsManager
-import com.winlite.contents.RemoteDriverCatalog
-import com.winlite.core.Downloader
+import com.winlite.components.content.AdrenotoolsManager
+import com.winlite.components.content.ContentProfile.ContentType
+import com.winlite.components.content.ContentsManager
+import com.winlite.components.content.RemoteDriverCatalog
+import com.winlite.storage.network.Downloader
 import java.util.Collections
 
 /** Catalog shared by the component manager and runtime and driver pickers. */

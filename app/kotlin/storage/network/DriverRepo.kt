@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.storage.network
 
 import org.json.JSONException
 import org.json.JSONObject

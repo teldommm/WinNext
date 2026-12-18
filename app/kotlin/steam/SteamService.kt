@@ -4,11 +4,11 @@ import android.app.*
 import android.content.*
 import android.os.*
 import com.winlite.R
+import com.winlite.steam.client.*
 import com.winlite.ui.uiStr
-import com.winlite.feature.stores.steam.winlitesteam.*
 import org.json.JSONObject
 import java.io.File
-import com.winlite.core.ApplicationTasks
+import com.winlite.platform.ApplicationTasks
 
 /** Owns the native session so navigation and screen rotation do not interrupt a download. */
 class SteamService : Service() {

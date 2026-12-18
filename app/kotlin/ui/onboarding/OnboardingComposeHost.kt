@@ -1,7 +1,7 @@
 package com.winlite.ui.onboarding
 
-import com.winlite.ui.theme.WinZMotion
 import com.winlite.R
+import com.winlite.ui.theme.WinZMotion
 import com.winlite.ui.uiStr
 import android.content.Context
 import android.widget.Toast
@@ -19,13 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.winlite.core.TranslatorPresets
+import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.contents.ContentsManager
-import com.winlite.core.DefaultVersion
-import com.winlite.core.GPUInformation
-import com.winlite.core.RuntimeSelection
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.platform.DefaultVersion
+import com.winlite.runtime.RuntimeSelection
+import com.winlite.runtime.TranslatorPresets
 import com.winlite.ui.applyAppFullscreen
 import com.winlite.ui.theme.WinZTheme
 import kotlinx.coroutines.CoroutineScope

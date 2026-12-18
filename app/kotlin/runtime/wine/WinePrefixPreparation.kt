@@ -1,12 +1,18 @@
-package com.winlite.core
+package com.winlite.runtime.wine
 
 import android.content.Context
+import com.winlite.components.ImageFs
+import com.winlite.components.content.ContentsManager
+import com.winlite.components.content.D7VKManager
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
-import com.winlite.contents.ContentsManager
-import com.winlite.contents.D7VKManager
-import com.winlite.xenvironment.ImageFs
-import com.winlite.xserver.ScreenInfo
+import com.winlite.platform.DefaultVersion
+import com.winlite.platform.KeyValueSet
+import com.winlite.runtime.EnvVars
+import com.winlite.runtime.x11.ScreenInfo
+import com.winlite.storage.FileUtils
+import com.winlite.storage.OnExtractFileListener
+import com.winlite.storage.TarCompressorUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

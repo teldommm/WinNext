@@ -1,4 +1,4 @@
-package com.winlite.feature.stores.steam.winlitesteam
+package com.winlite.steam.client
 
 import java.util.concurrent.CompletableFuture
 

@@ -1,4 +1,4 @@
-package com.winlite.core
+package com.winlite.runtime.cpu
 
 /** Only lifecycle and power changes cross JNI. The native worker owns all periodic work. */
 object ThreadAffinity {

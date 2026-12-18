@@ -1,4 +1,4 @@
-package com.winlite.widget
+package com.winlite.ui.hud
 
 import android.content.Context
 import android.graphics.drawable.Drawable
@@ -9,9 +9,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.winlite.R
-import com.winlite.core.GPUInformation
-import com.winlite.core.NativeMetrics
-import com.winlite.core.StringUtils
+import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.platform.metrics.NativeMetrics
+import com.winlite.platform.util.StringUtils
 import kotlinx.coroutines.Job
 import java.util.Locale
 
