@@ -62,7 +62,7 @@ import com.winlite.components.ProtonPackageManager
 import com.winlite.components.content.AdrenotoolsManager
 import com.winlite.components.content.ContentProfile
 import com.winlite.container.Container
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.wine.WineInfo
 import com.winlite.runtime.wine.WineRuntimeGuard

@@ -1,10 +1,10 @@
 target_sources(winlite_x11 PRIVATE
-    affinity/thread_affinity.cpp
-    threads/thread_scanner.cpp
-    threads/thread_placement.cpp
-    threads/thread_hints.cpp
+    thread_affinity.cpp
+    thread_scanner.cpp
+    thread_placement.cpp
+    thread_hints.cpp
     thread_controller_jni.cpp
-    threads/thread_worker.cpp
+    thread_worker.cpp
 )
 
 # Force SSBS: keeps PSTATE.SSBS set across Wine's signal returns on arm64ec layers that were not

@@ -1,5 +1,5 @@
 #pragma once
-#include "graphics/perf_hint.h"
+#include "perf_hint.h"
 #include <vulkan/vulkan.h>
 #include <array>
 #include <list>

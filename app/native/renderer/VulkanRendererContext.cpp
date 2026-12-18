@@ -10,7 +10,7 @@
 #include <chrono>
 #include <inttypes.h>
 #include <dlfcn.h>
-#include "graphics/lsfg/vkr_lsfg.h"
+#include "lsfg/vkr_lsfg.h"
 #include "window_vert.h"
 #include "window_frag.h"
 #include "window_sgsr_frag.h"

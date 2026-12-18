@@ -9,7 +9,7 @@
 #include "core/window_tree.h"
 #include "core/atom_catalog.h"
 #include "native_screen.h"
-#include "cpu/threads/thread_worker.h"
+#include "cpu/thread_worker.h"
 #include "platform/native_handles.h"
 #include <set>
 #include "x11/window_index.h"

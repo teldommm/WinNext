@@ -4,3 +4,9 @@
 строго следовать основному оформлению винлайт при добавлении пунктов в уи
 
 WinNext is a new project. Code that exists solely to migrate or preserve compatibility between app versions is dead code. Remove it when found and do not add it. This includes Android component aliases, legacy identifier fallbacks, data converters, and forwarding wrappers. Checkout cleanup for source ZIP overlays is a repository tool.
+
+## Source layout
+
+Keep closely related implementation files together. Create a subdirectory for a distinct responsibility, such as a separate library or shader set. Avoid speculative backend hierarchies and forwarding headers.
+Keep Vulkan rendering, presentation and frame generation in app/native/renderer. Keep guest graphics configuration, GPU queries and the Wine Vulkan layer in app/native/graphics. X11 owns the adapter between its scene and the renderer.
+When moving files, update CMake sources, includes, Kotlin packages and JNI bindings together. Preserve existing library boundaries.

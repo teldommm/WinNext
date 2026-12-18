@@ -5,7 +5,7 @@ import com.winlite.R
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
 import com.winlite.graphics.XServerRendererView
-import com.winlite.graphics.lsfg.LosslessScaling
+import com.winlite.graphics.LosslessScaling
 import com.winlite.runtime.x11.NativeX11View
 import com.winlite.ui.session.sidebar.GraphicsPanelCallbacks
 import com.winlite.ui.session.sidebar.GraphicsPanelState

@@ -40,7 +40,7 @@ import com.winlite.container.ContainerManager
 import com.winlite.container.SaveProfiles
 import com.winlite.container.Shortcut
 import com.winlite.container.ShortcutRelocation
-import com.winlite.graphics.drivers.OpenGLDriverDefaults
+import com.winlite.graphics.OpenGLDriverDefaults
 import com.winlite.input.controls.InputControlsManager
 import com.winlite.runtime.RuntimeSelection
 import com.winlite.runtime.TranslatorPresets

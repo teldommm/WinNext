@@ -3,7 +3,7 @@
 package com.winlite.ui.container
 
 import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.graphics.dxvk.DXVKConfig
+import com.winlite.graphics.DXVKConfig
 import com.winlite.ui.uiStr
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -18,9 +18,9 @@ import com.winlite.audio.AudioOutputSettings
 import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.graphics.gpu.GPUInformation
-import com.winlite.graphics.gpu.GpuTurbo
-import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.graphics.GPUInformation
+import com.winlite.graphics.GpuTurbo
+import com.winlite.graphics.VulkanPacer
 import com.winlite.input.xinput.DirectXInput
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.LaunchEnvironment

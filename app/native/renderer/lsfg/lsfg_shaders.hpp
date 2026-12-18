@@ -6,7 +6,7 @@
 #include <cstdint>
 #include "lsfg_dll.h"
 #include <string>
-#include "graphics/vulkan/dispatch/vk_dispatch.h"
+#include "vk_dispatch.h"
 
 namespace lsfg {
 

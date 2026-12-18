@@ -1,6 +1,6 @@
 package com.winlite.platform
 
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 
 object DefaultVersion {
     const val BOX64 = "0.4.4"

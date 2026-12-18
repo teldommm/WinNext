@@ -1,4 +1,4 @@
-#include "cpu/threads/thread_controller.h"
+#include "cpu/thread_controller.h"
 #include <cerrno>
 #include <sys/syscall.h>
 #include <unistd.h>

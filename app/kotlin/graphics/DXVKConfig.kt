@@ -1,4 +1,4 @@
-package com.winlite.graphics.dxvk
+package com.winlite.graphics
 
 import com.winlite.container.Container
 import com.winlite.platform.KeyValueSet

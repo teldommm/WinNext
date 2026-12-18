@@ -1,4 +1,4 @@
-package com.winlite.graphics.gpu
+package com.winlite.graphics
 
 import android.content.Context
 import android.os.Build

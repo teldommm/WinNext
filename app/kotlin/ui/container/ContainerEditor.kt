@@ -43,9 +43,9 @@ import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
 import com.winlite.container.Shortcut
-import com.winlite.graphics.drivers.OpenGLDriverDefaults
-import com.winlite.graphics.gpu.GpuTurbo
-import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.graphics.OpenGLDriverDefaults
+import com.winlite.graphics.GpuTurbo
+import com.winlite.graphics.VulkanPacer
 import com.winlite.input.xinput.DirectXInput
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.LaunchEnvironment

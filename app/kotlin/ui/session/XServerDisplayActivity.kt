@@ -37,10 +37,10 @@ import com.winlite.container.Container
 import com.winlite.container.ContainerManager
 import com.winlite.container.Shortcut
 import com.winlite.graphics.XServerRendererView
-import com.winlite.graphics.drivers.GraphicsDriverConfig
-import com.winlite.graphics.dxvk.DXVKConfig
-import com.winlite.graphics.gpu.GPUInformation
-import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.graphics.GraphicsDriverConfig
+import com.winlite.graphics.DXVKConfig
+import com.winlite.graphics.GPUInformation
+import com.winlite.graphics.GpuTurbo
 import com.winlite.input.CapturedMouseInput
 import com.winlite.input.TouchpadView
 import com.winlite.input.UnbufferedInput

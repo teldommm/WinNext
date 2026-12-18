@@ -3,7 +3,7 @@ package com.winlite.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
-import com.winlite.graphics.lsfg.LosslessScaling
+import com.winlite.graphics.LosslessScaling
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

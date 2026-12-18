@@ -1,7 +1,7 @@
 package com.winlite.ui.shortcut
 
 import com.winlite.audio.direct.DirectAudioDriver
-import com.winlite.graphics.dxvk.DXVKConfig
+import com.winlite.graphics.DXVKConfig
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -18,9 +18,9 @@ import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.SaveProfiles
 import com.winlite.container.Shortcut
-import com.winlite.graphics.gpu.GPUInformation
-import com.winlite.graphics.gpu.GpuTurbo
-import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.graphics.GPUInformation
+import com.winlite.graphics.GpuTurbo
+import com.winlite.graphics.VulkanPacer
 import com.winlite.input.xinput.DirectXInput
 import com.winlite.platform.DefaultVersion
 import com.winlite.platform.util.StringUtils

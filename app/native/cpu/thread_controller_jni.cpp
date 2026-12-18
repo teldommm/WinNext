@@ -1,5 +1,5 @@
 #include "platform/native_handles.h"
-#include "cpu/threads/thread_worker.h"
+#include "cpu/thread_worker.h"
 #include <jni.h>
 
 using winlite::guest::AdpfApi;

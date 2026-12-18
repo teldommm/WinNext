@@ -3,7 +3,7 @@
 package com.winlite.ui.settings
 
 import com.winlite.R
-import com.winlite.graphics.gpu.GpuSpoof
+import com.winlite.graphics.GpuSpoof
 import com.winlite.ui.theme.ThemedDialogActionRow
 import com.winlite.ui.uiStr
 import androidx.compose.foundation.BorderStroke

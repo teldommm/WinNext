@@ -9,7 +9,7 @@ import com.winlite.components.content.ContentProfile.ContentType
 import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.Shortcut
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.Callback
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.EnvVars

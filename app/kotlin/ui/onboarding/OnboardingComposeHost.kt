@@ -22,7 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.RuntimeSelection
 import com.winlite.runtime.TranslatorPresets

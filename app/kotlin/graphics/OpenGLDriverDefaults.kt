@@ -1,8 +1,7 @@
-package com.winlite.graphics.drivers
+package com.winlite.graphics
 
 import android.content.Context
 import com.winlite.container.Container
-import com.winlite.graphics.gpu.GPUInformation
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.guest.GuestProcesses
 import org.json.JSONException

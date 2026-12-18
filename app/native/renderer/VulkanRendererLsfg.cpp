@@ -1,5 +1,5 @@
 #include "VulkanRendererContext.h"
-#include "graphics/lsfg/vkr_lsfg.h"
+#include "lsfg/vkr_lsfg.h"
 
 void VulkanRendererContext::processFrameGeneration(VkCommandBuffer cb, VkImage source,
                                                     uint32_t generatedCount) {

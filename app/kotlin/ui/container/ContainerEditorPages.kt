@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.winlite.R
 import com.winlite.container.Container
-import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.graphics.GpuTurbo
 import com.winlite.runtime.cpu.GameThreadHints
 import com.winlite.runtime.wine.WineThemeManager
 import com.winlite.storage.ImageUtils

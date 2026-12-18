@@ -22,7 +22,7 @@ import com.winlite.components.content.ContentProfile
 import com.winlite.components.content.ContentsManager
 import com.winlite.container.Container
 import com.winlite.container.ContainerManager
-import com.winlite.graphics.drivers.OpenGLDriverDefaults
+import com.winlite.graphics.OpenGLDriverDefaults
 import com.winlite.platform.AppUtils
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.RuntimeSelection

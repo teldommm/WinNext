@@ -9,7 +9,7 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.metrics.NativeMetrics
 import com.winlite.runtime.x11.NativeX11View
 import kotlinx.coroutines.Job

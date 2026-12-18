@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.winlite.R
 import com.winlite.container.Container
 import com.winlite.container.SaveProfiles
-import com.winlite.graphics.gpu.GpuTurbo
+import com.winlite.graphics.GpuTurbo
 import com.winlite.input.xinput.DirectXInput
 import com.winlite.runtime.cpu.GameThreadHints
 import com.winlite.ui.components.EditorHudModeChoice

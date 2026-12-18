@@ -1,7 +1,7 @@
 #include "lsfg_dll.h"
 #include "storage/files/io.h"
 
-#define LSFG_FN(name) Java_com_winlite_graphics_lsfg_LosslessScaling_##name
+#define LSFG_FN(name) Java_com_winlite_graphics_LosslessScaling_##name
 extern "C" JNIEXPORT jint JNICALL LSFG_FN(nativeInstall)(JNIEnv* env,jclass,jbyteArray dll,jbyteArray dir) {
     try {
         auto source=winlite::files::path(env,dll);

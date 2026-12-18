@@ -5,7 +5,6 @@ import android.util.Log
 import com.winlite.components.ImageFs
 import com.winlite.components.content.AdrenotoolsManager
 import com.winlite.container.Shortcut
-import com.winlite.graphics.gpu.GPUInformation
 import com.winlite.platform.KeyValueSet
 import com.winlite.runtime.EnvVars
 import com.winlite.storage.FileUtils

@@ -7,8 +7,8 @@ import com.winlite.R
 import com.winlite.components.ImageFs
 import com.winlite.container.AppDefaults
 import com.winlite.container.Shortcut
-import com.winlite.graphics.drivers.GraphicsDriverConfig
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GraphicsDriverConfig
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.DefaultVersion
 import com.winlite.runtime.EnvVars
 import com.winlite.runtime.guest.GuestProcesses

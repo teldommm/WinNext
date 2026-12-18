@@ -16,9 +16,9 @@ import com.winlite.container.SaveProfiles
 import com.winlite.container.SaveRegistry
 import com.winlite.container.Shortcut
 import com.winlite.graphics.GuestGraphicsPreparation
-import com.winlite.graphics.drivers.OpenGLDriverLoader
-import com.winlite.graphics.dxvk.DXVKConfig
-import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.graphics.OpenGLDriverLoader
+import com.winlite.graphics.DXVKConfig
+import com.winlite.graphics.VulkanPacer
 import com.winlite.input.xinput.DirectXInput
 import com.winlite.input.xinput.DirectXInputSlots
 import com.winlite.runtime.guest.GuestProgramLauncherComponent

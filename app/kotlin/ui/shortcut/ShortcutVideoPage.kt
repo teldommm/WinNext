@@ -14,8 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.winlite.R
-import com.winlite.graphics.drivers.OpenGLDriverDefaults
-import com.winlite.graphics.vulkan.VulkanPacer
+import com.winlite.graphics.OpenGLDriverDefaults
+import com.winlite.graphics.VulkanPacer
 import com.winlite.platform.util.StringUtils
 import com.winlite.runtime.x11.SurfaceFormat
 import com.winlite.ui.settings.DriverOption

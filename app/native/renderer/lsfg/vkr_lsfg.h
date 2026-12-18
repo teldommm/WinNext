@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "graphics/vulkan/dispatch/vk_dispatch.h"
+#include "vk_dispatch.h"
 
 #ifdef __cplusplus
 extern "C" {

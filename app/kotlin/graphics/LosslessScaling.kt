@@ -1,4 +1,4 @@
-package com.winlite.graphics.lsfg
+package com.winlite.graphics
 
 import android.content.Context
 import android.net.Uri

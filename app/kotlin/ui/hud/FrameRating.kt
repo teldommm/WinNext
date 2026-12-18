@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.winlite.R
-import com.winlite.graphics.gpu.GPUInformation
+import com.winlite.graphics.GPUInformation
 import com.winlite.platform.metrics.NativeMetrics
 import com.winlite.platform.util.StringUtils
 import kotlinx.coroutines.Job

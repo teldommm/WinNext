@@ -1,4 +1,4 @@
-package com.winlite.graphics.gpu
+package com.winlite.graphics
 
 /**
  * GPU identity the Vulkan wrapper reports instead of the real device (the WRAPPER_* spoof
