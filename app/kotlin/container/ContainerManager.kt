@@ -278,9 +278,16 @@ class ContainerManager(val context: Context) {
         val extracted = TarCompressorUtils.extract(
             TarCompressorUtils.Type.ZSTD, context, "${wineVersion}_container_pattern.tzst", directory, null
         )
-        if (!extracted &&
-            !TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, File(winePath, "prefixPack.txz"), directory)
-        ) return false
+        if (!extracted) {
+            // WineUtils builds drive mappings from the container settings at launch.
+            // A downloaded prefix can contain absolute links from the packager's device.
+            val drives = directory.toPath().toAbsolutePath().normalize().resolve(".wine/dosdevices")
+            val prefix = File(winePath, "prefixPack.txz")
+            val unpacked = TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, prefix, directory) { file, _ ->
+                file.takeUnless { it.toPath().startsWith(drives) }
+            }
+            if (!unpacked) return false
+        }
 
         val system32Source = if (wine.isArm64EC) "aarch64-windows" else "x86_64-windows"
         return extractCommonDlls(wine, system32Source, "system32", directory) &&
