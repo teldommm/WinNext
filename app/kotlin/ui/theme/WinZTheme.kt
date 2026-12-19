@@ -197,14 +197,6 @@ fun sidebarCardFillColor(): Color {
     }
 }
 
-// The selected section and session control need a stronger fill than content cards.
-@Composable
-fun sidebarRailHighlightColor(): Color = when (ThemeManager.currentTheme()) {
-    ThemeType.BLACK -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-    ThemeType.WHITE -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    ThemeType.AMOLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
-}
-
 // One border and one divider color for the whole app (borders used to be drawn at nine
 // different outlineVariant alphas, list dividers at six). Card/field/dialog outlines use
 // hairlineColor(); separators between rows inside a card or list use dividerColor().

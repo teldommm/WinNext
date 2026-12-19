@@ -16,15 +16,21 @@ internal data class InputDefaults(
     val autoHide: Boolean
 ) {
     fun forGame(extra: (String) -> String): InputDefaults {
+        fun flag(key: String, inherited: Boolean) = when (extra(key)) {
+            "1" -> true
+            "0" -> false
+            else -> inherited
+        }
         return copy(
             profile = extra(PROFILE).toIntOrNull()?.takeIf { it >= 0 } ?: profile,
             speed = extra(SPEED).toIntOrNull()?.coerceIn(10, 200) ?: speed,
             mode = extra(MODE).toIntOrNull()?.takeIf { it in 0..2 } ?: mode,
-            relative = when (extra(RELATIVE)) {
-                "1" -> true
-                "0" -> false
-                else -> relative
-            }
+            relative = flag(RELATIVE, relative),
+            tap = flag("tapToClick", tap),
+            hideCursor = flag("hideCursor", hideCursor),
+            showControls = flag("showControls", showControls),
+            feedback = flag("touchFeedback", feedback),
+            autoHide = flag("autoHide", autoHide)
         )
     }
 

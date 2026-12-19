@@ -1,12 +1,10 @@
 package ui.hud
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import graphics.GPUInformation
@@ -17,17 +15,17 @@ import java.util.Locale
 import kotlin.math.hypot
 
 /** Modern game overlay. NativeX11View supplies frame deltas for the active guest window. */
-class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
-    private val prefs = preferences(context)
+class HudView(context: Context, private val prefs: HudSettings) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
     private val panel = HudPanel(density)
     private val graph = HudFrameGraph(density, panel.textSize)
     private val meter = HudFrameMeter()
-    private val sensors by lazy { HudSensors(context, prefs) }
+    @Volatile private var dualCell = prefs.getBoolean(KEY_DUAL_CELL, false)
+    private val sensors by lazy { HudSensors(context, prefs.defaults) { dualCell } }
 
     private var reading = HudSensors.Reading()
-    private var mask = prefs.getInt(KEY_SHOW, SHOW_DEFAULT)
+    private var mask = metricMask(prefs)
     private var outline = prefs.getBoolean(KEY_OUTLINE, true)
     private var vertical = prefs.getBoolean(KEY_VERT, false)
     private var alignRight = prefs.getBoolean(KEY_ALIGN_RIGHT, false)
@@ -53,14 +51,15 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     private var dragging = false
 
     private val parentListener = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> clampToParent(false) }
-    private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            KEY_OUTLINE -> {
+    private val preferenceListener = { key: String ->
+        when {
+            key == KEY_DUAL_CELL -> dualCell = prefs.getBoolean(KEY_DUAL_CELL, false)
+            key == KEY_OUTLINE -> {
                 outline = prefs.getBoolean(KEY_OUTLINE, true)
                 invalidate()
             }
-            KEY_SHOW -> {
-                val nextMask = prefs.getInt(KEY_SHOW, SHOW_DEFAULT)
+            key.startsWith(METRIC_PREFIX) -> {
+                val nextMask = metricMask(prefs)
                 if (mask != nextMask) {
                     mask = nextMask
                     stopStats()
@@ -170,7 +169,7 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     override fun performClick(): Boolean {
         super.performClick()
         vertical = !vertical
-        prefs.edit().putBoolean(KEY_VERT, vertical).apply()
+        prefs.put(KEY_VERT to vertical)
         updatePanel()
         return true
     }
@@ -184,9 +183,9 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
+        prefs.onChanged = preferenceListener
         (parent as? View)?.addOnLayoutChangeListener(parentListener)
-        mask = prefs.getInt(KEY_SHOW, SHOW_DEFAULT)
+        mask = metricMask(prefs)
         outline = prefs.getBoolean(KEY_OUTLINE, true)
         refreshAverage()
         updatePanel()
@@ -194,7 +193,7 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     }
 
     override fun onDetachedFromWindow() {
-        prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+        prefs.onChanged = null
         (parent as? View)?.removeOnLayoutChangeListener(parentListener)
         cancelTouch()
         stopStats()
@@ -263,15 +262,12 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
 
     fun enableByUser() {
         userEnabled = true
-        prefs.edit().putBoolean(KEY_VIS, true).apply()
         visibility = VISIBLE
         refreshWork()
     }
 
-    @JvmOverloads
-    fun disableByUser(savePrefs: Boolean = true) {
+    fun disableByUser() {
         userEnabled = false
-        if (savePrefs) prefs.edit().putBoolean(KEY_VIS, false).apply()
         visibility = GONE
         refreshWork()
     }
@@ -331,13 +327,13 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     fun setHudScale(scale: Float, persist: Boolean) {
         requestedScale = scale
         clampToParent(persist)
-        if (persist) prefs.edit().putFloat(KEY_SCALE, scale).apply()
+        if (persist) prefs.put(KEY_SCALE to scale)
     }
 
     fun setHudAlpha(alpha: Float, persist: Boolean) {
         val value = alpha.coerceIn(0f, 1f)
         applyHudAlpha(value)
-        if (persist) prefs.edit().putInt(KEY_ALPHA, (value * 100).toInt()).apply()
+        if (persist) prefs.put(KEY_ALPHA to Math.round(value * 100f))
         invalidate()
     }
 
@@ -367,20 +363,7 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     }
 
     private fun savePosition() {
-        prefs.edit().putFloat(KEY_X, x).putFloat(KEY_Y, y).putBoolean(KEY_ALIGN_RIGHT, alignRight).apply()
-    }
-
-    fun resetLayout() {
-        resetSavedLayout(context)
-        resetSavedMetrics(context)
-        alignRight = false
-        x = DEFAULT_POS
-        y = DEFAULT_POS
-        requestedScale = 1f
-        applyHudAlpha(DEFAULT_ALPHA_PERCENT / 100f)
-        vertical = false
-        updatePanel()
-        requestLayout()
+        prefs.put(KEY_X to x, KEY_Y to y, KEY_ALIGN_RIGHT to alignRight)
     }
 
     companion object {
@@ -401,8 +384,7 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         const val SHOW_FRAME_GRAPH = 1 shl 12
         const val SHOW_AVG_MS = 1 shl 13
 
-        internal const val KEY_VIS = "hud_vis"
-        private const val KEY_SHOW = "hud_show"
+        private const val METRIC_PREFIX = "hud_metric_"
         private const val KEY_X = "hud_x"
         private const val KEY_Y = "hud_y"
         private const val KEY_SCALE = "hud_scale"
@@ -427,38 +409,30 @@ class HudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             }
         }
 
-        internal fun preferences(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
         internal fun fitScale(requested: Float, width: Int, height: Int, availableWidth: Int, availableHeight: Int): Float {
             if (width <= 0 || height <= 0 || availableWidth <= 0 || availableHeight <= 0) return requested
             return minOf(requested, availableWidth.toFloat() / width, availableHeight.toFloat() / height)
         }
 
-        fun isOptionEnabled(context: Context, bit: Int): Boolean =
-            preferences(context).getInt(KEY_SHOW, SHOW_DEFAULT) and bit != 0
-
-        fun setOptionPreference(context: Context, bit: Int, enabled: Boolean) {
-            val prefs = preferences(context)
-            val flags = prefs.getInt(KEY_SHOW, SHOW_DEFAULT)
-            prefs.edit().putInt(KEY_SHOW, if (enabled) flags or bit else flags and bit.inv()).apply()
+        private fun metricMask(prefs: HudSettings): Int {
+            var flags = 0
+            var remaining = SHOW_DEFAULT
+            while (remaining != 0) {
+                val bit = Integer.lowestOneBit(remaining)
+                if (isOptionEnabled(prefs, bit)) flags = flags or bit
+                remaining = remaining xor bit
+            }
+            return flags
         }
 
-        @JvmStatic
-        fun getSavedScalePercent(context: Context): Int = Math.round(preferences(context).getFloat(KEY_SCALE, 1f) * 50f)
+        fun isOptionEnabled(prefs: HudSettings, bit: Int): Boolean =
+            prefs.getBoolean(METRIC_PREFIX + bit, prefs.defaults.getInt("hud_show", SHOW_DEFAULT) and bit != 0)
 
-        @JvmStatic
-        fun getSavedAlphaPercent(context: Context): Int = preferences(context).getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT)
-
-        @JvmStatic
-        fun resetSavedMetrics(context: Context) {
-            preferences(context).edit().putInt(KEY_SHOW, SHOW_DEFAULT)
-                .remove(KEY_DUAL_CELL).remove(HudBatteryCurrent.KEY_UNIT_BM).remove(HudBatteryCurrent.KEY_UNIT_SYSFS).apply()
+        fun setOptionPreference(prefs: HudSettings, bit: Int, enabled: Boolean) {
+            prefs.put(METRIC_PREFIX + bit to enabled)
         }
 
-        @JvmStatic
-        fun resetSavedLayout(context: Context) {
-            preferences(context).edit().remove(KEY_X).remove(KEY_Y).remove(KEY_SCALE).remove(KEY_ALPHA)
-                .remove(KEY_OUTLINE).remove(KEY_VERT).remove(KEY_ALIGN_RIGHT).apply()
-        }
+        fun getSavedScalePercent(prefs: HudSettings): Int = Math.round(prefs.getFloat(KEY_SCALE, 1f) * 50f)
+        fun getSavedAlphaPercent(prefs: HudSettings): Int = prefs.getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT)
     }
 }

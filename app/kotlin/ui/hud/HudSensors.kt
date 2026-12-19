@@ -12,7 +12,11 @@ import kotlin.math.abs
 import ui.hud.HudView.Companion as Options
 
 /** Reads native metrics on the shared sampler and publishes a complete reading to the view. */
-internal class HudSensors(private val context: Context, private val prefs: SharedPreferences) {
+internal class HudSensors(
+    private val context: Context,
+    prefs: SharedPreferences,
+    private val dualCell: () -> Boolean = { false }
+) {
     data class Reading(
         val gpu: String = UNAVAILABLE,
         val cpu: String = UNAVAILABLE,
@@ -99,7 +103,7 @@ internal class HudSensors(private val context: Context, private val prefs: Share
         if (watts.isNaN() && metrics[NativeMetrics.WATTS] != 0L) {
             watts = abs(metrics[NativeMetrics.WATTS]) / 1_000_000f
         }
-        if (prefs.getBoolean(Options.KEY_DUAL_CELL, false)) watts *= 2f
+        if (dualCell()) watts *= 2f
         val power = if (watts.isNaN()) UNAVAILABLE else {
             val mw = Math.round(watts * 1000f)
             val sign = when {

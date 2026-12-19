@@ -2,7 +2,6 @@ package ui.hud
 
 import android.content.Context
 import android.graphics.drawable.Drawable
-import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,13 +15,11 @@ import platform.util.StringUtils
 import java.util.Locale
 
 /** Classic HUD showing the native renderer's frame rate and system memory. */
-class FrameRating @JvmOverloads constructor(
+class FrameRating(
     context: Context,
     private val graphicsDriverConfig: Map<String, String>,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-) : FrameLayout(context, attrs, defStyleAttr) {
-    private val prefs = HudView.preferences(context)
+    private val prefs: HudSettings
+) : FrameLayout(context) {
     private val rowBackgrounds = ArrayList<Drawable>()
     private val content = LayoutInflater.from(context).inflate(R.layout.frame_rating, this, false)
     private val fpsView = content.findViewById<TextView>(R.id.TVFPS)
@@ -125,15 +122,12 @@ class FrameRating @JvmOverloads constructor(
 
     fun enableByUser() {
         userEnabled = true
-        prefs.edit().putBoolean(HudView.KEY_VIS, true).apply()
         visibility = VISIBLE
         refreshMemory()
     }
 
-    @JvmOverloads
-    fun disableByUser(savePrefs: Boolean = true) {
+    fun disableByUser() {
         userEnabled = false
-        if (savePrefs) prefs.edit().putBoolean(HudView.KEY_VIS, false).apply()
         visibility = GONE
         stopMemory()
         resetNativeFrameCounter()
@@ -176,19 +170,13 @@ class FrameRating @JvmOverloads constructor(
     fun setHudScale(scale: Float, persist: Boolean) {
         requestedScale = scale
         applyFittedScale()
-        if (persist) prefs.edit().putFloat(KEY_SCALE, scale).apply()
+        if (persist) prefs.put(KEY_SCALE to scale)
     }
 
     fun setHudAlpha(alpha: Float, persist: Boolean) {
         val value = alpha.coerceIn(0f, 1f)
         applyBackgroundAlpha(value)
-        if (persist) prefs.edit().putInt(KEY_ALPHA, Math.round(value * 100f)).apply()
-    }
-
-    fun resetLayout() {
-        resetSavedLayout(context)
-        setHudScale(1f, false)
-        applyBackgroundAlpha(HudView.DEFAULT_ALPHA_PERCENT / 100f)
+        if (persist) prefs.put(KEY_ALPHA to Math.round(value * 100f))
     }
 
     private fun applyBackgroundAlpha(alpha: Float) {
@@ -203,16 +191,11 @@ class FrameRating @JvmOverloads constructor(
         private const val KEY_ALPHA = "classic_hud_alpha_int"
 
         @JvmStatic
-        fun resetSavedLayout(context: Context) {
-            HudView.preferences(context).edit().remove(KEY_SCALE).remove(KEY_ALPHA).apply()
-        }
+        fun getSavedScalePercent(prefs: HudSettings): Int =
+            Math.round(prefs.getFloat(KEY_SCALE, 1f) * 50f)
 
         @JvmStatic
-        fun getSavedScalePercent(context: Context): Int =
-            Math.round(HudView.preferences(context).getFloat(KEY_SCALE, 1f) * 50f)
-
-        @JvmStatic
-        fun getSavedAlphaPercent(context: Context): Int =
-            HudView.preferences(context).getInt(KEY_ALPHA, HudView.DEFAULT_ALPHA_PERCENT)
+        fun getSavedAlphaPercent(prefs: HudSettings): Int =
+            prefs.getInt(KEY_ALPHA, HudView.DEFAULT_ALPHA_PERCENT)
     }
 }

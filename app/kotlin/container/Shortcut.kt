@@ -129,18 +129,20 @@ class Shortcut internal constructor(
     internal fun hasPendingSettings(): Boolean = synchronized(Shortcut::class.java) { pendingExtras.isNotEmpty() }
 
     internal fun saveOptions(vararg changes: Pair<String, String?>): Boolean =
-        GuestProcesses.withContainerEdits(container.id) {
-            synchronized(Shortcut::class.java) {
-                val before = pendingExtras.toMap()
-                val options = changes.associate { it.first to getExtra(it.first, null) }
-                changes.forEach { (key, value) -> putExtra(key, value) }
-                if (saveSessionData()) return@synchronized true
-                options.forEach(::putExtra)
-                pendingExtras.clear()
-                pendingExtras.putAll(before)
-                false
-            }
-        } ?: false
+        GuestProcesses.withContainerEdits(container.id) { saveLiveOptions(*changes) } ?: false
+
+    /** The running game already owns the container. Discard failed edits before the next write. */
+    internal fun saveLiveOptions(vararg changes: Pair<String, String?>): Boolean =
+        synchronized(Shortcut::class.java) {
+            val before = pendingExtras.toMap()
+            val options = changes.associate { it.first to getExtra(it.first, null) }
+            changes.forEach { (key, value) -> putExtra(key, value) }
+            if (saveSessionData()) return@synchronized true
+            options.forEach(::putExtra)
+            pendingExtras.clear()
+            pendingExtras.putAll(before)
+            false
+        }
 
     fun saveData(): Boolean =
         GuestProcesses.withContainerEdits(container.id) { saveSessionData() } ?: false

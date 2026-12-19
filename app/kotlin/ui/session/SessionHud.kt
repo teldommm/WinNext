@@ -2,19 +2,17 @@ package ui.session
 
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.Toast
+import ui.hud.HudSettings
 import app.resources.R
 import container.Container
 import container.Shortcut
 import runtime.x11.NativeX11View
-import ui.UiStrings
 import ui.hud.FrameRating
 import ui.hud.HudView
 import ui.session.sidebar.HudPanelCallbacks
 import ui.session.sidebar.HudPanelState
 import ui.session.sidebar.HudSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
-import ui.toast.WinToast
 
 internal class SessionHud(
     private val activity: XServerDisplayActivity,
@@ -24,6 +22,7 @@ internal class SessionHud(
     private val container: Container?,
     private val shortcut: Shortcut?
 ) {
+    private val prefs = HudSettings(activity, shortcut)
     private var classicHud: FrameRating? = null
     private var modernHud: HudView? = null
 
@@ -39,9 +38,9 @@ internal class SessionHud(
             else -> resolveMode(container, shortcut)
         }
         val state = HudPanelState(
-            currentMode != 0, currentMode == 2, HudView.getSavedScalePercent(activity),
-            HudView.getSavedAlphaPercent(activity), FrameRating.getSavedScalePercent(activity),
-            FrameRating.getSavedAlphaPercent(activity), enableLogs
+            prefs, currentMode != 0, currentMode == 2, HudView.getSavedScalePercent(prefs),
+            HudView.getSavedAlphaPercent(prefs), FrameRating.getSavedScalePercent(prefs),
+            FrameRating.getSavedAlphaPercent(prefs), enableLogs
         )
         HudSidebarPanelHost.attach(sidebar, R.id.LLSubFPS, state, object : HudPanelCallbacks {
             override fun onHudMasterToggled(enabled: Boolean, styleIsModern: Boolean) {
@@ -58,8 +57,8 @@ internal class SessionHud(
 
             override fun onStyleChanged(isModern: Boolean) {
                 val style = if (isModern) 2 else 1
-                classicHud?.disableByUser(false)
-                modernHud?.disableByUser(false)
+                classicHud?.disableByUser()
+                modernHud?.disableByUser()
                 enableHudLazily(style)
                 saveHudMode(style)
             }
@@ -73,21 +72,6 @@ internal class SessionHud(
                 if (isModern) modernHud?.setHudAlpha(percent / 100f, commit) else classicHud?.setHudAlpha(percent / 100f, commit)
             }
 
-            override fun onResetHudLayout(isModern: Boolean) {
-                val modern = modernHud
-                val classic = classicHud
-                when {
-                    isModern && modern != null -> modern.resetLayout()
-                    isModern -> {
-                        HudView.resetSavedLayout(activity)
-                        HudView.resetSavedMetrics(activity)
-                    }
-                    classic != null -> classic.resetLayout()
-                    else -> FrameRating.resetSavedLayout(activity)
-                }
-                WinToast.show(activity, UiStrings.get(R.string.ui_hud_layout_reset), Toast.LENGTH_SHORT)
-            }
-
             override fun onShowLogs() {
                 showLogs()
             }
@@ -96,7 +80,7 @@ internal class SessionHud(
 
     private fun enableHudLazily(style: Int) {
         if (style == 2) {
-            val hud = modernHud ?: HudView(activity).also {
+            val hud = modernHud ?: HudView(activity, prefs).also {
                 modernHud = it
                 it.visibility = View.GONE
                 root.addView(it)
@@ -104,7 +88,7 @@ internal class SessionHud(
             hud.enableByUser()
             renderer.setFrameRating(hud)
         } else {
-            val hud = classicHud ?: FrameRating(activity, graphicsDriverConfig).also {
+            val hud = classicHud ?: FrameRating(activity, graphicsDriverConfig, prefs).also {
                 classicHud = it
                 it.visibility = View.GONE
                 root.addView(it, FrameLayout.LayoutParams(
@@ -117,17 +101,7 @@ internal class SessionHud(
     }
 
     private fun saveHudMode(mode: Int) {
-        val selected = shortcut
-        if (selected != null) {
-            selected.putExtra("hudMode", mode.toString())
-            if (!selected.saveSessionData()) WinToast.show(activity, R.string.ui_shortcut_save_failed)
-        } else {
-            container?.let {
-                it.putExtra("hudMode", mode.toString())
-                it.isShowFPS = mode != 0
-                if (!it.saveSessionData()) WinToast.show(activity, R.string.ui_container_save_failed)
-            }
-        }
+        shortcut.saveGameOptions(activity, "hudMode" to mode.toString())
     }
 
     companion object {

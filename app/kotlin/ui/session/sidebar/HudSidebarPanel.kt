@@ -1,6 +1,6 @@
 package ui.session.sidebar
 
-import android.content.Context
+import ui.hud.HudSettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,43 +11,41 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import ui.hud.HudView
 import ui.theme.RevealSection
 import ui.theme.accentCheckboxColors
-import ui.theme.controlAccentColor
 import ui.uiStr
 import kotlin.math.roundToInt
 
-// What the panel needs to render one frame. The scale/alpha percents must be the actually-persisted
-// values (HudView / FrameRating .getSavedScalePercent/getSavedAlphaPercent) — they used to be
-// seeded at 0 regardless of the saved value, causing the sliders to always open at 0%. Fixed at the
-// call site in XServerDisplayActivity.setupSidebarHudControls(). Modern and Classic keep separate
-// size/opacity settings, so each has its own pair.
-data class HudPanelState(
-    val hudOn: Boolean,
-    val isModernStyle: Boolean,
-    val hudScalePercent: Int,
-    val hudAlphaPercent: Int,
-    val classicScalePercent: Int,
-    val classicAlphaPercent: Int,
+class HudPanelState(
+    val preferences: HudSettings,
+    hudOn: Boolean,
+    isModernStyle: Boolean,
+    hudScalePercent: Int,
+    hudAlphaPercent: Int,
+    classicScalePercent: Int,
+    classicAlphaPercent: Int,
     val showLogsRow: Boolean
-)
+) {
+    var hudOn by mutableStateOf(hudOn)
+    var isModernStyle by mutableStateOf(isModernStyle)
+    var hudScalePercent by mutableStateOf(hudScalePercent)
+    var hudAlphaPercent by mutableStateOf(hudAlphaPercent)
+    var classicScalePercent by mutableStateOf(classicScalePercent)
+    var classicAlphaPercent by mutableStateOf(classicAlphaPercent)
+}
 
 interface HudPanelCallbacks {
     fun onHudMasterToggled(enabled: Boolean, styleIsModern: Boolean)
@@ -55,42 +53,29 @@ interface HudPanelCallbacks {
     /** commit = false while dragging (live preview only), true once on release (persist). */
     fun onHudScale(percent: Int, commit: Boolean, isModern: Boolean)
     fun onHudAlpha(percent: Int, commit: Boolean, isModern: Boolean)
-    fun onResetHudLayout(isModern: Boolean)
     fun onShowLogs()
 }
 
 object HudSidebarPanelHost {
     @JvmStatic
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: HudPanelState, callbacks: HudPanelCallbacks) {
-        sidebar.setPanel(panelId) { HudSidebarPanel(state, callbacks) }
+        sidebar.setPanel(panelId) { quick ->
+            if (quick) SidebarToggleRow("Show HUD", state.hudOn, onCheckedChange = {
+                state.hudOn = it
+                callbacks.onHudMasterToggled(it, state.isModernStyle)
+            }) else HudSidebarPanel(state, callbacks)
+        }
     }
 }
 
 private val HUD_STYLE_LABELS = listOf("Classic", "Modern")
 
-// Slider positions for the default HUD layout (HudView / FrameRating .resetLayout): size 50% =
-// 1.0x.
-private const val HUD_DEFAULT_SCALE_PERCENT = 50f
-private val HUD_DEFAULT_ALPHA_PERCENT = HudView.DEFAULT_ALPHA_PERCENT.toFloat()
-
 @Composable
 private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) {
-    val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences(HudView.PREFS, Context.MODE_PRIVATE) }
-    var hudOn by remember { mutableStateOf(state.hudOn) }
-    var isModern by remember { mutableStateOf(state.isModernStyle) }
-    // Hoisted (not inside the cards) so "Reset HUD Layout" can snap the sliders back and they keep
-    // their value while the HUD is toggled off and on, or the style is switched back and forth.
-    var modernScale by remember { mutableStateOf(state.hudScalePercent.toFloat()) }
-    var modernAlpha by remember { mutableStateOf(state.hudAlphaPercent.toFloat()) }
+    val prefs = state.preferences
     var modernOutline by remember(prefs) { mutableStateOf(prefs.getBoolean(HudView.KEY_OUTLINE, true)) }
-    var classicScale by remember { mutableStateOf(state.classicScalePercent.toFloat()) }
-    var classicAlpha by remember { mutableStateOf(state.classicAlphaPercent.toFloat()) }
-    val scale = if (isModern) modernScale else classicScale
-    val alpha = if (isModern) modernAlpha else classicAlpha
-    // Bumped by Reset: the metric checkboxes and the dual-cell toggle keep their own copy of the
-    // prefs, so they are re-created (and re-read) when the prefs are put back to defaults.
-    var metricsGeneration by remember { mutableStateOf(0) }
+    val scale = (if (state.isModernStyle) state.hudScalePercent else state.classicScalePercent).toFloat()
+    val alpha = (if (state.isModernStyle) state.hudAlphaPercent else state.classicAlphaPercent).toFloat()
 
     Column(
         modifier = Modifier
@@ -101,43 +86,40 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
 
         SidebarToggleRow(
             label = uiStr(R.string.ui_enable_hud),
-            checked = hudOn,
+            checked = state.hudOn,
             onCheckedChange = {
-                hudOn = it
-                callbacks.onHudMasterToggled(it, isModern)
+                state.hudOn = it
+                callbacks.onHudMasterToggled(it, state.isModernStyle)
             }
         )
 
-        RevealSection(visible = hudOn) {
+        RevealSection(visible = state.hudOn) {
             SidebarGap()
             SidebarCard {
                 SidebarDropdownField(
                     caption = uiStr(R.string.ui_style),
                     options = HUD_STYLE_LABELS,
-                    selectedIndex = if (isModern) 1 else 0,
+                    selectedIndex = if (state.isModernStyle) 1 else 0,
                     onSelect = { index ->
                         val modern = index == 1
-                        isModern = modern
+                        state.isModernStyle = modern
                         callbacks.onStyleChanged(modern)
                     }
                 )
             }
         }
 
-        // Metrics only exist on the Modern HUD. Everything below is shown only while the HUD is on
-        // (previously gated on isModern alone, so it stayed visible under a disabled HUD while the
-        // Style picker right above was already hidden).
-        RevealSection(visible = hudOn && isModern) {
+        RevealSection(visible = state.hudOn && state.isModernStyle) {
             SidebarGap()
             SidebarCard {
                 SidebarSectionTitle(uiStr(R.string.ui_hud_metrics))
                 Spacer(Modifier.height(4.dp))
-                key(metricsGeneration) { HudMetricsGrid() }
+                HudMetricsGrid(prefs)
             }
         }
 
         // Size and opacity: both styles, each with its own saved values.
-        RevealSection(visible = hudOn) {
+        RevealSection(visible = state.hudOn) {
             SidebarGap()
             SidebarCard {
                 SidebarSlider(
@@ -145,10 +127,10 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                     valueText = "${scale.roundToInt()}%",
                     value = scale,
                     onValueChange = {
-                        if (isModern) modernScale = it else classicScale = it
-                        callbacks.onHudScale(it.toInt(), false, isModern)
+                        if (state.isModernStyle) state.hudScalePercent = it.roundToInt() else state.classicScalePercent = it.roundToInt()
+                        callbacks.onHudScale(it.roundToInt(), false, state.isModernStyle)
                     },
-                    onValueChangeFinished = { callbacks.onHudScale(scale.toInt(), true, isModern) },
+                    onValueChangeFinished = { callbacks.onHudScale(if (state.isModernStyle) state.hudScalePercent else state.classicScalePercent, true, state.isModernStyle) },
                     valueRange = 0f..100f
                 )
                 Spacer(Modifier.height(6.dp))
@@ -157,40 +139,24 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                     valueText = "${alpha.roundToInt()}%",
                     value = alpha,
                     onValueChange = {
-                        if (isModern) modernAlpha = it else classicAlpha = it
-                        callbacks.onHudAlpha(it.toInt(), false, isModern)
+                        if (state.isModernStyle) state.hudAlphaPercent = it.roundToInt() else state.classicAlphaPercent = it.roundToInt()
+                        callbacks.onHudAlpha(it.roundToInt(), false, state.isModernStyle)
                     },
-                    onValueChangeFinished = { callbacks.onHudAlpha(alpha.toInt(), true, isModern) },
+                    onValueChangeFinished = { callbacks.onHudAlpha(if (state.isModernStyle) state.hudAlphaPercent else state.classicAlphaPercent, true, state.isModernStyle) },
                     valueRange = 0f..100f
                 )
-                if (isModern) {
+                if (state.isModernStyle) {
                     SidebarInlineToggle(
                         label = uiStr(R.string.ui_hud_outline),
                         checked = modernOutline,
                         onCheckedChange = {
                             modernOutline = it
-                            prefs.edit().putBoolean(HudView.KEY_OUTLINE, it).apply()
+                            prefs.put(HudView.KEY_OUTLINE to it)
                         }
                     )
                 }
             }
 
-            // Puts the current style's HUD back to its defaults: 1.0x size and 50% opacity for
-            // both. For Modern, also restore the top-left corner, horizontal layout, default metrics and
-            // dual-cell correction off. Doesn't change whether the HUD is on.
-            SidebarGap()
-            SidebarActionRow(label = uiStr(R.string.ui_reset_hud_layout)) {
-                callbacks.onResetHudLayout(isModern)
-                if (isModern) {
-                    modernScale = HUD_DEFAULT_SCALE_PERCENT
-                    modernAlpha = HUD_DEFAULT_ALPHA_PERCENT
-                    modernOutline = true
-                    metricsGeneration++
-                } else {
-                    classicScale = HUD_DEFAULT_SCALE_PERCENT
-                    classicAlpha = HUD_DEFAULT_ALPHA_PERCENT
-                }
-            }
         }
 
         if (state.showLogsRow) {
@@ -200,38 +166,34 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
     }
 }
 
-// Fully self-contained: reads/writes HudView's own static prefs directly — no Java
-// round-trip needed since HudView's rendering already reacts to the same prefs key
-// through its own SharedPreferences.OnSharedPreferenceChangeListener.
 @Composable
-private fun HudMetricsGrid() {
-    val context = LocalContext.current
-    MetricCheckboxRow(context, "FPS", HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
-    MetricCheckboxRow(context, "AVG ms", HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
-    MetricCheckboxRow(context, uiStr(R.string.ui_gpu_usage), HudView.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), HudView.SHOW_GPU_NAME)
-    MetricCheckboxRow(context, uiStr(R.string.ui_cpu_usage), HudView.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), HudView.SHOW_CPU_TEMP)
-    MetricCheckboxRow(context, "RAM", HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
-    MetricCheckboxRow(context, uiStr(R.string.ui_battery_temp), HudView.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), HudView.SHOW_CHARGE_STATE)
+private fun HudMetricsGrid(prefs: HudSettings) {
+    MetricCheckboxRow(prefs, "FPS", HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
+    MetricCheckboxRow(prefs, "AVG ms", HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_gpu_usage), HudView.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), HudView.SHOW_GPU_NAME)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_cpu_usage), HudView.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), HudView.SHOW_CPU_TEMP)
+    MetricCheckboxRow(prefs, "RAM", HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_battery_temp), HudView.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), HudView.SHOW_CHARGE_STATE)
     Spacer(Modifier.height(6.dp))
-    DualCellRow(context)
+    DualCellRow(prefs)
 }
 
 @Composable
-private fun MetricCheckboxRow(context: Context, leftLabel: String, leftBit: Int, rightLabel: String, rightBit: Int) {
+private fun MetricCheckboxRow(prefs: HudSettings, leftLabel: String, leftBit: Int, rightLabel: String, rightBit: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MetricCheckbox(context, leftLabel, leftBit, Modifier.weight(1f))
-        MetricCheckbox(context, rightLabel, rightBit, Modifier.weight(1f))
+        MetricCheckbox(prefs, leftLabel, leftBit, Modifier.weight(1f))
+        MetricCheckbox(prefs, rightLabel, rightBit, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: Modifier) {
-    var checked by remember { mutableStateOf(HudView.isOptionEnabled(context, bit)) }
+private fun MetricCheckbox(prefs: HudSettings, label: String, bit: Int, modifier: Modifier) {
+    var checked by remember { mutableStateOf(HudView.isOptionEnabled(prefs, bit)) }
     // The whole cell is the touch target, so the Checkbox itself takes no click handler: that
     // drops Material's forced 48dp touch box around it (it drew only ~20dp but reserved 48),
     // which is what squeezed "Battery Temp" / "CPU Usage" into "…" in half the sidebar width.
@@ -240,7 +202,7 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
             .heightIn(min = 40.dp)
             .toggleable(value = checked, role = Role.Checkbox) {
                 checked = it
-                HudView.setOptionPreference(context, bit, it)
+                HudView.setOptionPreference(prefs, bit, it)
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -262,15 +224,14 @@ private fun MetricCheckbox(context: Context, label: String, bit: Int, modifier: 
 }
 
 @Composable
-private fun DualCellRow(context: Context) {
-    val prefs = remember { context.getSharedPreferences(HudView.PREFS, Context.MODE_PRIVATE) }
+private fun DualCellRow(prefs: HudSettings) {
     var checked by remember { mutableStateOf(prefs.getBoolean(HudView.KEY_DUAL_CELL, false)) }
     SidebarInlineToggle(
         label = uiStr(R.string.ui_dual_cell_correction),
         checked = checked,
         onCheckedChange = {
             checked = it
-            prefs.edit().putBoolean(HudView.KEY_DUAL_CELL, it).apply()
+            prefs.put(HudView.KEY_DUAL_CELL to it)
         }
     )
 }

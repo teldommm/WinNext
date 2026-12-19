@@ -241,7 +241,6 @@ class WinHandler(
         if (!isValidSlot(slot)) return
         if (!enabled) triggerVibration(0, 0, 0, slot)
         vibrationEnabledSlots[slot] = enabled
-        preferences.edit().putBoolean("vibration_slot_$slot", enabled).apply()
     }
 
     fun getMaxControllers(): Int = MAX_CONTROLLERS

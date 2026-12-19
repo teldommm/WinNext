@@ -28,15 +28,21 @@ import kotlin.math.roundToInt
 
 // ---------- Graphics panel ----------
 
-data class GraphicsPanelState(
-    val fpsLimit: Int,
-    val upscalerEnabled: Boolean,
-    val upscalerMode: Int,
-    val sharpnessPercent: Int,
-    val postEffect: Int,
-    val effectStrengthPercent: Int,
+class GraphicsPanelState(
+    fpsLimit: Int,
+    filter: Int,
+    sharpnessPercent: Int,
+    postEffect: Int,
+    effectStrengthPercent: Int,
     val lsfg: LsfgPanelState
-)
+) {
+    var fpsLimit by mutableStateOf(fpsLimit)
+    var filter by mutableStateOf(filter)
+    var lastLimit = fpsLimit.takeIf { it > 0 } ?: 60
+    var sharpnessPercent by mutableStateOf(sharpnessPercent)
+    var postEffect by mutableStateOf(postEffect)
+    var effectStrengthPercent by mutableStateOf(effectStrengthPercent)
+}
 
 private val LSFG_MULTIPLIER_LABELS = listOf("2×", "3×", "4×")
 // Motion estimation scale in percent, using the Ludashi LSFG presets.
@@ -74,14 +80,13 @@ class LsfgPanelState(
 
 interface GraphicsPanelCallbacks {
     fun onFpsLimitChanged(fps: Int)
-    fun onUpscalerToggled(enabled: Boolean)
-    fun onUpscalerModeChanged(mode: Int)
-    fun onSharpnessChanged(percent: Int)
+    fun onFilterChanged()
+    fun onSharpnessChanged()
     fun onSharpnessCommitted(percent: Int)
     fun onPostEffectChanged(effect: Int)
-    fun onEffectStrengthChanged(percent: Int)
+    fun onEffectStrengthChanged()
     fun onEffectStrengthCommitted(percent: Int)
-    fun onLsfgChanged(qualitySelected: Boolean)
+    fun onLsfgChanged()
 }
 
 object GraphicsSidebarPanelHost {
@@ -92,12 +97,25 @@ object GraphicsSidebarPanelHost {
         state: GraphicsPanelState,
         callbacks: GraphicsPanelCallbacks
     ) {
-        sidebar.setPanel(panelId) { GraphicsSidebarPanel(state, callbacks) }
+        sidebar.setPanel(panelId) { quick ->
+            fun changeLimit(fps: Int) {
+                if (state.fpsLimit == fps) return
+                if (fps > 0) state.lastLimit = fps
+                state.fpsLimit = fps
+                callbacks.onFpsLimitChanged(fps)
+            }
+            if (quick) {
+                SidebarToggleRow("Frame limit", state.fpsLimit > 0) {
+                    changeLimit(if (it) state.lastLimit else 0)
+                }
+            }
+            if (!quick || state.fpsLimit > 0) FpsLimiterCard(state.fpsLimit, ::changeLimit)
+            if (!quick) GraphicsSidebarPanel(state, callbacks)
+        }
     }
 }
 
-private const val FIRST_UPSCALER_MODE = 2
-private val UPSCALERS = listOf("SGSR", "SGSR+", "SGSR HQ")
+private val FILTERS = listOf("Bilinear", "Nearest neighbor", "SGSR", "SGSR+", "SGSR HQ")
 // The list index is the effect ID sent to the Vulkan shaders.
 private val POST_EFFECTS = listOf(
     "Off", "DLS", "HDR", "Natural", "Game Clarity", "Cinematic", "Vivid", "Competitive",
@@ -114,59 +132,28 @@ private fun GraphicsSidebarPanel(
     state: GraphicsPanelState,
     callbacks: GraphicsPanelCallbacks
 ) {
-    var upscalerEnabled by remember { mutableStateOf(state.upscalerEnabled) }
-    var upscalerMode by remember { mutableStateOf(state.upscalerMode) }
-    var sharpness by remember { mutableStateOf(state.sharpnessPercent) }
-    var effect by remember { mutableStateOf(state.postEffect) }
-    var effectStrength by remember { mutableStateOf(state.effectStrengthPercent) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        SidebarPanelTitle(uiStr(R.string.ui_rendering))
-
-        FpsLimiterCard(
-            initialFps = state.fpsLimit,
-            onFpsChanged = callbacks::onFpsLimitChanged
-        )
-
-        SidebarGap()
+    Column(Modifier.fillMaxWidth()) {
         SidebarCard {
-            SidebarInlineToggle(
-                label = uiStr(R.string.ui_super_resolution),
-                checked = upscalerEnabled,
-                onCheckedChange = {
-                    upscalerEnabled = it
-                    callbacks.onUpscalerToggled(it)
+            SidebarDropdownField(
+                caption = uiStr(R.string.ui_texture_filter),
+                options = FILTERS,
+                selectedIndex = state.filter,
+                onSelect = {
+                    state.filter = it
+                    callbacks.onFilterChanged()
                 }
             )
-            RevealSection(visible = upscalerEnabled) {
-                Spacer(Modifier.height(8.dp))
-                SidebarDropdownField(
-                    caption = uiStr(R.string.ui_upscaler_mode),
-                    options = UPSCALERS,
-                    selectedIndex = upscalerMode - FIRST_UPSCALER_MODE,
-                    onSelect = { index ->
-                        upscalerMode = index + FIRST_UPSCALER_MODE
-                        callbacks.onUpscalerModeChanged(upscalerMode)
-                    }
-                )
-            }
-            RevealSection(visible = upscalerEnabled) {
+            RevealSection(visible = state.filter in 2..4) {
                 Spacer(Modifier.height(12.dp))
-                var sharpnessDraft by remember(upscalerEnabled) { mutableStateOf(sharpness.toFloat()) }
                 SidebarSlider(
                     label = uiStr(R.string.ui_sharpness),
-                    valueText = "$sharpness%",
-                    value = sharpnessDraft,
+                    valueText = "${state.sharpnessPercent}%",
+                    value = state.sharpnessPercent.toFloat(),
                     onValueChange = {
-                        sharpnessDraft = it
-                        sharpness = it.toInt()
-                        callbacks.onSharpnessChanged(it.toInt())
+                        state.sharpnessPercent = it.roundToInt()
+                        callbacks.onSharpnessChanged()
                     },
-                    onValueChangeFinished = { callbacks.onSharpnessCommitted(sharpnessDraft.toInt()) },
+                    onValueChangeFinished = { callbacks.onSharpnessCommitted(state.sharpnessPercent) },
                     valueRange = 0f..100f
                 )
             }
@@ -179,23 +166,23 @@ private fun GraphicsSidebarPanel(
             SidebarDropdownField(
                 caption = uiStr(R.string.ui_effect),
                 options = POST_EFFECTS,
-                selectedIndex = effect,
+                selectedIndex = state.postEffect,
                 onSelect = { index ->
-                    effect = index
-                    callbacks.onPostEffectChanged(effect)
+                    state.postEffect = index
+                    callbacks.onPostEffectChanged(state.postEffect)
                 }
             )
-            RevealSection(visible = effect in 1 until POST_EFFECTS.size) {
+            RevealSection(visible = state.postEffect in 1 until POST_EFFECTS.size) {
                 Spacer(Modifier.height(12.dp))
                 SidebarSlider(
                     label = uiStr(R.string.ui_strength),
-                    valueText = "$effectStrength%",
-                    value = effectStrength.toFloat(),
+                    valueText = "${state.effectStrengthPercent}%",
+                    value = state.effectStrengthPercent.toFloat(),
                     onValueChange = {
-                        effectStrength = it.toInt()
-                        callbacks.onEffectStrengthChanged(effectStrength)
+                        state.effectStrengthPercent = it.roundToInt()
+                        callbacks.onEffectStrengthChanged()
                     },
-                    onValueChangeFinished = { callbacks.onEffectStrengthCommitted(effectStrength) },
+                    onValueChangeFinished = { callbacks.onEffectStrengthCommitted(state.effectStrengthPercent) },
                     valueRange = 0f..100f
                 )
             }
@@ -204,13 +191,11 @@ private fun GraphicsSidebarPanel(
         SidebarGap()
         LsfgCard(state.lsfg, callbacks::onLsfgChanged)
 
-        // Settings on this panel are saved as they change (per shortcut, or to the container when
-        // launched without one) — there's no separate "Save Preset" step.
     }
 }
 
 @Composable
-private fun LsfgCard(state: LsfgPanelState, onChanged: (qualitySelected: Boolean) -> Unit) {
+private fun LsfgCard(state: LsfgPanelState, onChanged: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val targetIndex = LSFG_MULTIPLIER_LABELS.size
     var targetText by remember(state) { mutableStateOf(state.targetFps.toString()) }
@@ -223,9 +208,9 @@ private fun LsfgCard(state: LsfgPanelState, onChanged: (qualitySelected: Boolean
         return true
     }
 
-    fun pushSettings(qualitySelected: Boolean = false) {
+    fun pushSettings() {
         commitTarget()
-        onChanged(qualitySelected)
+        onChanged()
     }
 
     SidebarCard {
@@ -253,7 +238,7 @@ private fun LsfgCard(state: LsfgPanelState, onChanged: (qualitySelected: Boolean
                 selectedIndex = LSFG_QUALITIES.indexOf(state.flowScale),
                 onSelect = {
                     state.flowScale = LSFG_QUALITIES[it]
-                    pushSettings(qualitySelected = true)
+                    pushSettings()
                 }
             )
             Spacer(Modifier.height(12.dp))
@@ -273,7 +258,7 @@ private fun LsfgCard(state: LsfgPanelState, onChanged: (qualitySelected: Boolean
                 LsfgTargetField(
                     text = targetText,
                     onTextChange = { targetText = it },
-                    onCommit = { if (commitTarget()) onChanged(false) }
+                    onCommit = { if (commitTarget()) onChanged() }
                 )
             }
         }
@@ -396,11 +381,7 @@ private fun FpsLimiterCard(
     }
 }
 
-/**
- * True while a text field inside the in-game sidebar has focus. XServerDisplayActivity checks it
- * in dispatchKeyEvent: otherwise digit/backspace key events from the numeric IME are consumed by
- * the X server keyboard and never reach the field.
- */
+// Clear numeric field focus and dismiss the IME when the panel closes.
 object SidebarTextInputFocus {
     @JvmField
     @Volatile

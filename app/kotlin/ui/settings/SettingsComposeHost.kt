@@ -1,6 +1,7 @@
 package ui.settings
 
 import ui.theme.PreferencePercent
+import ui.session.sidebar.PanelPreferences
 import ui.theme.PreferenceToggle
 import ui.theme.findActivity
 import platform.util.StringUtils
@@ -231,6 +232,8 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     item("appearance") {
                         GroupCard {
                             PageRow(PreferencePage.Appearance, ThemeManager.currentTheme().displayName, ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Panel, navigate = ::open)
                         }
                     }
                     item("workspace") { SectionTitle("Workspace") }
@@ -253,6 +256,10 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                             PageRow(PreferencePage.About, navigate = ::open)
                         }
                     }
+                }
+                PreferencePage.Panel -> item("panel") {
+                    val panel = remember(context) { PanelPreferences(context, defaults = true) }
+                    GroupCard { panel.Controls() }
                 }
                 PreferencePage.Appearance -> {
                     item("theme") { ThemePreferenceCard() }
@@ -460,6 +467,7 @@ private fun NewContainerDefaults() {
 
 private enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
     Appearance("Appearance", "Theme, accent color and motion", TablerIcons.Palette),
+    Panel("Game panel", "Position, opacity and gestures", TablerIcons.Adjustments),
     Environments("Environments", "Containers, components and presets", TablerIcons.Server),
     Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
     Steam("Steam", "Integration, account and downloads", TablerIcons.BrandSteam),

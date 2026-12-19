@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,45 +26,42 @@ import ui.theme.controlAccentColor
 import ui.uiStr
 import kotlin.math.roundToInt
 
-// One entry in the controls-profile dropdown. Plain data holder so this file doesn't need
-// to depend on input.controls.ControlsProfile — Java builds this list from it.
 data class InputProfileOption(val id: Int, val name: String)
 
-// Everything the panel needs to render one frame. Java rebuilds this fresh (from
-// SharedPreferences / inputControlsView / the activity's own fields) and calls attach()
-// again whenever the underlying state can change outside the panel itself (e.g. after
-// returning from the profile editor) — same "just re-render" approach as the Screen panel.
-data class InputPanelState(
+class InputPanelState(
     val profiles: List<InputProfileOption>,
-    val selectedProfileId: Int, // -1 = disabled
-    val showTouchscreenControls: Boolean,
-    val touchscreenTimeout: Boolean,
-    val touchscreenHaptics: Boolean,
-    val controlsOpacityPercent: Int,
-    val relativeMouse: Boolean,
-    val touchMode: Int,          // TouchpadView.MODE_TRACKPAD (0) / MODE_TOUCHSCREEN (1) / MODE_OFF (2)
-    val cursorSpeedPercent: Int, // global Cursor Speed, 10..200 (Settings > Cursor speed); also drives stick mouse
-    val tapToClick: Boolean,
-    val hideCursor: Boolean   // per-game: mouse input stays, the drawn cursor overlay is hidden
-)
+    selectedProfileId: Int, // -1 = disabled
+    showTouchscreenControls: Boolean,
+    touchscreenTimeout: Boolean,
+    touchscreenHaptics: Boolean,
+    controlsOpacityPercent: Int,
+    relativeMouse: Boolean,
+    touchMode: Int,          // TouchpadView.MODE_TRACKPAD (0) / MODE_TOUCHSCREEN (1) / MODE_OFF (2)
+    cursorSpeedPercent: Int, // global Cursor Speed, 10..200 (Settings > Cursor speed); also drives stick mouse
+    tapToClick: Boolean,
+    hideCursor: Boolean   // per-game: mouse input stays, the drawn cursor overlay is hidden
+) {
+    var selectedProfileId by mutableStateOf(selectedProfileId)
+    var showTouchscreenControls by mutableStateOf(showTouchscreenControls)
+    var touchscreenHaptics by mutableStateOf(touchscreenHaptics)
+    var touchscreenTimeout by mutableStateOf(touchscreenTimeout)
+    var relativeMouse by mutableStateOf(relativeMouse)
+    var touchMode by mutableStateOf(touchMode)
+    var tapToClick by mutableStateOf(tapToClick)
+    var hideCursor by mutableStateOf(hideCursor)
+    var controlsOpacityPercent by mutableStateOf(controlsOpacityPercent)
+    var cursorSpeedPercent by mutableStateOf(cursorSpeedPercent)
+}
 
 interface InputPanelCallbacks {
-    // Fired whenever the profile picker or either touchscreen switch changes — always carries
-    // the full current snapshot, mirroring the old applySidebarInputControls(), which re-read
-    // everything every time any one of them changed.
-    fun onControlsSettingsChanged(
-        profileId: Int,
-        showTouchscreenControls: Boolean,
-        touchscreenHaptics: Boolean
-    )
-
-    /** Global setting, saved immediately (like show controls / haptics). */
+    fun onProfile(profileId: Int)
+    fun onTouchControls(enabled: Boolean)
+    fun onFeedback(enabled: Boolean)
     fun onTouchscreenTimeout(enabled: Boolean)
 
     fun onEditProfiles(selectedProfileId: Int)
     /** commit = false while dragging (live preview only), true once on release (persist). */
     fun onControlsOpacity(percent: Int, commit: Boolean)
-    fun onShowKeyboard()
     fun onVibration()
     /** TouchpadView.MODE_TRACKPAD / MODE_TOUCHSCREEN / MODE_OFF (touch surface off). */
     fun onTouchMode(mode: Int)
@@ -71,35 +69,42 @@ interface InputPanelCallbacks {
     fun onCursorSpeed(percent: Int, commit: Boolean)
     fun onTapToClick(enabled: Boolean)
     fun onRelativeMouse(enabled: Boolean)
-    /** Per-game; persisted to the shortcut's "hideCursor" extra (session-only without one). */
     fun onHideCursor(enabled: Boolean)
 }
 
 object InputSidebarPanelHost {
     @JvmStatic
-    // Called again whenever the underlying state changes outside the panel; each call
-    // re-registers with a new generation, so the panel recomposes from scratch with the
-    // new snapshot (same effect the old repeated setContent() had).
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: InputPanelState, callbacks: InputPanelCallbacks) {
-        sidebar.setPanel(panelId) { InputSidebarPanel(state, callbacks) }
+        sidebar.setPanel(panelId) { quick ->
+            key(state) { InputSidebarPanel(state, callbacks, quick) }
+        }
     }
 }
 
 @Composable
-private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallbacks) {
-    var profileId by remember { mutableStateOf(state.selectedProfileId) }
-    var showControls by remember { mutableStateOf(state.showTouchscreenControls) }
-    var haptics by remember { mutableStateOf(state.touchscreenHaptics) }
-    var timeout by remember { mutableStateOf(state.touchscreenTimeout) }
-    var relativeMouse by remember { mutableStateOf(state.relativeMouse) }
-    var touchMode by remember { mutableStateOf(state.touchMode) }
-    var tapToClick by remember { mutableStateOf(state.tapToClick) }
-    var hideCursor by remember { mutableStateOf(state.hideCursor) }
-
-    fun pushControlsSettings() {
-        callbacks.onControlsSettingsChanged(profileId, showControls, haptics)
+private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallbacks, quick: Boolean) {
+    fun choose(id: Int) {
+        if (state.selectedProfileId == id) return
+        state.selectedProfileId = id
+        callbacks.onProfile(id)
     }
-
+    fun touch(enabled: Boolean) {
+        state.showTouchscreenControls = enabled
+        callbacks.onTouchControls(enabled)
+    }
+    if (quick) {
+        SidebarCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SidebarCaption("Profile")
+                Spacer(Modifier.width(10.dp))
+                SidebarDropdownField(null, listOf("Off") + state.profiles.map { it.name },
+                    state.profiles.indexOfFirst { it.id == state.selectedProfileId } + 1,
+                    { choose(state.profiles.getOrNull(it - 1)?.id ?: -1) }, Modifier.weight(1f), outlined = false)
+            }
+            SidebarInlineToggle("Touch controls", state.showTouchscreenControls, ::touch)
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -110,18 +115,15 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
         SidebarCard {
             ProfileRow(
                 profiles = state.profiles,
-                selectedProfileId = profileId,
-                onSelect = { newId ->
-                    profileId = newId
-                    pushControlsSettings()
-                },
-                onEditClick = { callbacks.onEditProfiles(profileId) }
+                selectedProfileId = state.selectedProfileId,
+                onSelect = ::choose,
+                onEditClick = { callbacks.onEditProfiles(state.selectedProfileId) }
             )
             // Opacity belongs to the selected layout, so it only shows while one is selected.
-            RevealSection(visible = profileId != -1) {
+            RevealSection(visible = state.selectedProfileId != -1) {
                 Spacer(Modifier.height(6.dp))
                 var opacityDraft by remember {
-                    mutableStateOf(state.controlsOpacityPercent.coerceIn(10, 100).toFloat())
+                    mutableStateOf(state.controlsOpacityPercent.coerceIn(0, 100).toFloat())
                 }
                 SidebarSlider(
                     label = uiStr(R.string.ui_controls_opacity),
@@ -129,36 +131,34 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     value = opacityDraft,
                     onValueChange = {
                         opacityDraft = it
-                        callbacks.onControlsOpacity(it.toInt(), false)
+                        state.controlsOpacityPercent = it.roundToInt()
+                        callbacks.onControlsOpacity(it.roundToInt(), false)
                     },
-                    onValueChangeFinished = { callbacks.onControlsOpacity(opacityDraft.toInt(), true) },
-                    valueRange = 10f..100f
+                    onValueChangeFinished = { callbacks.onControlsOpacity(opacityDraft.roundToInt(), true) },
+                    valueRange = 0f..100f
                 )
             }
             Spacer(Modifier.height(6.dp))
             SidebarInlineToggle(
                 label = stringResource(R.string.show_touchscreen_controls),
-                checked = showControls,
-                onCheckedChange = {
-                    showControls = it
-                    pushControlsSettings()
-                }
+                checked = state.showTouchscreenControls,
+                onCheckedChange = ::touch
             )
             // Fades the controls out after 5 s idle; the next touch only brings them back.
             SidebarInlineToggle(
                 label = stringResource(R.string.enable_touchscreen_timeout),
-                checked = timeout,
+                checked = state.touchscreenTimeout,
                 onCheckedChange = {
-                    timeout = it
+                    state.touchscreenTimeout = it
                     callbacks.onTouchscreenTimeout(it)
                 }
             )
             SidebarInlineToggle(
                 label = stringResource(R.string.enable_touchscreen_haptics),
-                checked = haptics,
+                checked = state.touchscreenHaptics,
                 onCheckedChange = {
-                    haptics = it
-                    pushControlsSettings()
+                    state.touchscreenHaptics = it
+                    callbacks.onFeedback(it)
                 }
             )
         }
@@ -169,13 +169,14 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
         // gamepad mouse moves and a captured physical mouse follow it too, and none of those
         // depend on the touch surface.
         SidebarGap()
+        SidebarSectionTitle("Pointer")
         SidebarCard {
             SidebarDropdownField(
                 caption = uiStr(R.string.ui_touch_mode),
                 options = listOf(uiStr(R.string.ui_trackpad), uiStr(R.string.ui_touchscreen), uiStr(R.string.ui_off)),
-                selectedIndex = touchMode.coerceIn(0, 2),
+                selectedIndex = state.touchMode.coerceIn(0, 2),
                 onSelect = { index ->
-                    touchMode = index
+                    state.touchMode = index
                     callbacks.onTouchMode(index)
                 }
             )
@@ -189,6 +190,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                 value = cursorSpeedDraft,
                 onValueChange = {
                     cursorSpeedDraft = it
+                    state.cursorSpeedPercent = it.roundToInt()
                     callbacks.onCursorSpeed(it.roundToInt(), false)
                 },
                 onValueChangeFinished = { callbacks.onCursorSpeed(cursorSpeedDraft.roundToInt(), true) },
@@ -197,15 +199,11 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
         }
 
         SidebarGap()
-        SidebarActionRow(label = uiStr(R.string.ui_show_keyboard), onClick = callbacks::onShowKeyboard)
-        SidebarGap()
-        SidebarActionRow(label = uiStr(R.string.vibration), onClick = callbacks::onVibration)
-        SidebarGap()
         SidebarToggleRow(
             label = uiStr(R.string.ui_relative_mouse),
-            checked = relativeMouse,
+            checked = state.relativeMouse,
             onCheckedChange = {
-                relativeMouse = it
+                state.relativeMouse = it
                 callbacks.onRelativeMouse(it)
             }
         )
@@ -213,28 +211,31 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
         // presses the button), so it is hidden while Touch Mode is Off. Its value is kept as is and
         // applies again when a mode is picked. Relative Mouse stays: it also drives Trackpad
         // elements, stick/button mouse and a physical mouse.
-        RevealSection(visible = touchMode != 2) {
+        RevealSection(visible = state.touchMode != 2) {
             // No-op in Touchscreen mode (the cursor is already hidden there); the switch stays
             // visible so the value carries over when the user switches back to Trackpad.
             SidebarGap()
             SidebarToggleRow(
                 label = uiStr(R.string.ui_hide_cursor),
-                checked = hideCursor,
+                checked = state.hideCursor,
                 onCheckedChange = {
-                    hideCursor = it
+                    state.hideCursor = it
                     callbacks.onHideCursor(it)
                 }
             )
             SidebarGap()
             SidebarToggleRow(
                 label = uiStr(R.string.ui_tap_to_click),
-                checked = tapToClick,
+                checked = state.tapToClick,
                 onCheckedChange = {
-                    tapToClick = it
+                    state.tapToClick = it
                     callbacks.onTapToClick(it)
                 }
             )
         }
+        SidebarGap()
+        SidebarSectionTitle("Gamepad")
+        SidebarActionRow(label = uiStr(R.string.vibration), onClick = callbacks::onVibration)
     }
 }
 

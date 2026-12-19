@@ -5,7 +5,6 @@ import app.resources.R
 import container.Container
 import container.Shortcut
 import graphics.LosslessScaling
-import graphics.XServerRendererView
 import runtime.x11.NativeX11View
 import ui.session.sidebar.GraphicsPanelCallbacks
 import ui.session.sidebar.GraphicsPanelState
@@ -19,29 +18,10 @@ internal class SessionGraphicsSettings(
     private val container: Container,
     private val shortcut: Shortcut?
 ) {
-    private var upscalerEnabled = false
-    private var baseFilter = 0
-    private var upscalerMode = 2
-    private var sharpnessPercent = 50
-    private var postEffect = 0
-    private var effectStrengthPercent = 65
-    private lateinit var lsfg: LsfgPanelState
+    private lateinit var state: GraphicsPanelState
+    private var previousLsfg = emptyMap<String, String>()
 
     fun initializeRenderer(renderer: NativeX11View) {
-        val filter = configuredFilter()
-        upscalerEnabled = isUpscalerMode(filter)
-        val configuredBaseFilter = if (upscalerEnabled) readInt("graphicsBaseFilter", 0) else filter
-        baseFilter = if (configuredBaseFilter == 1) 1 else 0
-        val rememberedUpscaler = readInt("graphicsUpscalerMode", 2)
-        upscalerMode = when {
-            upscalerEnabled -> filter
-            isUpscalerMode(rememberedUpscaler) -> rememberedUpscaler
-            else -> 2
-        }
-        sharpnessPercent = readPercent("graphicsSharpness", 50)
-        postEffect = readInt("graphicsPostFXMode", 0)
-        effectStrengthPercent = readPercent("graphicsEffectStrength", 65)
-        applyGraphicsOptions(renderer)
         renderer.setPerfHintEnabled(shortcut?.isPerfHintEnabled() ?: container.isPerfHintEnabled())
 
         val targetRate = readExtra("lsfgTargetRate")
@@ -57,75 +37,56 @@ internal class SessionGraphicsSettings(
                 parsePositiveOrZero(customTargetFps)
             }
         )
-        lsfg = settings
+        state = GraphicsPanelState(
+            loadFpsLimit().coerceIn(0, 1000), configuredFilter(), readPercent("graphicsSharpness", 50),
+            readInt("graphicsPostFXMode", 0), readPercent("graphicsEffectStrength", 65), settings
+        )
+        renderer.setFpsLimit(state.fpsLimit)
+        applyGraphicsOptions(renderer)
         renderer.setOnLsfgRejected {
             settings.enabled = false
-            saveLsfg(settings, qualitySelected = false)
+            previousLsfg = settings.options()
             WinToast.show(context, R.string.ui_lsfg_unavailable)
         }
         applyLsfg(renderer, settings)
     }
 
-    fun attachSidebar(sidebar: IngameSidebarController?, renderer: XServerRendererView?) {
+    fun attachSidebar(sidebar: IngameSidebarController?, renderer: NativeX11View) {
         if (sidebar == null) return
-        val nativeRenderer = renderer as NativeX11View?
-        val initialFpsLimit = loadFpsLimit()
-        nativeRenderer?.setFpsLimit(initialFpsLimit)
-
-        val settings = lsfg
-        val state = GraphicsPanelState(
-            initialFpsLimit, upscalerEnabled, upscalerMode, sharpnessPercent,
-            postEffect, effectStrengthPercent, settings
-        )
+        val settings = state.lsfg
+        previousLsfg = settings.options()
         val callbacks = object : GraphicsPanelCallbacks {
             override fun onFpsLimitChanged(fps: Int) {
                 val limit = fps.coerceIn(0, 1000)
-                putExtra("nativeFpsLimiterEnabled", null)
-                saveSetting("nativeFpsLimit", limit)
-                nativeRenderer?.setFpsLimit(limit)
+                shortcut.saveGameOptions(context, "nativeFpsLimit" to limit.toString(),
+                    "nativeFpsLimiterEnabled" to null)
+                renderer.setFpsLimit(limit)
             }
 
-            override fun onUpscalerToggled(enabled: Boolean) {
-                upscalerEnabled = enabled
-                applyGraphicsOptions(nativeRenderer)
-                saveFilter()
+            override fun onFilterChanged() {
+                applyGraphicsOptions(renderer)
+                saveSetting("rendererFilterMode", state.filter)
             }
 
-            override fun onUpscalerModeChanged(mode: Int) {
-                upscalerMode = mode
-                applyGraphicsOptions(nativeRenderer)
-                saveFilter()
-            }
+            override fun onSharpnessChanged() = applyGraphicsOptions(renderer)
 
-            override fun onSharpnessChanged(percent: Int) {
-                sharpnessPercent = percent
-                applyGraphicsOptions(nativeRenderer)
-            }
-
-            override fun onSharpnessCommitted(percent: Int) {
-                sharpnessPercent = percent
-                saveSetting("graphicsSharpness", percent)
-            }
+            override fun onSharpnessCommitted(percent: Int) = saveSetting("graphicsSharpness", percent)
 
             override fun onPostEffectChanged(effect: Int) {
-                postEffect = effect
-                applyGraphicsOptions(nativeRenderer)
+                applyGraphicsOptions(renderer)
                 saveSetting("graphicsPostFXMode", effect)
             }
 
-            override fun onEffectStrengthChanged(percent: Int) {
-                effectStrengthPercent = percent
-                applyGraphicsOptions(nativeRenderer)
-            }
+            override fun onEffectStrengthChanged() = applyGraphicsOptions(renderer)
 
-            override fun onEffectStrengthCommitted(percent: Int) {
-                effectStrengthPercent = percent
-                saveSetting("graphicsEffectStrength", percent)
-            }
+            override fun onEffectStrengthCommitted(percent: Int) = saveSetting("graphicsEffectStrength", percent)
 
-            override fun onLsfgChanged(qualitySelected: Boolean) {
-                nativeRenderer?.let { applyLsfg(it, settings) }
-                saveLsfg(settings, qualitySelected)
+            override fun onLsfgChanged() {
+                applyLsfg(renderer, settings)
+                val current = settings.options()
+                val changes = current.filter { (key, value) -> previousLsfg[key] != value }
+                if (changes.isNotEmpty()) shortcut.saveGameOptions(context, *changes.toList().toTypedArray())
+                previousLsfg = current
             }
         }
         GraphicsSidebarPanelHost.attach(sidebar, R.id.LLSubGraphics, state, callbacks)
@@ -137,7 +98,7 @@ internal class SessionGraphicsSettings(
         shortcut?.getExtra(key)?.takeIf(String::isNotEmpty) ?: container.getExtra(key)
 
     private fun configuredFilter(): Int =
-        readInt("graphicsFilterMode", shortcut?.getRendererFilterMode() ?: container.rendererFilterMode)
+        (shortcut?.getRendererFilterMode() ?: container.rendererFilterMode).coerceIn(0, 4)
 
     private fun isUpscalerMode(mode: Int): Boolean = mode in 2..4
 
@@ -148,17 +109,9 @@ internal class SessionGraphicsSettings(
         return if (value.isFinite()) Math.round(value.coerceIn(0f, 100f)) else fallback
     }
 
-    private fun applyGraphicsOptions(renderer: NativeX11View?) {
-        renderer?.setGraphicsOptions(activeFilter(), sharpnessPercent / 100f, postEffect, effectStrengthPercent / 100f)
-    }
-
-    private fun activeFilter(): Int = if (upscalerEnabled) upscalerMode else baseFilter
-
-    private fun saveFilter() {
-        putExtra("graphicsFilterMode", activeFilter().toString())
-        putExtra("graphicsUpscalerMode", upscalerMode.toString())
-        putExtra("graphicsBaseFilter", baseFilter.toString())
-        saveData()
+    private fun applyGraphicsOptions(renderer: NativeX11View) {
+        renderer.setGraphicsOptions(state.filter, state.sharpnessPercent / 100f,
+            state.postEffect, state.effectStrengthPercent / 100f)
     }
 
     private fun applyLsfg(renderer: NativeX11View, settings: LsfgPanelState) {
@@ -175,14 +128,13 @@ internal class SessionGraphicsSettings(
         renderer.setLsfgSettings(cache?.absolutePath, settings.multiplier, settings.targetRate, settings.flowScale)
     }
 
-    private fun saveLsfg(settings: LsfgPanelState, qualitySelected: Boolean) {
-        putExtra("lsfgEnabled", if (settings.enabled) "1" else "0")
-        putExtra("lsfgMultiplier", settings.multiplier.toString())
-        putExtra("lsfgTargetRate", settings.targetRate.toString())
-        putExtra("lsfgCustomTargetFps", settings.targetFps.toString())
-        if (qualitySelected) putExtra("lsfgFlowScale", settings.flowScale.toString())
-        saveData()
-    }
+    private fun LsfgPanelState.options() = mapOf(
+        "lsfgEnabled" to if (enabled) "1" else "0",
+        "lsfgMultiplier" to multiplier.toString(),
+        "lsfgTargetRate" to targetRate.toString(),
+        "lsfgCustomTargetFps" to targetFps.toString(),
+        "lsfgFlowScale" to flowScale.toString()
+    )
 
     private fun loadFpsLimit(): Int {
         val limit = shortcut?.getExtra("nativeFpsLimit").orEmpty()
@@ -208,18 +160,7 @@ internal class SessionGraphicsSettings(
         value.trim { it <= ' ' }.toIntOrNull()?.coerceAtLeast(0) ?: 0
 
     private fun saveSetting(key: String, value: Int) {
-        putExtra(key, value.toString())
-        saveData()
-    }
-
-    private fun putExtra(key: String, value: String?) {
-        if (shortcut != null) shortcut.putExtra(key, value) else container.putExtra(key, value)
-    }
-
-    private fun saveData() {
-        if (shortcut != null) {
-            if (!shortcut.saveSessionData()) WinToast.show(context, R.string.ui_shortcut_save_failed)
-        } else if (!container.saveSessionData()) WinToast.show(context, R.string.ui_container_save_failed)
+        shortcut.saveGameOptions(context, key to value.toString())
     }
 
     private companion object {

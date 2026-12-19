@@ -26,7 +26,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
-import androidx.core.view.GravityCompat
+import android.view.Gravity
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceManager
 import androidx.lifecycle.lifecycleScope
@@ -94,9 +94,9 @@ import ui.session.sidebar.InputSidebarPanelHost
 import ui.session.sidebar.ScreenPanelCallbacks
 import ui.session.sidebar.ScreenSidebarPanelHost
 import ui.session.sidebar.ScreenSidebarState
-import ui.session.sidebar.SidebarRailCallbacks
-import ui.session.sidebar.SidebarRailItemData
-import ui.session.sidebar.SidebarRailState
+import ui.session.sidebar.PanelActions
+import ui.session.sidebar.QuickStats
+import ui.session.sidebar.PanelPreferences
 import ui.session.sidebar.SidebarTextInputFocus
 import ui.session.sidebar.TaskManagerCallbacks
 import ui.session.sidebar.TaskManagerPanelHost
@@ -139,7 +139,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var wineRequestHandler: WineRequestHandler? = null
     private var taskManagerSidebar: TaskManagerSidebar? = null
     private var ingameSidebar: IngameSidebarController? = null
-    private var sidebarRailState: SidebarRailState? = null
+    private var panelGravity = Gravity.RIGHT
     private var configChangedCallback: (() -> Unit)? = null
     private var touchpadView: TouchpadView? = null
     private var magnifierView: MagnifierView? = null
@@ -183,7 +183,6 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var gpuTurboWanted = false
 
     private val screenSidebarState = ScreenSidebarState()
-    private var activeSidebarPanelId = R.id.LLSubFPS
 
     private val controlsEditorActivityResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -219,7 +218,6 @@ class XServerDisplayActivity : AppCompatActivity() {
 
         val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
             preferences.getBoolean("enable_box64_logs", false)
-        wireSidebarListeners(drawer)
 
         val imageFs = ImageFs.find(this)
         val devInputDir = File(imageFs.rootDir, "dev/input")
@@ -283,6 +281,13 @@ class XServerDisplayActivity : AppCompatActivity() {
         } else {
             null
         }
+        selectedShortcut?.getExtra("cursorLock")?.toIntOrNull()?.let { cursorLock = it == 1 }
+        for (slot in 0 until inputHandler.getMaxControllers()) {
+            selectedShortcut?.getExtra("vibration_slot_$slot")?.toIntOrNull()?.let {
+                inputHandler.setVibrationEnabledForSlot(slot, it == 1)
+            }
+        }
+        wireSidebarListeners(drawer)
         sessionGraphics = SessionGraphicsSettings(this, selectedContainer, selectedShortcut)
 
         val affinity = LaunchEnvironment.cpuAffinity(selectedContainer, selectedShortcut)
@@ -392,7 +397,10 @@ class XServerDisplayActivity : AppCompatActivity() {
                 if (slideOffset > 0) releaseGamePointerCapture()
             }
 
-            override fun onDrawerOpened(drawerView: View) = openSidebarPanel(activeSidebarPanelId)
+            override fun onDrawerOpened(drawerView: View) {
+                ingameSidebar?.visible = gameInForeground
+                syncTaskManagerPolling()
+            }
             override fun onDrawerClosed(drawerView: View) = onSidebarClosed()
         })
     }
@@ -435,6 +443,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     public override fun onResume() {
         super.onResume()
         gameInForeground = true
+        ingameSidebar?.visible = isSidebarOpen()
         startMotionProfile()
         if (environment != null) {
             xServerView?.onResume()
@@ -452,6 +461,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     public override fun onPause() {
         gameInForeground = false
+        ingameSidebar?.visible = false
         syncGameInput()
         finishMotionProfile()
         sessionThreads.stopHints(xServerView as? NativeX11View)
@@ -653,6 +663,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         // Normal exit owns teardown after Steam has flushed its pending saves.
         val interrupted = exiting.compareAndSet(false, true)
         gameInForeground = false
+        ingameSidebar?.visible = false
         playtime?.stop()
         if (::preloaderDialog.isInitialized) preloaderDialog.close()
         stopSessionInput()
@@ -703,7 +714,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         if (environment != null) {
             drawerLayout?.let { drawer ->
-                if (drawer.isDrawerOpen(GravityCompat.START)) drawer.closeDrawers() else drawer.openDrawer(GravityCompat.START)
+                if (drawer.isDrawerOpen(panelGravity)) drawer.closeDrawers() else drawer.openDrawer(panelGravity)
             }
         }
     }
@@ -830,12 +841,12 @@ class XServerDisplayActivity : AppCompatActivity() {
         touchpad.setTapToClickEnabled(isTapToClickEnabled)
         touchpad.setMouseEnabled(!isMouseDisabled)
         touchpad.setFourFingersTapCallback {
-            if (!drawer.isDrawerOpen(GravityCompat.START)) drawer.openDrawer(GravityCompat.START)
+            if (!drawer.isDrawerOpen(panelGravity)) drawer.openDrawer(panelGravity)
         }
         val captured = CapturedMouseInput(server, inputHandler, touchpad)
         capturedMouse = captured
-        if (cursorLock) touchpad.setOnCapturedPointerListener { _, event ->
-            if (canSendGameInput()) captured.dispatch(event, globalCursorSpeed)
+        touchpad.setOnCapturedPointerListener { _, event ->
+            if (cursorLock && canSendGameInput() && !isSidebarOpen()) captured.dispatch(event, globalCursorSpeed)
             true
         }
         touchpad.isFocusable = true
@@ -844,7 +855,8 @@ class XServerDisplayActivity : AppCompatActivity() {
 
         val controls = InputControlsView(this)
         inputControlsView = controls
-        controls.overlayOpacity = preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY)
+        controls.overlayOpacity = shortcut?.getExtra("controlsOpacity")?.toIntOrNull()?.coerceIn(0, 100)?.div(100f)
+            ?: preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY)
         controls.touchpadView = touchpad
         controls.xServer = server
         controls.visibility = View.GONE
@@ -867,6 +879,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         ingameSidebar?.let { sidebar ->
             val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
                 preferences.getBoolean("enable_box64_logs", false)
+            sidebar.statsSource = { QuickStats(renderer) }
             hud.attachSidebar(sidebar, enableLogs) {
                 debugDialog?.show()
                 drawerLayout?.closeDrawers()
@@ -929,15 +942,28 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
-        val railItems = listOf(
-            SidebarRailItemData(R.id.LLSubGraphics, R.drawable.ic_sidebar_gpu, "Graphics"),
-            SidebarRailItemData(R.id.LLSubScreen, R.drawable.ic_sidebar_effects, "Screen"),
-            SidebarRailItemData(R.id.LLSubInput, R.drawable.icon_mouse, "Input"),
-            SidebarRailItemData(R.id.LLSubFPS, R.drawable.ic_sidebar_performance, "HUD"),
-            SidebarRailItemData(R.id.LLSubTaskManager, R.drawable.ic_sidebar_task_manager, "Task Manager")
-        )
-        val sidebar = IngameSidebarHost.attach(sidebarView, railItems, R.id.LLSubFPS, object : SidebarRailCallbacks {
-            override fun onSelect(subId: Int) = openSidebarPanel(subId)
+        val panel = PanelPreferences(this, shortcut)
+        val sidebar = IngameSidebarHost.attach(sidebarView, shortcut?.name ?: "Desktop", panel, object : PanelActions {
+            override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
+            override fun onClose() = drawer.closeDrawers()
+
+            override fun onSettings() {
+                clearSidebarTextInputFocus()
+                ingameSidebar?.let { it.configuring = !it.configuring }
+                syncTaskManagerPolling()
+            }
+
+            override fun onKeyboard() {
+                clearSidebarTextInputFocus()
+                drawer.closeDrawers()
+                AppUtils.showKeyboard(this@XServerDisplayActivity)
+            }
+
+            override fun onCapture() {
+                cursorLock = !cursorLock
+                ingameSidebar?.capture = cursorLock
+                shortcut.saveGameOptions(this@XServerDisplayActivity, "cursorLock" to cursorLock.flag())
+            }
 
             override fun onPauseToggle() {
                 if (isPaused) {
@@ -949,7 +975,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                     isPaused = true
                     suspendGame()
                 }
-                sidebarRailState?.paused = isPaused
+                ingameSidebar?.paused = isPaused
                 drawer.closeDrawers()
                 val message = if (isPaused) "Game paused. Open the side menu to resume." else "Game resumed"
                 WinToast.show(this@XServerDisplayActivity, message, Toast.LENGTH_SHORT)
@@ -964,8 +990,8 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
         })
         ingameSidebar = sidebar
-        sidebarRailState = sidebar.railState
-        openSidebarPanel(R.id.LLSubFPS)
+        sidebar.capture = cursorLock
+        applyPanelPreferences(drawer, panel)
 
         ScreenSidebarPanelHost.attach(sidebar, R.id.LLSubScreen, screenSidebarState, object : ScreenPanelCallbacks {
             override fun onPipMode() {
@@ -973,7 +999,11 @@ class XServerDisplayActivity : AppCompatActivity() {
                 drawer.closeDrawers()
             }
 
-            override fun onDisplayModeChanged(mode: Int) = applyDisplayMode(mode)
+            override fun onDisplayModeChanged(mode: Int) {
+                if (mode == screenSidebarState.displayMode) return
+                applyDisplayMode(mode)
+                shortcut.saveGameOptions(this@XServerDisplayActivity, "displayMode" to mode.toString())
+            }
 
             override fun onMagnifier() {
                 showMagnifier()
@@ -1032,9 +1062,26 @@ class XServerDisplayActivity : AppCompatActivity() {
         root.addView(magnifier)
     }
 
+    private fun applyPanelPreferences(drawer: DrawerLayout, panel: PanelPreferences) {
+        panelGravity = if (panel.left) Gravity.LEFT else Gravity.RIGHT
+        val view = drawer.findViewById<View>(R.id.SidebarScrollView)
+        val params = view.layoutParams as DrawerLayout.LayoutParams
+        if (params.gravity != panelGravity) {
+            params.gravity = panelGravity
+            view.layoutParams = params
+        }
+        val lock = if (panel.edge) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED
+        if (drawer.getDrawerLockMode(view) != lock) drawer.setDrawerLockMode(lock)
+    }
+
     private fun onSidebarClosed() {
         taskManagerSidebar?.stop()
-        sidebarRailState?.exitMode = false
+        ingameSidebar?.let {
+            it.visible = false
+            it.configuring = false
+            if (!it.preferences.rememberTab) it.selected = R.id.LLSubQuick
+            drawerLayout?.let { drawer -> applyPanelPreferences(drawer, it.preferences) }
+        }
         clearSidebarTextInputFocus()
         restoreGamePointerCapture()
     }
@@ -1048,11 +1095,11 @@ class XServerDisplayActivity : AppCompatActivity() {
         SidebarTextInputFocus.active = false
     }
 
-    private fun isSidebarOpen(): Boolean = drawerLayout?.isDrawerOpen(GravityCompat.START) == true
+    private fun isSidebarOpen(): Boolean = drawerLayout?.isDrawerOpen(panelGravity) == true
 
     private fun syncTaskManagerPolling() {
         val taskManager = taskManagerSidebar ?: return
-        if (gameInForeground && !exiting.get() && activeSidebarPanelId == R.id.LLSubTaskManager && isSidebarOpen()) {
+        if (gameInForeground && !exiting.get() && ingameSidebar?.selected == R.id.LLSubTaskManager && ingameSidebar?.configuring == false && isSidebarOpen()) {
             taskManager.start()
         } else {
             taskManager.stop()
@@ -1060,9 +1107,8 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun openSidebarPanel(panelId: Int) {
-        if (panelId != activeSidebarPanelId) clearSidebarTextInputFocus()
-        sidebarRailState?.selectedId = panelId
-        activeSidebarPanelId = panelId
+        if (panelId != ingameSidebar?.selected) clearSidebarTextInputFocus()
+        ingameSidebar?.selected = panelId
         syncTaskManagerPolling()
     }
 
@@ -1075,17 +1121,28 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun setupSidebarInputControls() {
         val controls = inputControlsView ?: return
         val sidebar = ingameSidebar ?: return
+        fun save(key: String, value: String) = shortcut.saveGameOptions(this, key to value)
         val callbacks = object : InputPanelCallbacks {
-            override fun onControlsSettingsChanged(
-                profileId: Int, showTouchscreenControls: Boolean, touchscreenHaptics: Boolean
-            ) {
-                controls.isShowTouchscreenControls = showTouchscreenControls
-                controls.touchHapticsEnabled = touchscreenHaptics
+            override fun onProfile(profileId: Int) {
                 val profile = inputControlsManager.getProfile(profileId)
                 if (profile != null) showInputControls(profile) else hideInputControls()
+                save(InputDefaults.PROFILE, (profile?.id ?: 0).toString())
+            }
+
+            override fun onTouchControls(enabled: Boolean) {
+                controls.isShowTouchscreenControls = enabled
+                controls.invalidate()
+                winHandler?.sendGamepadState()
+                save("showControls", enabled.flag())
+            }
+
+            override fun onFeedback(enabled: Boolean) {
+                controls.touchHapticsEnabled = enabled
+                save("touchFeedback", enabled.flag())
             }
 
             override fun onTouchscreenTimeout(enabled: Boolean) {
+                save("autoHide", enabled.flag())
                 isTouchscreenTimeout = enabled
                 controls.setAutoHideEnabled(enabled)
             }
@@ -1100,9 +1157,9 @@ class XServerDisplayActivity : AppCompatActivity() {
                     hideInputControls()
                     inputControlsManager.loadProfiles(true)
                     controls.invalidateIconCache()
-                    onControlsSettingsChanged(
-                        profileId, showControls, controls.touchHapticsEnabled
-                    )
+                    controls.isShowTouchscreenControls = showControls
+                    if (profileId != selectedProfileId) onProfile(profileId)
+                    else inputControlsManager.getProfile(profileId)?.let(::showInputControls)
                     refreshInputPanel?.invoke()
                 }
                 if (editInGame) {
@@ -1118,13 +1175,9 @@ class XServerDisplayActivity : AppCompatActivity() {
 
             override fun onControlsOpacity(percent: Int, commit: Boolean) {
                 val opacity = percent / 100f
+                if (commit) save("controlsOpacity", percent.toString())
                 controls.overlayOpacity = opacity
                 controls.invalidate()
-            }
-
-            override fun onShowKeyboard() {
-                AppUtils.showKeyboard(this@XServerDisplayActivity)
-                drawerLayout?.closeDrawers()
             }
 
             override fun onVibration() {
@@ -1133,6 +1186,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onTouchMode(mode: Int) {
+                save(InputDefaults.MODE, mode.toString())
                 if (mode == TouchpadView.MODE_OFF) {
                     isMouseDisabled = true
                     // Release touchpad buttons before the server blocks mouse input.
@@ -1152,11 +1206,13 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onCursorSpeed(percent: Int, commit: Boolean) {
+                if (commit) save(InputDefaults.SPEED, percent.toString())
                 globalCursorSpeed = clampSpeedPercent(percent) / 100f
                 touchpadView?.sensitivity = globalCursorSpeed
             }
 
             override fun onTapToClick(enabled: Boolean) {
+                save("tapToClick", enabled.flag())
                 isTapToClickEnabled = enabled
                 touchpadView?.setTapToClickEnabled(enabled)
             }
@@ -1164,13 +1220,11 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onHideCursor(enabled: Boolean) {
                 hideCursor = enabled
                 xServerView?.setCursorVisible(isDrawnCursorVisible())
-                shortcut?.let {
-                    it.putExtra("hideCursor", if (enabled) "1" else null)
-                    if (!it.saveSessionData()) WinToast.show(this@XServerDisplayActivity, R.string.ui_shortcut_save_failed)
-                }
+                save("hideCursor", enabled.flag())
             }
 
             override fun onRelativeMouse(enabled: Boolean) {
+                save(InputDefaults.RELATIVE, enabled.flag())
                 isRelativeMouseMovement = enabled
                 xServer?.isRelativeMouseMovement = enabled
             }
@@ -1226,7 +1280,12 @@ class XServerDisplayActivity : AppCompatActivity() {
         ThemedAlertHost.multiChoice(
             this, getString(R.string.vibration), slots.map { getString(R.string.vibration_slot, it + 1) },
             getString(R.string.ok), { positions ->
-                for (slot in slots) inputHandler.setVibrationEnabledForSlot(slot, slot in positions)
+                val changes = slots.filter { inputHandler.isVibrationEnabledForSlot(it) != (it in positions) }.map {
+                    val enabled = it in positions
+                    inputHandler.setVibrationEnabledForSlot(it, enabled)
+                    "vibration_slot_$it" to enabled.flag()
+                }
+                shortcut.saveGameOptions(this, *changes.toTypedArray())
             }, slots.map(inputHandler::isVibrationEnabledForSlot)
         )
     }
@@ -1263,7 +1322,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun restoreGamePointerCapture() {
         val touchpad = touchpadView ?: return
         if (!cursorLock || !canSendGameInput() || isInPictureInPictureMode || ThemedAlertHost.isShowing() ||
-            drawerLayout?.isDrawerVisible(GravityCompat.START) == true
+            drawerLayout?.isDrawerVisible(panelGravity) == true
         ) return
         if (touchpad.requestFocus() && !touchpad.hasPointerCapture()) touchpad.requestPointerCapture()
     }
@@ -1279,7 +1338,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (ExternalController.isBlockedControllerMotionEvent(event)) return true
-        if (!canSendGameInput()) return super.dispatchGenericMotionEvent(event)
+        if (isSidebarOpen() || !canSendGameInput()) return super.dispatchGenericMotionEvent(event)
         if (winHandler?.onGenericMotionEvent(event) == true) return true
         val handledByTouchpad = touchpadView?.onExternalMouseEvent(event) == true
         // Both handlers must see the event even when the touchpad consumes it.
@@ -1289,7 +1348,18 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (ExternalController.isBlockedControllerKeyEvent(event)) return true
-        if (SidebarTextInputFocus.active && isSidebarOpen()) return super.dispatchKeyEvent(event)
+        if (isSidebarOpen()) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK && !SidebarTextInputFocus.active) {
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                    if (ingameSidebar?.configuring == true) {
+                        ingameSidebar?.configuring = false
+                        syncTaskManagerPolling()
+                    } else drawerLayout?.closeDrawers()
+                }
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
         val fromController = ExternalController.isControllerKeyEvent(event)
         if (controlsEditor != null || !canSendGameInput()) {
             return fromController || super.dispatchKeyEvent(event)

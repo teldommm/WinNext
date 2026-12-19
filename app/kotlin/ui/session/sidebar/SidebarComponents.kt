@@ -48,28 +48,13 @@ import ui.theme.destructiveColor
 import ui.theme.hairlineColor
 import ui.theme.sidebarCardFillColor
 
-// Single source of truth for every in-game sidebar panel (Graphics/Screen/Input/HUD/
-// TaskManager). Each panel used to carry its own private copy of PanelCard/PanelActionRow/
-// InlineToggleRow/dropdown, and those copies had already drifted apart (action rows at
-// 48dp vs 56dp, bold-accent vs plain labels, dropdowns with and without the arrow, none of
-// them using the app-wide accent+checkmark selected-item style). Everything here is
-// `internal` so it stays inside the module and doesn't leak into the Java-facing API.
-//
-// Width budget these are sized for: drawer 344dp − card margins 16dp − rail 58dp −
-// content padding 38dp ≈ 232dp of content, ≈ 204dp inside a card. That's why labeled
-// dropdowns are stacked (caption above, full-width field below) rather than label-left /
-// value-right — "Upscaler Mode" + "Color Boost" + arrow does not fit on one 204dp line
-// at readable sizes.
-
-// ---------- Metrics ----------
-
 internal object SidebarDimens {
-    val CardGap = 10.dp          // vertical gap between cards/rows in a panel
+    val CardGap = 7.dp          // vertical gap between cards/rows in a panel
     val TitleGap = 14.dp         // gap under the panel title
     val CardPaddingH = 14.dp
-    val CardPaddingV = 12.dp
-    val StandaloneRowHeight = 52.dp // action rows, standalone toggles, and dropdown cards
-    val InlineRowHeight = 48.dp     // toggle rows inside a PanelCard
+    val CardPaddingV = 7.dp
+    val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
+    val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
     val FieldHeight = 44.dp
 }
 
@@ -78,11 +63,6 @@ internal object SidebarDimens {
 @Composable internal fun sidebarCardShape() = MaterialTheme.shapes.large
 @Composable internal fun sidebarMenuShape() = MaterialTheme.shapes.medium
 @Composable internal fun sidebarFieldShape() = MaterialTheme.shapes.small
-
-// ---------- Text styles ----------
-// Sidebar-specific sizes derived from the app's typography via copy(). (AppTypography
-// now defines labelMedium/labelSmall/bodySmall too, but these keep their own 13/12sp
-// metrics tuned for the sidebar's ~204dp content width.)
 
 internal object SidebarText {
     @Composable fun title(): TextStyle =
@@ -419,7 +399,7 @@ private fun SidebarDropdown(
             options.forEachIndexed { index, label ->
                 SidebarChoiceItem(label = label, selected = index == selectedIndex) {
                     expanded = false
-                    onSelect(index)
+                    if (index != selectedIndex) onSelect(index)
                 }
             }
         }
