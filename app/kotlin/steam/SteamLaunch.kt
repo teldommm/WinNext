@@ -153,7 +153,7 @@ object SteamLaunch {
         val text = if (previous != null) {
             NativeShortcut.replaceTarget(file.readText(), target) ?: error("Could not update Steam shortcut")
         } else {
-            NativeShortcut.createWithEnvironment(container, "Steam $id", null, target, null, null, -1, false)
+            NativeShortcut.create("Steam $id", null, target, null, null, -1, false)
         }
         val extras = Shortcut.storedExtras(text).apply {
             put("steamAppId", id.toString())

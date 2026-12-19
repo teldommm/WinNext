@@ -101,6 +101,8 @@ private fun AudioOutputDialog(
             else AudioOutputSettings.latencyMs(value(amountKey))
         )
     }
+    val initialApi = remember { api }
+    val initialAmount = remember { amount }
     val amountLabel = uiStr(if (alsa) R.string.audio_buffer_size else R.string.audio_pulse_latency)
     val amountText = if (amount == 0) uiStr(R.string.ui_automatic)
     else uiStr(if (alsa) R.string.audio_buffer_bytes else R.string.audio_latency_ms, amount)
@@ -132,7 +134,10 @@ private fun AudioOutputDialog(
         ThemedDialogActionRow { button ->
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onDismiss)
             ThemedDialogButton(uiStr(R.string.ok), button, DialogButtonTone.Accent) {
-                onConfirm(mapOf(AudioOutputSettings.API to api, amountKey to amount.toString()))
+                onConfirm(buildMap {
+                    if (api != initialApi) put(AudioOutputSettings.API, api)
+                    if (amount != initialAmount) put(amountKey, amount.toString())
+                })
                 onDismiss()
             }
         }

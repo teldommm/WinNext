@@ -66,8 +66,8 @@ object SteamGames {
         val preferred = File(container.desktopDir, "$name.desktop")
         val file = if (!preferred.exists() || Shortcut(container, preferred).getExtra("steamAppId") == id.toString()) preferred else File(container.desktopDir, "$name [$id].desktop")
         if (file.exists()) return Shortcut(container, file)
-        val text = NativeShortcut.createWithEnvironment(
-            container, "Steam-$id", null, "C:\\unconfigured.exe", null, null, -1, false,
+        val text = NativeShortcut.create(
+            "Steam-$id", null, "C:\\unconfigured.exe", null, null, -1, false,
         )
         val extras = Shortcut.storedExtras(text).apply { put("steamAppId", id.toString()) }
         check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { "Could not save Steam shortcut" }

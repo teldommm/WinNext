@@ -106,9 +106,9 @@ internal object RuntimeSelection {
             arm64,
             container.graphicsDriver, container.graphicsDriverConfig, container.dxWrapper, container.dxWrapperConfig,
             shortcut?.getExtra("graphicsDriver", null),
-            shortcut?.getExtra("graphicsDriverConfig", null),
+            LaunchOverrides.graphics(container.graphicsDriverConfig, shortcut?.getExtra("graphicsDriverConfig", null)),
             shortcut?.getExtra("dxwrapper", null),
-            shortcut?.getExtra("dxwrapperConfig", null),
+            LaunchOverrides.merge(container.dxWrapperConfig, shortcut?.getExtra("dxwrapperConfig", null), ','),
             Container.DEFAULT_DXWRAPPERCONFIG, DefaultVersion.DXVK, DefaultVersion.VKD3D
         )
         return Graphics(resolved[0], resolved[1], resolved[2], resolved[3])

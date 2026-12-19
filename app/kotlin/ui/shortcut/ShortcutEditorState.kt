@@ -1,5 +1,9 @@
 package ui.shortcut
 
+import runtime.EnvVars
+import runtime.LaunchOverrides
+import androidx.preference.PreferenceManager
+import input.InputDefaults
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -27,7 +31,6 @@ import platform.util.StringUtils
 import runtime.LaunchEnvironment
 import runtime.RuntimeSelection
 import runtime.cpu.GameThreadHints
-import runtime.guest.WinHandler
 import runtime.process.ShortcutCompanionProgram
 import steam.SteamGames
 import ui.settings.DxvkAsyncMode
@@ -137,7 +140,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     )
     var boxPreset by mutableStateOf(translators.boxPreset)
 
-    var controlsProfile by mutableStateOf(shortcut.getExtra("controlsProfile", null) ?: "0")
+    val globalInput = InputDefaults.read(PreferenceManager.getDefaultSharedPreferences(context))
     var displayMode by mutableIntStateOf(shortcut.getDisplayMode())
 
     fun selectDisplayMode(mode: Int) {
@@ -146,25 +149,21 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
         save()
     }
 
-    private var inputType by mutableIntStateOf(shortcut.getExtra("inputType").toIntOrNull() ?: container.inputType)
-    var exclusive by mutableStateOf(shortcut.getExtra("exclusiveXInput").let { if (it.isBlank()) container.isExclusiveXInput else it == "1" })
-    var xinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()) != 0)
-    var directXInput by mutableStateOf(DirectXInput.isEnabled(container, shortcut))
-    var dinput by mutableStateOf((inputType and WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()) != 0)
-    var relativeMouse by mutableStateOf(shortcut.getExtra("enableRelativeMouse", "0") == "1")
-    // Touch Mode: 0 Trackpad, 1 Touchscreen, 2 Off. Stored in the existing keys so old shortcuts
-    // (and older app versions) read the same thing: "disableMouse" = 1 means Off, otherwise
-    // "simTouchScreen" = 1 means Touchscreen. Off leaves simTouchScreen alone.
-    var touchMode by mutableIntStateOf(
-        when {
-            shortcut.getExtra("disableMouse", "0") == "1" -> 2
-            shortcut.getExtra("simTouchScreen", "0") == "1" -> 1
-            else -> 0
+    val inputOverrides = mutableStateMapOf<String, String>().apply {
+        for (key in listOf(InputDefaults.PROFILE, InputDefaults.MODE, InputDefaults.RELATIVE, InputDefaults.SPEED,
+            "exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED)) {
+            shortcut.getExtra(key, null)?.let { put(key, it) }
         }
-    )
-    // On by default; stored only when turned off, like the other mouse toggles.
-    var tapToClick by mutableStateOf(shortcut.getExtra("tapToClick", "1") != "0")
-    var hideCursor by mutableStateOf(shortcut.getExtra("hideCursor", "0") == "1")
+    }
+
+    fun setInput(key: String, value: String?) {
+        if (!shortcut.saveOptions(key to value)) {
+            reportSaveFailure()
+            return
+        }
+        if (value == null) inputOverrides.remove(key) else inputOverrides[key] = value
+    }
+
     var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology) "1" else "0") == "1")
     // Follows the container until the shortcut saves its own choice.
     var threadPlacement by mutableStateOf(shortcut.getExtra("threadPlacement", container.getExtra("threadPlacement", "0")) == "1")
@@ -192,7 +191,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseShortcutComponents(shortcut.getExtra("wincomponents", null) ?: container.winComponents))
+        putAll(parseShortcutComponents(LaunchOverrides.merge(container.winComponents, shortcut.getExtra("wincomponents", null), ',')))
     }
 
     var revision by mutableIntStateOf(0)
@@ -228,41 +227,41 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     }
 
     fun graphics(key: String, value: String) {
-        graphicsConfig = writeConfig(graphicsConfig, key, value, ';')
-        shortcut.putExtra("graphicsDriverConfig", graphicsConfig)
-        save()
+        var local = writeConfig(shortcut.getExtra("graphicsDriverConfig"), key, value, ';')
+        if (key == "version" && readConfig(graphicsConfig, "version", ';') != value) {
+            local = local.split(';').filterNot { it.substringBefore('=').trim() == "blacklistedExtensions" }
+                .joinToString(";")
+            graphicsConfig = LaunchOverrides.graphics(container.graphicsDriverConfig, local)
+            blacklistedExtensions = readConfig(graphicsConfig, "blacklistedExtensions", ';')
+        } else {
+            graphicsConfig = writeConfig(graphicsConfig, key, value, ';')
+        }
+        extra("graphicsDriverConfig", local)
     }
 
-    /** Replaces the whole graphicsDriverConfig (several keys at once, saved once). */
     fun replaceGraphicsConfig(value: String) {
+        val local = LaunchOverrides.editGraphics(shortcut.getExtra("graphicsDriverConfig"), graphicsConfig, value)
         graphicsConfig = value
-        shortcut.putExtra("graphicsDriverConfig", graphicsConfig)
-        save()
+        extra("graphicsDriverConfig", local.ifEmpty { null })
     }
 
     fun wrapperValue(key: String, value: String) {
         wrapperConfig = writeConfig(wrapperConfig, key, value, ',')
-        shortcut.putExtra("dxwrapperConfig", wrapperConfig)
-        save()
+        extra("dxwrapperConfig", writeConfig(shortcut.getExtra("dxwrapperConfig"), key, value, ','))
     }
 
     fun selectDxvkVersion(version: String) {
         dxvkVersion = version
-        wrapperValue("version", version)
-        when (dxvkAsyncMode(version)) {
-            DxvkAsyncMode.NONE -> {
-                async = false; asyncCache = false
-                wrapperValue("async", "0"); wrapperValue("asyncCache", "0")
-            }
-            DxvkAsyncMode.ASYNC -> {
-                async = true; asyncCache = false
-                wrapperValue("async", "1"); wrapperValue("asyncCache", "0")
-            }
-            DxvkAsyncMode.GPL_ASYNC -> {
-                async = true; asyncCache = true
-                wrapperValue("async", "1"); wrapperValue("asyncCache", "1")
-            }
+        val mode = dxvkAsyncMode(version)
+        async = mode != DxvkAsyncMode.NONE
+        asyncCache = mode == DxvkAsyncMode.GPL_ASYNC
+        var local = shortcut.getExtra("dxwrapperConfig")
+        for ((key, value) in listOf("version" to version, "async" to (if (async) "1" else "0"),
+            "asyncCache" to (if (asyncCache) "1" else "0"))) {
+            wrapperConfig = writeConfig(wrapperConfig, key, value, ',')
+            local = writeConfig(local, key, value, ',')
         }
+        extra("dxwrapperConfig", local)
     }
 
     fun setEnvironment(raw: String) {
@@ -271,9 +270,9 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
         dxvkHud = !envValue(raw, "DXVK_HUD").isNullOrBlank()
         renderingMode = renderingModeOf(raw)
         envVars = raw
-        // Stored even when empty: "no variables" is a valid choice and must not fall back to the
-        // container's list (putExtra(null) used to bring the deleted variables back).
-        shortcut.setOwnEnvVars(envVars)
+        val edits = LaunchOverrides.environment(LaunchEnvironment.configured(container, null), EnvVars(raw))
+        shortcut.putExtra("envVars", edits.values)
+        shortcut.putExtra("removedEnvVars", edits.removed)
         envSaveHandler.removeCallbacks(envSaveRunnable)
         envSavePending = true
         envSaveHandler.postDelayed(envSaveRunnable, 500)
@@ -307,13 +306,8 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
         setEnvironment(next)
     }
 
-    fun saveRenderer() {
-        shortcut.setRendererPresentMode(presentMode)
-        shortcut.setRendererSwapRB(rendererSwapRB)
-        shortcut.setRendererDriverId(rendererDriver)
-        shortcut.setRendererFilterMode(filterMode)
-        shortcut.setSurfaceFormat(surfaceFormat)
-        shortcut.setSurfaceUbwc(surfaceUbwc)
+    fun saveRenderer(change: Shortcut.() -> Unit) {
+        shortcut.change()
         save()
     }
 
@@ -323,25 +317,13 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
         save()
     }
 
-    fun saveInput() {
-        inputType = 0
-        if (xinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
-        if (dinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
-        shortcut.putExtra("inputType", inputType.toString())
-        shortcut.putExtra("exclusiveXInput", if (exclusive) "1" else "0")
-        save()
-    }
-
     fun saveCpu() {
         shortcut.putExtra("cpuList", cpu.indices.filter { cpu[it] }.joinToString(","))
-        shortcut.putExtra("syncCpuTopology", if (syncCpu) "1" else "0")
-        shortcut.putExtra("threadPlacement", if (threadPlacement) "1" else "0")
         save()
     }
 
-    fun saveComponents() {
-        shortcut.putExtra("wincomponents", shortcutComponentRows.joinToString(",") { (key, _) -> "$key=${components[key] ?: 0}" })
-        save()
+    fun saveComponent(key: String) {
+        extra("wincomponents", writeConfig(shortcut.getExtra("wincomponents"), key, (components[key] ?: 0).toString(), ','))
     }
 }
 

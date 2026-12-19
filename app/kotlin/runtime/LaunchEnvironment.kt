@@ -12,13 +12,14 @@ internal object LaunchEnvironment {
     }
 
     private class Configuration(container: Container, shortcut: Shortcut?) {
-        private val shortcutOwner = shortcut?.takeIf { it.hasOwnEnvVars() }
         val containerEntries = EnvVars(container.envVars).toStringArray()
-        val shortcutEntries = shortcutOwner?.let {
-            EnvVars(it.getExtra("envVars")).toStringArray()
-        }
-        val automaticMesa = (shortcutOwner?.getExtra(AUTOMATIC_MESA_OVERRIDE, "0")
-            ?: container.getExtra(AUTOMATIC_MESA_OVERRIDE, "0")) == "1"
+        private val overrides = LaunchOverrides.Environment(
+            shortcut?.getExtra("envVars", null), shortcut?.getExtra("removedEnvVars", null)
+        )
+        val automaticMesa = container.getExtra(AUTOMATIC_MESA_OVERRIDE, "0") == "1" &&
+            !EnvVars(overrides.values).has("MESA_GL_VERSION_OVERRIDE")
+        val shortcutEntries = if (overrides.values == null && overrides.removed == null) null
+            else overrides.resolve(EnvVars(container.envVars)).toStringArray()
     }
 
     data class PreparedGuest(val command: String, val environment: Array<String>)

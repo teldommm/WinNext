@@ -6,7 +6,6 @@ import android.os.Environment
 import android.util.Log
 import org.json.JSONException
 import org.json.JSONObject
-import runtime.LaunchEnvironment
 import runtime.guest.GuestProcesses
 import runtime.x11.SurfaceFormat
 import storage.FileUtils
@@ -44,7 +43,6 @@ class Shortcut internal constructor(
             putExtra(fields[index], fields[index + 1])
         }
         coverArt = loadCoverArt()
-        Container.normalizeWinComponents(extraData)
         pendingExtras.clear()
     }
 
@@ -128,17 +126,9 @@ class Shortcut internal constructor(
         pendingExtras[name] = value
     }
 
-    // Missing only for shortcuts created before environment snapshots were introduced.
-    fun hasOwnEnvVars(): Boolean = extraData.has("envVars")
-
-    fun setOwnEnvVars(envVars: String?) {
-        putExtra("envVars", envVars.orEmpty())
-        putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
-    }
-
     internal fun hasPendingSettings(): Boolean = synchronized(Shortcut::class.java) { pendingExtras.isNotEmpty() }
 
-    internal fun saveOptions(vararg changes: Pair<String, String>): Boolean =
+    internal fun saveOptions(vararg changes: Pair<String, String?>): Boolean =
         GuestProcesses.withContainerEdits(container.id) {
             synchronized(Shortcut::class.java) {
                 val before = pendingExtras.toMap()
@@ -176,7 +166,6 @@ class Shortcut internal constructor(
             val keys = extraData.keys().asSequence().toList()
             keys.forEach(extraData::remove)
             extras.forEach { (key, value) -> extraData.put(key, value) }
-            Container.normalizeWinComponents(extraData)
             persistedExtras = extras
             pendingExtras.clear()
             true
@@ -272,9 +261,7 @@ class Shortcut internal constructor(
 
     @Throws(IOException::class)
     fun exportTo(destination: File, id: Int): Boolean {
-        val text = NativeShortcut.snapshotEnvironment(
-            readDesktop(file), LaunchEnvironment.configured(container, null).toString(),
-        )
+        val text = readDesktop(file)
         return FileUtils.writeString(destination, NativeShortcut.relocate(text, id))
     }
 
@@ -323,7 +310,7 @@ class Shortcut internal constructor(
 
     fun setSurfaceUbwc(enabled: Boolean) = putExtra("surfaceUbwc", if (enabled) "1" else "0")
 
-    fun isPerfHintEnabled(): Boolean = getExtra("perfHint") == "1"
+    fun isPerfHintEnabled(): Boolean = getExtra("perfHint", null)?.let { it == "1" } ?: container.isPerfHintEnabled()
     fun setPerfHintEnabled(enabled: Boolean) = putExtra("perfHint", if (enabled) "1" else "0")
 
     fun getDisplayMode(): Int {
@@ -394,26 +381,6 @@ class Shortcut internal constructor(
             } catch (e: IOException) {
                 Log.w(TAG, "Could not resolve wrapper pipeline cache directory", e)
                 null
-            }
-        }
-
-        /** Captures the current environment for older shortcuts before the container changes. */
-        @JvmStatic
-        @Throws(IOException::class)
-        fun snapshotExistingEnvironments(container: Container, environment: String) {
-            synchronized(Shortcut::class.java) {
-                val desktop = container.desktopDir
-                if (!desktop.exists()) return
-                val files = desktop.listFiles { _, name -> name.endsWith(".desktop") }
-                    ?: throw IOException("Could not read the container's shortcuts")
-                for (file in files) {
-                    if (!file.isFile) continue
-                    val text = readDesktop(file)
-                    val snapshot = NativeShortcut.snapshotEnvironment(text, environment)
-                    if (text != snapshot && !FileUtils.writeString(file, snapshot)) {
-                        throw IOException("Could not save the environment for ${file.name}")
-                    }
-                }
             }
         }
     }

@@ -3,7 +3,6 @@ package storage.windows
 import android.content.Context
 import android.util.Log
 import components.ImageFs
-import container.Container
 import container.NativeShortcut
 import storage.FileUtils
 import storage.NativeFiles
@@ -39,11 +38,11 @@ object MSLink {
     }
 
     @JvmStatic
-    fun createDesktopFile(file: File, context: Context, container: Container): Boolean = try {
+    fun createDesktopFile(file: File, context: Context): Boolean = try {
         val link = NativeWindows.readLink(NativeFiles.path(file))
         val name = FileUtils.getBasename(file.name)
-        val entry = NativeShortcut.createWithEnvironment(
-            container, name, ImageFs.find(context).wineprefix, link[0], link[1], null, -1, true,
+        val entry = NativeShortcut.create(
+            name, ImageFs.find(context).wineprefix, link[0], link[1], null, -1, true,
         )
         FileUtils.writeString(File(file.parentFile, "$name.desktop"), entry)
     } catch (_: IOException) {

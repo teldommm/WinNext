@@ -201,8 +201,6 @@ private fun ContainerGeneralPage(
                     }
                 }
             }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
         }
     }
 }

@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import input.InputDefaults
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -136,7 +137,9 @@ internal class InputControlsScreenState(
             profileItems,
             currentProfile?.id ?: 0,
             opacity,
-            controllerItems
+            controllerItems,
+            InputDefaults.read(preferences),
+            manager.getProfiles().filterNot { it.isTemplate }.associate { it.id.toString() to it.name }
         )
     }
 
@@ -149,6 +152,11 @@ internal class InputControlsScreenState(
     }
 
     // ---------- InputControlsCallbacks ----------
+
+    override fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit) {
+        preferences.edit().apply(change).apply()
+        rebuild()
+    }
 
     override fun onProfileSelected(profileId: Int) {
         val manager = manager ?: return

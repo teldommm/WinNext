@@ -89,7 +89,6 @@ data class SettingsModel(
     val soundFonts: List<SettingChoice>,
     val userDataPath: String,
     val shortcutPath: String,
-    val cursorSpeedPercent: Int, // Cursor speed (pref "cursor_speed"): touch and captured mouse
     val cursorLock: Boolean,
     val useDri3: Boolean,
     val highRefreshRate: Boolean,
@@ -124,7 +123,6 @@ interface SettingsCallbacks {
     fun onChooseUserDataPath()
     fun onChooseShortcutPath()
     fun onBooleanChanged(key: String, value: Boolean)
-    fun onCursorSpeedChanged(percent: Int)
     fun onArtworkSourcesSaved(steamGridApiKey: String, steamGridUrl: String, gamesDbSearchUrl: String, gamesDbCdnUrl: String)
     fun onWineDebugChannelsChanged(value: String)
     fun onReinstallImageFs()
@@ -274,8 +272,6 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
             item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
             item("xserver") {
                 GroupCard {
-                    SpeedRow(uiStr(R.string.ui_cursor_speed), model.cursorSpeedPercent, callbacks::onCursorSpeedChanged)
-                    GroupDivider()
                     ToggleRow(uiStr(R.string.ui_capture_external_pointer), model.cursorLock) { callbacks.onBooleanChanged("cursor_lock", it) }
                     GroupDivider()
                     ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
@@ -438,12 +434,12 @@ private fun ToggleRow(title: String, checked: Boolean, subtitle: String? = null,
 }
 
 @Composable
-private fun SpeedRow(title: String, value: Int, onChanged: (Int) -> Unit) {
+internal fun SpeedRow(title: String, value: Int, onChanged: (Int) -> Unit) {
     var draft by remember(value) { mutableFloatStateOf(value.coerceIn(10, 200).toFloat()) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, modifier = Modifier.weight(1f))
-            Text("${draft.roundToInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium.tabularNumbers())
+            Text("${draft.roundToInt()}%", color = controlAccentColor(), style = MaterialTheme.typography.titleMedium.tabularNumbers())
         }
         Slider(
             value = draft,

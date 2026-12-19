@@ -1,6 +1,5 @@
 package container
 
-import runtime.LaunchEnvironment
 import java.io.IOException
 
 object NativeShortcut {
@@ -28,26 +27,6 @@ object NativeShortcut {
         containerId: Int,
         notify: Boolean,
     ): String
-
-    @JvmStatic
-    @Throws(IOException::class)
-    external fun snapshotEnvironment(text: String?, environment: String?): String
-
-    @JvmStatic
-    @Throws(IOException::class)
-    fun createWithEnvironment(
-        container: Container,
-        name: String?,
-        prefix: String?,
-        target: String?,
-        args: String?,
-        icon: String?,
-        containerId: Int,
-        notify: Boolean,
-    ): String {
-        val text = create(name, prefix, target, args, icon, containerId, notify)
-        return snapshotEnvironment(text, LaunchEnvironment.configured(container, null).toString())
-    }
 
     @JvmStatic external fun target(command: String?): String
     @JvmStatic external fun filename(command: String?): String

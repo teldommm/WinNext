@@ -2,6 +2,9 @@
 
 package ui.shortcut
 
+import ui.settings.SpeedRow
+import runtime.guest.WinHandler
+import input.InputDefaults
 import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -218,8 +221,10 @@ private fun ShortcutGeneralPage(
                 inherited = { s.container.getExtra(it) },
                 onDriverChanged = { s.audio = it; s.extra("audioDriver", it) },
                 onOptionsConfirmed = { options ->
-                    s.audioOptions = s.audioOptions + options
-                    options.forEach { (key, value) -> s.extra(key, value) }
+                    if (options.isNotEmpty()) {
+                        if (s.shortcut.saveOptions(*options.toList().toTypedArray())) s.audioOptions = s.audioOptions + options
+                        else s.reportSaveFailure()
+                    }
                 }
             )
             RevealSection(visible = DirectAudioDriver.isSelected(s.audio)) {
@@ -266,46 +271,65 @@ private fun ShortcutInputPage(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
-            SettingMappedChoice(uiStr(R.string.ui_controls_profile), s.controlsProfile, profiles) { s.controlsProfile = it; s.extra("controlsProfile", it.takeUnless { id -> id == "0" }) }
+            val global = s.globalInput
+            val names = profiles.mapValues { (id, name) -> if (id == "0") "Off" else "$name (#$id)" }
+            val defaultName = names[global.profile.toString()] ?: "Unavailable · Off"
+            InputChoice(s, InputDefaults.PROFILE, uiStr(R.string.ui_controls_profile), names, defaultName)
             SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) {
-                s.exclusive = it
-                if (!it) { s.xinput = true; s.dinput = true } else if (s.xinput && s.dinput) s.dinput = false
-                s.saveInput()
+            val switches = mapOf("1" to "On", "0" to "Off")
+            val container = s.container
+            InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches,
+                if (container.isExclusiveXInput) "On" else "Off", true)
+            val exclusive = s.inputOverrides["exclusiveXInput"]?.let { it == "1" } ?: container.isExclusiveXInput
+            val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
+            val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
+            val apis = mapOf("0" to "Off", "$x" to "XInput", "$d" to "DInput", "${x or d}" to "Both")
+            if (exclusive) {
+                SettingsDivider()
+                InputChoice(s, "inputType", "Gamepad API", apis, apis[container.inputType.toString()] ?: "Off", true)
             }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_enable_xinput), s.xinput, s.exclusive) { s.xinput = it; if (s.exclusive && it && s.dinput) s.dinput = false; s.saveInput() }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_direct_xinput), s.directXInput, !s.exclusive || s.xinput) {
-                s.directXInput = it
-                s.extra(DirectXInput.EXTRA_ENABLED, if (it) "1" else "0")
+            val mask = s.inputOverrides["inputType"]?.toIntOrNull() ?: container.inputType
+            if (!exclusive || (mask and x) != 0) {
+                SettingsDivider()
+                InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches,
+                    if (DirectXInput.isEnabled(container, null)) "On" else "Off", true)
             }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_enable_dinput), s.dinput, s.exclusive) { s.dinput = it; if (s.exclusive && it && s.xinput) s.xinput = false; s.saveInput() }
-            SettingsDivider()
-            val touchModes = listOf(uiStr(R.string.ui_trackpad), uiStr(R.string.ui_touchscreen), uiStr(R.string.ui_off))
-            SettingChoice(uiStr(R.string.ui_touch_mode), touchModes[s.touchMode.coerceIn(0, 2)], touchModes) { selected ->
-                s.touchMode = touchModes.indexOf(selected).coerceAtLeast(0)
-                if (s.touchMode == 2) {
-                    s.extra("disableMouse", "1")
-                } else {
-                    s.extra("disableMouse", null)
-                    s.extra("simTouchScreen", if (s.touchMode == 1) "1" else "0")
+        }
+        SettingsCard {
+            var expanded by remember { mutableStateOf(false) }
+            SettingToggle("Advanced Input", expanded) { expanded = it }
+            RevealSection(visible = expanded) {
+                val global = s.globalInput
+                val modes = mapOf("0" to "Trackpad", "1" to "Touchscreen", "2" to "Off")
+                SettingsDivider()
+                InputChoice(s, InputDefaults.MODE, uiStr(R.string.ui_touch_mode), modes, modes.getValue(global.mode.toString()))
+                SettingsDivider()
+                InputChoice(s, InputDefaults.RELATIVE, uiStr(R.string.ui_relative_mouse),
+                    mapOf("1" to "On", "0" to "Off"), if (global.relative) "On" else "Off")
+                SettingsDivider()
+                val speed = s.inputOverrides[InputDefaults.SPEED]?.toIntOrNull()
+                SettingToggle("Custom cursor speed · Global ${global.speed}%", speed != null) {
+                    s.setInput(InputDefaults.SPEED, if (it) global.speed.toString() else null)
                 }
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_relative_mouse), s.relativeMouse) { s.relativeMouse = it; s.extra("enableRelativeMouse", if (it) "1" else null) }
-            // Touch-surface only, so hidden while Touch Mode is Off (value kept).
-            RevealSection(visible = s.touchMode != 2) {
-                SettingsDivider()
-                // Mouse input keeps working; only the drawn cursor overlay is hidden
-                // (games with their own software cursor, titles that never hide the Windows one).
-                SettingToggle(uiStr(R.string.ui_hide_cursor), s.hideCursor) { s.hideCursor = it; s.extra("hideCursor", if (it) "1" else null) }
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_tap_to_click), s.tapToClick) { s.tapToClick = it; s.extra("tapToClick", if (it) null else "0") }
+                if (speed != null) SpeedRow(uiStr(R.string.ui_cursor_speed), speed) {
+                    s.setInput(InputDefaults.SPEED, it.toString())
+                }
             }
         }
     }
+}
+
+@Composable
+private fun InputChoice(
+    s: ShortcutEditorState, key: String, label: String, choices: Map<String, String>,
+    inherited: String, fromContainer: Boolean = false
+) {
+    val source = if (fromContainer) "Use container" else "Use global"
+    val entries = linkedMapOf("" to "$source · $inherited")
+    entries.putAll(choices)
+    val selected = s.inputOverrides[key].orEmpty()
+    if (selected !in entries) entries[selected] = "Unavailable · $inherited"
+    SettingMappedChoice(label, selected, entries) { s.setInput(key, it.ifEmpty { null }) }
 }
 
 @Composable
@@ -319,9 +343,9 @@ private fun ShortcutAdvancedPage(
             }
         }
         SettingsCard {
-            SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it; s.saveCpu() }
+            SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it; s.extra("syncCpuTopology", if (it) "1" else "0") }
             SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_thread_placement), s.threadPlacement) { s.threadPlacement = it; s.saveCpu() }
+            SettingToggle(uiStr(R.string.ui_thread_placement), s.threadPlacement) { s.threadPlacement = it; s.extra("threadPlacement", if (it) "1" else "0") }
             SettingsDivider()
             if (GameThreadHints.isSupported()) {
                 SettingToggle(uiStr(R.string.ui_thread_hints), s.threadHints) {
@@ -362,7 +386,7 @@ private fun ShortcutAdvancedPage(
                 val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
                 val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
                 SettingChoice(label, selected, entries) {
-                    s.components[key] = entries.indexOf(it).coerceAtLeast(0); s.saveComponents()
+                    s.components[key] = entries.indexOf(it).coerceAtLeast(0); s.saveComponent(key)
                 }
                 if (index != shortcutComponentRows.lastIndex) SettingsDivider()
             }

@@ -1,5 +1,6 @@
 package runtime.wine
 
+import runtime.LaunchOverrides
 import android.content.Context
 import components.ImageFs
 import components.content.ContentsManager
@@ -56,7 +57,7 @@ internal class WinePrefixPreparation(
             updates["graphicsDriver"] = null
             updates["desktopTheme"] = null
         }
-        val components = shortcut?.getExtra("wincomponents", container.winComponents) ?: container.winComponents
+        val components = LaunchOverrides.merge(container.winComponents, shortcut?.getExtra("wincomponents", null), ',')
         val previous = container.getExtra("wincomponents", Container.FALLBACK_WINCOMPONENTS).orEmpty()
         val plan = WineUtils.nativePreparationPlan(
             wrapper, wrapperConfig.get("version"), wrapperConfig.get("vkd3dVersion"),

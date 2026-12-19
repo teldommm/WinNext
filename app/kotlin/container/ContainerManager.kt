@@ -253,7 +253,7 @@ class ContainerManager(val context: Context) {
             if (links.isNotEmpty()) GuestProcesses.withContainerEdits(container.id) {
                 for (link in links) {
                     val target = File(link.parentFile, "${link.nameWithoutExtension}.desktop")
-                    if (!target.exists() && MSLink.createDesktopFile(link, context, container)) {
+                    if (!target.exists() && MSLink.createDesktopFile(link, context)) {
                         shortcuts.add(Shortcut(container, target))
                     }
                 }

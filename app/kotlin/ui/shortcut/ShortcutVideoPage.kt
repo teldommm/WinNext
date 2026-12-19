@@ -79,38 +79,38 @@ internal fun ShortcutVideoPage(
                 SurfaceFormat.values().map { it.label }
             ) {
                 s.surfaceFormat = SurfaceFormat.fromLabel(it)
-                s.saveRenderer()
+                s.saveRenderer { setSurfaceFormat(s.surfaceFormat) }
             }
             // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
             RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
                 SettingsDivider()
                 SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) {
                     s.surfaceUbwc = it
-                    s.saveRenderer()
+                    s.saveRenderer { setSurfaceUbwc(s.surfaceUbwc) }
                 }
             }
             SettingsDivider()
             SettingChoice(uiStr(R.string.ui_present_mode), s.presentMode, listOf("fifo", "mailbox")) {
                 s.presentMode = it
-                s.saveRenderer()
+                s.saveRenderer { setRendererPresentMode(s.presentMode) }
             }
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) {
                 s.rendererSwapRB = it
-                s.saveRenderer()
+                s.saveRenderer { setRendererSwapRB(s.rendererSwapRB) }
             }
             catalog?.let { c ->
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
                     s.rendererDriver = it
-                    s.saveRenderer()
+                    s.saveRenderer { setRendererDriverId(s.rendererDriver) }
                 }
             }
             SettingsDivider()
             val filters = listOf("Bilinear", "Nearest neighbor", "Snapdragon Super Resolution", "Snapdragon Super Resolution+", "Snapdragon Super Resolution HQ")
             SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.filterMode) { filters.first() }, filters) {
                 s.filterMode = filters.indexOf(it)
-                s.saveRenderer()
+                s.saveRenderer { setRendererFilterMode(s.filterMode) }
             }
         }
         SettingsCard {

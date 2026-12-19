@@ -66,6 +66,7 @@ class InputControlsManager(private val context: Context) {
             maxProfileId = maxOf(maxProfileId, profile.id)
             if (!ignoreTemplates || !profile.isTemplate) loaded.add(profile)
         }
+        rememberLastId()
         loaded.sort()
         profiles = loaded
         profilesLoaded = true
@@ -117,10 +118,21 @@ class InputControlsManager(private val context: Context) {
         }
     }
 
+    private fun rememberLastId() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (maxProfileId > prefs.getInt("lastControlsProfileId", 0)) {
+            prefs.edit().putInt("lastControlsProfileId", maxProfileId).apply()
+        }
+    }
+
     private fun nextProfileId(): Int {
+        // Never reuse a deleted profile ID still referenced by a game.
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        maxProfileId = maxOf(maxProfileId, prefs.getInt("lastControlsProfileId", 0))
         do {
             maxProfileId++
         } while (ControlsProfile.getProfileFile(context, maxProfileId).exists())
+        rememberLastId()
         return maxProfileId
     }
 

@@ -134,7 +134,6 @@ internal class SettingsScreenState(
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
-            (preferences.getFloat("cursor_speed", 1.0f) * 100.0f).roundToInt(),
             preferences.getBoolean("cursor_lock", true),
             preferences.getBoolean("use_dri3", true),
             preferences.getBoolean("high_refresh_rate_mode", false),
@@ -281,12 +280,6 @@ internal class SettingsScreenState(
         if ("enable_file_provider" == key) {
             WinToast.show(activity, uiStr(R.string.ui_this_option_will_take_effect_at_the_next), Toast.LENGTH_SHORT)
         }
-        rebuild()
-    }
-
-    override fun onCursorSpeedChanged(percent: Int) {
-        val clamped = percent.coerceIn(10, 200)
-        preferences.edit().putFloat("cursor_speed", clamped / 100.0f).apply()
         rebuild()
     }
 

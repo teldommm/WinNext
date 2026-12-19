@@ -32,7 +32,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
-import androidx.preference.PreferenceManager
 import app.resources.R
 import input.TouchHaptics
 import input.TouchpadView
@@ -93,7 +92,6 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     val maxWidth: Int get() = if (snappingSize > 0) Mathf.roundTo(width.toFloat(), snappingSize.toFloat()).toInt() else width
     val maxHeight: Int get() = if (snappingSize > 0) Mathf.roundTo(height.toFloat(), snappingSize.toFloat()).toInt() else height
 
-    private val preferences = PreferenceManager.getDefaultSharedPreferences(context)
     private var editorListener: EditorListener? = null
     private var editorOverlayMode = false
     private var canvasColors: EditorCanvasColors? = null
@@ -131,7 +129,7 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     private var appearanceDraftColor: Int? = null
     private val icons = SparseArray<Bitmap>()
     private var touchHaptics: TouchHaptics? = null
-    private var touchHapticsEnabled = false
+    internal var touchHapticsEnabled = false
 
     private val mouseSources = ArrayList<Any>()
     private var mouseRuntime = 0L
@@ -735,7 +733,6 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         UnbufferedInput.onTouchEvent(this, event)
         if (!isEditMode && xServer?.isLocalInputEnabled == false) return true
-        touchHapticsEnabled = preferences.getBoolean("touchscreen_haptics_enabled", false) && !isEditMode
         if (handleAutoHideTouch(event)) return true
         if (isEditMode) {
             if (readyToDraw) handleEditTouch(event)
@@ -1078,7 +1075,7 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     }
 
     fun playTouchHaptic(kind: Int) {
-        if (!touchHapticsEnabled || kind == TouchHaptics.NONE) return
+        if (isEditMode || !touchHapticsEnabled || kind == TouchHaptics.NONE) return
         val haptics = touchHaptics ?: TouchHaptics.shared(context).also { touchHaptics = it }
         haptics.play(kind)
     }

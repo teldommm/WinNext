@@ -1,5 +1,10 @@
 package ui.inputcontrols
 
+import ui.settings.SpeedRow
+import ui.settings.SettingToggle
+import ui.settings.SettingMappedChoice
+import ui.settings.SettingChoice
+import input.InputDefaults
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -69,15 +74,18 @@ data class InputControllerItem(
 )
 
 @Immutable
-data class InputControlsModel(
+internal data class InputControlsModel(
     val profiles: List<InputProfileItem>,
     val selectedProfileId: Int,
     val opacityPercent: Int,
-    val controllers: List<InputControllerItem>
+    val controllers: List<InputControllerItem>,
+    val defaults: InputDefaults,
+    val playable: Map<String, String>
 )
 
 @Stable
 interface InputControlsCallbacks {
+    fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit)
     fun onProfileSelected(profileId: Int)
     fun onOpacityChanged(percent: Int)
     fun onAddProfile()
@@ -116,10 +124,12 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                     contentPadding = PaddingValues(bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item { LaunchControls(model, callbacks) }
                     item { ProfileSection(model, selectedName, callbacks) }
                     item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
                     item { TransferActions(callbacks) }
                     item { EditorButton(callbacks) }
+                    item { PointerDefaults(model.defaults, callbacks) }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -144,17 +154,67 @@ private fun PortraitContent(model: InputControlsModel, selectedName: String, cal
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp + 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item { LaunchControls(model, callbacks) }
         item { ProfileSection(model, selectedName, callbacks) }
         item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
         item { TransferActions(callbacks) }
         item { EditorButton(callbacks) }
+        item { PointerDefaults(model.defaults, callbacks) }
         controllerItems(model.controllers, callbacks)
     }
 }
 
 @Composable
+private fun LaunchControls(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+    val input = model.defaults
+    SettingsCard(title = "Game defaults", contentSpacing = 0.dp) {
+        val profiles = linkedMapOf("0" to "Off")
+        model.playable.forEach { (id, name) -> profiles[id] = "$name (#$id)" }
+        val selected = input.profile.toString()
+        if (selected !in profiles) profiles[selected] = "Unavailable · Off"
+        SettingMappedChoice("Controls profile", selected, profiles) { id ->
+            callbacks.changeDefaults { putInt(InputDefaults.PROFILE, id.toInt()) }
+        }
+        SettingToggle("Touch controls", input.showControls) {
+            callbacks.changeDefaults { putBoolean("show_touchscreen_controls_enabled", it) }
+        }
+        SettingToggle("Touch feedback", input.feedback) {
+            callbacks.changeDefaults { putBoolean("touchscreen_haptics_enabled", it) }
+        }
+        SettingToggle("Auto-hide controls", input.autoHide) {
+            callbacks.changeDefaults { putBoolean("touchscreen_timeout_enabled", it) }
+        }
+    }
+}
+
+@Composable
+private fun PointerDefaults(input: InputDefaults, callbacks: InputControlsCallbacks) {
+    SettingsCard(title = "Pointer", contentSpacing = 0.dp) {
+        val modes = listOf("Trackpad", "Touchscreen", "Off")
+        SettingChoice(uiStr(R.string.ui_touch_mode), modes[input.mode], modes) { mode ->
+            callbacks.changeDefaults { putInt(InputDefaults.MODE, modes.indexOf(mode)) }
+        }
+        SpeedRow(uiStr(R.string.ui_cursor_speed), input.speed) {
+            callbacks.changeDefaults { putFloat("cursor_speed", it / 100f) }
+        }
+        SettingToggle(uiStr(R.string.ui_relative_mouse), input.relative) {
+            callbacks.changeDefaults { putBoolean(InputDefaults.RELATIVE, it) }
+        }
+        SettingToggle(uiStr(R.string.ui_tap_to_click), input.tap) {
+            callbacks.changeDefaults { putBoolean("tapToClick", it) }
+        }
+        SettingToggle(uiStr(R.string.ui_hide_cursor), input.hideCursor) {
+            callbacks.changeDefaults { putBoolean("hideCursor", it) }
+        }
+        SettingChoice(uiStr(R.string.ui_mouse_warp_override), input.warp, listOf("disable", "enable", "force")) {
+            callbacks.changeDefaults { putString(InputDefaults.WARP, it) }
+        }
+    }
+}
+
+@Composable
 private fun ProfileSection(model: InputControlsModel, selectedName: String, callbacks: InputControlsCallbacks) {
-    SettingsCard(title = uiStr(R.string.profile)) {
+    SettingsCard(title = "Profile editor") {
         ProfilePicker(model, selectedName, callbacks)
         Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {

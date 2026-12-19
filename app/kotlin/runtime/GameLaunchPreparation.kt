@@ -1,5 +1,6 @@
 package runtime
 
+import input.InputDefaults
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
@@ -284,6 +285,8 @@ internal class GameLaunchPreparation(
             }
         }
         WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use { registry ->
+            registry.setStringValue("Software\\Wine\\DirectInput", "MouseWarpOverride",
+                preferences.getString(InputDefaults.WARP, null) ?: "disable")
             val key = "Software\\Wine\\X11 Driver"
             for (name in listOf("EmulateModelist", "EmulateModeset")) {
                 if (randr) registry.setStringValue(key, name, "Y") else registry.removeValue(key, name)

@@ -367,8 +367,8 @@ class FileManagerController(
             val shortcutsDir = container.desktopDir.also { it.mkdirs() }
             val desktopFile = File(shortcutsDir, "$displayName.desktop")
             if (desktopFile.exists()) throw IOException("A shortcut with this name already exists")
-            val shortcut = NativeShortcut.createWithEnvironment(
-                container, displayName, winePrefix, file.absolutePath, null, displayName, container.id, false,
+            val shortcut = NativeShortcut.create(
+                displayName, winePrefix, file.absolutePath, null, displayName, container.id, false,
             )
             if (!FileUtils.writeString(desktopFile, shortcut)) throw IOException("Could not write shortcut")
             toast(R.string.ui_game_added_to_library)

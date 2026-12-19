@@ -43,7 +43,6 @@ import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
 import container.ContainerManager
-import container.Shortcut
 import graphics.GpuTurbo
 import graphics.OpenGLDriverDefaults
 import graphics.VulkanPacer
@@ -59,7 +58,6 @@ import runtime.TranslatorPresets
 import runtime.cpu.GameThreadHints
 import runtime.guest.GuestProcesses
 import runtime.guest.WinHandler
-import runtime.wine.WineRegistryEditor
 import storage.FileUtils
 import ui.components.EditorCategoryLayout
 import ui.components.editorCategoryLabel
@@ -226,12 +224,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         }
     }
 
-    fun applyMouseWarp(container: Container) {
-        WineRegistryEditor(File(container.rootDir, ".wine/user.reg")).use { registry ->
-            registry.setStringValue("Software\\Wine\\DirectInput", "MouseWarpOverride", state.mouseWarp)
-        }
-    }
-
     fun saveExisting(container: Container) {
         val previousEnvironment = LaunchEnvironment.configured(container, null).toString()
         if (previousEnvironment != state.envVars) {
@@ -241,13 +233,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
             }
             if (LaunchEnvironment.configured(current, null).toString() != previousEnvironment) {
                 throw java.io.IOException("The container environment changed in another editor")
-            }
-            try {
-                Shortcut.snapshotExistingEnvironments(container, previousEnvironment)
-            } catch (error: java.io.IOException) {
-                android.util.Log.w("ContainerEditor", "Could not preserve shortcut environments", error)
-                WinToast.show(context, uiStr(R.string.ui_could_not_preserve_shortcut_environments), Toast.LENGTH_LONG)
-                return
             }
         }
         container.name = state.name.trim().ifBlank { container.name }
@@ -296,11 +281,9 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.lcAll = state.locale
         if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
         container.putExtra("hudMode", state.hudMode.toString())
-        container.putExtra("mouseWarpOverride", state.mouseWarp)
         container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
         container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
         if (!container.saveData()) throw java.io.IOException("Cannot save container configuration")
-        applyMouseWarp(container)
     }
 
     val fingerprint = state.fingerprint()
@@ -368,7 +351,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("extraData", JSONObject()
                     .put(Container.EXTRA_EMULATOR64, if (arm64) state.emulator64 else Container.DEFAULT_EMULATOR)
                     .put("hudMode", state.hudMode.toString())
-                    .put("mouseWarpOverride", state.mouseWarp)
                     .put("surfaceFormat", state.surfaceFormat.id)
                     .put("surfaceUbwc", if (state.surfaceUbwc) "1" else "0")
                     .put("perfHint", if (state.perfHint) "1" else "0")
@@ -385,7 +367,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 creating = false
                 if (created == null) WinToast.show(context, uiStr(R.string.ui_unable_to_create_container), Toast.LENGTH_LONG)
                 else {
-                    applyMouseWarp(created)
                     onCreated()
                     WinToast.show(context, uiStr(R.string.ui_container_created, created.name), Toast.LENGTH_SHORT)
                 }

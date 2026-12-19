@@ -1,5 +1,6 @@
 package ui.session
 
+import input.InputDefaults
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.PictureInPictureParams
@@ -321,12 +322,17 @@ class XServerDisplayActivity : AppCompatActivity() {
             if (selectedShortcut != null) {
                 selectedShortcut.putExtra("lastRunAt", System.currentTimeMillis().toString())
                 if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
-                simulateTouchScreen = selectedShortcut.getExtra("simTouchScreen") == "1"
-                isRelativeMouseMovement = selectedShortcut.getExtra("enableRelativeMouse") == "1"
-                isMouseDisabled = selectedShortcut.getExtra("disableMouse") == "1"
-                isTapToClickEnabled = selectedShortcut.getExtra("tapToClick") != "0"
-                hideCursor = selectedShortcut.getExtra("hideCursor") == "1"
             }
+
+            val defaults = InputDefaults.read(preferences)
+            val input = selectedShortcut?.let { defaults.forGame(it::getExtra) } ?: defaults
+            simulateTouchScreen = input.mode == TouchpadView.MODE_TOUCHSCREEN
+            touchMode = if (simulateTouchScreen) TouchpadView.MODE_TOUCHSCREEN else TouchpadView.MODE_TRACKPAD
+            isMouseDisabled = input.mode == TouchpadView.MODE_OFF
+            isRelativeMouseMovement = input.relative
+            isTapToClickEnabled = input.tap
+            hideCursor = input.hideCursor
+            globalCursorSpeed = input.speed / 100f
 
             inputControlsManager = InputControlsManager(this@XServerDisplayActivity)
             val screenSize = selectedShortcut?.getExtra("screenSize", selectedContainer.screenSize)
@@ -358,8 +364,11 @@ class XServerDisplayActivity : AppCompatActivity() {
                 graphics, graphicsDriverConfig, gamepadMode, affinity.topology
             )
             val launch = {
-                val renderer = setupGameViews(server, drawer, inputHandler)
-                if (selectedShortcut?.getExtra("controlsProfile").isNullOrEmpty()) restoreDefaultInputControls()
+                val renderer = setupGameViews(server, drawer, inputHandler, input)
+                val profiles = inputControlsManager.getProfiles(true)
+                val id = defaults.profileId(input.profile) { candidate -> profiles.any { it.id == candidate } }
+                val profile = profiles.firstOrNull { id > 0 && it.id == id }
+                if (profile != null) showInputControls(profile) else hideInputControls()
                 setupSidebarInputControls()
                 val lodBias = autoTextureLodBias(server)
                 session.prepare { startGame(preparation, lodBias, session, server, renderer, inputHandler, requestHandler) }
@@ -809,13 +818,12 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupGameViews(server: XServer, drawer: DrawerLayout, inputHandler: WinHandler): NativeX11View {
+    private fun setupGameViews(server: XServer, drawer: DrawerLayout, inputHandler: WinHandler, input: InputDefaults): NativeX11View {
         val root = findViewById<FrameLayout>(R.id.FLXServerDisplay)
         val renderer = createRendererView(server)
         xServerView = renderer
         root.addView(renderer)
 
-        globalCursorSpeed = clampSpeedPercent(Math.round(preferences.getFloat("cursor_speed", 1f) * 100f)) / 100f
         val touchpad = TouchpadView(this, server)
         touchpadView = touchpad
         touchpad.sensitivity = globalCursorSpeed
@@ -840,7 +848,9 @@ class XServerDisplayActivity : AppCompatActivity() {
         controls.touchpadView = touchpad
         controls.xServer = server
         controls.visibility = View.GONE
-        isTouchscreenTimeout = preferences.getBoolean("touchscreen_timeout_enabled", false)
+        isTouchscreenTimeout = input.autoHide
+        controls.isShowTouchscreenControls = input.showControls
+        controls.touchHapticsEnabled = input.feedback
         controls.setAutoHideEnabled(isTouchscreenTimeout)
         root.addView(controls)
         UnbufferedInput.install(this, touchpad, controls)
@@ -849,17 +859,8 @@ class XServerDisplayActivity : AppCompatActivity() {
         hud.showInitialMode()
 
         applyDisplayMode(shortcut?.getDisplayMode() ?: container?.displayMode ?: Container.DISPLAY_MODE_ASPECT_FIT)
-        shortcut?.let { selectedShortcut ->
-            val savedProfile = selectedShortcut.getExtra("controlsProfile")
-            savedProfile.toIntOrNull()?.let { inputControlsManager.getProfile(it) }?.let(::showInputControls)
-            touchMode = if (selectedShortcut.getExtra("simTouchScreen") == "1") {
-                TouchpadView.MODE_TOUCHSCREEN
-            } else {
-                TouchpadView.MODE_TRACKPAD
-            }
-            touchpad.setTouchMode(touchMode)
-            if (!isDrawnCursorVisible()) renderer.setCursorVisible(false)
-        }
+        touchpad.setTouchMode(touchMode)
+        renderer.setCursorVisible(isDrawnCursorVisible())
 
         AppUtils.observeSoftKeyboardVisibility(drawer, renderer::setScreenOffsetYRelativeToCursor)
         initGpuTurbo()
@@ -1079,21 +1080,14 @@ class XServerDisplayActivity : AppCompatActivity() {
                 profileId: Int, showTouchscreenControls: Boolean, touchscreenHaptics: Boolean
             ) {
                 controls.isShowTouchscreenControls = showTouchscreenControls
-                val profiles = inputControlsManager.getProfiles()
-                val position = profiles.indexOfFirst { it.id == profileId }
-                preferences.edit()
-                    .putBoolean("show_touchscreen_controls_enabled", showTouchscreenControls)
-                    .putBoolean("touchscreen_haptics_enabled", touchscreenHaptics)
-                    .putInt("selected_profile_index", position)
-                    .apply()
-                val profile = profiles.getOrNull(position)
+                controls.touchHapticsEnabled = touchscreenHaptics
+                val profile = inputControlsManager.getProfile(profileId)
                 if (profile != null) showInputControls(profile) else hideInputControls()
             }
 
             override fun onTouchscreenTimeout(enabled: Boolean) {
                 isTouchscreenTimeout = enabled
                 controls.setAutoHideEnabled(enabled)
-                preferences.edit().putBoolean("touchscreen_timeout_enabled", enabled).apply()
             }
 
             override fun onEditProfiles(selectedProfileId: Int) {
@@ -1107,7 +1101,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                     inputControlsManager.loadProfiles(true)
                     controls.invalidateIconCache()
                     onControlsSettingsChanged(
-                        profileId, showControls, preferences.getBoolean("touchscreen_haptics_enabled", false)
+                        profileId, showControls, controls.touchHapticsEnabled
                     )
                     refreshInputPanel?.invoke()
                 }
@@ -1124,7 +1118,6 @@ class XServerDisplayActivity : AppCompatActivity() {
 
             override fun onControlsOpacity(percent: Int, commit: Boolean) {
                 val opacity = percent / 100f
-                if (commit) preferences.edit().putFloat("overlay_opacity", opacity).apply()
                 controls.overlayOpacity = opacity
                 controls.invalidate()
             }
@@ -1161,7 +1154,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onCursorSpeed(percent: Int, commit: Boolean) {
                 globalCursorSpeed = clampSpeedPercent(percent) / 100f
                 touchpadView?.sensitivity = globalCursorSpeed
-                if (commit) preferences.edit().putFloat("cursor_speed", globalCursorSpeed).apply()
             }
 
             override fun onTapToClick(enabled: Boolean) {
@@ -1192,8 +1184,8 @@ class XServerDisplayActivity : AppCompatActivity() {
                 profiles.firstOrNull { it.id == activeProfileId }?.id ?: -1,
                 controls.isShowTouchscreenControls,
                 isTouchscreenTimeout,
-                preferences.getBoolean("touchscreen_haptics_enabled", false),
-                Math.round(preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY) * 100f),
+                controls.touchHapticsEnabled,
+                Math.round(controls.overlayOpacity * 100f),
                 isRelativeMouseMovement,
                 if (isMouseDisabled) TouchpadView.MODE_OFF else touchMode,
                 Math.round(globalCursorSpeed * 100f),
@@ -1204,15 +1196,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         refreshInputPanel = refresh
         refresh()
-    }
-
-    private fun restoreDefaultInputControls() {
-        val controls = inputControlsView ?: return
-        controls.isShowTouchscreenControls = preferences.getBoolean("show_touchscreen_controls_enabled", false)
-        val selected = preferences.getInt("selected_profile_index", -1)
-        val profile = inputControlsManager.getProfiles(true).getOrNull(selected)
-        if (profile != null) showInputControls(profile) else hideInputControls()
-        Log.d(TAG, "Input controls restored from preferences.")
     }
 
     private fun showInputControls(profile: ControlsProfile) {
@@ -1227,7 +1210,6 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun hideInputControls() {
         val controls = inputControlsView ?: return
-        controls.isShowTouchscreenControls = true
         controls.visibility = View.GONE
         controls.profile = null
         touchpadView?.let {

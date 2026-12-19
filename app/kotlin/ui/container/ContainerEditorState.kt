@@ -85,7 +85,6 @@ internal class ContainerEditorState(
     var wallpaperStamp by mutableStateOf(
         WineThemeManager.getUserWallpaperFile(context).takeIf { it.isFile }?.lastModified() ?: 0L
     )
-    var mouseWarp by mutableStateOf(editing?.getExtra("mouseWarpOverride", "disable") ?: "disable")
     var drives by mutableStateOf(editing?.drives ?: Container.DEFAULT_DRIVES)
 
     var rendererPresentMode by mutableStateOf(editing?.rendererPresentMode ?: "fifo")
@@ -207,7 +206,7 @@ internal class ContainerEditorState(
 
     fun fingerprint(): String = listOf(
         name, screen, audio, audioOptions, directAudioMic, hudMode, locale, soundFont,
-        displayMode, desktopTheme, desktopBackground, wallpaperStamp, mouseWarp, drives,
+        displayMode, desktopTheme, desktopBackground, wallpaperStamp, drives,
         rendererPresentMode, rendererSwapRB, rendererDriver, filterMode, surfaceFormat, surfaceUbwc, perfHint, vulkanPacer,
         graphicsDriver, graphicsConfig,
         wrapper, wrapperConfig, emulator, fexVersion, boxVersion, fexPreset, forceSsbs, boxPreset,

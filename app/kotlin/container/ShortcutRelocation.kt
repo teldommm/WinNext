@@ -52,7 +52,7 @@ object ShortcutRelocation {
             val file = File(from.desktopDir, name)
             if (!file.isFile) {
                 val link = File(from.desktopDir, file.nameWithoutExtension + ".lnk")
-                if (!MSLink.createDesktopFile(link, context, from)) throw IOException("Cannot convert $link")
+                if (!MSLink.createDesktopFile(link, context)) throw IOException("Cannot convert $link")
             }
             Shortcut.readForMove(from, file).cloneToContainer(target)
         }, prepare = { file ->
