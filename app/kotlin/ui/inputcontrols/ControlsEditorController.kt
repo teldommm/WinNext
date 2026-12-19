@@ -121,6 +121,8 @@ class ControlsEditorController(
         flushPendingTextSave()
     }
 
+    fun openProfileAppearance() = overlay.openProfileAppearance()
+
     fun isSettingsOpen(): Boolean = overlay.isSettingsOpen()
 
     fun closeSettings() {

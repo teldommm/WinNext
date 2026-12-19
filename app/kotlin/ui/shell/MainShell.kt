@@ -342,6 +342,7 @@ private fun TabContent(controller: MainShellController, tab: Int) {
         )
         R.id.main_menu_input_controls -> InputControlsRoute(
             initialProfileId = controller.inputControlsProfileId,
+            active = controller.selectedTab == tab && !controller.detailActive,
             shownSerial = serial
         )
         R.id.main_menu_settings -> SettingsRoute(shownSerial = serial, active = controller.selectedTab == tab && !controller.detailActive)

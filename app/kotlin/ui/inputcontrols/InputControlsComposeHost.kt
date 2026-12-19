@@ -1,63 +1,28 @@
 package ui.inputcontrols
 
-import ui.settings.SpeedRow
-import ui.settings.SettingToggle
-import ui.settings.SettingMappedChoice
-import ui.settings.SettingChoice
-import input.InputDefaults
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
+import input.InputDefaults
 import ui.LandscapeScreenHeader
 import ui.PortraitMainHeader
-import ui.theme.TablerIcons
-import ui.theme.WinZShapes
-import ui.theme.accentSliderColors
-import ui.theme.controlAccentColor
-import ui.theme.hairlineColor
-import ui.theme.tabularNumbers
+import ui.theme.*
 import ui.uiStr
 import kotlin.math.roundToInt
 
@@ -94,94 +59,228 @@ interface InputControlsCallbacks {
     fun onRemoveProfile()
     fun onImportProfile()
     fun onExportProfile()
-    fun onOpenEditor()
+    fun onOpenEditor(appearance: Boolean)
     fun onOpenController(index: Int)
     fun onToggleControllerBlocked(index: Int)
     fun onRemoveController(index: Int)
 }
 
-// The screen itself. Hosted directly by MainShell through InputControlsRoute
-// (InputControlsRoute.kt), which owns the state and actions that InputControlsFragment used to.
-// There is no view/fragment bridge for this screen anymore.
+private enum class InputPage(val title: String) {
+    Profiles("Manage profiles"), Controllers("External controllers")
+}
+
 @Composable
-internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks) {
-    val selectedName = model.profiles.firstOrNull { it.id == model.selectedProfileId }?.name ?: uiStr(R.string.ui_select_profile)
-    val configuration = LocalConfiguration.current
-    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks, active: Boolean) {
+    var page by rememberSaveable { mutableStateOf<InputPage?>(null) }
+    val root = rememberLazyListState()
+    val pointer = rememberLazyListState()
+    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (landscape) 20.dp else 120.dp)
+    val spacing = Arrangement.spacedBy(14.dp)
+    BackHandler(enabled = active && page != null) { page = null }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) {
-            LandscapeScreenHeader()
-        } else {
-            PortraitMainHeader(uiStr(R.string.ui_input_controls))
-        }
-        if (landscape) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentPadding = PaddingValues(bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    item { LaunchControls(model, callbacks) }
-                    item { ProfileSection(model, selectedName, callbacks) }
-                    item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
-                    item { TransferActions(callbacks) }
-                    item { EditorButton(callbacks) }
-                    item { PointerDefaults(model.defaults, callbacks) }
+        if (landscape) LandscapeScreenHeader()
+        val child = page
+        if (child != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { page = null }) {
+                    Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
                 }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentPadding = PaddingValues(bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    controllerItems(model.controllers, callbacks)
+                Text(child.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = padding, verticalArrangement = spacing) {
+                item { EditingProfile(model, callbacks) }
+                when (child) {
+                    InputPage.Profiles -> item { ProfileActions(model, callbacks) }
+                    InputPage.Controllers -> controllerItems(model.controllers, callbacks)
                 }
             }
         } else {
-            PortraitContent(model, selectedName, callbacks)
+            if (!landscape) PortraitMainHeader(uiStr(R.string.ui_input_controls))
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                LazyColumn(Modifier.weight(1f), state = root, contentPadding = padding, verticalArrangement = spacing) {
+                    item("profiles") { ProfilesAndDevices(model, callbacks) { page = it } }
+                    item("overlay") { TouchOverlay(model, callbacks) { page = InputPage.Profiles } }
+                    if (!landscape) item("pointer") { PointerDefaults(model.defaults, callbacks) }
+                }
+                if (landscape) {
+                    LazyColumn(Modifier.weight(1f), state = pointer, contentPadding = padding) {
+                        item { PointerDefaults(model.defaults, callbacks) }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PortraitContent(model: InputControlsModel, selectedName: String, callbacks: InputControlsCallbacks) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        // BottomNavigation floats over this list (64dp + 12dp margin) instead of sitting in
-        // its own row, so it needs room to scroll its last item clear of the nav.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp + 88.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item { LaunchControls(model, callbacks) }
-        item { ProfileSection(model, selectedName, callbacks) }
-        item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
-        item { TransferActions(callbacks) }
-        item { EditorButton(callbacks) }
-        item { PointerDefaults(model.defaults, callbacks) }
-        controllerItems(model.controllers, callbacks)
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        WinZSectionTitle(title, Modifier.padding(start = 3.dp, bottom = 8.dp))
+        PreferenceGroup(content)
     }
 }
 
 @Composable
-private fun LaunchControls(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+private fun ControlRow(
+    icon: ImageVector, title: String, modifier: Modifier = Modifier,
+    value: String? = null, danger: Boolean = false, trailing: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val stacked = value != null && (maxWidth < 350.dp || LocalConfiguration.current.fontScale > 1.2f)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 54.dp)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (danger) Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = colors.error)
+            } else PreferenceIcon(icon)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge,
+                    color = if (danger) colors.error else colors.onSurface)
+                if (stacked) Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (!stacked && value != null) Text(value, Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .36f), maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, overflow = TextOverflow.Ellipsis,
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            trailing()
+        }
+    }
+}
+
+@Composable
+private fun Link(icon: ImageVector, title: String, value: String? = null, danger: Boolean = false, click: () -> Unit) {
+    ControlRow(icon, title, Modifier.clickable(onClick = click), value, danger) {
+        Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Toggle(icon: ImageVector, title: String, checked: Boolean, change: (Boolean) -> Unit) {
+    ControlRow(icon, title, Modifier.toggleable(checked, role = Role.Switch, onValueChange = change)) {
+        Switch(checked, onCheckedChange = null, colors = accentSwitchColors())
+    }
+}
+
+@Composable
+private fun <T> Choice(
+    icon: ImageVector, title: String, selected: T, options: Map<T, String>,
+    placeholder: String = "", select: (T) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Link(icon, title, options[selected] ?: placeholder) { expanded = true }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surface, shape = WinZShapes.Medium) {
+            options.forEach { (id, name) ->
+                DropdownMenuItem(
+                    text = { Text(name, color = if (id == selected) controlAccentColor() else MaterialTheme.colorScheme.onSurface) },
+                    trailingIcon = { if (id == selected) Icon(TablerIcons.Check, null, tint = controlAccentColor()) },
+                    onClick = { expanded = false; select(id) }
+                )
+            }
+        }
+    }
+}
+
+private fun InputControlsModel.profileNames(): Map<Int, String> {
+    val counts = profiles.groupingBy { it.name }.eachCount()
+    return profiles.associate { it.id to if (counts[it.name] == 1) it.name else "${it.name} (#${it.id})" }
+}
+
+@Composable
+private fun ProfilesAndDevices(model: InputControlsModel, callbacks: InputControlsCallbacks, navigate: (InputPage) -> Unit) {
+    val count = model.controllers.count { it.connected }
+    val profiles = linkedMapOf("0" to "Off")
+    val names = model.profileNames()
+    model.playable.forEach { (id, name) -> profiles[id] = names[id.toInt()] ?: name }
+    Group("Profiles & devices") {
+        Choice(TablerIcons.DeviceGamepad2, "Controls profile", model.defaults.profile.toString(), profiles, "Unavailable · Off") {
+            callbacks.changeDefaults { putInt(InputDefaults.PROFILE, it.toInt()) }
+        }
+        PreferenceDivider()
+        Link(TablerIcons.StackFront, "Manage profiles") { navigate(InputPage.Profiles) }
+        PreferenceDivider()
+        Link(TablerIcons.DeviceGamepad, "External controllers", if (count == 0) "Not connected" else "$count connected") {
+            navigate(InputPage.Controllers)
+        }
+    }
+}
+
+@Composable
+private fun EditingProfile(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+    Column {
+        Group("Editing profile") {
+            Choice(TablerIcons.DeviceGamepad2, "Profile", model.selectedProfileId,
+                linkedMapOf(0 to "Select profile") + model.profileNames(), select = callbacks::onProfileSelected)
+        }
+        Text("Choosing a profile here won’t change the launch profile.", Modifier.padding(start = 4.dp, top = 6.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ProfileActions(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+    val selected = model.profiles.any { it.id == model.selectedProfileId }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Group("Profiles") {
+            Link(TablerIcons.Plus, "Add profile", click = callbacks::onAddProfile)
+            if (selected) {
+                PreferenceDivider()
+                Link(TablerIcons.Pencil, "Rename profile", click = callbacks::onEditProfile)
+                PreferenceDivider()
+                Link(TablerIcons.Copy, "Duplicate profile", click = callbacks::onDuplicateProfile)
+            }
+        }
+        Group("Transfer") {
+            Link(TablerIcons.Download, "Import profile", click = callbacks::onImportProfile)
+            if (selected) {
+                PreferenceDivider()
+                Link(TablerIcons.Upload, "Export profile", click = callbacks::onExportProfile)
+            }
+        }
+        if (selected) PreferenceGroup {
+            Link(TablerIcons.Trash, "Remove profile", danger = true, click = callbacks::onRemoveProfile)
+        }
+    }
+}
+
+@Composable
+private fun TouchOverlay(model: InputControlsModel, callbacks: InputControlsCallbacks, manage: () -> Unit) {
     val input = model.defaults
-    SettingsCard(title = "Game defaults", contentSpacing = 0.dp) {
-        val profiles = linkedMapOf("0" to "Off")
-        model.playable.forEach { (id, name) -> profiles[id] = "$name (#$id)" }
-        val selected = input.profile.toString()
-        if (selected !in profiles) profiles[selected] = "Unavailable · Off"
-        SettingMappedChoice("Controls profile", selected, profiles) { id ->
-            callbacks.changeDefaults { putInt(InputDefaults.PROFILE, id.toInt()) }
-        }
-        SettingToggle("Touch controls", input.showControls) {
+    val names = model.profileNames()
+    Group("Touch overlay") {
+        Toggle(TablerIcons.DeviceDesktop, "Touch controls", input.showControls) {
             callbacks.changeDefaults { putBoolean("show_touchscreen_controls_enabled", it) }
         }
-        SettingToggle("Touch feedback", input.feedback) {
+        if (input.showControls) {
+            PreferenceDivider()
+            Percent(TablerIcons.Eye, "Controls opacity", model.opacityPercent, 0f..100f, callbacks::onOpacityChanged)
+        }
+        for (appearance in listOf(false, true)) {
+            PreferenceDivider()
+            val title = if (appearance) "Profile appearance" else "Controls editor"
+            val icon = if (appearance) TablerIcons.Palette else TablerIcons.Pencil
+            val name = names[model.selectedProfileId]
+            when {
+                name != null -> Link(icon, title, if (appearance) null else name) { callbacks.onOpenEditor(appearance) }
+                names.isEmpty() -> Link(icon, title, "Add profile", click = manage)
+                else -> Choice(icon, title, 0, names, "Select profile") { id ->
+                    callbacks.onProfileSelected(id)
+                    callbacks.onOpenEditor(appearance)
+                }
+            }
+        }
+        PreferenceDivider()
+        Toggle(TablerIcons.Bell, "Touch feedback", input.feedback) {
             callbacks.changeDefaults { putBoolean("touchscreen_haptics_enabled", it) }
         }
-        SettingToggle("Auto-hide controls", input.autoHide) {
+        PreferenceDivider()
+        Toggle(TablerIcons.Clock, "Auto-hide controls", input.autoHide) {
             callbacks.changeDefaults { putBoolean("touchscreen_timeout_enabled", it) }
         }
     }
@@ -189,186 +288,51 @@ private fun LaunchControls(model: InputControlsModel, callbacks: InputControlsCa
 
 @Composable
 private fun PointerDefaults(input: InputDefaults, callbacks: InputControlsCallbacks) {
-    SettingsCard(title = "Pointer", contentSpacing = 0.dp) {
-        val modes = listOf("Trackpad", "Touchscreen", "Off")
-        SettingChoice(uiStr(R.string.ui_touch_mode), modes[input.mode], modes) { mode ->
-            callbacks.changeDefaults { putInt(InputDefaults.MODE, modes.indexOf(mode)) }
+    Group("Pointer") {
+        Choice(TablerIcons.Mouse, "Touch mode", input.mode, mapOf(0 to "Trackpad", 1 to "Touchscreen", 2 to "Off")) {
+            callbacks.changeDefaults { putInt(InputDefaults.MODE, it) }
         }
-        SpeedRow(uiStr(R.string.ui_cursor_speed), input.speed) {
+        PreferenceDivider()
+        Percent(TablerIcons.Gauge, "Cursor speed", input.speed, 10f..200f) {
             callbacks.changeDefaults { putFloat("cursor_speed", it / 100f) }
         }
-        SettingToggle(uiStr(R.string.ui_relative_mouse), input.relative) {
-            callbacks.changeDefaults { putBoolean(InputDefaults.RELATIVE, it) }
-        }
-        SettingToggle(uiStr(R.string.ui_tap_to_click), input.tap) {
+        PreferenceDivider()
+        Toggle(TablerIcons.DeviceMobile, "Tap to click", input.tap) {
             callbacks.changeDefaults { putBoolean("tapToClick", it) }
         }
-        SettingToggle(uiStr(R.string.ui_hide_cursor), input.hideCursor) {
+        PreferenceDivider()
+        Toggle(TablerIcons.ArrowsMove, "Relative mouse", input.relative) {
+            callbacks.changeDefaults { putBoolean(InputDefaults.RELATIVE, it) }
+        }
+        PreferenceDivider()
+        Toggle(TablerIcons.EyeOff, "Hide cursor", input.hideCursor) {
             callbacks.changeDefaults { putBoolean("hideCursor", it) }
         }
-        SettingChoice(uiStr(R.string.ui_mouse_warp_override), input.warp, listOf("disable", "enable", "force")) {
+        PreferenceDivider()
+        Choice(TablerIcons.Adjustments, "Mouse warp override", input.warp,
+            mapOf("disable" to "Disable", "enable" to "Enable", "force" to "Force"), input.warp) {
             callbacks.changeDefaults { putString(InputDefaults.WARP, it) }
         }
     }
 }
 
 @Composable
-private fun ProfileSection(model: InputControlsModel, selectedName: String, callbacks: InputControlsCallbacks) {
-    SettingsCard(title = "Profile editor") {
-        ProfilePicker(model, selectedName, callbacks)
-        Spacer(Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            RoundAction(TablerIcons.Plus, uiStr(R.string.ui_add_profile), callbacks::onAddProfile)
-            Spacer(Modifier.width(10.dp))
-            RoundAction(TablerIcons.Pencil, uiStr(R.string.ui_edit_profile), callbacks::onEditProfile)
-            Spacer(Modifier.width(10.dp))
-            RoundAction(TablerIcons.Copy, uiStr(R.string.ui_duplicate_profile), callbacks::onDuplicateProfile)
-            Spacer(Modifier.width(10.dp))
-            RoundAction(TablerIcons.Trash, uiStr(R.string.ui_remove_profile), callbacks::onRemoveProfile)
+private fun Percent(icon: ImageVector, title: String, value: Int, range: ClosedFloatingPointRange<Float>, save: (Int) -> Unit) {
+    var draft by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PreferenceIcon(icon)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("${draft.roundToInt()}%", color = controlAccentColor(), style = MaterialTheme.typography.bodyMedium.tabularNumbers())
         }
-    }
-}
-
-@Composable
-private fun TransferActions(callbacks: InputControlsCallbacks) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(
-            onClick = callbacks::onImportProfile,
-            modifier = Modifier.weight(1f).height(48.dp),
-            shape = WinZShapes.Medium,
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-            border = BorderStroke(1.dp, hairlineColor())
-        ) { Icon(TablerIcons.Download, null); Spacer(Modifier.width(8.dp)); Text(uiStr(R.string.ui_import)) }
-        OutlinedButton(
-            onClick = callbacks::onExportProfile,
-            modifier = Modifier.weight(1f).height(48.dp),
-            shape = WinZShapes.Medium,
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-            border = BorderStroke(1.dp, hairlineColor())
-        ) { Icon(TablerIcons.Upload, null); Spacer(Modifier.width(8.dp)); Text(uiStr(R.string.export)) }
-    }
-}
-
-@Composable
-private fun EditorButton(callbacks: InputControlsCallbacks) {
-    Button(
-        onClick = callbacks::onOpenEditor,
-        modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = WinZShapes.Medium,
-        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-    ) {
-        Icon(TablerIcons.DeviceGamepad2, null)
-        Spacer(Modifier.width(10.dp))
-        Text(uiStr(R.string.ui_controls_editor), style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun SettingsCard(
-    title: String,
-    trailing: (@Composable () -> Unit)? = null,
-    contentSpacing: androidx.compose.ui.unit.Dp = 12.dp,
-    content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                trailing?.invoke()
-            }
-            Spacer(Modifier.height(contentSpacing))
-            content()
-        }
-    }
-}
-
-@Composable
-private fun ProfilePicker(model: InputControlsModel, selectedName: String, callbacks: InputControlsCallbacks) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Surface(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = WinZShapes.Medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, hairlineColor())
-        ) {
-            Row(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selectedName, color = controlAccentColor(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(TablerIcons.ChevronDown, null)
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth(0.82f),
-            shape = WinZShapes.Medium,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            val accent = controlAccentColor()
-            val nonePicked = selectedName.isBlank() || model.profiles.none { it.name == selectedName }
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        uiStr(R.string.ui_select_profile),
-                        color = if (nonePicked) accent else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = if (nonePicked) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                },
-                trailingIcon = { if (nonePicked) Icon(TablerIcons.Check, null, tint = accent) },
-                onClick = { expanded = false; callbacks.onProfileSelected(0) }
-            )
-            model.profiles.forEach { profile ->
-                val isSelected = profile.name == selectedName
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            profile.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    },
-                    trailingIcon = { if (isSelected) Icon(TablerIcons.Check, null, tint = accent) },
-                    onClick = { expanded = false; callbacks.onProfileSelected(profile.id) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.size(44.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        IconButton(onClick = onClick) { Icon(icon, description, tint = controlAccentColor()) }
-    }
-}
-
-@Composable
-private fun OpacityCard(initialPercent: Int, onOpacityChanged: (Int) -> Unit) {
-    var opacity by remember(initialPercent) { mutableFloatStateOf(initialPercent.toFloat()) }
-    SettingsCard(
-        title = uiStr(R.string.overlay_opacity),
-        trailing = { Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.titleMedium.tabularNumbers(), color = controlAccentColor()) },
-        contentSpacing = 2.dp
-    ) {
         Slider(
-            value = opacity,
-            onValueChange = { opacity = it },
-            onValueChangeFinished = { onOpacityChanged(opacity.roundToInt()) },
-            modifier = Modifier.fillMaxWidth(), valueRange = 0f..100f,
-            colors = accentSliderColors()
+            value = draft, valueRange = range, colors = accentSliderColors(),
+            modifier = Modifier.fillMaxWidth().padding(start = 44.dp),
+            onValueChange = { draft = it },
+            onValueChangeFinished = {
+                save(draft.roundToInt())
+                draft = value.toFloat()
+            }
         )
     }
 }

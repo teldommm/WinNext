@@ -120,7 +120,7 @@ fun PortraitMainHeader(title: String, modifier: Modifier = Modifier) {
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
     }

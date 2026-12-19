@@ -80,6 +80,9 @@ import ui.theme.ThemedDialogMessage
 import ui.theme.ThemedDialogScrollBody
 import ui.theme.ThemedDialogTitle
 import ui.theme.WinZSectionTitle
+import ui.theme.PreferenceGroup
+import ui.theme.PreferenceDivider
+import ui.theme.PreferenceIcon
 import ui.theme.WinZShapes
 import ui.theme.accentSliderColors
 import ui.theme.accentSwitchColors
@@ -212,7 +215,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
         page?.let { current ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 0.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { page = null }) {
-                    Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = controlAccentColor())
+                    Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
                 }
                 Text(current.title, style = MaterialTheme.typography.titleLarge)
             }
@@ -231,38 +234,38 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
         ) {
             when (page) {
                 null -> {
-                    item("personalization") { SectionTitle("PERSONALIZATION") }
+                    item("personalization") { SectionTitle("Personalization") }
                     item("appearance") {
                         GroupCard {
                             PageRow(PreferencePage.Appearance, ThemeManager.currentTheme().displayName, ::open)
                         }
                     }
-                    item("workspace") { SectionTitle("WORKSPACE") }
+                    item("workspace") { SectionTitle("Workspace") }
                     item("workspace-pages") {
                         GroupCard {
-                            PageRow(PreferencePage.Environments, open = ::open)
-                            GroupDivider()
-                            PageRow(PreferencePage.Storage, open = ::open)
-                            GroupDivider()
-                            PageRow(PreferencePage.Steam, open = ::open)
+                            PageRow(PreferencePage.Environments, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Storage, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Steam, navigate = ::open)
                         }
                     }
-                    item("advanced") { SectionTitle("ADVANCED") }
+                    item("advanced") { SectionTitle("Advanced") }
                     item("advanced-pages") {
                         GroupCard {
-                            PageRow(PreferencePage.System, open = ::open)
-                            GroupDivider()
-                            PageRow(PreferencePage.Diagnostics, open = ::open)
-                            GroupDivider()
-                            PageRow(PreferencePage.About, open = ::open)
+                            PageRow(PreferencePage.System, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Diagnostics, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.About, navigate = ::open)
                         }
                     }
                 }
                 PreferencePage.Appearance -> {
                     item("theme") { ThemePreferenceCard() }
-                    item("color-title") { SectionTitle("COLOR") }
+                    item("color-title") { SectionTitle("Color") }
                     item("accent") { AccentPicker() }
-                    item("interface-title") { SectionTitle("INTERFACE") }
+                    item("interface-title") { SectionTitle("Interface") }
                     item("interface") {
                         GroupCard {
                             ToggleRow("Compact rows", ThemeManager.compact, "Fit more settings on screen") {
@@ -293,9 +296,9 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                             picker.launch(arrayOf("*/*"))
                         }
                     }
-                    item("defaults-title") { SectionTitle("DEFAULTS FOR NEW CONTAINERS") }
+                    item("defaults-title") { SectionTitle("Defaults for new containers") }
                     item("defaults") { NewContainerDefaults() }
-                    item("presets-title") { SectionTitle("EMULATION PRESETS") }
+                    item("presets-title") { SectionTitle("Emulation presets") }
                     item("presets") {
                         GroupCard {
                             PresetChoiceRow(
@@ -324,7 +327,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     item("file-manager") {
                         NavigationRow(TablerIcons.Folder, uiStr(R.string.ui_file_manager), uiStr(R.string.ui_file_manager_desc), onClick = callbacks::onOpenFileManager)
                     }
-                    item("sound-title") { SectionTitle("SOUNDFONTS") }
+                    item("sound-title") { SectionTitle("Soundfonts") }
                     item("soundfonts") {
                         SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
                     }
@@ -475,16 +478,16 @@ private enum class PreferencePage(val title: String, val hint: String, val icon:
 }
 
 @Composable
-private fun PageRow(page: PreferencePage, value: String? = null, open: (PreferencePage) -> Unit) {
-    Surface(onClick = { open(page) }, color = MaterialTheme.colorScheme.surface) {
+private fun PageRow(page: PreferencePage, value: String? = null, navigate: (PreferencePage) -> Unit) {
+    Surface(onClick = { navigate(page) }, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 8.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsRowIcon(page.icon)
             Column(Modifier.weight(1f)) {
-                Text(page.title, style = MaterialTheme.typography.titleMedium)
+                Text(page.title, style = MaterialTheme.typography.bodyLarge)
                 Text(page.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (value != null) Text(value, color = controlAccentColor(), style = MaterialTheme.typography.labelLarge)
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Icon(TablerIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -520,18 +523,11 @@ private fun AccentPicker() {
 private fun SectionTitle(text: String) = WinZSectionTitle(text)
 
 @Composable
-private fun GroupCard(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) { Column { content() } }
-}
+private fun GroupCard(content: @Composable () -> Unit) = PreferenceGroup { content() }
 
 @Composable
 private fun GroupDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = dividerColor())
+    PreferenceDivider(withIcon = false)
 }
 
 @Composable
@@ -563,11 +559,7 @@ private fun NavigationRow(
 }
 
 @Composable
-internal fun SettingsRowIcon(icon: ImageVector) {
-    Surface(Modifier.size(38.dp), shape = WinZShapes.Small, color = MaterialTheme.colorScheme.primaryContainer) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, null, modifier = Modifier.size(21.dp), tint = controlAccentColor()) }
-    }
-}
+internal fun SettingsRowIcon(icon: ImageVector) = PreferenceIcon(icon)
 
 @Composable
 private fun ToggleRow(title: String, checked: Boolean, subtitle: String? = null, onChecked: (Boolean) -> Unit) {

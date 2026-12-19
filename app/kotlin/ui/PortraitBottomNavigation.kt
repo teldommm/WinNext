@@ -3,7 +3,18 @@ package ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import ui.theme.panelEdge
+import ui.theme.fitSingleLineLabels
+import ui.theme.ThemeManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -37,8 +48,6 @@ import ui.theme.SlidingPillHost
 import ui.theme.SlidingPillState
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
-import ui.theme.WinZShapes
-import ui.theme.hairlineColor
 import ui.theme.rememberSlidingPillState
 import ui.theme.slidingPillTarget
 
@@ -53,9 +62,6 @@ import ui.theme.slidingPillTarget
 // selected tab has no button here (File Manager) the pill fades out. A press gives a small
 // scale-down of the icon so a tap is acknowledged immediately.
 
-// Corner radius of the pill = WinZShapes.Medium.
-private val NAV_PILL_RADIUS = 14.dp
-
 @Composable
 internal fun PortraitBottomNavigation(
     selected: Int,
@@ -63,29 +69,39 @@ internal fun PortraitBottomNavigation(
     modifier: Modifier = Modifier
 ) {
     val pill = rememberSlidingPillState()
-    Surface(
-        modifier = modifier.fillMaxWidth().height(64.dp),
-        shape = WinZShapes.ExtraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        SlidingPillHost(
-            state = pill,
-            selectedKey = selected,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = .15f),
-            cornerRadius = NAV_PILL_RADIUS,
-            modifier = Modifier.fillMaxSize(),
-            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = .55f)
-        ) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                PortraitNavItem(pill, R.id.main_menu_shortcuts, TablerIcons.Home, stringResource(R.string.ui_library), selected == R.id.main_menu_shortcuts) {
-                    onNavigate(R.id.main_menu_shortcuts)
-                }
-                PortraitNavItem(pill, R.id.main_menu_input_controls, TablerIcons.DeviceGamepad2, stringResource(R.string.ui_input_controls), selected == R.id.main_menu_input_controls) {
-                    onNavigate(R.id.main_menu_input_controls)
-                }
-                PortraitNavItem(pill, R.id.main_menu_settings, TablerIcons.Settings, stringResource(R.string.settings), selected == R.id.main_menu_settings) {
-                    onNavigate(R.id.main_menu_settings)
+    val labels = listOf(stringResource(R.string.ui_library), stringResource(R.string.ui_input_controls), stringResource(R.string.settings))
+    val bg = MaterialTheme.colorScheme.background
+    Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = .94f))))
+        .padding(top = 18.dp), contentAlignment = Alignment.BottomCenter) {
+        BoxWithConstraints(Modifier.widthIn(max = 470.dp).fillMaxWidth()) {
+            val budget = (maxWidth - 12.dp) / 3 - 10.dp
+            val fit = fitSingleLineLabels(labels,
+                MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+                budget, budget, 22.dp, widestOnly = true)
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(74.dp),
+                shape = CircleShape,
+                shadowElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = panelEdge()
+            ) {
+                SlidingPillHost(
+                    state = pill, selectedKey = selected,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = .15f),
+                    cornerRadius = 31.dp,
+                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                ) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        PortraitNavItem(pill, fit.style, R.id.main_menu_shortcuts, TablerIcons.Home, labels[0], selected == R.id.main_menu_shortcuts) {
+                            onNavigate(R.id.main_menu_shortcuts)
+                        }
+                        PortraitNavItem(pill, fit.style, R.id.main_menu_input_controls, TablerIcons.DeviceGamepad2, labels[1], selected == R.id.main_menu_input_controls) {
+                            onNavigate(R.id.main_menu_input_controls)
+                        }
+                        PortraitNavItem(pill, fit.style, R.id.main_menu_settings, TablerIcons.Settings, labels[2], selected == R.id.main_menu_settings) {
+                            onNavigate(R.id.main_menu_settings)
+                        }
+                    }
                 }
             }
         }
@@ -95,6 +111,7 @@ internal fun PortraitBottomNavigation(
 @Composable
 private fun RowScope.PortraitNavItem(
     pill: SlidingPillState,
+    labelStyle: TextStyle,
     id: Int,
     icon: ImageVector,
     label: String,
@@ -103,29 +120,27 @@ private fun RowScope.PortraitNavItem(
 ) {
     val tint by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onBackground.copy(alpha = .68f),
+        else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(WinZMotion.DurationSelectionTint),
         label = "navTint"
     )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(100), label = "navPress")
+    val pressScale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(if (ThemeManager.reducedMotion) 0 else 100), label = "navPress")
 
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .slidingPillTarget(pill, id)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // The pill's target is this outer box: it carries no graphicsLayer of its own, so the
-        // press-scale below can't shift the measured bounds.
         Box(
             Modifier
                 .height(28.dp)
                 .width(52.dp)
-                .slidingPillTarget(pill, id)
         ) {
             Box(
                 Modifier
@@ -136,15 +151,14 @@ private fun RowScope.PortraitNavItem(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, label, tint = tint, modifier = Modifier.height(20.dp))
+                Icon(icon, null, tint = tint, modifier = Modifier.height(20.dp))
             }
         }
         Spacer(Modifier.height(3.dp))
         Text(
             label,
             color = tint,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = labelStyle,
             maxLines = 1
         )
     }

@@ -300,6 +300,8 @@ class ControlsEditorOverlay(
         }
     }
 
+    fun openProfileAppearance() = showAppearance(Pane.PROFILE_APPEARANCE)
+
     private fun showAppearance(target: Pane) {
         pane.value = target
         previewPressed.value = false

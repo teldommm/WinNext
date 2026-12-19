@@ -184,7 +184,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = callbacks::onUpDir) {
-                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = controlAccentColor())
+                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.width(4.dp))
             Surface(
@@ -200,7 +200,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(model.driveIcon.painter(), null, modifier = Modifier.size(24.dp), tint = controlAccentColor())
+                    Icon(model.driveIcon.painter(), null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(12.dp))
                     Text(
                         model.driveTitle,
@@ -333,7 +333,7 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                 .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(44.dp).background(controlAccentColor().copy(alpha = 0.12f), WinZShapes.Medium), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), WinZShapes.Medium), contentAlignment = Alignment.Center) {
                 FileIcon(entry, Modifier.size(26.dp))
             }
             Spacer(Modifier.width(13.dp))
@@ -341,7 +341,6 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                 Text(
                     entry.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.MiddleEllipsis
                 )
@@ -355,7 +354,7 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                 )
             }
             IconButton(onClick = { menuExpanded = true }) {
-                Icon(TablerIcons.DotsVertical, "Actions for ${entry.name}", tint = controlAccentColor())
+                Icon(TablerIcons.DotsVertical, "Actions for ${entry.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -448,7 +447,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
         entry.icon.painter(),
         null,
         modifier = modifier,
-        tint = controlAccentColor()
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 

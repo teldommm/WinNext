@@ -2,6 +2,7 @@ package ui.inputcontrols
 
 import input.InputDefaults
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
@@ -57,14 +58,21 @@ import kotlin.math.roundToInt
 //    onStart — and whenever MainShell re-shows the tab (shownSerial).
 
 @Composable
-fun InputControlsRoute(initialProfileId: Int, shownSerial: Int) {
+fun InputControlsRoute(initialProfileId: Int, shownSerial: Int, active: Boolean) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { InputControlsScreenState(activity, initialProfileId, scope) }
 
     LifecycleStartEffect(state) {
         state.reload()
-        onStopOrDispose { }
+        val devices = activity.getSystemService(InputManager::class.java)
+        val listener = object : InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) = state.refreshDevices()
+            override fun onInputDeviceRemoved(deviceId: Int) = state.refreshDevices()
+            override fun onInputDeviceChanged(deviceId: Int) = state.refreshDevices()
+        }
+        devices?.registerInputDeviceListener(listener, null)
+        onStopOrDispose { devices?.unregisterInputDeviceListener(listener) }
     }
     LaunchedEffect(shownSerial) {
         if (shownSerial > 0) state.reload()
@@ -72,7 +80,7 @@ fun InputControlsRoute(initialProfileId: Int, shownSerial: Int) {
 
     val model = state.model
     if (model != null) {
-        InputControlsScreen(model, state)
+        InputControlsScreen(model, state, active)
     } else {
         // First load is in flight (a few ms of disk IO off the main thread).
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -113,6 +121,8 @@ internal class InputControlsScreenState(
         }
     }
 
+    fun refreshDevices() = rebuild()
+
     private fun rebuild() {
         val manager = manager ?: return
         val profileItems = manager.getProfiles().map { InputProfileItem(it.id, it.name) }
@@ -144,7 +154,7 @@ internal class InputControlsScreenState(
     }
 
     private fun collectVisibleControllers(): List<ExternalController> {
-        val controllers = currentProfile?.loadControllers() ?: ArrayList()
+        val controllers = ArrayList(currentProfile?.loadControllers().orEmpty().distinct())
         for (connected in ExternalController.getControllers(true)) {
             if (!controllers.contains(connected)) controllers.add(connected)
         }
@@ -244,9 +254,10 @@ internal class InputControlsScreenState(
         WinToast.show(activity, uiStr(R.string.ui_profile_exported_to) + exportedFile.path, Toast.LENGTH_LONG)
     }
 
-    override fun onOpenEditor() {
+    override fun onOpenEditor(appearance: Boolean) {
         val profile = requireProfile() ?: return
         val intent = Intent(activity, ControlsEditorActivity::class.java)
+        intent.putExtra("open_profile_appearance", appearance)
         intent.putExtra("profile_id", profile.id)
         activity.startActivity(intent)
         @Suppress("DEPRECATION")

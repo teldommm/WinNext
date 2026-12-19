@@ -72,9 +72,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
@@ -83,7 +81,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import app.resources.R
 import ui.uiStr
-import kotlin.math.exp
 
 enum class ThemeType(
     val id: String,
@@ -377,24 +374,19 @@ private fun palette(theme: ThemeType, accent: Accent): ColorScheme {
         surfaceVariant = soft, onSurfaceVariant = muted, surfaceTint = Color.Transparent,
         surfaceContainerLowest = bg, surfaceContainerLow = nav, surfaceContainer = card,
         surfaceContainerHigh = soft, surfaceContainerHighest = soft, surfaceDim = bg, surfaceBright = soft,
-        outline = tone(0xFF595F6A, 0xFF777F8B), outlineVariant = text.copy(alpha = .10f).compositeOver(card),
+        outline = tone(0xFF595F6A, 0xFF777F8B), outlineVariant = text.copy(alpha = .075f).compositeOver(card),
         inverseSurface = text, inverseOnSurface = bg, inversePrimary = if (light) accent.dark else accent.light,
         error = DestructiveRed, onError = Color.White
     )
 }
 
-// The app's typeface: Inter (SIL Open Font License, see LICENSE-Inter-OFL.txt), bundled so the
-// UI looks the same on every phone instead of whatever the ROM's default sans-serif is.
-// res/font/inter_variable.ttf is Inter 4 as one variable font: the weight axis 400-700 (the four
-// weights the app uses), optical size fixed at the text setting, Latin + Cyrillic + common
-// punctuation/symbols only (321 KB). Characters outside that (CJK game titles, emoji) fall back
-// to the system fonts as before.
+// Onest variable font, bundled with assets/LICENSE-Onest-OFL.txt.
 @OptIn(ExperimentalTextApi::class)
 private val WinZFontFamily = FontFamily(
-    Font(R.font.inter_variable, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.inter_variable, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.inter_variable, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.inter_variable, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
+    Font(R.font.onest_variable, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.onest_variable, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.onest_variable, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.onest_variable, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
 )
 
 // Monospace face for logs and value fields (replaces the system FontFamily.Monospace).
@@ -405,35 +397,28 @@ val WinZMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono_bold, FontWeight.Bold)
 )
 
-// Inter's own size-dependent tracking ("dynamic metrics", rsms.me/inter/dynmetrics): a little
-// tighter as the text grows (about -0.1sp at 14sp, -0.4sp at 22sp, -1sp at 52sp), ~0 at 12sp.
-// In em, not sp: many Texts override only fontSize (nav labels at 11sp, chips at 9sp); an absolute
-// sp value from the base style would then be far too tight on the smaller text.
-private fun interTracking(sizeSp: Float): TextUnit =
-    (-0.0223f + 0.185f * exp(-0.1745f * sizeSp)).em
-
 // Numbers that update in place (playtime, sizes, percentages, counters): tabular figures, so the
 // digits keep their width and the text doesn't wobble as the value changes.
 fun TextStyle.tabularNumbers(): TextStyle = this.copy(fontFeatureSettings = "tnum")
 
-// Every style uses the bundled family with Inter's tracking. (Styles left undefined used to fall
+// Every style uses the bundled family. (Styles left undefined used to fall
 // back to Material3's defaults, with a different family object and extra letter-spacing.)
 private val AppTypography = Typography(
-    displayLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 52.sp, lineHeight = 58.sp, letterSpacing = interTracking(52f)),
-    displayMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 50.sp, letterSpacing = interTracking(44f)),
-    displaySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 44.sp, letterSpacing = interTracking(38f)),
-    headlineLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = interTracking(34f)),
-    headlineMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = interTracking(28f)),
-    headlineSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = interTracking(24f)),
-    titleLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = interTracking(22f)),
-    titleMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = interTracking(17f)),
-    titleSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = interTracking(14f)),
-    bodyLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp, letterSpacing = interTracking(16f)),
-    bodyMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = interTracking(14f)),
-    bodySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = interTracking(12f)),
-    labelLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = interTracking(15f)),
-    labelMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = interTracking(13f)),
-    labelSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = interTracking(11f))
+    displayLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 52.sp, lineHeight = 58.sp),
+    displayMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 50.sp),
+    displaySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 44.sp),
+    headlineLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp),
+    headlineSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
+    titleMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 23.sp),
+    titleSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
+    labelSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 15.sp)
 )
 
 // The app's only corner radii. Every screen uses these instead of ad-hoc

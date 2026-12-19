@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -53,7 +51,7 @@ import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.fitSingleLineLabels
-import ui.theme.hairlineColor
+import ui.theme.panelEdge
 
 private data class LandscapeDestination(val id: Int, val icon: ImageVector, val label: Int)
 
@@ -104,7 +102,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
         modifier = modifier,
         shape = WinZShapes.Large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = panelEdge()
     ) {
         // Use one transition for the pill and cell widths. The draw position is independent
         // of the changing label bounds, so it reaches the destination without a second slide.
@@ -115,17 +113,9 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
                     else size.width - pillLeft.toPx() - width
                 val height = cellHeight.toPx()
                 val radius = 14.dp.toPx()
-                val stroke = 1.dp.toPx()
                 drawRoundRect(
                     primary.copy(alpha = .15f * pillAlpha),
                     Offset(left, 0f), Size(width, height), CornerRadius(radius)
-                )
-                drawRoundRect(
-                    primary.copy(alpha = .55f * pillAlpha),
-                    Offset(left + stroke / 2, stroke / 2),
-                    Size(width - stroke, height - stroke),
-                    CornerRadius(radius - stroke / 2),
-                    style = Stroke(stroke)
                 )
             },
             horizontalArrangement = Arrangement.spacedBy(gap)
