@@ -1,6 +1,6 @@
 package ui.components
 
-import androidx.compose.foundation.BorderStroke
+import ui.theme.preferenceEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -29,7 +28,6 @@ import ui.theme.CategoryNavColumn
 import ui.theme.CategoryNavEntry
 import ui.theme.CategoryNavRow
 import ui.theme.WinZShapes
-import ui.theme.hairlineColor
 import ui.uiStr
 
 @Composable
@@ -54,9 +52,9 @@ internal fun EditorCategoryLayout(
         ) {
             Surface(
                 Modifier.width(220.dp).fillMaxHeight(),
-                shape = WinZShapes.Medium,
+                shape = WinZShapes.Large,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, hairlineColor())
+                border = preferenceEdge()
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
@@ -64,8 +62,8 @@ internal fun EditorCategoryLayout(
                 ) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(8.dp)
                     )
                     CategoryNavColumn(entries, selected, onSelect, Modifier.fillMaxWidth())

@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -161,9 +159,7 @@ private fun Link(icon: ImageVector, title: String, value: String? = null, danger
 
 @Composable
 private fun Toggle(icon: ImageVector, title: String, checked: Boolean, change: (Boolean) -> Unit) {
-    ControlRow(icon, title, Modifier.toggleable(checked, role = Role.Switch, onValueChange = change)) {
-        Switch(checked, onCheckedChange = null, colors = accentSwitchColors())
-    }
+    PreferenceToggle(title, checked, icon = icon, onChanged = change)
 }
 
 @Composable
@@ -319,20 +315,9 @@ private fun PointerDefaults(input: InputDefaults, callbacks: InputControlsCallba
 @Composable
 private fun Percent(icon: ImageVector, title: String, value: Int, range: ClosedFloatingPointRange<Float>, save: (Int) -> Unit) {
     var draft by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PreferenceIcon(icon)
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text("${draft.roundToInt()}%", color = controlAccentColor(), style = MaterialTheme.typography.bodyMedium.tabularNumbers())
-        }
-        Slider(
-            value = draft, valueRange = range, colors = accentSliderColors(),
-            modifier = Modifier.fillMaxWidth().padding(start = 44.dp),
-            onValueChange = { draft = it },
-            onValueChangeFinished = {
-                save(draft.roundToInt())
-                draft = value.toFloat()
-            }
-        )
-    }
+    PreferencePercent(title, draft, range, icon = icon, onChange = { draft = it },
+        onFinished = {
+            save(draft.roundToInt())
+            draft = value.toFloat()
+        })
 }

@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import app.resources.R
 import container.Container
 import kotlinx.coroutines.delay
-import storage.FileUtils
 import ui.filemanager.FilePickerDialog
 import ui.settings.SettingsCard
 import ui.settings.SettingsDivider
@@ -99,7 +97,7 @@ internal fun DriveLettersEditor(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(uiStr(R.string.ui_drive_letters), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(uiStr(R.string.ui_drive_letters), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -174,7 +172,7 @@ private fun ShortcutDriveLetterRow(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("${entry.letter}:", fontWeight = FontWeight.SemiBold)
-                    Icon(TablerIcons.ChevronDown, null)
+                    Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             DropdownMenu(
@@ -213,7 +211,7 @@ private fun ShortcutDriveLetterRow(
             placeholder = { Text("/storage/emulated/0/...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             shape = WinZShapes.Small
         )
-        IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder)) }
-        IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive)) }
+        IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }
     }
 }

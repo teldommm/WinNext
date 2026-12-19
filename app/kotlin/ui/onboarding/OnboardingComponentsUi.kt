@@ -1,12 +1,10 @@
 package ui.onboarding
 
+import ui.theme.preferenceEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,7 +72,6 @@ import ui.theme.WinZSpinner
 import ui.theme.controlAccentColor
 import ui.theme.destructiveColor
 import ui.theme.fitSingleLineLabels
-import ui.theme.hairlineColor
 import ui.theme.keepInViewWhen
 import ui.theme.rememberSlidingPillState
 import ui.theme.slidingPillTarget
@@ -444,7 +439,7 @@ private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local:
             if (compact) Modifier else Modifier.fillMaxWidth(),
             shape = WinZShapes.Medium,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, hairlineColor())
+            border = preferenceEdge()
         ) {
             Row(Modifier.height(height)) {
                 val serverPart = if (compact) Modifier.width(fit.widths[0] + chrome) else Modifier.weight(weights[0])
@@ -473,7 +468,7 @@ private fun SourcePart(
         onClick = click,
         modifier = modifier.fillMaxHeight(),
         color = if (accent) accentColor else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (accent) Color.White else MaterialTheme.colorScheme.onSurface
+        contentColor = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     ) {
         Row(
             Modifier.padding(horizontal = padding),
@@ -549,7 +544,7 @@ private fun CategorySelector(
         SlidingPillHost(
             state = pill,
             selectedKey = selected,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = controlAccentColor().copy(alpha = .15f),
             cornerRadius = 10.dp // WinZShapes.Small
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -564,7 +559,7 @@ private fun CategorySelector(
 @Composable
 private fun CategoryChip(pill: SlidingPillState, name: String, selected: Boolean, onClick: () -> Unit) {
     val contentColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(WinZMotion.DurationSelectionTint),
         label = "componentCategoryTint"
     )
@@ -573,8 +568,7 @@ private fun CategoryChip(pill: SlidingPillState, name: String, selected: Boolean
         modifier = Modifier.keepInViewWhen(selected),
         shape = WinZShapes.Small,
         color = Color.Transparent,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, hairlineColor())
+        contentColor = contentColor
     ) {
         // Target on the content, not the Surface: a clickable Surface pads itself up to the 48dp
         // touch target outside its border, which would make the pill taller than the chip.
@@ -599,7 +593,7 @@ private fun CoreComponentCard(
         Modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(TablerIcons.File, null, modifier = Modifier.size(28.dp))
@@ -687,7 +681,7 @@ private fun ComponentCard(
         Modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -749,7 +743,7 @@ private fun InstallProgressCard(label: String?, progress: Int) {
         Modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -830,7 +824,7 @@ private fun ComponentsFooter(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.background,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Row(
             Modifier.fillMaxWidth().padding(
@@ -844,7 +838,7 @@ private fun ComponentsFooter(
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = WinZShapes.Medium,
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface),
-                border = BorderStroke(1.dp, hairlineColor())
+                border = preferenceEdge()
             ) { Text(uiStr(R.string.ui_back)) }
             Button(
                 onClick = next,

@@ -1,19 +1,7 @@
 package ui.theme
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -142,7 +129,7 @@ private fun CategoryNavItem(
         color = Color.Transparent,
         contentColor = contentColor
     ) {
-        val weight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        val weight = if (selected) FontWeight.Medium else FontWeight.Normal
         if (entry.icon != null) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -150,10 +137,10 @@ private fun CategoryNavItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(entry.icon, null, modifier = Modifier.size(16.dp))
-                Text(entry.label, fontWeight = weight)
+                Text(entry.label, style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
             }
         } else {
-            Text(entry.label, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = weight)
+            Text(entry.label, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
         }
     }
 }

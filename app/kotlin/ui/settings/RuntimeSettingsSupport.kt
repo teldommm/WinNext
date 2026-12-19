@@ -1,9 +1,14 @@
 package ui.settings
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import ui.theme.preferenceEdge
+import ui.theme.PreferenceToggle
+import ui.theme.PreferenceValue
+import ui.theme.PreferenceDivider
+import ui.theme.PreferenceGroup
 import ui.theme.ThemeManager
 import android.content.Context
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,19 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +45,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,10 +71,7 @@ import storage.network.VersionOrder
 import ui.theme.TablerIcons
 import ui.theme.WinZShapes
 import ui.theme.WinZSpinner
-import ui.theme.accentSwitchColors
 import ui.theme.controlAccentColor
-import ui.theme.dividerColor
-import ui.theme.hairlineColor
 import ui.uiStr
 
 internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
@@ -423,24 +419,10 @@ private fun settingChoiceSelected(label: String, selected: String): String =
     } else selected
 
 @Composable
-internal fun SettingsCard(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Column { content() }
-    }
-}
+internal fun SettingsCard(content: @Composable () -> Unit) = PreferenceGroup { content() }
 
 @Composable
-internal fun SettingsDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 14.dp),
-        color = dividerColor()
-    )
-}
+internal fun SettingsDivider() = PreferenceDivider(withIcon = false)
 
 @Composable
 private fun WallpaperPreview() {
@@ -455,7 +437,7 @@ private fun WallpaperPreview() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         if (bitmap != null) {
             Image(
@@ -488,29 +470,7 @@ internal fun SettingChoice(
     val displayEntries = settingChoiceEntries(label, entries)
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
-            Surface(
-                onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.Transparent
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(displayLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            displaySelected,
-                            color = controlAccentColor(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(TablerIcons.ChevronDown, null)
-                }
-            }
+            PreferenceValue(displayLabel, displaySelected, TablerIcons.ChevronDown) { expanded = true }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -576,25 +536,7 @@ internal fun SettingWineRuntimeChoice(
     var expanded by remember { mutableStateOf(false) }
     val selectedOption = options.firstOrNull { it.id == selectedId }
     Box(Modifier.fillMaxWidth()) {
-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        selectedOption?.label ?: selectedId.ifBlank { uiStr(R.string.ui_choose_a_version) },
-                        color = controlAccentColor(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(TablerIcons.ChevronDown, null)
-            }
-        }
+        PreferenceValue(label, selectedOption?.label ?: selectedId.ifBlank { uiStr(R.string.ui_choose_a_version) }, TablerIcons.ChevronDown) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -651,18 +593,7 @@ internal fun SettingInstallChoice(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(selected.ifBlank { uiStr(R.string.ui_choose_a_version) }, color = controlAccentColor(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                }
-                Icon(TablerIcons.ChevronDown, null)
-            }
-        }
+        PreferenceValue(label, selected.ifBlank { uiStr(R.string.ui_choose_a_version) }, TablerIcons.ChevronDown) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -716,25 +647,7 @@ internal fun SettingDriverChoice(
     var expanded by remember { mutableStateOf(false) }
     val selectedOption = options.firstOrNull { it.id.equals(selected, ignoreCase = true) }
     Box(Modifier.fillMaxWidth()) {
-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(settingFieldLabel(label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        selectedOption?.label ?: selected,
-                        color = controlAccentColor(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(TablerIcons.ChevronDown, null)
-            }
-        }
+        PreferenceValue(settingFieldLabel(label), selectedOption?.label ?: selected, TablerIcons.ChevronDown) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -781,24 +694,7 @@ internal fun SettingToggle(
     checked: Boolean,
     enabled: Boolean = true,
     onChanged: (Boolean) -> Unit
-) {
-    // Whole row toggles (see ToggleRow in SettingsComposeHost); the Switch only shows state.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChanged)
-            .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 3.dp else 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            colors = accentSwitchColors()
-        )
-    }
-}
+) = PreferenceToggle(label, checked, enabled, onChanged = onChanged)
 
 @Composable
 internal fun VulkanExtensionsSetting(
@@ -821,16 +717,11 @@ internal fun VulkanExtensionsSetting(
     val disabled = parseExtensionBlacklist(blacklisted)
     val enabledCount = extensions.count { it !in disabled }
     var showDialog by remember(driver) { mutableStateOf(false) }
-    Surface(
-        onClick = { showDialog = true },
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 11.dp)) {
-            Text(uiStr(R.string.ui_vulkan_extensions), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(uiStr(R.string.ui_of_enabled, enabledCount, extensions.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-        }
-    }
+    PreferenceValue(
+        uiStr(R.string.ui_vulkan_extensions),
+        uiStr(R.string.ui_of_enabled, enabledCount, extensions.size),
+        TablerIcons.ChevronRight
+    ) { showDialog = true }
     if (showDialog) {
         VulkanExtensionsDialog(
             extensions = extensions,
@@ -845,6 +736,13 @@ internal fun VulkanExtensionsSetting(
 }
 
 @Composable
+private fun editorFieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedBorderColor = Color.Transparent,
+    unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f),
+    focusedBorderColor = controlAccentColor()
+)
+
+@Composable
 internal fun SettingText(
     label: String,
     value: String,
@@ -853,6 +751,7 @@ internal fun SettingText(
 ) {
     val focusManager = LocalFocusManager.current
     OutlinedTextField(
+        colors = editorFieldColors(),
         value = value,
         onValueChange = onChanged,
         label = { Text(label) },
@@ -897,6 +796,7 @@ internal fun ResolutionField(
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedTextField(
+            colors = editorFieldColors(),
             value = width,
             onValueChange = { width = it.filter(Char::isDigit).take(4); push() },
             label = { Text(uiStr(R.string.ui_width)) },
@@ -912,6 +812,7 @@ internal fun ResolutionField(
             style = MaterialTheme.typography.titleMedium
         )
         OutlinedTextField(
+            colors = editorFieldColors(),
             value = height,
             onValueChange = { height = it.filter(Char::isDigit).take(4); push() },
             label = { Text(uiStr(R.string.ui_height)) },
@@ -963,7 +864,7 @@ internal fun CpuSelectorChip(
         shape = WinZShapes.Small,
         color = if (checked) accent.copy(alpha = .15f) else Color.Transparent,
         contentColor = if (checked) accent else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, if (checked) accent else MaterialTheme.colorScheme.outlineVariant)
+        border = if (checked) null else preferenceEdge()
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

@@ -19,12 +19,15 @@ internal fun panelEdge(): BorderStroke {
 }
 
 @Composable
+internal fun preferenceEdge() = BorderStroke(.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
+
+@Composable
 internal fun PreferenceGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = WinZShapes.Large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
+        border = preferenceEdge()
     ) { Column(content = content) }
 }
 

@@ -75,8 +75,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import app.resources.R
@@ -232,14 +230,14 @@ fun accentSliderColors(): SliderColors {
 @Composable
 fun accentSwitchColors(): SwitchColors {
     val accent = controlAccentColor()
-    val trackOff = MaterialTheme.colorScheme.surfaceVariant
+    val trackOff = MaterialTheme.colorScheme.outline
     return SwitchDefaults.colors(
         checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedTrackColor = accent,
-        checkedBorderColor = accent,
+        checkedBorderColor = Color.Transparent,
         uncheckedThumbColor = Color.White,
         uncheckedTrackColor = trackOff,
-        uncheckedBorderColor = trackOff
+        uncheckedBorderColor = Color.Transparent
     )
 }
 

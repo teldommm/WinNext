@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,9 +110,10 @@ internal fun ShortcutEditorState.Source(key: String, field: String? = null, deta
         Text(listOf(detail, source).filter { it.isNotBlank() }.joinToString(" · "),
             modifier = Modifier.weight(1f).padding(bottom = 6.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = if (item == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (item != null) {
-            TextButton(enabled = installing.isEmpty(), onClick = { reset(item) }) {
+            TextButton(enabled = installing.isEmpty(), onClick = { reset(item) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(when (parent) {
                     "Input Controls" -> "Use global"
                     "Default" -> "Reset"

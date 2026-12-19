@@ -1,9 +1,10 @@
 package ui.settings
 
+import ui.theme.PreferenceIcon
+import ui.theme.preferenceEdge
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +66,6 @@ import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.findActivity
 import ui.theme.fitSingleLineLabels
-import ui.theme.hairlineColor
 import ui.toast.WinToast
 import ui.uiStr
 
@@ -235,8 +235,8 @@ private fun ContainersSettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (onBack != null) TopAppBar(
-                title = { Text(uiStr(R.string.ui_containers)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back)) } },
+                title = { Text(uiStr(R.string.ui_containers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -295,17 +295,15 @@ private fun SettingsContainerCard(
         modifier = Modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Column {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(Modifier.size(50.dp), shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(26.dp)) }
-                }
+                PreferenceIcon(TablerIcons.Server)
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(container.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(container.wineVersion, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(container.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(container.wineVersion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Surface(
                     onClick = { onRun(container.id) },
@@ -314,7 +312,7 @@ private fun SettingsContainerCard(
                     color = controlAccentColor(),
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlay, null) }
+                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlay, "Run container") }
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -368,7 +366,7 @@ private fun ActionButton(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, null, tint = controlAccentColor(), modifier = Modifier.size(if (compact) 16.dp else 19.dp))
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (compact) 16.dp else 19.dp))
             Spacer(Modifier.width(if (compact) 3.dp else 6.dp))
             Text(label, style = labelStyle, maxLines = 1, softWrap = false)
         }

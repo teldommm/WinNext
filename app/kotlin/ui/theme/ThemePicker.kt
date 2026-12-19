@@ -59,10 +59,9 @@ fun ThemeChoices(
         selectedKey = selected,
         color = translucentControlFill(),
         cornerRadius = 14.dp,
-        borderColor = controlAccentColor(),
         modifier = modifier.selectableGroup().drawBehind {
             // Draw row backgrounds below the moving highlight so it also crosses the gaps.
-            val stroke = 1.dp.toPx()
+            val stroke = .5.dp.toPx()
             val inset = Offset(stroke / 2f, stroke / 2f)
             for (theme in themes) {
                 val bounds = pill.rectOf(theme) ?: continue
@@ -121,7 +120,7 @@ private fun ThemeChoiceRow(
             ThemePreview(preview)
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
-                Text(theme.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(theme.displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
                 Text(
                     theme.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -181,27 +180,20 @@ fun ThemePreferenceCard(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor()),
+        border = preferenceEdge(),
         tonalElevation = 0.dp
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, WinZShapes.Small),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(TablerIcons.Palette, contentDescription = null, modifier = Modifier.size(22.dp), tint = controlAccentColor())
-            }
-            Spacer(Modifier.width(11.dp))
+            PreferenceIcon(TablerIcons.Palette)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(uiStr(R.string.ui_theme), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                Text(current.displayName, style = MaterialTheme.typography.bodySmall, color = controlAccentColor())
+                Text(uiStr(R.string.ui_theme), style = MaterialTheme.typography.bodyLarge)
+                Text(current.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(TablerIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TablerIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
@@ -221,7 +213,7 @@ fun ThemePreferenceCard(modifier: Modifier = Modifier) {
                     .padding(horizontal = 18.dp)
                     .padding(bottom = 24.dp)
             ) {
-                Text(uiStr(R.string.ui_appearance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Text(uiStr(R.string.ui_appearance), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(
                     uiStr(R.string.ui_choose_the_app_theme_changes_are_app),
                     modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),

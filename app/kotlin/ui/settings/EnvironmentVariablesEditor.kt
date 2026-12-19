@@ -1,5 +1,8 @@
 package ui.settings
 
+import ui.theme.preferenceEdge
+import ui.theme.TablerIcons
+import ui.theme.PreferenceValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -8,7 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,11 +27,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +37,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +66,6 @@ import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.accentCheckboxColors
 import ui.theme.controlAccentColor
-import ui.theme.hairlineColor
 import ui.uiStr
 
 enum class EnvValueKind { CHECKBOX, SELECT, MULTI, TEXT, NUMBER }
@@ -176,7 +174,7 @@ fun EnvironmentVariablesEditor(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = WinZShapes.Medium,
-                border = BorderStroke(1.dp, hairlineColor()),
+                border = preferenceEdge(),
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Text(
@@ -293,13 +291,13 @@ private fun EnvironmentVariableRow(
 private fun CustomTag() {
     Surface(
         shape = WinZShapes.Small,
-        color = controlAccentColor().copy(alpha = 0.16f)
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Text(
             uiStr(R.string.ui_custom),
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = controlAccentColor()
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -337,12 +335,7 @@ private fun EnvValueEditor(spec: EnvVariableSpec, value: String, onValue: (Strin
 private fun MultiEnvironmentChoice(options: List<String>, value: String, onChanged: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val selectedText = value.ifBlank { uiStr(R.string.ui_none) }
-    Surface(onClick = { open = true }, color = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp)) {
-            Text(uiStr(R.string.ui_value), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(selectedText, color = controlAccentColor(), style = MaterialTheme.typography.bodyLarge)
-        }
-    }
+    PreferenceValue(uiStr(R.string.ui_value), selectedText, TablerIcons.ChevronRight) { open = true }
     if (open) {
         val selected = remember(value, open) {
             mutableStateListOf<String>().apply {
@@ -381,7 +374,7 @@ private fun MultiEnvironmentChoice(options: List<String>, value: String, onChang
                     modifier = button,
                     onClick = { open = false },
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-                    border = BorderStroke(1.dp, hairlineColor())
+                    border = preferenceEdge()
                 ) { Text(uiStr(R.string.cancel)) }
                 Button(
                     modifier = button,
@@ -486,7 +479,7 @@ private fun AddEnvironmentVariableDialog(
                 modifier = button,
                 onClick = onDismiss,
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-                border = BorderStroke(1.dp, hairlineColor())
+                border = preferenceEdge()
             ) { Text(uiStr(R.string.cancel)) }
             Button(
                 modifier = button,
@@ -513,7 +506,7 @@ private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) 
         modifier = Modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         // The accent pill slides between the two options instead of jumping.
         val slide by animateFloatAsState(if (mode == AddMode.PRESET) 0f else 1f, tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing), label = "modeSlide")

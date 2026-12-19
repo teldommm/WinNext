@@ -1,5 +1,6 @@
 package ui.filemanager
 
+import ui.theme.preferenceEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,7 +39,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -81,7 +80,6 @@ import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.dividerColor
-import ui.theme.hairlineColor
 import ui.uiStr
 import java.io.File
 import java.text.SimpleDateFormat
@@ -192,7 +190,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 modifier = Modifier.fillMaxWidth(),
                 shape = WinZShapes.Medium,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, hairlineColor())
+                border = preferenceEdge()
             ) {
                 Row(
                     modifier = Modifier
@@ -205,9 +203,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                     Text(
                         model.driveTitle,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = controlAccentColor(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -249,7 +246,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                         Column(if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem()) {
                             FileRow(entry = entry, callbacks = callbacks)
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 73.dp),
+                                modifier = Modifier.padding(start = 58.dp, end = 14.dp),
+                                thickness = .5.dp,
                                 color = dividerColor()
                             )
                         }
@@ -289,14 +287,14 @@ private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) 
         Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
             model.crumbs.forEachIndexed { index, dir ->
                 val current = index == model.crumbs.lastIndex
-                if (index > 0) Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = accent)
+                if (index > 0) Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(
                     Modifier.clickable(enabled = !current) { callbacks.onOpenDirectory(dir.path) }
                         .padding(horizontal = 8.dp, vertical = 12.dp)
                 ) {
-                    if (index == 0) Icon(TablerIcons.FolderOpen, "Drive root", Modifier.size(20.dp), tint = accent)
+                    if (index == 0) Icon(TablerIcons.FolderOpen, "Drive root", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Text(dir.name, style = MaterialTheme.typography.labelLarge,
-                        color = if (current) MaterialTheme.colorScheme.onSurface else accent, maxLines = 1)
+                        color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         }
@@ -333,10 +331,10 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                 .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), WinZShapes.Medium), contentAlignment = Alignment.Center) {
-                FileIcon(entry, Modifier.size(26.dp))
+            Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), WinZShapes.Small), contentAlignment = Alignment.Center) {
+                FileIcon(entry, Modifier.size(if (entry.isExecutable) 24.dp else 19.dp))
             }
-            Spacer(Modifier.width(13.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     entry.name,
@@ -493,7 +491,7 @@ private fun DriveSelectorSheet(
                             Icon(
                                 TablerIcons.Refresh,
                                 null,
-                                tint = accent,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(end = 12.dp)
                             )
                         }

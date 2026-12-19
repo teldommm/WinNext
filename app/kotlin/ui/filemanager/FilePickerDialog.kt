@@ -1,5 +1,7 @@
 package ui.filemanager
 
+import ui.theme.PreferenceToggle
+import ui.theme.PreferenceIcon
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -22,7 +24,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -49,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -80,11 +79,9 @@ import ui.theme.ThemedDialogTitle
 import ui.theme.WinZMotion
 import ui.theme.WinZOverlayTheme
 import ui.theme.WinZShapes
-import ui.theme.accentSwitchColors
 import ui.theme.controlAccentColor
 import ui.theme.dividerColor
 import ui.theme.findActivity
-import ui.theme.hairlineColor
 import ui.uiStr
 import java.io.File
 import java.text.SimpleDateFormat
@@ -435,8 +432,7 @@ private fun ColumnScope.FilePickerPanel(
                 Surface(
                     onClick = { state.openRoot(root) },
                     shape = WinZShapes.Medium,
-                    color = if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, if (selected) accent else hairlineColor())
+                    color = if (selected) accent.copy(alpha = .15f) else MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
                         root.label,
@@ -535,7 +531,7 @@ private fun ColumnScope.FilePickerPanel(
                         PickerRow(entry) {
                             if (entry.isDirectory) state.open(entry.file) else onPick(entry.file)
                         }
-                        HorizontalDivider(modifier = Modifier.padding(start = 48.dp), color = dividerColor())
+                        HorizontalDivider(modifier = Modifier.padding(start = 48.dp), thickness = .5.dp, color = dividerColor())
                     }
                 }
             }
@@ -556,25 +552,7 @@ private fun ColumnScope.FilePickerPanel(
             ) { onPick(state.dir) }
         }
     } else {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                uiStr(R.string.ui_show_all_files),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Switch(
-                checked = state.showAll,
-                onCheckedChange = { state.showAll = it },
-                colors = accentSwitchColors()
-            )
-        }
+        PreferenceToggle(uiStr(R.string.ui_show_all_files), state.showAll) { state.showAll = it }
         Spacer(Modifier.size(10.dp))
         ThemedDialogActionRow(single = true) { button ->
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onClose)
@@ -591,18 +569,12 @@ private fun PickerRow(entry: PickerEntry, onClick: () -> Unit) {
             .padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            if (entry.isDirectory) TablerIcons.Folder else TablerIcons.FileDescription,
-            null,
-            modifier = Modifier.size(28.dp),
-            tint = if (entry.isDirectory) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        PreferenceIcon(if (entry.isDirectory) TablerIcons.Folder else TablerIcons.FileDescription)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 entry.file.name,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis
             )

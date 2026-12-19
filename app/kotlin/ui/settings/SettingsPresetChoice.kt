@@ -67,17 +67,17 @@ internal fun PresetChoiceRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsRowIcon(icon)
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Medium)
-                    Text(selected?.name.orEmpty(), color = controlAccentColor())
+                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                    Text(selected?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(TablerIcons.ChevronDown, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Box {
             IconButton(onClick = { actionsOpen = true }) {
-                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_preset_actions), tint = controlAccentColor())
+                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_preset_actions), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             DropdownMenu(
                 expanded = actionsOpen,

@@ -1,5 +1,7 @@
 package ui.settings
 
+import ui.theme.PreferencePercent
+import ui.theme.PreferenceToggle
 import ui.theme.findActivity
 import platform.util.StringUtils
 import androidx.preference.PreferenceManager
@@ -31,17 +33,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -83,13 +81,8 @@ import ui.theme.WinZSectionTitle
 import ui.theme.PreferenceGroup
 import ui.theme.PreferenceDivider
 import ui.theme.PreferenceIcon
-import ui.theme.WinZShapes
-import ui.theme.accentSliderColors
-import ui.theme.accentSwitchColors
 import ui.theme.controlAccentColor
-import ui.theme.dividerColor
 import ui.theme.hairlineColor
-import ui.theme.tabularNumbers
 import ui.toast.WinToast
 import ui.uiStr
 import kotlin.math.roundToInt
@@ -217,7 +210,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                 IconButton(onClick = { page = null }) {
                     Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
                 }
-                Text(current.title, style = MaterialTheme.typography.titleLarge)
+                Text(current.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
         }
         LazyColumn(
@@ -280,20 +273,14 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                 }
                 PreferencePage.Steam, PreferencePage.About -> Unit
                 PreferencePage.Environments -> {
-                    item("containers") {
-                        NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers), uiStr(R.string.ui_create_and_manage_windows_environments), onClick = callbacks::onOpenContainers)
-                    }
-                    item("components") {
-                        NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components), uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
-                    }
-                    item("lossless-dll") {
-                        NavigationRow(
-                            TablerIcons.LosslessScalingDuck,
-                            uiStr(R.string.ui_lsfg_import),
-                            uiStr(losslessSubtitle),
-                            enabled = !importing
-                        ) {
-                            picker.launch(arrayOf("*/*"))
+                    item("environments") {
+                        PreferenceGroup {
+                            NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers), uiStr(R.string.ui_create_and_manage_windows_environments), onClick = callbacks::onOpenContainers)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components), uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.LosslessScalingDuck, uiStr(R.string.ui_lsfg_import),
+                                uiStr(losslessSubtitle), enabled = !importing) { picker.launch(arrayOf("*/*")) }
                         }
                     }
                     item("defaults-title") { SectionTitle("Defaults for new containers") }
@@ -310,7 +297,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                                 onSelected = callbacks::onBox64PresetSelected,
                                 onAction = callbacks::onPresetAction
                             )
-                            GroupDivider()
+                            PreferenceDivider()
                             PresetChoiceRow(
                                 icon = TablerIcons.Gauge,
                                 title = stringResource(R.string.fexcore_preset),
@@ -325,7 +312,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                 }
                 PreferencePage.Storage -> {
                     item("file-manager") {
-                        NavigationRow(TablerIcons.Folder, uiStr(R.string.ui_file_manager), uiStr(R.string.ui_file_manager_desc), onClick = callbacks::onOpenFileManager)
+                        PreferenceGroup { NavigationRow(TablerIcons.Folder, uiStr(R.string.ui_file_manager), uiStr(R.string.ui_file_manager_desc), onClick = callbacks::onOpenFileManager) }
                     }
                     item("sound-title") { SectionTitle("Soundfonts") }
                     item("soundfonts") {
@@ -333,9 +320,13 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     }
 
                     item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
-                    item("user-data-path") { NavigationRow(TablerIcons.Database, uiStr(R.string.ui_app_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath) }
-                    item("shortcut-path") { NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath) }
-
+                    item("paths") {
+                        PreferenceGroup {
+                            NavigationRow(TablerIcons.Database, uiStr(R.string.ui_app_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath)
+                        }
+                    }
                     item("cover-art-title") { SectionTitle(uiStr(R.string.ui_cover_art)) }
                     item("cover-art") {
                         // One card, like LOGS: the key toggle (with its field while on), then the two switches.
@@ -398,7 +389,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                         }
                     }
                     item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
-                    item("imagefs") { NavigationRow(TablerIcons.Refresh, stringResource(R.string.reinstall_imagefs), null) { confirmReinstallImageFs = true } }
+                    item("imagefs") { PreferenceGroup { NavigationRow(TablerIcons.Refresh, stringResource(R.string.reinstall_imagefs), null) { confirmReinstallImageFs = true } } }
                 }
             }
         }
@@ -488,7 +479,7 @@ private fun PageRow(page: PreferencePage, value: String? = null, navigate: (Pref
                 Text(page.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Icon(TablerIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -500,8 +491,8 @@ private fun AccentPicker() {
     val accent = ThemeManager.accent
     GroupCard {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
-            Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text(accent.name, color = controlAccentColor())
+            Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
             Accent.entries.forEach { option ->
@@ -542,18 +533,16 @@ private fun NavigationRow(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             SettingsRowIcon(icon)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(TablerIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -563,49 +552,14 @@ internal fun SettingsRowIcon(icon: ImageVector) = PreferenceIcon(icon)
 
 @Composable
 private fun ToggleRow(title: String, checked: Boolean, subtitle: String? = null, onChecked: (Boolean) -> Unit) {
-    // The whole row is the toggle (it used to react only on the switch itself); the Switch is
-    // display-only so the row is one accessible "switch" and a tap isn't handled twice.
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChecked)
-            .padding(start = 15.dp, end = 11.dp, top = if (ThemeManager.compact) 2.dp else 9.dp, bottom = if (ThemeManager.compact) 2.dp else 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = accentSwitchColors()
-        )
-    }
+    PreferenceToggle(title, checked, subtitle = subtitle, onChanged = onChecked)
 }
 
 @Composable
 internal fun SpeedRow(title: String, value: Int, onChanged: (Int) -> Unit) {
     var draft by remember(value) { mutableFloatStateOf(value.coerceIn(10, 200).toFloat()) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, modifier = Modifier.weight(1f))
-            Text("${draft.roundToInt()}%", color = controlAccentColor(), style = MaterialTheme.typography.titleMedium.tabularNumbers())
-        }
-        Slider(
-            value = draft,
-            onValueChange = { draft = it },
-            onValueChangeFinished = { onChanged(draft.roundToInt()) },
-            valueRange = 10f..200f,
-            colors = accentSliderColors()
-        )
-    }
+    PreferencePercent(title, draft, 10f..200f, onChange = { draft = it },
+        onFinished = { onChanged(draft.roundToInt()) })
 }
 
 @Composable

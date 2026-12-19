@@ -2,6 +2,8 @@
 
 package ui.shortcut
 
+import ui.theme.PreferenceValue
+import ui.theme.PreferencePercent
 import ui.settings.SpeedRow
 import runtime.guest.WinHandler
 import input.InputDefaults
@@ -12,21 +14,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,7 +63,6 @@ import ui.theme.RevealSection
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
-import ui.theme.accentSliderColors
 import ui.theme.controlAccentColor
 import ui.uiStr
 import kotlin.math.roundToInt
@@ -162,7 +157,7 @@ private fun ShortcutLaunchPage(
                             overflow = TextOverflow.MiddleEllipsis
                         )
                     }
-                    Icon(TablerIcons.FolderOpen, contentDescription = null)
+                    Icon(TablerIcons.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             SettingsDivider()
@@ -180,15 +175,7 @@ private fun ShortcutLaunchPage(
                     labels.entries.firstOrNull { it.value == selected }?.key?.let(changeContainer)
                 }
             } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(uiStr(R.string.ui_cat_environment), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(currentLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                    }
-                }
+                PreferenceValue(uiStr(R.string.ui_cat_environment), currentLabel)
             }
             SettingsDivider()
             // Off: saves stay in the container. Own: Winlator/saves/<Game>. Shared: Winlator/saves/_Common.
@@ -203,15 +190,7 @@ private fun ShortcutLaunchPage(
                 else s.reportSaveFailure()
             }
             SettingsDivider()
-            Button(
-                onClick = enterContainer,
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-            ) {
-                Icon(TablerIcons.PlayerPlay, null)
-                Spacer(Modifier.size(7.dp))
-                Text(uiStr(R.string.ui_enter_container))
-            }
+            PreferenceValue(uiStr(R.string.ui_enter_container), indicator = TablerIcons.ChevronRight, onClick = enterContainer)
         }
         ExecArgumentsEditor(s.execArgs) {
             s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
@@ -328,7 +307,9 @@ private fun ShortcutInputPage(
         }
         SettingsCard {
             var expanded by remember { mutableStateOf(false) }
-            SettingToggle("Advanced Input", expanded) { expanded = it }
+            PreferenceValue("Advanced input", indicator = if (expanded) TablerIcons.ChevronDown else TablerIcons.ChevronRight) {
+                expanded = !expanded
+            }
             RevealSection(visible = expanded) {
                 val global = s.globalInput
                 val modes = mapOf("0" to "Trackpad", "1" to "Touchscreen", "2" to "Off")
@@ -439,7 +420,7 @@ private fun CompanionExecutableRow(path: String, onBrowse: () -> Unit, onClear: 
     val hasPath = path.isNotBlank()
     val offLabel = uiStr(R.string.ui_off)
     val clearLabel = uiStr(R.string.ui_clear_companion_executable)
-    val iconColor = LocalContentColor.current
+    val iconColor = MaterialTheme.colorScheme.error
     // The 48 dp slot includes the 12 dp that used to surround the folder icon at the trailing edge.
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onBrowse).padding(start = 14.dp, end = 2.dp),
@@ -473,7 +454,7 @@ private fun CompanionExecutableRow(path: String, onBrowse: () -> Unit, onClear: 
                         Icon(TablerIcons.Trash, clearLabel, tint = iconColor)
                     }
                 } else {
-                    Icon(TablerIcons.FolderOpen, contentDescription = null)
+                    Icon(TablerIcons.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -483,18 +464,8 @@ private fun CompanionExecutableRow(path: String, onBrowse: () -> Unit, onClear: 
 @Composable
 private fun SharpnessSlider(label: String, value: String, onChanged: (String) -> Unit) {
     val numeric = value.toFloatOrNull()?.coerceIn(0f, 100f) ?: 100f
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${numeric.roundToInt()}%", color = controlAccentColor(), fontWeight = FontWeight.SemiBold)
-        }
-        Slider(
-            value = numeric,
-            onValueChange = { onChanged(it.roundToInt().coerceIn(0, 100).toString()) },
-            valueRange = 0f..100f,
-            colors = accentSliderColors()
-        )
-    }
+    PreferencePercent(label, numeric, 0f..100f,
+        onChange = { onChanged(it.roundToInt().coerceIn(0, 100).toString()) })
 }
 
 @Composable
