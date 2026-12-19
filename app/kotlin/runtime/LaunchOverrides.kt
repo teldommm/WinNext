@@ -19,14 +19,23 @@ internal object LaunchOverrides {
         return encode(fields(base, separator).apply { putAll(fields(local, separator)) }, separator)
     }
 
-    fun editGraphics(local: String, before: String, after: String): String {
+    fun editField(base: String, local: String, key: String, value: String, separator: Char): String? {
+        val edits = fields(local, separator)
+        if (fields(base, separator)[key] == value) edits.remove(key) else edits[key] = value
+        return encode(edits, separator).ifEmpty { null }
+    }
+
+    fun editGraphics(base: String, local: String, before: String, after: String): String? {
+        val inherited = fields(base, ';')
         val edits = fields(local, ';')
         val old = fields(before, ';')
         val new = fields(after, ';')
         for (key in old.keys + new.keys) {
-            if (old[key] != new[key]) edits[key] = new[key].orEmpty()
+            if (old[key] == new[key]) continue
+            val value = new[key].orEmpty()
+            if (value == inherited[key].orEmpty()) edits.remove(key) else edits[key] = value
         }
-        return encode(edits, ';')
+        return encode(edits, ';').ifEmpty { null }
     }
 
     // A changed driver cannot reuse an extension blacklist from another driver.
@@ -53,7 +62,7 @@ internal object LaunchOverrides {
     }
 
     fun environment(base: EnvVars, edited: EnvVars): Environment {
-        if (edited.isEmpty()) return Environment("", null)
+        if (edited.isEmpty()) return Environment(if (base.isEmpty()) null else "", null)
         val changed = EnvVars()
         val removed = EnvVars()
         for (key in edited) if (!base.has(key) || edited[key] != base[key]) changed.put(key, edited[key])

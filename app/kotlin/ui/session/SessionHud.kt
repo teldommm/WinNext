@@ -62,7 +62,7 @@ internal class SessionHud(
             }
 
             override fun onHudScale(percent: Int, commit: Boolean, isModern: Boolean) {
-                val scale = 1f + (percent - 50f) / 50f
+                val scale = percent / 50f
                 if (isModern) modernHud?.setHudScale(scale, commit) else classicHud?.setHudScale(scale, commit)
             }
 
@@ -99,6 +99,6 @@ internal class SessionHud(
     }
 
     private fun saveHudMode(mode: Int) {
-        shortcut.saveGameOptions(activity, "hudMode" to mode.toString())
+        shortcut.saveGameOptions(activity, "hudMode" to mode.takeUnless { it == prefs.globalMode }?.toString())
     }
 }

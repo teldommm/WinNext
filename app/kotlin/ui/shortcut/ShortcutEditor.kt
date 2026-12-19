@@ -303,7 +303,6 @@ internal fun ShortcutEditor(
     var category by remember { mutableStateOf("Launch") }
     val categories = listOf(
         ShortcutCategoryItem("Launch", TablerIcons.PlayerPlay),
-        ShortcutCategoryItem("Overrides", TablerIcons.LayoutList),
         ShortcutCategoryItem("Graphics", TablerIcons.DeviceDesktop),
         ShortcutCategoryItem("Compatibility", TablerIcons.Adjustments),
         ShortcutCategoryItem("Audio", TablerIcons.Music),
@@ -329,7 +328,7 @@ internal fun ShortcutEditor(
     ) { padding ->
         EditorCategoryLayout(
             entries = categories.map {
-                val label = if (it.label == "Overrides") "Overrides (${state.overrides.size})" else editorCategoryLabel(it.label)
+                val label = editorCategoryLabel(it.label)
                 CategoryNavEntry(it.label, label, it.icon)
             },
             selected = category,
@@ -341,8 +340,7 @@ internal fun ShortcutEditor(
             portraitBottomPadding = 18.dp
         ) { page ->
             key(state) {
-                if (page == "Overrides") OverridesPage(state)
-                else ShortcutCategory(
+                ShortcutCategory(
                     page, state, catalog, screenEntries, graphicsEntries, audioEntries,
                     wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
                     profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,

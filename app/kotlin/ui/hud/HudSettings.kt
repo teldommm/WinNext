@@ -13,9 +13,10 @@ class HudSettings(private val context: Context, private val game: Shortcut?, pri
         2 -> true
         else -> defaults.getBoolean("hudModern", false)
     }
-    val mode get() = gameMode ?: when {
+    val mode get() = gameMode ?: globalMode
+    internal val globalMode get() = when {
         !defaults.getBoolean("hudEnabled", false) -> 0
-        modern -> 2
+        defaults.getBoolean("hudModern", false) -> 2
         else -> 1
     }
     private val values = mutableMapOf<String, String>()
@@ -42,7 +43,10 @@ class HudSettings(private val context: Context, private val game: Shortcut?, pri
         }
         val changes = fields.map { (key, value) -> key to value.toString() }
         values.putAll(changes)
-        game.saveGameOptions(context, *changes.toTypedArray())
+        val local = changes.map { (key, value) ->
+            key to value.takeUnless { it == HudView.inheritedValue(defaults, key) }
+        }
+        game.saveGameOptions(context, *local.toTypedArray())
         for ((key, _) in changes) onChanged?.invoke(key)
     }
 }

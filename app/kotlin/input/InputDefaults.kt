@@ -16,6 +16,22 @@ internal data class InputDefaults(
     val capture: Boolean,
     val autoHide: Boolean
 ) {
+    private fun Boolean.flag() = if (this) "1" else "0"
+
+    fun valueFor(key: String): String? = when (key) {
+        PROFILE -> profile.toString()
+        SPEED -> speed.toString()
+        MODE -> mode.toString()
+        RELATIVE -> relative.flag()
+        "cursorLock" -> capture.flag()
+        "tapToClick" -> tap.flag()
+        "hideCursor" -> hideCursor.flag()
+        "showControls" -> showControls.flag()
+        "touchFeedback" -> feedback.flag()
+        "autoHide" -> autoHide.flag()
+        else -> null
+    }
+
     fun forGame(extra: (String) -> String): InputDefaults {
         fun flag(key: String, inherited: Boolean) = when (extra(key)) {
             "1" -> true

@@ -962,7 +962,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onCapture() {
                 cursorLock = !cursorLock
                 ingameSidebar?.capture = cursorLock
-                shortcut.saveGameOptions(this@XServerDisplayActivity, "cursorLock" to cursorLock.flag())
+                saveInput("cursorLock", cursorLock.flag())
             }
 
             override fun onPauseToggle() {
@@ -1001,7 +1001,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onDisplayModeChanged(mode: Int) {
                 if (mode == screenSidebarState.displayMode) return
                 applyDisplayMode(mode)
-                shortcut.saveGameOptions(this@XServerDisplayActivity, "displayMode" to mode.toString())
+                shortcut.saveGameOptions(this@XServerDisplayActivity, "displayMode" to mode.takeUnless { it == container?.displayMode }?.toString())
             }
 
             override fun onMagnifier() {
@@ -1114,31 +1114,37 @@ class XServerDisplayActivity : AppCompatActivity() {
     val hudGraphicsFallback: String
         get() = if (graphicsDriver.equals("freedreno", ignoreCase = true)) "freedreno" else "Vulkan"
 
+    private fun saveInput(key: String, value: String) {
+        val parent = if (key == "controlsOpacity") {
+            Math.round(preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY) * 100f).toString()
+        } else InputDefaults.read(preferences).valueFor(key)
+        shortcut.saveGameOptions(this, key to value.takeUnless { it == parent })
+    }
+
     private fun setupSidebarInputControls() {
         val controls = inputControlsView ?: return
         val sidebar = ingameSidebar ?: return
-        fun save(key: String, value: String) = shortcut.saveGameOptions(this, key to value)
         val callbacks = object : InputPanelCallbacks {
             override fun onProfile(profileId: Int) {
                 val profile = inputControlsManager.getProfile(profileId)
                 if (profile != null) showInputControls(profile) else hideInputControls()
-                save(InputDefaults.PROFILE, (profile?.id ?: 0).toString())
+                saveInput(InputDefaults.PROFILE, (profile?.id ?: 0).toString())
             }
 
             override fun onTouchControls(enabled: Boolean) {
                 controls.isShowTouchscreenControls = enabled
                 controls.invalidate()
                 winHandler?.sendGamepadState()
-                save("showControls", enabled.flag())
+                saveInput("showControls", enabled.flag())
             }
 
             override fun onFeedback(enabled: Boolean) {
                 controls.touchHapticsEnabled = enabled
-                save("touchFeedback", enabled.flag())
+                saveInput("touchFeedback", enabled.flag())
             }
 
             override fun onTouchscreenTimeout(enabled: Boolean) {
-                save("autoHide", enabled.flag())
+                saveInput("autoHide", enabled.flag())
                 isTouchscreenTimeout = enabled
                 controls.setAutoHideEnabled(enabled)
             }
@@ -1171,7 +1177,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
             override fun onControlsOpacity(percent: Int, commit: Boolean) {
                 val opacity = percent / 100f
-                if (commit) save("controlsOpacity", percent.toString())
+                if (commit) saveInput("controlsOpacity", percent.toString())
                 controls.overlayOpacity = opacity
                 controls.invalidate()
             }
@@ -1182,7 +1188,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onTouchMode(mode: Int) {
-                save(InputDefaults.MODE, mode.toString())
+                saveInput(InputDefaults.MODE, mode.toString())
                 if (mode == TouchpadView.MODE_OFF) {
                     isMouseDisabled = true
                     // Release touchpad buttons before the server blocks mouse input.
@@ -1202,13 +1208,13 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onCursorSpeed(percent: Int, commit: Boolean) {
-                if (commit) save(InputDefaults.SPEED, percent.toString())
+                if (commit) saveInput(InputDefaults.SPEED, percent.toString())
                 globalCursorSpeed = clampSpeedPercent(percent) / 100f
                 touchpadView?.sensitivity = globalCursorSpeed
             }
 
             override fun onTapToClick(enabled: Boolean) {
-                save("tapToClick", enabled.flag())
+                saveInput("tapToClick", enabled.flag())
                 isTapToClickEnabled = enabled
                 touchpadView?.setTapToClickEnabled(enabled)
             }
@@ -1216,11 +1222,11 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onHideCursor(enabled: Boolean) {
                 hideCursor = enabled
                 xServerView?.setCursorVisible(isDrawnCursorVisible())
-                save("hideCursor", enabled.flag())
+                saveInput("hideCursor", enabled.flag())
             }
 
             override fun onRelativeMouse(enabled: Boolean) {
-                save(InputDefaults.RELATIVE, enabled.flag())
+                saveInput(InputDefaults.RELATIVE, enabled.flag())
                 isRelativeMouseMovement = enabled
                 xServer?.isRelativeMouseMovement = enabled
             }
@@ -1279,7 +1285,8 @@ class XServerDisplayActivity : AppCompatActivity() {
                 val changes = slots.filter { inputHandler.isVibrationEnabledForSlot(it) != (it in positions) }.map {
                     val enabled = it in positions
                     inputHandler.setVibrationEnabledForSlot(it, enabled)
-                    "vibration_slot_$it" to enabled.flag()
+                    val key = "vibration_slot_$it"
+                    key to enabled.takeUnless { value -> value == preferences.getBoolean(key, true) }?.flag()
                 }
                 shortcut.saveGameOptions(this, *changes.toTypedArray())
             }, slots.map(inputHandler::isVibrationEnabledForSlot)

@@ -1,6 +1,7 @@
 package ui.hud
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
@@ -399,6 +400,28 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         private const val SHOW_DEFAULT = SHOW_FPS or SHOW_GPU_USAGE or SHOW_CPU_USAGE or SHOW_POWER or
             SHOW_RENDERER or SHOW_RAM or SHOW_GPU_NAME or SHOW_CPU_TEMP or SHOW_BATTERY_TEMP or
             SHOW_CHARGE_STATE or SHOW_FRAME_GRAPH or SHOW_AVG_MS
+        internal val gameKeys = buildSet {
+            addAll(listOf(KEY_X, KEY_Y, KEY_VERT, KEY_ALIGN_RIGHT, KEY_OUTLINE, KEY_DUAL_CELL,
+                KEY_SCALE, KEY_ALPHA, FrameRating.KEY_SCALE, FrameRating.KEY_ALPHA))
+            var bits = SHOW_DEFAULT
+            while (bits != 0) {
+                val bit = Integer.lowestOneBit(bits)
+                add(METRIC_PREFIX + bit)
+                bits = bits xor bit
+            }
+        }
+
+        internal fun inheritedValue(prefs: SharedPreferences, key: String): String? = when (key) {
+            KEY_X, KEY_Y -> prefs.getFloat(key, DEFAULT_POS).toString()
+            KEY_SCALE, FrameRating.KEY_SCALE -> prefs.getFloat(key, 1f).toString()
+            KEY_ALPHA, FrameRating.KEY_ALPHA -> prefs.getInt(key, DEFAULT_ALPHA_PERCENT).toString()
+            KEY_OUTLINE -> prefs.getBoolean(key, true).toString()
+            KEY_VERT, KEY_ALIGN_RIGHT, KEY_DUAL_CELL -> prefs.getBoolean(key, false).toString()
+            else -> key.removePrefix(METRIC_PREFIX).toIntOrNull()?.let { bit ->
+                prefs.getBoolean(key, prefs.getInt("hud_show", SHOW_DEFAULT) and bit != 0).toString()
+            }
+        }
+
         private val gpuPrefix = Regex("(?i)^wrapper\\s*[:\\-]?\\s*")
 
         private fun cleanGpuName(raw: String?): String {

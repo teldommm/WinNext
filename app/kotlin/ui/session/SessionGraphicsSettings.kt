@@ -12,6 +12,7 @@ import ui.session.sidebar.GraphicsSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
 import ui.session.sidebar.LsfgPanelState
 import ui.session.sidebar.options
+import ui.session.sidebar.containerOptions
 import ui.session.sidebar.parseFpsLimit
 import ui.session.sidebar.videoOptions
 import ui.toast.WinToast
@@ -21,6 +22,13 @@ internal class SessionGraphicsSettings(
     private val container: Container,
     private val shortcut: Shortcut?
 ) {
+    private val inherited by lazy {
+        val fps = parseFpsLimit(container.getExtra("nativeFpsLimit"), container.getExtra("graphicsFpsPreset"),
+            container.getExtra("nativeFpsLimiterEnabled"))
+        videoOptions(container.rendererFilterMode, fps, container::getExtra).containerOptions() +
+            ("rendererFilterMode" to container.rendererFilterMode.toString())
+    }
+
     private lateinit var state: GraphicsPanelState
     private var previousLsfg = emptyMap<String, String>()
 
@@ -46,7 +54,8 @@ internal class SessionGraphicsSettings(
         val callbacks = object : GraphicsPanelCallbacks {
             override fun onFpsLimitChanged(fps: Int) {
                 val limit = fps.coerceIn(0, 1000)
-                shortcut.saveGameOptions(context, "nativeFpsLimit" to limit.toString(),
+                shortcut.saveGameOptions(context, "nativeFpsLimit" to limit.toString().takeUnless { it == inherited["nativeFpsLimit"] },
+                    "graphicsFpsPreset" to null,
                     "nativeFpsLimiterEnabled" to null)
                 renderer.setFpsLimit(limit)
             }
@@ -73,6 +82,7 @@ internal class SessionGraphicsSettings(
                 applyLsfg(renderer, settings)
                 val current = settings.options()
                 val changes = current.filter { (key, value) -> previousLsfg[key] != value }
+                    .mapValues { (key, value) -> value.takeUnless { it == inherited[key] } }
                 if (changes.isNotEmpty()) shortcut.saveGameOptions(context, *changes.toList().toTypedArray())
                 previousLsfg = current
             }
@@ -116,14 +126,10 @@ internal class SessionGraphicsSettings(
         if (limit.isNotEmpty() || preset.isNotEmpty() || enabled.isNotEmpty()) {
             return parseFpsLimit(limit, preset, enabled)
         }
-        return parseFpsLimit(
-            container.getExtra("nativeFpsLimit"),
-            container.getExtra("graphicsFpsPreset"),
-            container.getExtra("nativeFpsLimiterEnabled")
-        )
+        return inherited.getValue("nativeFpsLimit").toInt()
     }
 
     private fun saveSetting(key: String, value: Int) {
-        shortcut.saveGameOptions(context, key to value.toString())
+        shortcut.saveGameOptions(context, key to value.toString().takeUnless { it == inherited[key] })
     }
 }

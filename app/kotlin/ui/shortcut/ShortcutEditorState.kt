@@ -5,6 +5,7 @@ import runtime.LaunchOverrides
 import androidx.preference.PreferenceManager
 import input.InputDefaults
 import ui.hud.HudSettings
+import ui.session.flag
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -56,22 +57,26 @@ internal class ShortcutEditorState(
     contents: ContentsManager,
     private val reload: (ShortcutEditorState) -> Unit
 ) {
-    var overrides by mutableStateOf(shortcut.gameOverrides())
-        private set
-
-    fun reset(item: GameOverride?) {
+    fun resetGameSettings() {
         if (installing.isNotEmpty() || !flushEnvironmentSave()) return
-        val changes = if (item == null) overrides.map { it.key }.distinct().map { it to null }
-            else listOf(item.resetChange(shortcut))
+        val changes = gameSettingKeys.filter { shortcut.getExtra(it, null) != null }.map { it to null }
+        if (changes.isEmpty()) return
         if (shortcut.saveOptions(*changes.toTypedArray())) reload(this) else reportSaveFailure()
     }
 
     fun saveOptions(options: Map<String, String?>): Boolean {
-        if (!shortcut.saveOptions(*options.toList().toTypedArray())) {
+        val changes = options.map { (key, value) ->
+            val parent = when (key) {
+                AudioOutputSettings.API -> container.getExtra(key).ifEmpty { AudioOutputSettings.AUTO }
+                AudioOutputSettings.BUFFER, AudioOutputSettings.LATENCY -> container.getExtra(key).ifEmpty { "0" }
+                else -> null
+            }
+            key to value?.takeUnless { it == parent }
+        }
+        if (!shortcut.saveOptions(*changes.toTypedArray())) {
             reportSaveFailure()
             return false
         }
-        overrides = shortcut.gameOverrides()
         return true
     }
 
@@ -178,8 +183,15 @@ internal class ShortcutEditorState(
     }
 
     fun setInput(key: String, value: String?) {
-        if (!saveOptions(mapOf(key to value))) return
-        if (value == null) inputOverrides.remove(key) else inputOverrides[key] = value
+        val parent = when (key) {
+            "exclusiveXInput" -> container.isExclusiveXInput.flag()
+            "inputType" -> container.inputType.toString()
+            DirectXInput.EXTRA_ENABLED -> DirectXInput.isEnabled(container, null).flag()
+            else -> globalInput.valueFor(key)
+        }
+        val local = value?.takeUnless { it == parent }
+        if (!saveOptions(mapOf(key to local))) return
+        if (local == null) inputOverrides.remove(key) else inputOverrides[key] = local
     }
 
     var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology) "1" else "0") == "1")
@@ -216,10 +228,7 @@ internal class ShortcutEditorState(
     var installing by mutableStateOf<Set<String>>(emptySet())
 
     private fun save(): Boolean {
-        if (shortcut.saveData()) {
-            overrides = shortcut.gameOverrides()
-            return true
-        }
+        if (shortcut.saveData()) return true
         reportSaveFailure()
         return false
     }
@@ -240,32 +249,64 @@ internal class ShortcutEditorState(
     }
 
     fun extra(key: String, value: String?) {
-        shortcut.putExtra(key, value)
+        val parent = when (key) {
+            "screenSize" -> normalizeResolution(container.screenSize)
+            "hudMode" -> HudSettings(context, null).mode.toString()
+            "lc_all" -> container.lcAll
+            "midiSoundFont" -> container.midiSoundFont
+            "audioDriver" -> container.audioDriver
+            "graphicsDriver" -> StringUtils.parseIdentifier(container.graphicsDriver)
+            "dxwrapper" -> StringUtils.parseIdentifier(container.dxWrapper)
+            "emulator" -> container.emulator
+            "fexcoreVersion" -> container.fexCoreVersion
+            "box64Version" -> container.box64Version
+            "fexcorePreset" -> container.fexCorePreset
+            "box64Preset" -> container.box64Preset
+            "forceSsbs" -> container.isForceSsbs.flag()
+            "syncCpuTopology" -> container.isSyncCpuTopology.flag()
+            "startupSelection" -> container.startupSelection.toString()
+            "cpuList" -> container.getCPUList(true).orEmpty()
+            "sharpnessEffect" -> "None"
+            "sharpnessLevel", "sharpnessDenoise" -> "100"
+            VulkanPacer.EXTRA_ENABLED -> VulkanPacer.isEnabled(container, null).flag()
+            "threadPlacement", GameThreadHints.EXTRA_ENABLED, GpuTurbo.EXTRA_ENABLED,
+            DirectAudioDriver.EXTRA_MIC -> container.getExtra(key, "0")
+            Container.EXTRA_EMULATOR64 -> container.getExtra(key)
+            else -> null
+        }
+        shortcut.putExtra(key, value?.takeUnless { it == parent })
         save()
     }
 
+    private val inheritedGraphics by lazy {
+        val base = container.graphicsDriverConfig
+        if (readConfig(base, "version", ';').isBlank()) writeConfig(base, "version", defaultDriverVersion, ';') else base
+    }
+
     fun graphics(key: String, value: String) {
-        var local = writeConfig(shortcut.getExtra("graphicsDriverConfig"), key, value, ';')
-        if (key == "version" && readConfig(graphicsConfig, "version", ';') != value) {
+        var local = shortcut.getExtra("graphicsDriverConfig")
+        if (key == "version" && readConfig(graphicsConfig, key, ';') != value) {
             local = local.split(';').filterNot { it.substringBefore('=').trim() == "blacklistedExtensions" }
                 .joinToString(";")
-            graphicsConfig = LaunchOverrides.graphics(container.graphicsDriverConfig, local)
-            blacklistedExtensions = readConfig(graphicsConfig, "blacklistedExtensions", ';')
-        } else {
-            graphicsConfig = writeConfig(graphicsConfig, key, value, ';')
         }
-        extra("graphicsDriverConfig", local)
+        val parent = if (key == "blacklistedExtensions" && driverVersion != readConfig(inheritedGraphics, "version", ';'))
+            "blacklistedExtensions=" else inheritedGraphics
+        val edits = LaunchOverrides.editField(parent, local, key, value, ';')
+        graphicsConfig = LaunchOverrides.graphics(inheritedGraphics, edits)
+        blacklistedExtensions = readConfig(graphicsConfig, "blacklistedExtensions", ';')
+        extra("graphicsDriverConfig", edits)
     }
 
     fun replaceGraphicsConfig(value: String) {
-        val local = LaunchOverrides.editGraphics(shortcut.getExtra("graphicsDriverConfig"), graphicsConfig, value)
+        val local = LaunchOverrides.editGraphics(inheritedGraphics, shortcut.getExtra("graphicsDriverConfig"), graphicsConfig, value)
         graphicsConfig = value
-        extra("graphicsDriverConfig", local.ifEmpty { null })
+        extra("graphicsDriverConfig", local)
     }
 
     fun wrapperValue(key: String, value: String) {
         wrapperConfig = writeConfig(wrapperConfig, key, value, ',')
-        extra("dxwrapperConfig", writeConfig(shortcut.getExtra("dxwrapperConfig"), key, value, ','))
+        extra("dxwrapperConfig", LaunchOverrides.editField(container.dxWrapperConfig,
+            shortcut.getExtra("dxwrapperConfig"), key, value, ','))
     }
 
     fun selectDxvkVersion(version: String) {
@@ -282,15 +323,13 @@ internal class ShortcutEditorState(
         val edits = LaunchOverrides.environment(LaunchEnvironment.configured(container, null), EnvVars(raw))
         shortcut.putExtra("envVars", edits.values)
         shortcut.putExtra("removedEnvVars", edits.removed)
-        overrides = shortcut.gameOverrides()
         envSaveHandler.removeCallbacks(envSaveRunnable)
         envSaveHandler.postDelayed(envSaveRunnable, 500)
     }
 
     fun selectGraphicsDriver(value: String) {
         graphicsDriver = value
-        shortcut.putExtra("graphicsDriver", value)
-        save()
+        extra("graphicsDriver", value)
     }
 
     fun updateDxvkHud(enabled: Boolean) {
@@ -327,12 +366,12 @@ internal class ShortcutEditorState(
     }
 
     fun saveCpu() {
-        shortcut.putExtra("cpuList", cpu.indices.filter { cpu[it] }.joinToString(","))
-        save()
+        extra("cpuList", cpu.indices.filter { cpu[it] }.joinToString(","))
     }
 
     fun saveComponent(key: String) {
-        extra("wincomponents", writeConfig(shortcut.getExtra("wincomponents"), key, (components[key] ?: 0).toString(), ','))
+        extra("wincomponents", LaunchOverrides.editField(container.winComponents,
+            shortcut.getExtra("wincomponents"), key, (components[key] ?: 0).toString(), ','))
     }
 }
 

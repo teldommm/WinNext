@@ -157,8 +157,7 @@ private fun parseCustomInput(nameField: String, valueField: String): List<Editab
 fun EnvironmentVariablesEditor(
     value: String,
     onChanged: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    source: (@Composable (String) -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val rows = remember(value) {
         mutableStateListOf<EditableEnvVariable>().apply { addAll(parseEnvironmentVariables(value)) }
@@ -215,7 +214,6 @@ fun EnvironmentVariablesEditor(
                                 }
                             }
                         )
-                        source?.invoke(row.name)
                         }
                         }
                     }
