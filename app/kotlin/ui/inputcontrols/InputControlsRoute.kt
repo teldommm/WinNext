@@ -35,6 +35,7 @@ import org.json.JSONObject
 import storage.FileUtils
 import storage.network.HttpUtils
 import storage.network.RemoteSources
+import runtime.guest.WinHandler
 import ui.ThemedAlertHost
 import ui.ThemedLoadingOverlayHost
 import ui.filemanager.FilePickerDialog
@@ -162,6 +163,22 @@ internal class InputControlsScreenState(
     }
 
     // ---------- InputControlsCallbacks ----------
+
+    override fun onVibration() {
+        val slots = 0 until WinHandler.MAX_CONTROLLERS
+        val current = slots.map { preferences.getBoolean("vibration_slot_$it", true) }
+        ThemedAlertHost.multiChoice(
+            activity, activity.getString(R.string.vibration),
+            slots.map { activity.getString(R.string.vibration_slot, it + 1) },
+            activity.getString(R.string.ok), { selected ->
+                changeDefaults {
+                    for (slot in slots) if (current[slot] != (slot in selected)) {
+                        putBoolean("vibration_slot_$slot", slot in selected)
+                    }
+                }
+            }, current
+        )
+    }
 
     override fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit) {
         preferences.edit().apply(change).apply()

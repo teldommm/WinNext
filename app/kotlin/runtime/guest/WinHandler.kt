@@ -499,7 +499,7 @@ class WinHandler(
         const val FLAG_INPUT_TYPE_DINPUT: Byte = 0x08
         const val DEFAULT_INPUT_TYPE: Byte = FLAG_INPUT_TYPE_XINPUT
         private const val TAG = "WinHandler"
-        private const val MAX_CONTROLLERS = 4
+        internal const val MAX_CONTROLLERS = 4
         private const val OSC_DEVICE_ID = -1
         private const val DIRECT_XINPUT_RUMBLE = 14
         private const val EVDEV_RUMBLE = 15

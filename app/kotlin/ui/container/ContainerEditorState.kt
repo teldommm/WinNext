@@ -17,6 +17,9 @@ import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
 import container.ContainerManager
+import ui.session.sidebar.containerOptions
+import ui.session.sidebar.parseFpsLimit
+import ui.session.sidebar.videoOptions
 import graphics.DXVKConfig
 import graphics.GPUInformation
 import graphics.GpuTurbo
@@ -70,9 +73,20 @@ internal class ContainerEditorState(
         AudioOutputSettings.LATENCY to (editing?.getExtra(AudioOutputSettings.LATENCY, "") ?: "")
     ))
     var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(editing?.getExtra(DirectAudioDriver.EXTRA_MIC, "0")))
-    var hudMode by mutableIntStateOf(
-        editing?.getExtra("hudMode", if (editing.isShowFPS) "1" else "0")?.toIntOrNull() ?: 0
-    )
+    val video = containerVideo(editing)
+
+    fun applyVideoChanges(target: Container) {
+        val previous = containerVideo(target).containerOptions()
+        for ((key, value) in video.containerOptions()) {
+            if (previous[key] == value) continue
+            target.putExtra(key, value)
+            if (key == "nativeFpsLimit") {
+                target.putExtra("nativeFpsLimiterEnabled", null)
+                target.putExtra("graphicsFpsPreset", null)
+            }
+        }
+    }
+
     var locale by mutableStateOf(
         editing?.lcAll.orEmpty().ifBlank {
             if (editing == null) {
@@ -93,7 +107,6 @@ internal class ContainerEditorState(
     var rendererPresentMode by mutableStateOf(editing?.rendererPresentMode ?: "fifo")
     var rendererSwapRB by mutableStateOf(editing?.rendererSwapRB ?: false)
     var rendererDriver by mutableStateOf(editing?.rendererDriverId ?: "system")
-    var filterMode by mutableIntStateOf(editing?.rendererFilterMode ?: 0)
     var surfaceFormat by mutableStateOf(editing?.getSurfaceFormat() ?: SurfaceFormat.DEFAULT)
     var surfaceUbwc by mutableStateOf(editing?.isSurfaceUbwc() ?: false)
     var perfHint by mutableStateOf(editing?.isPerfHintEnabled() ?: false)
@@ -208,9 +221,9 @@ internal class ContainerEditorState(
     }
 
     fun fingerprint(): String = listOf(
-        name, screen, audio, audioOptions, directAudioMic, hudMode, locale, soundFont,
+        name, screen, audio, audioOptions, directAudioMic, video.containerOptions(), locale, soundFont,
         displayMode, desktopTheme, desktopBackground, wallpaperStamp, drives,
-        rendererPresentMode, rendererSwapRB, rendererDriver, filterMode, surfaceFormat, surfaceUbwc, perfHint, vulkanPacer,
+        rendererPresentMode, rendererSwapRB, rendererDriver, video.filter, surfaceFormat, surfaceUbwc, perfHint, vulkanPacer,
         graphicsDriver, graphicsConfig,
         wrapper, wrapperConfig, emulator, fexVersion, boxVersion, fexPreset, forceSsbs, boxPreset,
         exclusive, xinput, dinput, directXInput,
@@ -218,6 +231,12 @@ internal class ContainerEditorState(
         cpu64.joinToString(), cpu32.joinToString(), components.entries.sortedBy { it.key }.joinToString()
     ).joinToString("|")
 }
+
+private fun containerVideo(container: Container?) = videoOptions(
+    container?.rendererFilterMode ?: 0,
+    parseFpsLimit(container?.getExtra("nativeFpsLimit").orEmpty(),
+        container?.getExtra("graphicsFpsPreset").orEmpty(), container?.getExtra("nativeFpsLimiterEnabled").orEmpty())
+) { container?.getExtra(it).orEmpty() }
 
 private fun parseContainerComponents(raw: String): Map<String, Int> {
     val result = mutableMapOf<String, Int>()

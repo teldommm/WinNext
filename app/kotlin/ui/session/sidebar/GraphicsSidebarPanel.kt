@@ -109,7 +109,7 @@ object GraphicsSidebarPanelHost {
                     changeLimit(if (it) state.lastLimit else 0)
                 }
             }
-            if (!quick || state.fpsLimit > 0) FpsLimiterCard(state.fpsLimit, ::changeLimit)
+            if (!quick || state.fpsLimit > 0) FpsLimiterCard(state.fpsLimit, inGame = true, onFpsChanged = ::changeLimit)
             if (!quick) GraphicsSidebarPanel(state, callbacks)
         }
     }
@@ -117,7 +117,7 @@ object GraphicsSidebarPanelHost {
 
 private val FILTERS = listOf("Bilinear", "Nearest neighbor", "SGSR", "SGSR+", "SGSR HQ")
 // The list index is the effect ID sent to the Vulkan shaders.
-private val POST_EFFECTS = listOf(
+internal val POST_EFFECTS = listOf(
     "Off", "DLS", "HDR", "Natural", "Game Clarity", "Cinematic", "Vivid", "Competitive",
     "Filmic", "Arcade", "Anime Edge", "Vibrance", "Curves", "Technicolor", "Levels", "Color Boost"
 )
@@ -189,13 +189,13 @@ private fun GraphicsSidebarPanel(
         }
 
         SidebarGap()
-        LsfgCard(state.lsfg, callbacks::onLsfgChanged)
+        LsfgCard(state.lsfg, inGame = true, onChanged = callbacks::onLsfgChanged)
 
     }
 }
 
 @Composable
-private fun LsfgCard(state: LsfgPanelState, onChanged: () -> Unit) {
+internal fun LsfgCard(state: LsfgPanelState, inGame: Boolean = false, onChanged: () -> Unit = {}) {
     val focusManager = LocalFocusManager.current
     val targetIndex = LSFG_MULTIPLIER_LABELS.size
     var targetText by remember(state) { mutableStateOf(state.targetFps.toString()) }
@@ -256,6 +256,7 @@ private fun LsfgCard(state: LsfgPanelState, onChanged: () -> Unit) {
             RevealSection(visible = state.targetMode) {
                 Spacer(Modifier.height(10.dp))
                 LsfgTargetField(
+                    inGame = inGame,
                     text = targetText,
                     onTextChange = { targetText = it },
                     onCommit = { if (commitTarget()) onChanged() }
@@ -266,12 +267,12 @@ private fun LsfgCard(state: LsfgPanelState, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun LsfgTargetField(text: String, onTextChange: (String) -> Unit, onCommit: () -> Unit) {
+private fun LsfgTargetField(inGame: Boolean, text: String, onTextChange: (String) -> Unit, onCommit: () -> Unit) {
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
-        onDispose { if (focused) SidebarTextInputFocus.active = false }
+        onDispose { if (inGame && focused) SidebarTextInputFocus.active = false }
     }
 
     OutlinedTextField(
@@ -289,7 +290,7 @@ private fun LsfgTargetField(text: String, onTextChange: (String) -> Unit, onComm
         modifier = Modifier.fillMaxWidth().onFocusChanged { focus ->
             if (focus.isFocused != focused) {
                 focused = focus.isFocused
-                SidebarTextInputFocus.active = focused
+                if (inGame) SidebarTextInputFocus.active = focused
                 if (!focused) onCommit()
             }
         }
@@ -297,8 +298,9 @@ private fun LsfgTargetField(text: String, onTextChange: (String) -> Unit, onComm
 }
 
 @Composable
-private fun FpsLimiterCard(
+internal fun FpsLimiterCard(
     initialFps: Int,
+    inGame: Boolean = false,
     onFpsChanged: (Int) -> Unit
 ) {
     val customPosition = FPS_SLIDER_MAX / FPS_STEP + 1
@@ -336,8 +338,9 @@ private fun FpsLimiterCard(
 
     // While the field has focus the Activity must hand key events to the IME/text field instead
     // of the X server keyboard; reset on dispose so a torn-down panel can't leave it stuck.
+    var focused by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
-        onDispose { SidebarTextInputFocus.active = false }
+        onDispose { if (inGame && focused) SidebarTextInputFocus.active = false }
     }
 
     SidebarCard {
@@ -372,8 +375,9 @@ private fun FpsLimiterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focus ->
-                        val wasActive = SidebarTextInputFocus.active
-                        SidebarTextInputFocus.active = focus.isFocused
+                        val wasActive = focused
+                        focused = focus.isFocused
+                        if (inGame) SidebarTextInputFocus.active = focused
                         if (wasActive && !focus.isFocused && position == customPosition) apply()
                     }
             )

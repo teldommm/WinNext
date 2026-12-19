@@ -4,6 +4,7 @@ import runtime.EnvVars
 import runtime.LaunchOverrides
 import androidx.preference.PreferenceManager
 import input.InputDefaults
+import ui.hud.HudSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -203,7 +204,7 @@ internal class ShortcutEditorState(
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
     var hudMode by mutableIntStateOf(
-        (shortcut.getExtra("hudMode", null) ?: container.getExtra("hudMode", if (container.isShowFPS) "1" else "0"))?.toIntOrNull() ?: 0
+        HudSettings(context, shortcut).mode
     )
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))

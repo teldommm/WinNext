@@ -41,6 +41,7 @@ import app.resources.R
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
+import ui.session.sidebar.containerOptions
 import container.ContainerManager
 import graphics.GpuTurbo
 import graphics.OpenGLDriverDefaults
@@ -248,7 +249,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.setRendererPresentMode(state.rendererPresentMode)
         container.rendererSwapRB = state.rendererSwapRB
         container.setRendererDriverId(state.rendererDriver)
-        container.rendererFilterMode = state.filterMode
+        container.rendererFilterMode = state.video.filter
         container.setSurfaceFormat(state.surfaceFormat)
         container.setSurfaceUbwc(state.surfaceUbwc)
         container.putExtra("perfHint", if (state.perfHint) "1" else "0")
@@ -260,7 +261,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.putExtra(DirectAudioDriver.EXTRA_MIC, if (state.directAudioMic) "1" else "0")
         container.emulator = RuntimeSelection.storedEmulator(arm64, state.emulator)
         container.winComponents = serializeContainerComponents(state.components)
-        container.isShowFPS = state.hudMode != 0
         container.displayMode = state.displayMode
         container.isExclusiveXInput = state.exclusive
         container.putExtra(DirectXInput.EXTRA_ENABLED, if (state.directXInput) "1" else "0")
@@ -278,7 +278,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.midiSoundFont = state.soundFont
         container.lcAll = state.locale
         if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
-        container.putExtra("hudMode", state.hudMode.toString())
+        state.applyVideoChanges(container)
         container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
         container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
         if (!container.saveData()) throw java.io.IOException("Cannot save container configuration")
@@ -322,14 +322,13 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("rendererPresentMode", state.rendererPresentMode)
                 if (state.rendererSwapRB) put("rendererSwapRB", true)
                 if (state.rendererDriver.isNotBlank()) put("rendererDriverId", state.rendererDriver)
-                if (state.filterMode != 0) put("rendererFilterMode", state.filterMode)
+                if (state.video.filter != 0) put("rendererFilterMode", state.video.filter)
                 put("dxwrapper", state.wrapper)
                 put("dxwrapperConfig", state.wrapperConfig)
                 put("audioDriver", state.audio)
                 put("emulator", RuntimeSelection.storedEmulator(arm64, state.emulator))
                 put("wincomponents", serializeContainerComponents(state.components))
                 put("drives", state.drives)
-                put("showFPS", state.hudMode != 0)
                 put("displayMode", state.displayMode)
                 put("exclusiveXInput", state.exclusive)
                 var inputType = 0
@@ -348,7 +347,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("lc_all", state.locale)
                 put("extraData", JSONObject()
                     .put(Container.EXTRA_EMULATOR64, if (arm64) state.emulator64 else Container.DEFAULT_EMULATOR)
-                    .put("hudMode", state.hudMode.toString())
+                    .apply { state.video.containerOptions().forEach { (key, value) -> put(key, value) } }
                     .put("surfaceFormat", state.surfaceFormat.id)
                     .put("surfaceUbwc", if (state.surfaceUbwc) "1" else "0")
                     .put("perfHint", if (state.perfHint) "1" else "0")

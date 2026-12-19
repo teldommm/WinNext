@@ -11,6 +11,9 @@ import ui.session.sidebar.GraphicsPanelState
 import ui.session.sidebar.GraphicsSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
 import ui.session.sidebar.LsfgPanelState
+import ui.session.sidebar.options
+import ui.session.sidebar.parseFpsLimit
+import ui.session.sidebar.videoOptions
 import ui.toast.WinToast
 
 internal class SessionGraphicsSettings(
@@ -24,23 +27,8 @@ internal class SessionGraphicsSettings(
     fun initializeRenderer(renderer: NativeX11View) {
         renderer.setPerfHintEnabled(shortcut?.isPerfHintEnabled() ?: container.isPerfHintEnabled())
 
-        val targetRate = readExtra("lsfgTargetRate")
-        val customTargetFps = readExtra("lsfgCustomTargetFps")
-        val settings = LsfgPanelState(
-            enabled = readExtra("lsfgEnabled") == "1",
-            initialTargetRate = if (targetRate == "-1") -1 else parsePositiveOrZero(targetRate),
-            multiplier = parsePositiveOrZero(readExtra("lsfgMultiplier")),
-            flowScale = parsePositiveOrZero(readExtra("lsfgFlowScale")),
-            savedTargetFps = if (customTargetFps.isEmpty()) {
-                LsfgPanelState.DEFAULT_TARGET_FPS
-            } else {
-                parsePositiveOrZero(customTargetFps)
-            }
-        )
-        state = GraphicsPanelState(
-            loadFpsLimit().coerceIn(0, 1000), configuredFilter(), readPercent("graphicsSharpness", 50),
-            readInt("graphicsPostFXMode", 0), readPercent("graphicsEffectStrength", 65), settings
-        )
+        state = videoOptions(configuredFilter(), loadFpsLimit(), ::readExtra)
+        val settings = state.lsfg
         renderer.setFpsLimit(state.fpsLimit)
         applyGraphicsOptions(renderer)
         renderer.setOnLsfgRejected {
@@ -102,13 +90,6 @@ internal class SessionGraphicsSettings(
 
     private fun isUpscalerMode(mode: Int): Boolean = mode in 2..4
 
-    private fun readInt(key: String, fallback: Int): Int = readExtra(key).toIntOrNull() ?: fallback
-
-    private fun readPercent(key: String, fallback: Int): Int {
-        val value = readExtra(key).toFloatOrNull() ?: return fallback
-        return if (value.isFinite()) Math.round(value.coerceIn(0f, 100f)) else fallback
-    }
-
     private fun applyGraphicsOptions(renderer: NativeX11View) {
         renderer.setGraphicsOptions(state.filter, state.sharpnessPercent / 100f,
             state.postEffect, state.effectStrengthPercent / 100f)
@@ -128,14 +109,6 @@ internal class SessionGraphicsSettings(
         renderer.setLsfgSettings(cache?.absolutePath, settings.multiplier, settings.targetRate, settings.flowScale)
     }
 
-    private fun LsfgPanelState.options() = mapOf(
-        "lsfgEnabled" to if (enabled) "1" else "0",
-        "lsfgMultiplier" to multiplier.toString(),
-        "lsfgTargetRate" to targetRate.toString(),
-        "lsfgCustomTargetFps" to targetFps.toString(),
-        "lsfgFlowScale" to flowScale.toString()
-    )
-
     private fun loadFpsLimit(): Int {
         val limit = shortcut?.getExtra("nativeFpsLimit").orEmpty()
         val preset = shortcut?.getExtra("graphicsFpsPreset").orEmpty()
@@ -150,20 +123,7 @@ internal class SessionGraphicsSettings(
         )
     }
 
-    private fun parseFpsLimit(limit: String, preset: String, enabled: String): Int {
-        if (enabled == "0") return 0
-        if (limit.isNotEmpty()) return parsePositiveOrZero(limit)
-        return FPS_PRESETS.getOrElse(parsePositiveOrZero(preset)) { 0 }
-    }
-
-    private fun parsePositiveOrZero(value: String): Int =
-        value.trim { it <= ' ' }.toIntOrNull()?.coerceAtLeast(0) ?: 0
-
     private fun saveSetting(key: String, value: Int) {
         shortcut.saveGameOptions(context, key to value.toString())
-    }
-
-    private companion object {
-        val FPS_PRESETS = intArrayOf(0, 30, 60, 90, 120)
     }
 }

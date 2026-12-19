@@ -100,7 +100,6 @@ data class SettingsModel(
     val soundFonts: List<SettingChoice>,
     val userDataPath: String,
     val shortcutPath: String,
-    val cursorLock: Boolean,
     val useDri3: Boolean,
     val highRefreshRate: Boolean,
     val fileProvider: Boolean,
@@ -233,7 +232,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                         GroupCard {
                             PageRow(PreferencePage.Appearance, ThemeManager.currentTheme().displayName, ::open)
                             PreferenceDivider()
-                            PageRow(PreferencePage.Panel, navigate = ::open)
+                            PageRow(PreferencePage.InGame, navigate = ::open)
                         }
                     }
                     item("workspace") { SectionTitle("Workspace") }
@@ -257,9 +256,14 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                         }
                     }
                 }
-                PreferencePage.Panel -> item("panel") {
-                    val panel = remember(context) { PanelPreferences(context, defaults = true) }
-                    GroupCard { panel.Controls() }
+                PreferencePage.InGame -> {
+                    item("panel-title") { SectionTitle("Game Panel") }
+                    item("panel") {
+                        val panel = remember(context) { PanelPreferences(context, defaults = true) }
+                        GroupCard { panel.Controls() }
+                    }
+                    item("hud-title") { SectionTitle("HUD") }
+                    item("hud") { GroupCard { HudDefaults() } }
                 }
                 PreferencePage.Appearance -> {
                     item("theme") { ThemePreferenceCard() }
@@ -354,8 +358,6 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
                     item("xserver") {
                         GroupCard {
-                            ToggleRow(uiStr(R.string.ui_capture_external_pointer), model.cursorLock) { callbacks.onBooleanChanged("cursor_lock", it) }
-                            GroupDivider()
                             ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
                         }
                     }
@@ -467,7 +469,7 @@ private fun NewContainerDefaults() {
 
 private enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
     Appearance("Appearance", "Theme, accent color and motion", TablerIcons.Palette),
-    Panel("Game panel", "Position, opacity and gestures", TablerIcons.Adjustments),
+    InGame("In-game", "Game panel and HUD", TablerIcons.Adjustments),
     Environments("Environments", "Containers, components and presets", TablerIcons.Server),
     Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
     Steam("Steam", "Integration, account and downloads", TablerIcons.BrandSteam),

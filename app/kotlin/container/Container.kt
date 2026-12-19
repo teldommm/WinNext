@@ -47,7 +47,6 @@ class Container @JvmOverloads constructor(
     var audioDriver = DEFAULT_AUDIO_DRIVER
     var drives = DEFAULT_DRIVES
     var wineVersion = WineInfo.MAIN_WINE_VERSION.identifier()
-    var isShowFPS = false
     private var presentMode = "fifo"
     val rendererPresentMode: String get() = presentMode
     var rendererSwapRB = false
@@ -243,7 +242,6 @@ class Container @JvmOverloads constructor(
         put("audioDriver", audioDriver)
         put("wincomponents", winComponents)
         put("drives", drives)
-        put("showFPS", isShowFPS)
         put("displayMode", displayMode)
         put("inputType", inputType)
         put("startupSelection", startupSelection.toInt())
@@ -345,7 +343,6 @@ class Container @JvmOverloads constructor(
                 "dxwrapper" -> dxWrapper = data.getString(key)
                 "dxwrapperConfig" -> setDXWrapperConfig(data.getString(key))
                 "drives" -> drives = data.getString(key)
-                "showFPS" -> isShowFPS = data.getBoolean(key)
                 "inputType" -> inputType = data.getInt(key)
                 "startupSelection" -> startupSelection = data.getInt(key).toByte()
                 "extraData" -> setExtraData(data.getJSONObject(key))

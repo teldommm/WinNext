@@ -26,7 +26,12 @@ import ui.settings.SettingsCatalog
 import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
+import ui.session.sidebar.FpsLimiterCard
+import ui.session.sidebar.LsfgCard
+import ui.session.sidebar.POST_EFFECTS
+import ui.theme.PreferencePercent
 import ui.theme.RevealSection
+import kotlin.math.roundToInt
 import ui.uiStr
 
 @Composable
@@ -95,10 +100,25 @@ internal fun ContainerVideoPage(
                 uiStr(R.string.ui_snapdragon_super_resolution_plus),
                 uiStr(R.string.ui_snapdragon_super_resolution_hq)
             )
-            SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.filterMode) { filters.first() }, filters) {
-                s.filterMode = filters.indexOf(it)
+            SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.video.filter) { filters.first() }, filters) {
+                s.video.filter = filters.indexOf(it)
+            }
+            if (s.video.filter in 2..4) {
+                SettingsDivider()
+                VideoPercent("Sharpness", s.video.sharpnessPercent) { s.video.sharpnessPercent = it }
             }
         }
+        FpsLimiterCard(s.video.fpsLimit) { s.video.fpsLimit = it }
+        SettingsCard {
+            SettingChoice("Post effect", POST_EFFECTS[s.video.postEffect], POST_EFFECTS) {
+                s.video.postEffect = POST_EFFECTS.indexOf(it)
+            }
+            if (s.video.postEffect != 0) {
+                SettingsDivider()
+                VideoPercent("Effect strength", s.video.effectStrengthPercent) { s.video.effectStrengthPercent = it }
+            }
+        }
+        LsfgCard(s.video.lsfg)
         SettingsCard {
             SettingChoice(
                 "Graphics Driver",
@@ -156,4 +176,10 @@ internal fun ContainerVideoPage(
             }
         }
     }
+}
+
+@Composable
+private fun VideoPercent(label: String, value: Int, save: (Int) -> Unit) {
+    var draft by remember(value) { mutableStateOf(value.toFloat()) }
+    PreferencePercent(label, draft, 0f..100f, { draft = it }, { save(draft.roundToInt()) })
 }

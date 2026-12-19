@@ -101,6 +101,7 @@ internal fun Shortcut.gameOverrides(): List<GameOverride> = buildList {
 internal fun ShortcutEditorState.Source(key: String, field: String? = null, detail: String = "") {
     val item = overrides.firstOrNull { it.key == key && it.field == field }
     val parent = when {
+        key == "hudMode" -> "In-game"
         key in globalKeys -> "Input Controls"
         key.startsWith("sharpness") -> "Default"
         else -> "Container"
@@ -115,7 +116,7 @@ internal fun ShortcutEditorState.Source(key: String, field: String? = null, deta
             TextButton(enabled = installing.isEmpty(), onClick = { reset(item) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(when (parent) {
-                    "Input Controls" -> "Use global"
+                    "Input Controls", "In-game" -> "Use global"
                     "Default" -> "Reset"
                     else -> "Use container"
                 })
@@ -145,7 +146,7 @@ internal fun OverridesPage(state: ShortcutEditorState) {
     }
     SettingsCard {
         if (state.overrides.isEmpty()) {
-            Text("No overrides. This game follows its container and Input Controls.", Modifier.padding(16.dp))
+            Text("No overrides. This game follows its container and global settings.", Modifier.padding(16.dp))
         } else {
             state.overrides.forEach { item ->
                 Column {

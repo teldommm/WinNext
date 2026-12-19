@@ -187,8 +187,8 @@ class FrameRating(
     companion object {
         private const val SAMPLE_MS = 500L
         private const val DEFAULT_RENDERER = "Vulkan"
-        private const val KEY_SCALE = "classic_hud_scale"
-        private const val KEY_ALPHA = "classic_hud_alpha_int"
+        internal const val KEY_SCALE = "classic_hud_scale"
+        internal const val KEY_ALPHA = "classic_hud_alpha_int"
 
         @JvmStatic
         fun getSavedScalePercent(prefs: HudSettings): Int =

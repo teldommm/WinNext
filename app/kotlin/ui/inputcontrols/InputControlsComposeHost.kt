@@ -48,6 +48,7 @@ internal data class InputControlsModel(
 
 @Stable
 interface InputControlsCallbacks {
+    fun onVibration()
     fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit)
     fun onProfileSelected(profileId: Int)
     fun onOpacityChanged(percent: Int)
@@ -100,6 +101,9 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                 LazyColumn(Modifier.weight(1f), state = root, contentPadding = padding, verticalArrangement = spacing) {
                     item("profiles") { ProfilesAndDevices(model, callbacks) { page = it } }
                     item("overlay") { TouchOverlay(model, callbacks) { page = InputPage.Profiles } }
+                    item("gamepad") {
+                        Group("Gamepad") { Link(TablerIcons.DeviceGamepad, "Vibration", click = callbacks::onVibration) }
+                    }
                     if (!landscape) item("pointer") { PointerDefaults(model.defaults, callbacks) }
                 }
                 if (landscape) {
@@ -299,6 +303,10 @@ private fun PointerDefaults(input: InputDefaults, callbacks: InputControlsCallba
         PreferenceDivider()
         Toggle(TablerIcons.ArrowsMove, "Relative mouse", input.relative) {
             callbacks.changeDefaults { putBoolean(InputDefaults.RELATIVE, it) }
+        }
+        PreferenceDivider()
+        Toggle(TablerIcons.Mouse, "Mouse capture", input.capture) {
+            callbacks.changeDefaults { putBoolean("cursor_lock", it) }
         }
         PreferenceDivider()
         Toggle(TablerIcons.EyeOff, "Hide cursor", input.hideCursor) {

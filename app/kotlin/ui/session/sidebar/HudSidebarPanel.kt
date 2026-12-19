@@ -167,15 +167,17 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
 }
 
 @Composable
-private fun HudMetricsGrid(prefs: HudSettings) {
+internal fun HudMetricsGrid(prefs: HudSettings, showBatteryOption: Boolean = true) {
     MetricCheckboxRow(prefs, "FPS", HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
     MetricCheckboxRow(prefs, "AVG ms", HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_gpu_usage), HudView.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), HudView.SHOW_GPU_NAME)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_cpu_usage), HudView.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), HudView.SHOW_CPU_TEMP)
     MetricCheckboxRow(prefs, "RAM", HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_battery_temp), HudView.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), HudView.SHOW_CHARGE_STATE)
-    Spacer(Modifier.height(6.dp))
-    DualCellRow(prefs)
+    if (showBatteryOption) {
+        Spacer(Modifier.height(6.dp))
+        DualCellRow(prefs)
+    }
 }
 
 @Composable

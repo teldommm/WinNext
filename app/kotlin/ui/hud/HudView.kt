@@ -387,8 +387,8 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         private const val METRIC_PREFIX = "hud_metric_"
         private const val KEY_X = "hud_x"
         private const val KEY_Y = "hud_y"
-        private const val KEY_SCALE = "hud_scale"
-        private const val KEY_ALPHA = "hud_alpha_int"
+        internal const val KEY_SCALE = "hud_scale"
+        internal const val KEY_ALPHA = "hud_alpha_int"
         private const val KEY_VERT = "hud_vertical"
         private const val KEY_ALIGN_RIGHT = "hud_align_right"
         private const val DEFAULT_POS = 16f

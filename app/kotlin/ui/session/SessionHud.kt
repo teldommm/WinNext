@@ -4,7 +4,6 @@ import android.view.View
 import android.widget.FrameLayout
 import ui.hud.HudSettings
 import app.resources.R
-import container.Container
 import container.Shortcut
 import runtime.x11.NativeX11View
 import ui.hud.FrameRating
@@ -19,7 +18,6 @@ internal class SessionHud(
     private val root: FrameLayout,
     private val renderer: NativeX11View,
     private val graphicsDriverConfig: HashMap<String, String>,
-    private val container: Container?,
     private val shortcut: Shortcut?
 ) {
     private val prefs = HudSettings(activity, shortcut)
@@ -27,7 +25,7 @@ internal class SessionHud(
     private var modernHud: HudView? = null
 
     fun showInitialMode() {
-        val mode = resolveMode(container, shortcut)
+        val mode = prefs.mode
         if (mode == 1 || mode == 2) enableHudLazily(mode)
     }
 
@@ -35,10 +33,10 @@ internal class SessionHud(
         val currentMode = when {
             modernHud != null -> 2
             classicHud != null -> 1
-            else -> resolveMode(container, shortcut)
+            else -> prefs.mode
         }
         val state = HudPanelState(
-            prefs, currentMode != 0, currentMode == 2, HudView.getSavedScalePercent(prefs),
+            prefs, currentMode != 0, prefs.modern, HudView.getSavedScalePercent(prefs),
             HudView.getSavedAlphaPercent(prefs), FrameRating.getSavedScalePercent(prefs),
             FrameRating.getSavedAlphaPercent(prefs), enableLogs
         )
@@ -102,13 +100,5 @@ internal class SessionHud(
 
     private fun saveHudMode(mode: Int) {
         shortcut.saveGameOptions(activity, "hudMode" to mode.toString())
-    }
-
-    companion object {
-        fun resolveMode(container: Container?, shortcut: Shortcut?): Int {
-            shortcut?.getExtra("hudMode")?.toIntOrNull()?.let { return it }
-            val selected = container ?: return 0
-            return selected.getExtra("hudMode").toIntOrNull() ?: if (selected.isShowFPS) 1 else 0
-        }
     }
 }

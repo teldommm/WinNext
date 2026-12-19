@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.preference.PreferenceManager
 import container.Shortcut
 import ui.session.saveGameOptions
+import ui.settings.SettingChoice
 import ui.theme.PreferencePercent
 import ui.theme.PreferenceToggle
 import kotlin.math.roundToInt
@@ -25,7 +26,12 @@ internal class PanelPreferences(private val context: Context, private val game: 
 
     @Composable
     fun Controls() {
-        PreferenceToggle("Open from left", left) { left = it; save("panelLeft", if (it) 1 else 0) }
+        SettingChoice("Panel position", if (left) "Left" else "Right", listOf("Left", "Right")) {
+            if (left != (it == "Left")) {
+                left = it == "Left"
+                save("panelLeft", if (left) 1 else 0)
+            }
+        }
         PreferencePercent("Panel opacity", opacity, 65f..100f, { opacity = it },
             { save("panelOpacity", opacity.roundToInt()) })
         PreferenceToggle("Show quick stats", stats) { stats = it; save("panelStats", if (it) 1 else 0) }

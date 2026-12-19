@@ -133,7 +133,6 @@ internal class SettingsScreenState(
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
-            preferences.getBoolean("cursor_lock", true),
             preferences.getBoolean("use_dri3", true),
             preferences.getBoolean("high_refresh_rate_mode", false),
             preferences.getBoolean("enable_file_provider", true),

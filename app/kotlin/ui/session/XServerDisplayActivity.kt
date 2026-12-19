@@ -209,7 +209,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         } else {
             windowManager.defaultDisplay.refreshRate
         }
-        cursorLock = preferences.getBoolean("cursor_lock", true)
         handler = Handler(Looper.getMainLooper())
 
         val drawer = findViewById<DrawerLayout>(R.id.DrawerLayout)
@@ -281,7 +280,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         } else {
             null
         }
-        selectedShortcut?.getExtra("cursorLock")?.toIntOrNull()?.let { cursorLock = it == 1 }
         for (slot in 0 until inputHandler.getMaxControllers()) {
             selectedShortcut?.getExtra("vibration_slot_$slot")?.toIntOrNull()?.let {
                 inputHandler.setVibrationEnabledForSlot(slot, it == 1)
@@ -336,6 +334,8 @@ class XServerDisplayActivity : AppCompatActivity() {
             isMouseDisabled = input.mode == TouchpadView.MODE_OFF
             isRelativeMouseMovement = input.relative
             isTapToClickEnabled = input.tap
+            cursorLock = input.capture
+            ingameSidebar?.capture = cursorLock
             hideCursor = input.hideCursor
             globalCursorSpeed = input.speed / 100f
 
@@ -867,7 +867,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         root.addView(controls)
         UnbufferedInput.install(this, touchpad, controls)
 
-        val hud = SessionHud(this, root, renderer, graphicsDriverConfig, container, shortcut)
+        val hud = SessionHud(this, root, renderer, graphicsDriverConfig, shortcut)
         hud.showInitialMode()
 
         applyDisplayMode(shortcut?.getDisplayMode() ?: container?.displayMode ?: Container.DISPLAY_MODE_ASPECT_FIT)
@@ -990,7 +990,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
         })
         ingameSidebar = sidebar
-        sidebar.capture = cursorLock
         applyPanelPreferences(drawer, panel)
 
         ScreenSidebarPanelHost.attach(sidebar, R.id.LLSubScreen, screenSidebarState, object : ScreenPanelCallbacks {
@@ -1114,9 +1113,6 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     val hudGraphicsFallback: String
         get() = if (graphicsDriver.equals("freedreno", ignoreCase = true)) "freedreno" else "Vulkan"
-
-    val isShowFPS: Boolean
-        get() = container != null && SessionHud.resolveMode(container, shortcut) != 0
 
     private fun setupSidebarInputControls() {
         val controls = inputControlsView ?: return

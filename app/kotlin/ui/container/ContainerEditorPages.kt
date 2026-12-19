@@ -27,7 +27,6 @@ import graphics.GpuTurbo
 import runtime.cpu.GameThreadHints
 import runtime.wine.WineThemeManager
 import storage.ImageUtils
-import ui.components.EditorHudModeChoice
 import ui.components.EditorStartupChoice
 import ui.components.WindowsComponentsRow
 import ui.filemanager.FilePickerDialog
@@ -140,10 +139,6 @@ private fun ContainerEnvironmentPage(
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
                 s.locale = normalizeLocaleValue(it)
-            }
-            SettingsDivider()
-            EditorHudModeChoice(s.hudMode) {
-                s.hudMode = it
             }
             SettingsDivider()
             val displayModes = displayModeLabels()
