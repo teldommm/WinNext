@@ -129,7 +129,7 @@ private fun ThemeNavigationButtons(
         Button(
             onClick = onContinue,
             modifier = Modifier.weight(1f),
-            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) {
             Text(uiStr(R.string.ui_continue))
         }

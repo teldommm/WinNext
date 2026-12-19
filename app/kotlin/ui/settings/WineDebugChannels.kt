@@ -158,7 +158,7 @@ private fun WineDebugChannelsDialog(
             Button(
                 modifier = button,
                 onClick = { onApply(allOptions.filter { it in selected }.joinToString(",")) },
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = androidx.compose.ui.graphics.Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
             ) { Text(uiStr(R.string.ui_apply)) }
         }
     }

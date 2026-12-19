@@ -185,7 +185,7 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = androidx.compose.ui.graphics.Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 if (clearing) {
                     WinZSpinner(16.dp, 2.dp, color = androidx.compose.ui.graphics.Color.White)

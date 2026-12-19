@@ -291,7 +291,7 @@ private fun ColumnScope.ServicesScreen(
                 onSaved()
             },
             modifier = button,
-            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(uiStr(R.string.ui_save)) }
     }
 }
@@ -374,7 +374,7 @@ private fun AddRepoOverlay(
                     onClick = { onAdd(name, input) },
                     enabled = canAdd,
                     modifier = button,
-                    colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) { Text(uiStr(R.string.ui_add_2)) }
             }
         }

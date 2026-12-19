@@ -206,6 +206,10 @@ class MainActivity : AppCompatActivity() {
         mainShell?.pushDetail(ShellDetail.GameDetail(shortcutPath, preloaded))
     }
 
+    fun openContainerEditor(id: Int?) {
+        mainShell?.pushDetail(ShellDetail.ContainerEditor(id))
+    }
+
     fun openContainersSettings() {
         mainShell?.pushDetail(ShellDetail.Containers)
     }

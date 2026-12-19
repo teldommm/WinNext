@@ -511,7 +511,7 @@ private fun ColumnScope.FilePickerPanel(
                     Button(
                         onClick = { openStorageAccessSettings(context) },
                         shape = WinZShapes.Medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
                         Text(uiStr(R.string.ui_grant_access))
                     }

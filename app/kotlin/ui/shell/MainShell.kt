@@ -1,5 +1,6 @@
 package ui.shell
 
+import ui.theme.ThemeManager
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -125,9 +126,11 @@ class MainShellController internal constructor(
     internal val backEnabled: Boolean
         get() = detailActive || (!editControlsMode && selectedTab != R.id.main_menu_shortcuts)
 
+    private var fileManagerOrigin = R.id.main_menu_shortcuts
+
     internal fun onBack() {
         if (popDetail()) return
-        select(R.id.main_menu_shortcuts)
+        select(if (selectedTab == R.id.main_menu_file_manager) fileManagerOrigin else R.id.main_menu_shortcuts)
     }
 
     // Ask a tab to reload now, e.g. the Library after a detail screen edited a shortcut.
@@ -137,6 +140,7 @@ class MainShellController internal constructor(
 
     fun select(tabId: Int) {
         if (!isTab(tabId)) return
+        if (tabId == R.id.main_menu_file_manager && selectedTab != tabId) fileManagerOrigin = selectedTab
         if (tabId !in visitedTabs) visitedTabs.add(tabId)
         selectedTab = tabId
     }
@@ -208,7 +212,7 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
     LaunchedEffect(controller.selectedTab) {
         val tab = controller.selectedTab
         if (controller.shownOnce.add(tab)) return@LaunchedEffect
-        delay(WinZMotion.DurationTabSlide.toLong())
+        if (!ThemeManager.reducedMotion) delay(WinZMotion.DurationTabSlide.toLong())
         controller.shownSerial[tab] = (controller.shownSerial[tab] ?: 0) + 1
     }
 
@@ -266,8 +270,11 @@ private fun ShellTab(controller: MainShellController, tab: Int) {
     // Vertical offset as a fraction of the rise distance: 0 = in place, 1 = fully below.
     val offset = remember { Animatable(if (initiallyShown) 0f else 1f) }
 
-    LaunchedEffect(selected) {
-        if (selected) {
+    LaunchedEffect(selected, ThemeManager.reducedMotion) {
+        if (ThemeManager.reducedMotion) {
+            alpha.snapTo(if (selected) 1f else 0f)
+            offset.snapTo(0f)
+        } else if (selected) {
             // Rising from below. A tab that is still partly visible (switched back mid-exit)
             // continues from where it is instead of jumping.
             if (alpha.value == 0f) offset.snapTo(1f)
@@ -337,7 +344,7 @@ private fun TabContent(controller: MainShellController, tab: Int) {
             initialProfileId = controller.inputControlsProfileId,
             shownSerial = serial
         )
-        R.id.main_menu_settings -> SettingsRoute(shownSerial = serial)
+        R.id.main_menu_settings -> SettingsRoute(shownSerial = serial, active = controller.selectedTab == tab && !controller.detailActive)
         R.id.main_menu_file_manager -> FileManagerRoute(shownSerial = serial)
     }
 }

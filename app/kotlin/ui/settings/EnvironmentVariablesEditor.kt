@@ -225,7 +225,7 @@ fun EnvironmentVariablesEditor(
         Button(
             onClick = { addOpen = true },
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) {
             Icon(Icons.Outlined.Add, null)
             Spacer(Modifier.width(7.dp))
@@ -338,7 +338,7 @@ private fun MultiEnvironmentChoice(options: List<String>, value: String, onChang
     Surface(onClick = { open = true }, color = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp)) {
             Text(uiStr(R.string.ui_value), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(selectedText, style = MaterialTheme.typography.bodyLarge)
+            Text(selectedText, color = controlAccentColor(), style = MaterialTheme.typography.bodyLarge)
         }
     }
     if (open) {
@@ -390,7 +390,7 @@ private fun MultiEnvironmentChoice(options: List<String>, value: String, onChang
                         onChanged(ordered.joinToString(","))
                         open = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) { Text(uiStr(R.string.ui_done)) }
             }
         }
@@ -490,7 +490,7 @@ private fun AddEnvironmentVariableDialog(
                 modifier = button,
                 onClick = { onAdd(toAdd) },
                 enabled = toAdd.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 Text(
                     when {
@@ -519,7 +519,7 @@ private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) 
         Row(
             Modifier.padding(3.dp).drawBehind {
                 val w = size.width / 2f
-                drawRoundRect(accent, topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(pillRadius))
+                drawRoundRect(accent.copy(alpha = .15f), topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(pillRadius))
             }
         ) {
             listOf(AddMode.PRESET to uiStr(R.string.preset), AddMode.CUSTOM to uiStr(R.string.ui_custom)).forEach { (m, label) ->
@@ -527,7 +527,7 @@ private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) 
                 val enabled = m != AddMode.PRESET || presetEnabled
                 val textColor by animateColorAsState(
                     when {
-                        selected -> Color.White
+                        selected -> accent
                         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         else -> MaterialTheme.colorScheme.onSurface
                     },

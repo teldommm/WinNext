@@ -205,7 +205,7 @@ private fun ShortcutGeneralPage(
             Button(
                 onClick = enterContainer,
                 modifier = Modifier.fillMaxWidth().padding(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 Icon(TablerIcons.PlayerPlay, null)
                 Spacer(Modifier.size(7.dp))
@@ -446,7 +446,7 @@ private fun SharpnessSlider(label: String, value: String, onChanged: (String) ->
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(numeric.roundToInt().toString(), fontWeight = FontWeight.SemiBold)
+            Text("${numeric.roundToInt()}%", color = controlAccentColor(), fontWeight = FontWeight.SemiBold)
         }
         Slider(
             value = numeric,

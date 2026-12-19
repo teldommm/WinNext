@@ -1,5 +1,9 @@
 package ui.library
 
+import ui.theme.findActivity
+import ui.theme.ThemeManager
+import androidx.activity.compose.BackHandler
+import ui.settings.ContainersSettingsRoute
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
@@ -117,7 +121,6 @@ import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
 import ui.theme.FilterPillChip
 import ui.theme.FilterPillRow
-import ui.theme.SlidingPillState
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
@@ -136,40 +139,58 @@ internal fun LibraryRoot(
     grid: Boolean,
     query: String,
     selectedShortcutPath: MutableState<String?>,
-    cb: LibraryCallbacks
+    cb: LibraryCallbacks,
+    active: Boolean,
+    reload: () -> Unit
 ) {
-    var filterName by rememberSaveable { mutableStateOf(LibraryFilter.All.name) }
-    val filter = LibraryFilter.valueOf(filterName)
+    var section by rememberSaveable { mutableStateOf(LibrarySection.Shortcuts) }
+    val containers = section == LibrarySection.Containers
+    var searching by LocalLibrarySearchActive.current
+    fun closeSearch() {
+        searching = false
+        cb.onSearchQueryChanged("")
+    }
+    fun switchTo(target: LibrarySection) {
+        if (target == section) return
+        closeSearch()
+        section = target
+        if (target == LibrarySection.Shortcuts) reload()
+    }
+    BackHandler(enabled = active && (searching || containers)) {
+        if (searching) closeSearch() else switchTo(LibrarySection.Shortcuts)
+    }
     val chipPill = rememberSlidingPillState()
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    val visible = remember(items, filter, query) {
-        val source = when (filter) {
-            LibraryFilter.All -> items
-            LibraryFilter.Favorites -> items.filter { it.favorite }
-            LibraryFilter.Recent -> items.sortedByDescending { it.lastRunAt }
-        }
-        if (query.isBlank()) source else source.filter { it.name.contains(query, true) }
-    }
+    val visible = remember(items, query) { visibleShortcuts(items, query) }
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val activity = LocalContext.current as? MainActivity
+    val activity = LocalContext.current.findActivity() as? MainActivity
     val selection = visible.firstOrNull { it.shortcutPath == selectedShortcutPath.value } ?: visible.firstOrNull()
     val bottomPadding = if (landscape) 14.dp else ShellChrome.PortraitNavClearance
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 14.dp)) {
         if (landscape) {
-            LibraryLandscapeHeader(activity, grid, query, cb)
+            LibraryLandscapeHeader(activity, grid, query, cb, containers)
         } else {
-            LibraryPortraitHeader(activity, grid, query, cb)
+            LibraryPortraitHeader(activity, grid, query, cb, containers)
         }
-        LibraryFilterChips(filter, chipPill, { filterName = it.name }, Modifier.padding(vertical = 8.dp))
-        if (visible.isEmpty()) {
-            if (query.isNotBlank() || (filter != LibraryFilter.All && items.isNotEmpty())) {
+        FilterPillRow(chipPill, section, Modifier.padding(vertical = 8.dp)) {
+            LibrarySection.entries.forEach { option ->
+                FilterPillChip(chipPill, option, option.name, section == option) { switchTo(option) }
+            }
+        }
+        if (containers) {
+            ContainersSettingsRoute(
+                isTop = active, onBack = null, onOpenEditor = { activity?.openContainerEditor(it) },
+                query = query, bottomPadding = bottomPadding
+            )
+        } else if (visible.isEmpty()) {
+            if (query.isNotBlank()) {
                 FadeInOnShow {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            if (query.isNotBlank()) stringResource(R.string.ui_no_games_match_search) else stringResource(R.string.ui_no_games_in_section),
+                            stringResource(R.string.ui_no_games_match_search),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -191,7 +212,7 @@ internal fun LibraryRoot(
                                 modifier = Modifier.size(72.dp),
                                 shape = WinZShapes.ExtraLarge,
                                 color = controlAccentColor(),
-                                contentColor = Color.White
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
                                 Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Plus, null, modifier = Modifier.size(34.dp)) }
                             }
@@ -217,13 +238,14 @@ internal fun LibraryRoot(
             var previousLandscape by remember { mutableStateOf(landscape) }
             val rotationAlpha = remember { Animatable(1f) }
             LaunchedEffect(landscape) {
-                if (landscape != previousLandscape) {
+                if (landscape != previousLandscape && !ThemeManager.reducedMotion) {
                     previousLandscape = landscape
                     rotationAlpha.snapTo(.8f)
                     rotationAlpha.animateTo(1f, tween(180))
                 }
             }
             val gamesModifier = Modifier.weight(1f).graphicsLayer { alpha = rotationAlpha.value }
+            val reduceMotion = ThemeManager.reducedMotion
             if (grid && selection != null) {
                 if (landscape || visible.size > 1) {
                     LazyVerticalGrid(
@@ -235,7 +257,7 @@ internal fun LibraryRoot(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(visible, key = { it.id }) { item ->
-                            GridArtworkCard(item, cb, Modifier.animateItem())
+                            GridArtworkCard(item, cb, if (reduceMotion) Modifier else Modifier.animateItem())
                         }
                     }
                 } else {
@@ -248,7 +270,7 @@ internal fun LibraryRoot(
                     val selectedIndex = remember(visible, selection.id) {
                         visible.indexOfFirst { it.id == selection.id }
                     }
-                    key(filter, query) {
+                    key(query) {
                         animateFloatAsState(
                             targetValue = selectedIndex.toFloat(),
                             animationSpec = WinZMotion.selection(),
@@ -267,7 +289,7 @@ internal fun LibraryRoot(
                             CompactArtworkCard(
                                 item = item,
                                 cb = cb,
-                                modifier = Modifier.animateItem(),
+                                modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
                                 showPlay = !landscape,
                                 selected = landscape && item.id == selection?.id,
                                 index = index,
@@ -312,7 +334,7 @@ private const val LIBRARY_HEADER_FADE_IN_MS = 170
 private const val LIBRARY_HEADER_FADE_OUT_MS = 90
 
 @Composable
-private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks) {
+private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks, containers: Boolean) {
     KeepLandscapeChromeHidden(activity)
     val compact = ShellChrome.isCompactLandscape()
     val centerReserve = ShellChrome.landscapeStatusWidth(compact) / 2 + ShellChrome.LandscapeChromeGap
@@ -320,7 +342,7 @@ private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query
         val actionsWidth = maxOf(0.dp, maxWidth / 2 - centerReserve)
         LandscapeStatusCluster(Modifier.align(Alignment.Center))
         LibraryHeaderActions(
-            activity, grid, query, cb,
+            activity, grid, query, cb, containers,
             modifier = Modifier.align(Alignment.CenterEnd).width(actionsWidth).height(ShellChrome.LandscapeHeaderHeight),
             actionSize = minOf(LibraryHeaderActionWidth, actionsWidth / 5)
         )
@@ -328,11 +350,11 @@ private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query
 }
 
 @Composable
-private fun LibraryPortraitHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks) {
+private fun LibraryPortraitHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks, containers: Boolean) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(ShellChrome.PortraitHeaderHeight)) {
         val actionsWidth = (maxWidth - 98.dp).coerceAtLeast(0.dp)
         LibraryHeaderActions(
-            activity, grid, query, cb,
+            activity, grid, query, cb, containers,
             modifier = Modifier.fillMaxSize(),
             actionSize = minOf(LibraryHeaderActionWidth, actionsWidth / 5),
             showTitle = true
@@ -346,6 +368,7 @@ private fun LibraryHeaderActions(
     grid: Boolean,
     query: String,
     cb: LibraryCallbacks,
+    containers: Boolean,
     modifier: Modifier,
     actionSize: Dp,
     showTitle: Boolean = false
@@ -392,13 +415,19 @@ private fun LibraryHeaderActions(
                     )
                 }
                 LibraryTopIcon(TablerIcons.Search, stringResource(R.string.ui_search), actionSize) { searchActive = true }
-                LibraryTopIcon(
-                    if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid,
-                    stringResource(if (grid) R.string.ui_list_view else R.string.ui_grid_view),
-                    actionSize
-                ) { cb.onGridViewChanged(!grid) }
-                LibrarySteamButton(actionSize)
-                LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onOpenFileManager)
+                if (containers) {
+                    LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_new_container), actionSize) {
+                        activity?.openContainerEditor(null)
+                    }
+                } else {
+                    LibraryTopIcon(
+                        if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid,
+                        stringResource(if (grid) R.string.ui_list_view else R.string.ui_grid_view),
+                        actionSize
+                    ) { cb.onGridViewChanged(!grid) }
+                    LibrarySteamButton(actionSize)
+                    LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onOpenFileManager)
+                }
                 LibraryOrientationMenu(activity, actionSize)
             }
         }
@@ -481,29 +510,7 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
             .clickable(onClick = click),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, description, tint = MaterialTheme.colorScheme.onBackground.copy(alpha = .68f), modifier = Modifier.size(23.dp))
-    }
-}
-
-// Shown text of a filter; the enum name stays the saved state (rememberSaveable).
-@Composable
-internal fun libraryFilterLabel(filter: LibraryFilter): String = when (filter) {
-    LibraryFilter.All -> stringResource(R.string.ui_filter_all)
-    LibraryFilter.Favorites -> stringResource(R.string.ui_filter_favorites)
-    LibraryFilter.Recent -> stringResource(R.string.ui_filter_recent)
-}
-
-@Composable
-private fun LibraryFilterChips(
-    filter: LibraryFilter,
-    pill: SlidingPillState,
-    onFilter: (LibraryFilter) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilterPillRow(pill, filter, modifier) {
-        LibraryFilter.values().forEach { option ->
-            FilterPillChip(pill, option, libraryFilterLabel(option), option == filter) { onFilter(option) }
-        }
+        Icon(icon, description, tint = controlAccentColor(), modifier = Modifier.size(23.dp))
     }
 }
 
@@ -527,7 +534,7 @@ private fun CompactArtworkCard(
     val outline = hairlineColor()
     val selectionDecoration = if (selectionPosition != null) {
         Modifier.libraryRowSelection(
-            index, hasNextRow, selectionPosition, colors.surface, colors.surfaceVariant,
+            index, hasNextRow, selectionPosition, colors.surface, colors.primaryContainer,
             outline, colors.primary.copy(alpha = .55f)
         )
     } else Modifier
@@ -708,12 +715,14 @@ private fun LibraryGameLabels(
     }
     val subtitleStyle = if (listRow) typography.bodySmall.copy(fontSize = 13.sp) else typography.bodySmall
     Column(modifier = modifier) {
-        Text(
-            item.name,
-            style = titleStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (item.favorite) {
+                Icon(TablerIcons.StarFilled, stringResource(R.string.ui_favorite),
+                    modifier = Modifier.size(16.dp), tint = controlAccentColor())
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(item.name, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (large) Spacer(Modifier.height(4.dp))
         Text(
             item.containerName,
@@ -789,7 +798,7 @@ private fun LibraryPlayButton(item: LibraryItem, cb: LibraryCallbacks, showLabel
         onClick = { cb.onRun(item.shortcutPath) },
         shape = WinZShapes.Small,
         color = controlAccentColor(),
-        contentColor = Color.White
+        contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
         Row(
             modifier = if (showLabel) {
@@ -817,7 +826,7 @@ private fun LibraryMenuButton(item: LibraryItem, cb: LibraryCallbacks, onArtwork
         ) {
             Icon(
                 TablerIcons.DotsVertical, stringResource(R.string.ui_more_options),
-                tint = if (onArtwork) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (onArtwork) Color.White else controlAccentColor(),
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -941,7 +950,7 @@ internal fun LibraryActionTile(
     click: () -> Unit
 ) {
     val tint = when {
-        primary -> Color.White
+        primary -> MaterialTheme.colorScheme.onPrimary
         destructive -> destructiveListColor()
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -960,7 +969,8 @@ internal fun LibraryActionTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (primary) Arrangement.Center else Arrangement.Start
         ) {
-            Icon(icon, null, modifier = Modifier.size(if (horizontal) 21.dp else 23.dp), tint = tint)
+            Icon(icon, null, modifier = Modifier.size(if (horizontal) 21.dp else 23.dp),
+                tint = if (destructive || primary) tint else controlAccentColor())
             Spacer(Modifier.width(9.dp))
             Text(
                 label,

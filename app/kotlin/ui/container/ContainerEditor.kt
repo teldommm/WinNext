@@ -403,7 +403,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                         enabled = state.runtime.isNotBlank() && !creating,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp).height(50.dp),
                         shape = WinZShapes.Medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
                         Text(if (creating) uiStr(R.string.ui_creating) else uiStr(R.string.ui_create_container), fontWeight = FontWeight.SemiBold)
                     }

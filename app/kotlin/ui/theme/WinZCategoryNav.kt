@@ -66,7 +66,7 @@ fun CategoryNavColumn(
     SlidingPillHost(
         state = pill,
         selectedKey = selected,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = translucentControlFill(),
         cornerRadius = CATEGORY_PILL_RADIUS,
         modifier = modifier
     ) {
@@ -102,7 +102,7 @@ fun CategoryNavRow(
         SlidingPillHost(
             state = pill,
             selectedKey = selected,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = translucentControlFill(),
             cornerRadius = CATEGORY_PILL_RADIUS
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,7 +128,7 @@ private fun CategoryNavItem(
     onClick: () -> Unit
 ) {
     val contentColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = tween(WinZMotion.DurationSelectionTint),
         label = "categoryNavTint"
     )

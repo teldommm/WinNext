@@ -57,7 +57,7 @@ fun ThemeChoices(
     SlidingPillHost(
         state = pill,
         selectedKey = selected,
-        color = colors.primaryContainer.copy(alpha = 0.90f),
+        color = translucentControlFill(),
         cornerRadius = 14.dp,
         borderColor = controlAccentColor(),
         modifier = modifier.selectableGroup().drawBehind {
@@ -125,8 +125,7 @@ private fun ThemeChoiceRow(
                 Text(
                     theme.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Icon(
@@ -192,15 +191,15 @@ fun ThemePreferenceCard(modifier: Modifier = Modifier) {
             Box(
                 Modifier
                     .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f), WinZShapes.Small),
+                    .background(MaterialTheme.colorScheme.primaryContainer, WinZShapes.Small),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(TablerIcons.Palette, contentDescription = null, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(TablerIcons.Palette, contentDescription = null, modifier = Modifier.size(22.dp), tint = controlAccentColor())
             }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(uiStr(R.string.ui_theme), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                Text(current.displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(current.displayName, style = MaterialTheme.typography.bodySmall, color = controlAccentColor())
             }
             Icon(TablerIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -251,8 +250,6 @@ internal fun winLiteThemePreview(theme: ThemeType): ThemePreviewColors {
     val scheme = winLiteColorScheme(theme)
     return ThemePreviewColors(
         background = scheme.background,
-        // Opaque token with real contrast against `background` (surfaceContainerHighest:
-        // White #E1E3E8, Dark #313130, AMOLED #191919) instead of the translucent `surface`.
         surface = scheme.surfaceContainerHighest,
         accent = scheme.primary,
         outline = scheme.outline

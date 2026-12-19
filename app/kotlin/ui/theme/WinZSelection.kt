@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
@@ -50,8 +49,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun translucentControlFill(): Color {
-    val light = MaterialTheme.colorScheme.background.luminance() > .65f
-    return MaterialTheme.colorScheme.onSurface.copy(alpha = if (light) 0.06f else 0.10f)
+    return controlAccentColor().copy(alpha = .15f)
 }
 
 @Composable
@@ -76,7 +74,7 @@ internal fun FilterPillChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val contentColor by animateColorAsState(
-        if (selected) colors.onSurface else colors.onSurfaceVariant,
+        if (selected) colors.primary else colors.onSurfaceVariant,
         animationSpec = tween(WinZMotion.DurationSelectionTint),
         label = "filter chip text"
     )
@@ -104,7 +102,7 @@ internal fun FilterPillChip(
 }
 
 // Sliding selection pill — one highlight shape that travels between the items of an exclusive
-// group (bottom/landscape navigation, All / Favorites / Recent chips) instead of every item
+// group (bottom/landscape navigation, Shortcuts / Containers chips) instead of every item
 // fading its own highlight in and out, which reads as the pill "teleporting".
 //
 // Usage:
@@ -209,7 +207,8 @@ fun SlidingPillHost(
     val rect = state.rect
     val alpha = state.alpha
 
-    LaunchedEffect(state, selectedKey) {
+    val instant = ThemeManager.reducedMotion
+    LaunchedEffect(state, selectedKey, instant) {
         snapshotFlow {
             when {
                 // Nothing to highlight: no selection, or the selection has no item in this group.
@@ -223,6 +222,10 @@ fun SlidingPillHost(
             .distinctUntilChanged()
             .collectLatest { target ->
                 when {
+                    instant -> {
+                        if (target !== NO_TARGET) rect.snapTo(target)
+                        alpha.snapTo(if (target === NO_TARGET) 0f else 1f)
+                    }
                     // Nothing to highlight (selection has no item in this group).
                     target === NO_TARGET -> alpha.animateTo(0f, tween(WinZMotion.DurationS))
                     // Very first placement: appear in place, no slide from the corner.

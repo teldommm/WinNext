@@ -42,7 +42,7 @@ internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {
             Button(
                 onClick = next,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 Icon(TablerIcons.Bell, null)
                 Spacer(Modifier.size(8.dp))

@@ -28,8 +28,9 @@ import kotlinx.coroutines.flow.first
 // same screen don't replay it.
 @Composable
 fun FadeInOnShow(enabled: Boolean = true, durationMillis: Int = 260, content: @Composable () -> Unit) {
-    val alpha = remember { Animatable(if (enabled) 0f else 1f) }
-    LaunchedEffect(Unit) { if (enabled) alpha.animateTo(1f, tween(durationMillis, easing = FastOutSlowInEasing)) }
+    val animate = enabled && !ThemeManager.reducedMotion
+    val alpha = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) { if (animate) alpha.animateTo(1f, tween(durationMillis, easing = FastOutSlowInEasing)) }
     Box(Modifier.graphicsLayer { this.alpha = alpha.value }) { content() }
 }
 
@@ -47,9 +48,9 @@ internal fun rememberInitialListFade(ready: Boolean): Modifier {
     return Modifier.graphicsLayer { alpha = progress.value }
 }
 
-private val sectionEnter = expandVertically(tween(260, easing = FastOutSlowInEasing)) +
+private val sectionEnter get() = if (ThemeManager.reducedMotion) androidx.compose.animation.EnterTransition.None else expandVertically(tween(260, easing = FastOutSlowInEasing)) +
     fadeIn(tween(220, delayMillis = 40))
-private val sectionExit = shrinkVertically(tween(210, easing = FastOutSlowInEasing)) + fadeOut(tween(140))
+private val sectionExit get() = if (ThemeManager.reducedMotion) androidx.compose.animation.ExitTransition.None else shrinkVertically(tween(210, easing = FastOutSlowInEasing)) + fadeOut(tween(140))
 
 // A row (or group of rows) that appears or disappears when a setting changes: it unfolds in height
 // and fades, so the rows below slide instead of jumping. Put the leading gap/divider inside.

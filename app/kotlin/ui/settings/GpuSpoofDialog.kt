@@ -180,7 +180,7 @@ internal fun GpuSpoofDialog(
                 enabled = current.isValid,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     disabledContainerColor = accent.copy(alpha = 0.35f),
                     disabledContentColor = Color.White.copy(alpha = 0.6f)
                 )

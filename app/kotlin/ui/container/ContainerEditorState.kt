@@ -2,6 +2,7 @@
 
 package ui.container
 
+import androidx.preference.PreferenceManager
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,13 +54,15 @@ internal class ContainerEditorState(
     contents: ContentsManager,
     val editing: Container?
 ) {
+    private val defaults = if (editing == null) PreferenceManager.getDefaultSharedPreferences(context) else null
+    private val defaultGl = defaults?.getString("new_container_gl", null)
     private val preferredDriver = if (GPUInformation.isDriverSupported(DefaultVersion.WRAPPER_ADRENO, context)) {
         DefaultVersion.WRAPPER_ADRENO
     } else DefaultVersion.WRAPPER
 
     var runtime by mutableStateOf(editing?.wineVersion.orEmpty())
     var name by mutableStateOf(editing?.name ?: "Container-${manager.nextContainerId}")
-    var screen by mutableStateOf(editing?.screenSize ?: Container.defaultScreenSizeFor(context))
+    var screen by mutableStateOf(editing?.screenSize ?: defaults?.getString("new_container_screen", null) ?: Container.defaultScreenSizeFor(context))
     var audio by mutableStateOf(editing?.audioDriver ?: Container.DEFAULT_AUDIO_DRIVER)
     var audioOptions by mutableStateOf(mapOf(
         AudioOutputSettings.API to editing?.getExtra(AudioOutputSettings.API, "").orEmpty(),
@@ -97,7 +100,7 @@ internal class ContainerEditorState(
     var vulkanPacer by mutableStateOf(VulkanPacer.isEnabled(editing, null))
 
     var graphicsDriver by mutableStateOf(
-        editing?.graphicsDriver ?: if (preferredDriver == DefaultVersion.WRAPPER_ADRENO) {
+        editing?.graphicsDriver ?: defaultGl ?: if (preferredDriver == DefaultVersion.WRAPPER_ADRENO) {
             "freedreno"
         } else Container.DEFAULT_GRAPHICS_DRIVER
     )
@@ -118,7 +121,7 @@ internal class ContainerEditorState(
     var bcnType by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationType", ';').ifBlank { "compute" })
     var bcnCache by mutableStateOf(readConfig(graphicsConfig, "bcnEmulationCache", ';') == "1")
 
-    var wrapper by mutableStateOf(editing?.dxWrapper ?: Container.DEFAULT_DXWRAPPER)
+    var wrapper by mutableStateOf(editing?.dxWrapper ?: defaults?.getString("new_container_dx", null) ?: Container.DEFAULT_DXWRAPPER)
     var wrapperConfig by mutableStateOf(editing?.dxWrapperConfig ?: Container.DEFAULT_DXWRAPPERCONFIG)
     var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
     var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
@@ -137,9 +140,9 @@ internal class ContainerEditorState(
     var emulator64 by mutableStateOf(translators?.emulator64 ?: Container.DEFAULT_EMULATOR)
     var fexVersion by mutableStateOf(translators?.fexVersion ?: DefaultVersion.FEXCORE)
     var boxVersion by mutableStateOf(translators?.boxVersion ?: DefaultVersion.BOX64)
-    var fexPreset by mutableStateOf(translators?.fexPreset ?: TranslatorPresets.INTERMEDIATE)
+    var fexPreset by mutableStateOf(translators?.fexPreset ?: defaults?.getString("fexcore_preset", null) ?: TranslatorPresets.INTERMEDIATE)
     var forceSsbs by mutableStateOf(editing?.isForceSsbs ?: true)
-    var boxPreset by mutableStateOf(translators?.boxPreset ?: TranslatorPresets.COMPATIBILITY)
+    var boxPreset by mutableStateOf(translators?.boxPreset ?: defaults?.getString("box64_preset", null) ?: TranslatorPresets.COMPATIBILITY)
 
     var exclusive by mutableStateOf(editing?.isExclusiveXInput ?: true)
     var directXInput by mutableStateOf(editing?.let { DirectXInput.isEnabled(it, null) } ?: false)
@@ -162,7 +165,7 @@ internal class ContainerEditorState(
     }
 
     var startup by mutableIntStateOf(editing?.startupSelection?.toInt() ?: Container.STARTUP_SELECTION_ESSENTIAL.toInt())
-    var openGlDefaultInitialized by mutableStateOf((editing?.getExtra("openGlDefaultInitialized", "0") ?: "0") == "1")
+    var openGlDefaultInitialized by mutableStateOf(defaultGl != null || editing?.getExtra("openGlDefaultInitialized", "0") == "1")
     var envVars by mutableStateOf(
         editing?.let { LaunchEnvironment.configured(it, null).toString() } ?: Container.DEFAULT_ENV_VARS
     )

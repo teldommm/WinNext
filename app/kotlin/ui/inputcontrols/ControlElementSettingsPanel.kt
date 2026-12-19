@@ -307,7 +307,7 @@ private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier =
             onClick = onClick,
             modifier = modifier,
             shape = MaterialTheme.shapes.small,
-            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(label) }
     } else {
         OutlinedButton(
@@ -392,7 +392,7 @@ internal fun EditorSlider(
                 modifier = Modifier.widthIn(min = 40.dp),
                 style = MaterialTheme.typography.labelLarge.tabularNumbers(),
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = controlAccentColor(),
                 textAlign = TextAlign.End
             )
         }

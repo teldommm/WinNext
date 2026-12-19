@@ -288,7 +288,7 @@ private fun LandscapeDetailMenu(items: List<DetailActionItem>, size: Dp) {
 }
 
 // Round plate for a control that sits on the artwork (back, favorite). Same translucent look as the
-// selected All / Favorites / Recent chip, but always light-on-dark: the artwork under it is darkened
+// selected Shortcuts / Containers chip, but always light-on-dark: the artwork under it is darkened
 // by a scrim in every theme, so the White theme's dark glyph would vanish.
 @Composable
 internal fun ArtPlateButton(onClick: () -> Unit, modifier: Modifier, size: Dp = 44.dp, content: @Composable () -> Unit) {
@@ -553,7 +553,7 @@ private fun DetailPlayButton(onClick: () -> Unit, modifier: Modifier, minHeight:
         onClick = onClick,
         modifier = modifier.heightIn(min = minHeight),
         shape = WinZShapes.Medium,
-        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
     ) {
         Icon(TablerIcons.PlayerPlay, null, Modifier.size(26.dp))
         Spacer(Modifier.size(6.dp))

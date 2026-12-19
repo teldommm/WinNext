@@ -11,7 +11,6 @@
     <string name="ui_list_view">List view</string>
     <string name="ui_grid_view">Grid view</string>
     <string name="ui_no_games_match_search">No games match your search</string>
-    <string name="ui_no_games_in_section">No games in this section</string>
     <string name="ui_lock_orientation">Lock screen orientation</string>
     <string name="ui_vertical_mode">Vertical mode</string>
     <string name="ui_horizontal_mode">Horizontal mode</string>
@@ -32,9 +31,6 @@
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
     </plurals>
-    <string name="ui_filter_all">All</string>
-    <string name="ui_filter_favorites">Favorites</string>
-    <string name="ui_filter_recent">Recent</string>
     <string name="ui_view_details">Details</string>
     <string name="ui_container">Container</string>
     <string name="ui_enter_container">Enter container</string>

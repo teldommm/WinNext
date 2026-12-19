@@ -255,7 +255,7 @@ private fun EditorButton(callbacks: InputControlsCallbacks) {
         onClick = callbacks::onOpenEditor,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = WinZShapes.Medium,
-        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
     ) {
         Icon(TablerIcons.DeviceGamepad2, null)
         Spacer(Modifier.width(10.dp))
@@ -299,7 +299,7 @@ private fun ProfilePicker(model: InputControlsModel, selectedName: String, callb
             border = BorderStroke(1.dp, hairlineColor())
         ) {
             Row(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selectedName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(selectedName, color = controlAccentColor(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(TablerIcons.ChevronDown, null)
             }
         }
@@ -351,7 +351,7 @@ private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, d
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, hairlineColor())
     ) {
-        IconButton(onClick = onClick) { Icon(icon, description, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onClick = onClick) { Icon(icon, description, tint = controlAccentColor()) }
     }
 }
 
@@ -360,7 +360,7 @@ private fun OpacityCard(initialPercent: Int, onOpacityChanged: (Int) -> Unit) {
     var opacity by remember(initialPercent) { mutableFloatStateOf(initialPercent.toFloat()) }
     SettingsCard(
         title = uiStr(R.string.overlay_opacity),
-        trailing = { Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.titleMedium.tabularNumbers(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailing = { Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.titleMedium.tabularNumbers(), color = controlAccentColor()) },
         contentSpacing = 2.dp
     ) {
         Slider(

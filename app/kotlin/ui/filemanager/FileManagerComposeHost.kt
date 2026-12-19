@@ -183,7 +183,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = callbacks::onUpDir) {
-                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory))
+                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = controlAccentColor())
             }
             Spacer(Modifier.width(4.dp))
             Surface(
@@ -199,14 +199,14 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(model.driveIcon.painter(), null, modifier = Modifier.size(24.dp), tint = Color.White)
+                    Icon(model.driveIcon.painter(), null, modifier = Modifier.size(24.dp), tint = controlAccentColor())
                     Spacer(Modifier.width(12.dp))
                     Text(
                         model.driveTitle,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = controlAccentColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -449,7 +449,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
         entry.icon.painter(),
         null,
         modifier = modifier,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
+        tint = controlAccentColor()
     )
 }
 
@@ -538,7 +538,7 @@ private fun PasteFab(visible: Boolean, onClick: () -> Unit, modifier: Modifier) 
         FloatingActionButton(
             onClick = onClick,
             containerColor = controlAccentColor(),
-            contentColor = Color.White
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
             Icon(TablerIcons.Clipboard, uiStr(R.string.ui_paste))
         }

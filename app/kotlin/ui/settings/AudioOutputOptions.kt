@@ -115,7 +115,7 @@ private fun AudioOutputDialog(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(amountLabel, modifier = Modifier.weight(1f))
-                        Text(amountText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(amountText, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(
                         value = amount.toFloat(),

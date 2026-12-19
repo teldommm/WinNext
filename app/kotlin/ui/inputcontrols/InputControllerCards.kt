@@ -59,7 +59,7 @@ private fun EmptyControllers() {
         border = BorderStroke(1.dp, hairlineColor())
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(TablerIcons.DeviceGamepad, null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TablerIcons.DeviceGamepad, null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(10.dp))
             Text(uiStr(R.string.ui_no_controllers_connected), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

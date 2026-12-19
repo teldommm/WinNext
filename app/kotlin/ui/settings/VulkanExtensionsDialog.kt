@@ -160,7 +160,7 @@ internal fun VulkanExtensionsDialog(
                         initiallyDisabled.filter { it !in known }
                     onDone(disabledNow.joinToString(","))
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
             ) { Text(uiStr(R.string.ui_done)) }
         }
     }

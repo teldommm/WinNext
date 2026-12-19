@@ -1,5 +1,6 @@
 package steam
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -151,7 +152,7 @@ import ui.uiStr
 internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVector? = null)
 
 /**
- * Library tabs: exactly WinLite's All / Favorites / Recent chips (same SlidingPillHost, translucent pill,
+ * Library tabs: exactly WinLite's Shortcuts / Containers chips (same SlidingPillHost, translucent pill,
  * 14dp radius, 15x8dp padding, accent-tinted outline on the selected chip), with an optional icon. The
  * pill target sits on the chip's CONTENT, not on the clickable Surface: a clickable Surface pads itself to
  * the 48dp touch target outside its border, which used to make the pill taller than the chip.
@@ -169,7 +170,7 @@ internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVect
 
 @Composable private fun SteamTabChip(pill: SlidingPillState, tab: SteamTabItem, selected: Boolean, click: () -> Unit) {
     val content by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
         tween(WinZMotion.DurationSelectionTint), label = "steamTabTint"
     )
     val outline by animateColorAsState(
@@ -198,11 +199,11 @@ internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVect
         val radius = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
         Row(Modifier.padding(3.dp).drawBehind {
             val w = size.width / options.size
-            drawRoundRect(accent, topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(radius))
+            drawRoundRect(accent.copy(alpha = .15f), topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(radius))
         }) {
             options.forEach { option ->
                 val on = option.key == selected
-                val tint by animateColorAsState(if (on) Color.White else MaterialTheme.colorScheme.onSurface, tween(WinZMotion.DurationSelectionTint), label = "steamSegmentTint")
+                val tint by animateColorAsState(if (on) accent else MaterialTheme.colorScheme.onSurface, tween(WinZMotion.DurationSelectionTint), label = "steamSegmentTint")
                 Surface(onClick = { onSelect(option.key) }, modifier = Modifier.weight(1f), shape = WinZShapes.Small, color = Color.Transparent, contentColor = tint) {
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         option.icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
@@ -219,7 +220,7 @@ internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVect
     WinZProgressBar(progress, modifier)
 }
 
-@Composable internal fun steamButtonColors() = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+@Composable internal fun steamButtonColors() = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
 
 @Composable internal fun steamDestructiveColors() = ButtonDefaults.buttonColors(containerColor = destructiveColor(), contentColor = Color.White)
 
@@ -244,7 +245,7 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
         Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
-/** In-page primary action (Play / Download / Resume): accent fill, white content, WinLite's 14dp button radius. */
+/** In-page primary action (Play / Download / Resume): accent fill, contrasting content, WinLite's 14dp button radius. */
 @Composable internal fun SteamAccentButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, height: Dp = 48.dp, onClick: () -> Unit) =
     Button(onClick = onClick, modifier = modifier.heightIn(min = height), enabled = enabled, shape = WinZShapes.Medium, colors = steamButtonColors()) {
         icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }

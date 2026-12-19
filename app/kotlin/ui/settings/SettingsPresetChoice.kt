@@ -70,14 +70,14 @@ internal fun PresetChoiceRow(
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, fontWeight = FontWeight.Medium)
-                    Text(selected?.name.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(selected?.name.orEmpty(), color = controlAccentColor())
                 }
                 Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Box {
             IconButton(onClick = { actionsOpen = true }) {
-                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_preset_actions))
+                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_preset_actions), tint = controlAccentColor())
             }
             DropdownMenu(
                 expanded = actionsOpen,

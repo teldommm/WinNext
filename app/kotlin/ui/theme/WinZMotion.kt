@@ -24,16 +24,17 @@ object WinZMotion {
     const val DurationScrim = 180
 
     // Tint of a selected / unselected item (icon, label) — runs alongside the sliding pill.
-    const val DurationSelectionTint = 180
+    val DurationSelectionTint get() = if (ThemeManager.reducedMotion) 0 else 180
 
     // Main tab switch (MainShell): the incoming tab slides in while the outgoing one slides out.
     const val DurationTabSlide = 260
 
     // Sliding pill of a segmented switch / chip row (env-variable mode switch, Steam Account/QR).
-    const val DurationPill = 260
+    val DurationPill get() = if (ThemeManager.reducedMotion) 0 else 260
 
     private fun <T> spec(durationMillis: Int, delayMillis: Int): FiniteAnimationSpec<T> =
-        androidx.compose.animation.core.tween(durationMillis, delayMillis, FastOutSlowInEasing)
+        if (ThemeManager.reducedMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(durationMillis, delayMillis, FastOutSlowInEasing)
 
     // Names used by the call sites; same curve, they only say which way things move.
     fun <T> enter(durationMillis: Int = DurationM, delayMillis: Int = 0): FiniteAnimationSpec<T> =
@@ -48,7 +49,8 @@ object WinZMotion {
     // Sliding selection pill (SlidingPillHost): a spring with almost no overshoot, so the pill
     // settles softly on its item and a quick second tap redirects it without a visible jolt.
     fun <T> selection(): FiniteAnimationSpec<T> =
-        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 460f)
+        if (ThemeManager.reducedMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 460f)
 
     // The shared dialog pop (ThemedAlertHost, About, presets, services, saves, controls editor):
     // scrim fades, the card fades and grows from 90%. Same values every dialog already used.

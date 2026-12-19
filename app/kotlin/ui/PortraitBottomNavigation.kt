@@ -66,13 +66,13 @@ internal fun PortraitBottomNavigation(
     Surface(
         modifier = modifier.fillMaxWidth().height(64.dp),
         shape = WinZShapes.ExtraLarge,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, hairlineColor())
     ) {
         SlidingPillHost(
             state = pill,
             selectedKey = selected,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = .12f),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = .15f),
             cornerRadius = NAV_PILL_RADIUS,
             modifier = Modifier.fillMaxSize(),
             borderColor = MaterialTheme.colorScheme.primary.copy(alpha = .55f)

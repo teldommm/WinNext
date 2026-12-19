@@ -20,6 +20,6 @@ fun WinZSectionTitle(
         modifier = modifier,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = controlAccentColor()
     )
 }

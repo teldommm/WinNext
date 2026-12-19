@@ -50,7 +50,7 @@ object SteamLibrary {
                 artwork(context, id, "cover").takeIf { "$id-cover.jpg" in artworkNames }?.path,
                 false, null,
                 artwork(context, id, "banner").takeIf { "$id-banner.jpg" in artworkNames }?.path,
-                null, null, preferences.getBoolean("favorite-$id", false), 0L)
+                null, null, preferences.getBoolean("favorite-$id", false))
         }
     }
     private fun artwork(context: Context, id: Int, kind: String) = File(context.cacheDir, "steam-art/$id-$kind.jpg")

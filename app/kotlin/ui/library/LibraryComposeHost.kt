@@ -36,8 +36,7 @@ data class LibraryItem(
     val bannerPath: String?,
     val iconPath: String?,
     val fallbackIcon: Bitmap?,
-    val favorite: Boolean,
-    val lastRunAt: Long
+    val favorite: Boolean
 )
 
 @Stable
@@ -132,7 +131,7 @@ internal val LocalLibrarySearchActive = staticCompositionLocalOf<MutableState<Bo
 }
 
 @Composable
-internal fun LibraryContent(controller: LibraryComposeController, callbacks: LibraryCallbacks) {
+internal fun LibraryContent(controller: LibraryComposeController, callbacks: LibraryCallbacks, active: Boolean, reload: () -> Unit) {
     if (!controller.loaded.value) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
@@ -148,10 +147,14 @@ internal fun LibraryContent(controller: LibraryComposeController, callbacks: Lib
                 controller.grid.value,
                 controller.query.value,
                 controller.selectedShortcutPath,
-                callbacks
+                callbacks, active, reload
             )
         }
     }
 }
 
-internal enum class LibraryFilter { All, Favorites, Recent }
+internal enum class LibrarySection { Shortcuts, Containers }
+
+internal fun visibleShortcuts(items: List<LibraryItem>, query: String): List<LibraryItem> =
+    items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+        .sortedByDescending { it.favorite }

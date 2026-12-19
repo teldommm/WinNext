@@ -627,7 +627,7 @@ private fun CoreComponentCard(
                 else -> Button(
                     onClick = onInstall,
                     enabled = !locked,
-                    colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) {
                     Icon(TablerIcons.Download, null)
                     Spacer(Modifier.width(5.dp))
@@ -721,7 +721,7 @@ private fun ComponentCard(
                     Button(
                         onClick = { cb.onInstall(item.id) },
                         enabled = !locked,
-                        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) { Text(uiStr(R.string.ui_download_2)) }
                 } else {
                     // Built into the app: nothing to download or delete. Shown exactly like an
@@ -851,7 +851,7 @@ private fun ComponentsFooter(
                 enabled = nextEnabled,
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = WinZShapes.Medium,
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
             ) { Text(nextLabel) }
         }
     }

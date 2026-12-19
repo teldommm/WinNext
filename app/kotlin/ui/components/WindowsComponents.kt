@@ -308,14 +308,14 @@ private fun ColumnScope.WindowsComponentsContent(
                             Button(
                                 onClick = { operate(component, false) },
                                 enabled = busy == null && journalState?.isSuccess == true,
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
                             ) { Text(uiStr(R.string.ui_components_reinstall)) }
                         } else {
                             Spacer(Modifier.weight(1f))
                             Button(
                                 onClick = { operate(component, false) },
                                 enabled = busy == null && journalState?.isSuccess == true,
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
                             ) { Text(uiStr(R.string.ui_components_install)) }
                         }
                     }

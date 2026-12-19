@@ -103,7 +103,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
     Surface(
         modifier = modifier,
         shape = WinZShapes.Large,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, hairlineColor())
     ) {
         // Use one transition for the pill and cell widths. The draw position is independent
@@ -117,7 +117,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
                 val radius = 14.dp.toPx()
                 val stroke = 1.dp.toPx()
                 drawRoundRect(
-                    primary.copy(alpha = .12f * pillAlpha),
+                    primary.copy(alpha = .15f * pillAlpha),
                     Offset(left, 0f), Size(width, height), CornerRadius(radius)
                 )
                 drawRoundRect(

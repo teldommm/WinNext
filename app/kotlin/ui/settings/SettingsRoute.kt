@@ -42,7 +42,6 @@ import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
 import java.io.FileNotFoundException
-import kotlin.math.roundToInt
 
 // Settings as a plain composable tab of MainShell (replaces SettingsFragment). Behaviour is the
 // same; the differences are structural:
@@ -57,7 +56,7 @@ import kotlin.math.roundToInt
 //    core/AppDefaults.java.
 
 @Composable
-fun SettingsRoute(shownSerial: Int) {
+fun SettingsRoute(shownSerial: Int, active: Boolean) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { SettingsScreenState(activity, scope) }
@@ -72,7 +71,7 @@ fun SettingsRoute(shownSerial: Int) {
 
     val model = state.model
     if (model != null) {
-        SettingsScreen(model, state)
+        SettingsScreen(model, state, active)
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }
@@ -130,7 +129,7 @@ internal class SettingsScreenState(
             box64Choices,
             preferences.getString("box64_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
             fexChoices,
-            preferences.getString("fexcore_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
+            preferences.getString("fexcore_preset", null) ?: TranslatorPresets.INTERMEDIATE,
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),

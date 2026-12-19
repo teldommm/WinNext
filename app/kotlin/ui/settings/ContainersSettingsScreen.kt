@@ -73,7 +73,13 @@ import ui.uiStr
 // container editor opens as another detail entry on top (onOpenEditor); when it closes and this
 // screen is on top again, the list reloads (isTop), as the fragment's onResume used to.
 @Composable
-fun ContainersSettingsRoute(isTop: Boolean, onBack: () -> Unit, onOpenEditor: (Int?) -> Unit) {
+fun ContainersSettingsRoute(
+    isTop: Boolean,
+    onBack: (() -> Unit)?,
+    onOpenEditor: (Int?) -> Unit,
+    query: String = "",
+    bottomPadding: Dp = 12.dp
+) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     // Read up front (not from emptyList() + an effect): the list used to start empty, which put
     // the "No containers" state on screen for a frame before the real cards popped in.
@@ -89,7 +95,9 @@ fun ContainersSettingsRoute(isTop: Boolean, onBack: () -> Unit, onOpenEditor: (I
 
     val scope = rememberCoroutineScope()
     ContainersSettingsScreen(
-        containers = containers,
+        containers = if (query.isBlank()) containers else containers.filter { it.name.contains(query, true) },
+        searching = query.isNotBlank(),
+        bottomPadding = bottomPadding,
         propertiesContainer = propertiesContainer,
         onBack = onBack,
         onAdd = {
@@ -210,7 +218,9 @@ private fun confirmRemoval(
 private fun ContainersSettingsScreen(
     containers: List<Container>,
     propertiesContainer: Container?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    searching: Boolean,
+    bottomPadding: Dp,
     onAdd: () -> Unit,
     onEdit: (Int) -> Unit,
     onProperties: (Int) -> Unit,
@@ -220,19 +230,21 @@ private fun ContainersSettingsScreen(
     onRemove: (Int) -> Unit
 ) {
     Scaffold(
+        contentWindowInsets = if (onBack == null) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+            else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            if (onBack != null) TopAppBar(
                 title = { Text(uiStr(R.string.ui_containers)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background)
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            if (onBack != null) FloatingActionButton(
                 onClick = onAdd,
                 containerColor = controlAccentColor(),
-                contentColor = androidx.compose.ui.graphics.Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) { Icon(TablerIcons.Plus, uiStr(R.string.ui_new_container)) }
         }
     ) { padding ->
@@ -247,14 +259,15 @@ private fun ContainersSettingsScreen(
                         Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(36.dp)) }
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text(uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
-                    Text(uiStr(R.string.ui_create_a_windows_environment_for_your_gam), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (searching) "No matching containers" else uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
+                    if (!searching) Text(uiStr(R.string.ui_create_a_windows_environment_for_your_gam), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = if (onBack == null) PaddingValues(top = 8.dp, bottom = bottomPadding)
+                    else PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(containers, key = { it.id }) { container ->
@@ -286,7 +299,7 @@ private fun SettingsContainerCard(
     ) {
         Column {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(Modifier.size(50.dp), shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Surface(Modifier.size(50.dp), shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.primaryContainer) {
                     Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(26.dp)) }
                 }
                 Spacer(Modifier.width(13.dp))
@@ -299,7 +312,7 @@ private fun SettingsContainerCard(
                     modifier = Modifier.size(46.dp),
                     shape = WinZShapes.Medium,
                     color = controlAccentColor(),
-                    contentColor = androidx.compose.ui.graphics.Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlay, null) }
                 }
@@ -355,7 +368,7 @@ private fun ActionButton(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, null, modifier = Modifier.size(if (compact) 16.dp else 19.dp))
+            Icon(icon, null, tint = controlAccentColor(), modifier = Modifier.size(if (compact) 16.dp else 19.dp))
             Spacer(Modifier.width(if (compact) 3.dp else 6.dp))
             Text(label, style = labelStyle, maxLines = 1, softWrap = false)
         }

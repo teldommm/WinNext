@@ -55,7 +55,7 @@ internal fun ThemedDialogButton(
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (tone == DialogButtonTone.Destructive) destructiveColor() else controlAccentColor(),
-                contentColor = Color.White
+                contentColor = if (tone == DialogButtonTone.Destructive) Color.White else MaterialTheme.colorScheme.onPrimary
             )
         ) { Text(label, textAlign = TextAlign.Center) }
     }

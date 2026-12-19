@@ -1,5 +1,6 @@
 package ui.theme
 
+import androidx.compose.ui.graphics.compositeOver
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -102,7 +103,39 @@ enum class ThemeType(
     }
 }
 
+internal enum class Accent(val dark: Color, val light: Color) {
+    Azure(Color(0xFF409CFF), Color(0xFF0066C6)),
+    Violet(Color(0xFFB79AFF), Color(0xFF7542CE)),
+    Mint(Color(0xFF54DBBA), Color(0xFF00755F)),
+    Amber(Color(0xFFFFBE61), Color(0xFF975400)),
+    Rose(Color(0xFFFF91AE), Color(0xFFBD285A));
+
+    fun color(theme: ThemeType) = if (theme == ThemeType.WHITE) light else dark
+}
+
 object ThemeManager {
+    private val accentState = mutableStateOf(Accent.Azure)
+    private val compactState = mutableStateOf(false)
+    private val reducedState = mutableStateOf(false)
+    internal val accent get() = accentState.value
+    internal val compact get() = compactState.value
+    internal val reducedMotion get() = reducedState.value
+
+    internal fun setAccent(context: Context, value: Accent) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putString("ui_accent", value.name).apply()
+        accentState.value = value
+    }
+
+    internal fun setCompact(context: Context, value: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean("compact_rows", value).apply()
+        compactState.value = value
+    }
+
+    internal fun setReducedMotion(context: Context, value: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean("reduce_motion", value).apply()
+        reducedState.value = value
+    }
+
     private const val PREF_KEY = "winlator_ui_theme"
     private val currentState = mutableStateOf(ThemeType.BLACK)
     private var initialized = false
@@ -111,6 +144,10 @@ object ThemeManager {
         if (initialized) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         currentState.value = ThemeType.fromId(prefs.getString(PREF_KEY, ThemeType.BLACK.id))
+        val selected = prefs.getString("ui_accent", null)
+        accentState.value = Accent.entries.firstOrNull { it.name == selected } ?: Accent.Azure
+        compactState.value = prefs.getBoolean("compact_rows", false)
+        reducedState.value = prefs.getBoolean("reduce_motion", false)
         initialized = true
     }
 
@@ -140,38 +177,7 @@ object ThemeManager {
 // Shared foreground red for destructive actions and error states in every theme.
 private val DestructiveRed = Color(0xFFD03B3B)
 
-// Tuned to match claude.ai's own dark theme (extracted from the app's resources.arsc,
-// night config: bg100/bg300/text100/text300/text500/oat/claude_widget_tile).
-private val BlackColors = darkColorScheme(
-    primary = Color(0xFFF9F9F7), onPrimary = Color(0xFF151515),
-    primaryContainer = Color(0xFF242423), onPrimaryContainer = Color(0xFFF9F9F7),
-    secondary = Color(0xFFC3C2B7), onSecondary = Color(0xFF151515),
-    secondaryContainer = Color(0xFF242423), onSecondaryContainer = Color(0xFFC3C2B7),
-    background = Color(0xFF151515), onBackground = Color(0xFFF9F9F7),
-    // Cards float slightly translucent over the background (~90% opacity), per request.
-    surface = Color(0xE620201F), onSurface = Color(0xFFF9F9F7),
-    surfaceVariant = Color(0xFF313130), onSurfaceVariant = Color(0xFF97958D),
-    outline = Color(0xFF3D3D3A), outlineVariant = Color(0xFF242423),
-    error = DestructiveRed, onError = Color.White,
-    // Tokens below were unset, so Material3 filled them from its purple baseline palette
-    // (menus/app bars/dialogs with no explicit color picked those up). Same neutral ramp.
-    tertiary = Color(0xFFC3C2B7), onTertiary = Color(0xFF151515),
-    tertiaryContainer = Color(0xFF242423), onTertiaryContainer = Color(0xFFC3C2B7),
-    errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
-    inverseSurface = Color(0xFFF9F9F7), inverseOnSurface = Color(0xFF151515), inversePrimary = Color(0xFF313130),
-    surfaceTint = Color.Transparent,
-    surfaceDim = Color(0xFF151515), surfaceBright = Color(0xFF313130),
-    surfaceContainerLowest = Color(0xFF151515), surfaceContainerLow = Color(0xFF1B1B1A),
-    surfaceContainer = Color(0xFF20201F), surfaceContainerHigh = Color(0xFF242423),
-    surfaceContainerHighest = Color(0xFF313130)
-)
-
-// Dedicated accent for Switch/Slider/button controls — intentionally NOT wired into
-// `primary`, so it reads as one consistent brand blue across all three themes rather
-// than each theme's own neutral primary.
-private val ControlAccent = Color(0xFF3B82F6)
-
-internal fun controlAccentFor(theme: ThemeType): Color = ControlAccent
+internal fun controlAccentFor(theme: ThemeType): Color = ThemeManager.accent.color(theme)
 
 @Composable
 fun controlAccentColor(): Color = controlAccentFor(ThemeManager.currentTheme())
@@ -214,25 +220,24 @@ fun hairlineColor(): Color = MaterialTheme.colorScheme.outlineVariant
 @Composable
 fun dividerColor(): Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
 
-// Checkbox and Slider counterparts of accentSwitchColors(): the blue control accent, so every
+// Checkbox and Slider counterparts of accentSwitchColors(): the selected accent, so every
 // control that is "on" reads the same colour.
 @Composable
-fun accentCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(checkedColor = controlAccentColor())
+fun accentCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(checkedColor = controlAccentColor(), checkmarkColor = MaterialTheme.colorScheme.onPrimary)
 
 @Composable
 fun accentSliderColors(): SliderColors {
     val accent = controlAccentColor()
-    return SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent)
+    return SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = .55f))
 }
 
-// Shared Switch styling for the whole app — matches claude.ai's own switch look:
-// no visible border/outline when off, thumb stays white in both states (never gray).
+// Contrast the thumb against the selected accent.
 @Composable
 fun accentSwitchColors(): SwitchColors {
     val accent = controlAccentColor()
     val trackOff = MaterialTheme.colorScheme.surfaceVariant
     return SwitchDefaults.colors(
-        checkedThumbColor = Color.White,
+        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
         checkedTrackColor = accent,
         checkedBorderColor = accent,
         uncheckedThumbColor = Color.White,
@@ -342,54 +347,40 @@ fun ThemedDialogSurface(
     }
 }
 
-private val AmoledColors = darkColorScheme(
-    primary = Color.White, onPrimary = Color.Black,
-    primaryContainer = Color(0xFF191919), onPrimaryContainer = Color.White,
-    secondary = Color(0xFFD0D0D0), onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF101010), onSecondaryContainer = Color(0xFFECECEC),
-    background = Color.Black, onBackground = Color(0xFFF7F7F7),
-    // Same ~90% translucent-surface treatment as Black, over a pure black background.
-    surface = Color(0xE6050505), onSurface = Color(0xFFF7F7F7),
-    surfaceVariant = Color(0xFF0D0D0D), onSurfaceVariant = Color(0xFFAAAAAA),
-    outline = Color(0xFF383838), outlineVariant = Color(0xFF202020),
-    error = DestructiveRed, onError = Color.White,
-    tertiary = Color(0xFFD0D0D0), onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF101010), onTertiaryContainer = Color(0xFFECECEC),
-    errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
-    inverseSurface = Color(0xFFF7F7F7), inverseOnSurface = Color.Black, inversePrimary = Color(0xFF191919),
-    surfaceTint = Color.Transparent,
-    surfaceDim = Color.Black, surfaceBright = Color(0xFF191919),
-    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF050505),
-    surfaceContainer = Color(0xFF0A0A0A), surfaceContainerHigh = Color(0xFF0D0D0D),
-    surfaceContainerHighest = Color(0xFF191919)
-)
+private val palettes by lazy {
+    ThemeType.entries.associateWith { theme ->
+        Accent.entries.associateWith { accent -> palette(theme, accent) }
+    }
+}
 
-private val WhiteColors = lightColorScheme(
-    primary = Color(0xFF23252B), onPrimary = Color.White,
-    primaryContainer = Color(0xFFE1E3E8), onPrimaryContainer = Color(0xFF17191E),
-    secondary = Color(0xFF555861), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE7E8EC), onSecondaryContainer = Color(0xFF26282E),
-    background = Color(0xFFF5F6F8), onBackground = Color(0xFF18191D),
-    // Same ~90% translucent-surface treatment as Black/Amoled, over the light background.
-    surface = Color(0xE6FFFFFF), onSurface = Color(0xFF18191D),
-    surfaceVariant = Color(0xFFE8E9ED), onSurfaceVariant = Color(0xFF60636B),
-    outline = Color(0xFF92959D), outlineVariant = Color(0xFFD1D3D8),
-    error = DestructiveRed, onError = Color.White,
-    tertiary = Color(0xFF555861), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE7E8EC), onTertiaryContainer = Color(0xFF26282E),
-    errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002),
-    inverseSurface = Color(0xFF2E3036), inverseOnSurface = Color(0xFFF1F1F4), inversePrimary = Color(0xFFE1E3E8),
-    surfaceTint = Color.Transparent,
-    surfaceDim = Color(0xFFE1E3E8), surfaceBright = Color.White,
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F8FA),
-    surfaceContainer = Color(0xFFF0F1F4), surfaceContainerHigh = Color(0xFFE8E9ED),
-    surfaceContainerHighest = Color(0xFFE1E3E8)
-)
+internal fun winLiteColorScheme(theme: ThemeType) = palettes.getValue(theme).getValue(ThemeManager.accent)
 
-internal fun winLiteColorScheme(theme: ThemeType): ColorScheme = when (theme) {
-    ThemeType.WHITE -> WhiteColors
-    ThemeType.BLACK -> BlackColors
-    ThemeType.AMOLED -> AmoledColors
+private fun palette(theme: ThemeType, accent: Accent): ColorScheme {
+    val light = theme == ThemeType.WHITE
+    val oled = theme == ThemeType.AMOLED
+    fun tone(dark: Long, white: Long, amoled: Long = dark) =
+        Color(if (light) white else if (oled) amoled else dark)
+    val bg = tone(0xFF101114, 0xFFF4F6FA, 0xFF000000)
+    val nav = tone(0xFF15161A, 0xFFEBEFF5, 0xFF050505)
+    val card = tone(0xFF1C1E23, 0xFFFFFFFF, 0xFF101011)
+    val soft = tone(0xFF292C33, 0xFFE7EBF1, 0xFF1D1D1F)
+    val text = tone(0xFFF5F7FA, 0xFF16191E)
+    val muted = tone(0xFFA9AFBC, 0xFF5A6373, 0xFFAFAFB3)
+    val color = accent.color(theme)
+    val ink = tone(0xFF071727, 0xFFFFFFFF)
+    val hint = color.copy(alpha = .15f).compositeOver(card)
+    return (if (light) lightColorScheme() else darkColorScheme()).copy(
+        primary = color, onPrimary = ink, primaryContainer = hint, onPrimaryContainer = color,
+        secondary = color, onSecondary = ink, secondaryContainer = hint, onSecondaryContainer = color,
+        tertiary = muted, onTertiary = bg, tertiaryContainer = soft, onTertiaryContainer = text,
+        background = bg, onBackground = text, surface = card, onSurface = text,
+        surfaceVariant = soft, onSurfaceVariant = muted, surfaceTint = Color.Transparent,
+        surfaceContainerLowest = bg, surfaceContainerLow = nav, surfaceContainer = card,
+        surfaceContainerHigh = soft, surfaceContainerHighest = soft, surfaceDim = bg, surfaceBright = soft,
+        outline = tone(0xFF595F6A, 0xFF777F8B), outlineVariant = text.copy(alpha = .10f).compositeOver(card),
+        inverseSurface = text, inverseOnSurface = bg, inversePrimary = if (light) accent.dark else accent.light,
+        error = DestructiveRed, onError = Color.White
+    )
 }
 
 // The app's typeface: Inter (SIL Open Font License, see LICENSE-Inter-OFL.txt), bundled so the
