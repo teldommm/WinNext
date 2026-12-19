@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.theme.preferenceEdge
 import android.app.Activity
 import android.content.Context
 import android.view.View
@@ -16,7 +17,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -85,7 +85,6 @@ import ui.theme.WinZShapes
 import ui.theme.WinZSpinner
 import ui.theme.accentSwitchColors
 import ui.theme.dividerColor
-import ui.theme.hairlineColor
 import ui.toast.WinToast
 import java.io.File
 import java.text.SimpleDateFormat
@@ -308,7 +307,7 @@ private fun ColumnScope.GameSavesPanel(
         modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
         shape = WinZShapes.Small,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
@@ -321,7 +320,7 @@ private fun ColumnScope.GameSavesPanel(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider(color = dividerColor())
+                HorizontalDivider(thickness = .5.dp, color = dividerColor())
             }
             if (profilesEnabled) {
                 val sharedSuffix = stringResource(R.string.ui_shared_suffix)
@@ -338,7 +337,7 @@ private fun ColumnScope.GameSavesPanel(
                     enabled = !busy && profileDir != null,
                     icon = TablerIcons.FolderOpen
                 ) { openProfileFolder() }
-                HorizontalDivider(color = dividerColor())
+                HorizontalDivider(thickness = .5.dp, color = dividerColor())
             }
             SavesLabel(stringResource(R.string.ui_backup_folder))
             Text(
@@ -353,7 +352,7 @@ private fun ColumnScope.GameSavesPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            HorizontalDivider(color = dividerColor())
+            HorizontalDivider(thickness = .5.dp, color = dividerColor())
             val autoChecked = autoBackup
             val autoEnabled = !busy
             Row(
@@ -382,7 +381,7 @@ private fun ColumnScope.GameSavesPanel(
                 )
             }
 
-            HorizontalDivider(color = dividerColor())
+            HorizontalDivider(thickness = .5.dp, color = dividerColor())
             SavesLabel(stringResource(R.string.ui_save_locations))
             // The detection result replaces the spinner with a cross-fade (and a height ease).
             AnimatedContent(
@@ -471,7 +470,7 @@ private fun SavesOutlinedButton(
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         if (icon != null) {
             Icon(icon, null, modifier = Modifier.size(18.dp))

@@ -186,6 +186,8 @@ object ThemedAlertHost {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f),
+                        unfocusedBorderColor = Color.Transparent,
                         cursorColor = if (search) controlAccentColor() else Color.Unspecified
                     )
                 )
@@ -260,17 +262,17 @@ object ThemedAlertHost {
         showOverlay(activity, 340.dp) { dismiss ->
             if (title != null) ThemedDialogTitle(title, showDivider = false)
             // Scrolls when the list is longer than the screen (e.g. many containers in landscape).
-            ThemedDialogScrollBody(verticalArrangement = Arrangement.spacedBy(if (title == null) 0.dp else 4.dp)) {
+            ThemedDialogScrollBody() {
                 items.forEachIndexed { index, item ->
                     Surface(
                         onClick = { dismiss(); item.onClick.run() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = WinZShapes.Small,
-                        color = if (title == null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant,
+                        color = Color.Transparent,
                         contentColor = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (item.iconRes != 0) {
@@ -291,12 +293,13 @@ object ThemedAlertHost {
                             )
                             if (title != null) {
                                 Spacer(Modifier.width(8.dp))
-                                Icon(TablerIcons.ChevronRight, null, Modifier.size(18.dp))
+                                Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                    if (title == null && index != items.lastIndex) {
-                        HorizontalDivider(color = dividerColor())
+                    if (index != items.lastIndex) {
+                        HorizontalDivider(Modifier.padding(start = if (item.iconRes != 0) 48.dp else 10.dp, end = 10.dp),
+                            thickness = .5.dp, color = dividerColor())
                     }
                 }
             }
@@ -338,7 +341,7 @@ object ThemedAlertHost {
                 items(entries.size) { index ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (checked[index]) MaterialTheme.colorScheme.onSurface.copy(alpha = .055f) else Color.Transparent,
                         shape = WinZShapes.Small
                     ) {
                         Row(

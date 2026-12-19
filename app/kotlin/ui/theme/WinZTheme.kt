@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.view.View
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -281,7 +280,7 @@ fun ThemedDialogTitle(
         )
     }
     if (showDivider) {
-        HorizontalDivider(Modifier.padding(vertical = if (isCompactDialogHeight()) 8.dp else 12.dp), color = dividerColor())
+        HorizontalDivider(Modifier.padding(vertical = if (isCompactDialogHeight()) 8.dp else 12.dp), thickness = .5.dp, color = dividerColor())
     } else {
         Spacer(Modifier.height(10.dp))
     }
@@ -333,7 +332,8 @@ fun ThemedDialogSurface(
             .then(size),
         shape = WinZShapes.Large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = panelEdge(),
+        shadowElevation = 8.dp
     ) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = if (compact) 14.dp else 20.dp),

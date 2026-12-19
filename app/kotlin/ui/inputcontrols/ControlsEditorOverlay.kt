@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.panelEdge
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.graphics.RectF
@@ -10,7 +11,6 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,7 +59,6 @@ import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZOverlayTheme
 import ui.theme.controlAccentColor
-import ui.theme.hairlineColor
 import ui.uiStr
 import kotlin.math.hypot
 import kotlin.math.max
@@ -515,8 +514,6 @@ class ControlsEditorOverlay(
     }
 }
 
-// Same outer treatment as the in-game sidebar and the magnifier: sidebar panel fill,
-// outlineVariant hairline, 8dp shadow, large (18dp) corners.
 @Composable
 private fun FloatingSurface(content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.large
@@ -525,7 +522,7 @@ private fun FloatingSurface(content: @Composable () -> Unit) {
         shape = shape,
         color = sidebarPanelColor(),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, hairlineColor()),
+        border = panelEdge(),
         content = content
     )
 }
@@ -573,8 +570,8 @@ private fun EditorToolbar(
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(
-                            "PROFILE",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp),
+                            "Profile",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = colors.onSurfaceVariant
                         )
@@ -591,7 +588,7 @@ private fun EditorToolbar(
                     Icon(
                         TablerIcons.ChevronDown,
                         contentDescription = uiStr(R.string.ui_switch_profile),
-                        tint = if (profileMenuOpen) controlAccentColor() else colors.onSurfaceVariant,
+                        tint = colors.onSurfaceVariant,
                         modifier = Modifier.padding(start = 2.dp).size(18.dp)
                     )
                 }
@@ -618,7 +615,6 @@ private fun EditorToolbar(
                     TablerIcons.Check,
                     uiStr(R.string.ui_controls_editor_done),
                     iconSize = 24.dp,
-                    active = true,
                     onClick = onDone
                 )
             }
@@ -631,9 +627,9 @@ private fun ToolbarDivider() {
     Box(
         Modifier
             .padding(horizontal = 6.dp)
-            .width(1.dp)
-            .height(24.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant)
+            .width(.5.dp)
+            .height(22.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .10f))
     )
 }
 
@@ -660,7 +656,7 @@ private fun ToolbarButton(
         modifier = Modifier
             .size(40.dp)
             .clip(MaterialTheme.shapes.medium)
-            .then(if (active) Modifier.background(colors.surfaceVariant) else Modifier)
+            .then(if (active) Modifier.background(colors.primaryContainer) else Modifier)
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },

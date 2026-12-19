@@ -1,5 +1,8 @@
 package ui.library
 
+import ui.theme.preferenceEdge
+import ui.theme.PreferenceDivider
+import ui.theme.PreferenceGroup
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -503,8 +506,11 @@ private fun PortraitDetail(
             ) {
                 DetailStats(detailStatEntries(stats), columns = 2, onArtwork = false)
                 DetailPlayButton(callbacks::onPlay, Modifier.fillMaxWidth(), 54.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items.forEach { DetailAction(it, Modifier.fillMaxWidth()) }
+                if (items.isNotEmpty()) PreferenceGroup {
+                    items.forEachIndexed { index, item ->
+                        if (index > 0) PreferenceDivider(withIcon = false)
+                        DetailAction(item, Modifier.fillMaxWidth())
+                    }
                 }
             }
         }) { (artworkContent, detailsContent), constraints ->
@@ -589,7 +595,7 @@ private fun DetailStats(entries: List<StatEntry>, columns: Int, onArtwork: Boole
                             Modifier.weight(1f),
                             shape = WinZShapes.Small,
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            border = preferenceEdge()
                         ) {
                             Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 7.dp)) {
                                 DetailStatContent(entry, labelColor, valueColor, 16.sp)
@@ -623,26 +629,23 @@ private fun DetailStatContent(entry: StatEntry, labelColor: Color, valueColor: C
     }
 }
 
-// Full-width row of the portrait list: theme surface and outline; only a destructive row is red.
 @Composable
 internal fun DetailAction(item: DetailActionItem, modifier: Modifier) {
     val tint = if (item.destructive) destructiveListColor() else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = item.onClick,
         modifier = modifier,
-        shape = WinZShapes.Medium,
-        // Destructive keeps the regular fill and outline; only its icon and label are red.
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = tint,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = Color.Transparent,
+        contentColor = tint
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(item.icon, null)
-            Spacer(Modifier.size(10.dp))
-            Text(item.listLabel, fontWeight = FontWeight.SemiBold)
+            Icon(item.icon, null, Modifier.size(21.dp),
+                tint = if (item.destructive) tint else MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.size(12.dp))
+            Text(item.listLabel, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

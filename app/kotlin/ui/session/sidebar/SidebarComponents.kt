@@ -332,7 +332,8 @@ internal fun SidebarDropdownField(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    outlined: Boolean = true
 ) {
     val shape = sidebarFieldShape()
     Column(modifier = modifier.fillMaxWidth()) {
@@ -345,10 +346,13 @@ internal fun SidebarDropdownField(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             anchorModifier = Modifier
-                .height(SidebarDimens.FieldHeight)
+                .height(if (outlined) SidebarDimens.FieldHeight else 48.dp)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(BorderStroke(1.dp, hairlineColor()), shape),
+                .then(
+                    if (outlined) Modifier.background(MaterialTheme.colorScheme.surface)
+                        .border(BorderStroke(1.dp, hairlineColor()), shape)
+                    else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
+                ),
             anchorPadding = PaddingValues(start = 12.dp, end = 8.dp)
         )
     }

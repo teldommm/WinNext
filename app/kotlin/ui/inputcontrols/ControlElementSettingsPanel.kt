@@ -1,8 +1,10 @@
 package ui.inputcontrols
 
+import ui.theme.preferenceEdge
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,7 +74,6 @@ import ui.theme.accentSliderColors
 import ui.theme.accentSwitchColors
 import ui.theme.controlAccentColor
 import ui.theme.destructiveColor
-import ui.theme.hairlineColor
 import ui.theme.tabularNumbers
 import ui.uiStr
 import kotlin.math.roundToInt
@@ -174,21 +174,21 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState())
     ) {
-        SidebarDropdownField(uiStr(R.string.ui_type), model.typeOptions, model.typeIndex, cb::onTypeChanged)
+        SidebarDropdownField(uiStr(R.string.ui_type), model.typeOptions, model.typeIndex, cb::onTypeChanged, outlined = false)
         RevealSection(visible = model.showShape) {
             Spacer(Modifier.height(10.dp))
-            SidebarDropdownField(uiStr(R.string.ui_shape), model.shapeOptions, model.shapeIndex, cb::onShapeChanged)
+            SidebarDropdownField(uiStr(R.string.ui_shape), model.shapeOptions, model.shapeIndex, cb::onShapeChanged, outlined = false)
         }
         RevealSection(visible = model.showRange) {
             Spacer(Modifier.height(10.dp))
-            SidebarDropdownField(uiStr(R.string.ui_range), model.rangeOptions, model.rangeIndex, cb::onRangeChanged)
+            SidebarDropdownField(uiStr(R.string.ui_range), model.rangeOptions, model.rangeIndex, cb::onRangeChanged, outlined = false)
         }
 
         RevealSection(visible = model.showOrientation) {
             Spacer(Modifier.height(14.dp))
             SidebarCaption(uiStr(R.string.orientation))
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SegmentButton(uiStr(R.string.horizontal), !model.verticalOrientation, Modifier.weight(1f)) { cb.onOrientationChanged(false) }
                 SegmentButton(uiStr(R.string.vertical), model.verticalOrientation, Modifier.weight(1f)) { cb.onOrientationChanged(true) }
             }
@@ -302,21 +302,18 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
 
 @Composable
 private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (selected) {
-        Button(
-            onClick = onClick,
-            modifier = modifier,
-            shape = MaterialTheme.shapes.small,
-            colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-        ) { Text(label) }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            modifier = modifier,
-            shape = MaterialTheme.shapes.small,
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-            border = BorderStroke(1.dp, hairlineColor())
-        ) { Text(label) }
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier.heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (selected) colors.primaryContainer else colors.onSurface.copy(alpha = .055f))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -329,7 +326,7 @@ private fun SmallOutlineButton(label: String, destructive: Boolean = false, onCl
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = if (destructive) destructiveColor() else MaterialTheme.colorScheme.onSurface
         ),
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) { Text(label) }
 }
 
@@ -392,7 +389,7 @@ internal fun EditorSlider(
                 modifier = Modifier.widthIn(min = 40.dp),
                 style = MaterialTheme.typography.labelLarge.tabularNumbers(),
                 fontWeight = FontWeight.SemiBold,
-                color = controlAccentColor(),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.End
             )
         }
@@ -445,11 +442,11 @@ internal fun ThemedTextField(
         modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = accent,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedBorderColor = Color.Transparent,
             focusedLabelColor = accent,
             unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f)
         )
     )
 }
@@ -503,7 +500,7 @@ private fun IconRow(icons: List<ControlElementIcon>, cb: ControlElementSettingsC
                     .size(44.dp)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(2.dp, outline, shape)
+                    .border(1.dp, outline, shape)
                     .semantics { selected = icon.selected }
                     .combinedClickable(
                         onClick = { cb.onIconSelected(icon.key) },
@@ -525,10 +522,10 @@ private fun BindingRow(binding: ControlElementBindingRow, onSourceTypeChanged: (
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(0.42f)) {
-                SidebarDropdownField(null, BINDING_SOURCE_TYPES, binding.sourceTypeIndex, onSourceTypeChanged)
+                SidebarDropdownField(null, BINDING_SOURCE_TYPES, binding.sourceTypeIndex, onSourceTypeChanged, outlined = false)
             }
             Box(Modifier.weight(0.58f)) {
-                SidebarDropdownField(null, binding.options, binding.selectedOptionIndex, onValueChanged)
+                SidebarDropdownField(null, binding.options, binding.selectedOptionIndex, onValueChanged, outlined = false)
             }
         }
     }

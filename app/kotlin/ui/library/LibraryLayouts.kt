@@ -1,5 +1,9 @@
 package ui.library
 
+import ui.theme.PreferenceDivider
+import ui.theme.preferenceEdge
+import ui.theme.panelEdge
+import androidx.compose.ui.platform.LocalDensity
 import ui.theme.findActivity
 import ui.theme.ThemeManager
 import androidx.activity.compose.BackHandler
@@ -17,7 +21,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -127,7 +130,6 @@ import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.dividerColor
-import ui.theme.hairlineColor
 import ui.theme.rememberSlidingPillState
 import androidx.compose.ui.graphics.asImageBitmap as composeAsImageBitmap
 
@@ -199,25 +201,17 @@ internal fun LibraryRoot(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Surface(
                         onClick = cb::onOpenFileManager,
-                        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
-                        shape = WinZShapes.ExtraLarge,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, hairlineColor())
+                        shape = CircleShape,
+                        color = controlAccentColor(),
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(
+                            Modifier.heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                modifier = Modifier.size(72.dp),
-                                shape = WinZShapes.ExtraLarge,
-                                color = controlAccentColor(),
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ) {
-                                Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Plus, null, modifier = Modifier.size(34.dp)) }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                            Icon(TablerIcons.Plus, null, Modifier.size(21.dp))
+                            Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -510,7 +504,7 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
             .clickable(onClick = click),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, description, tint = controlAccentColor(), modifier = Modifier.size(23.dp))
+        Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
     }
 }
 
@@ -531,11 +525,11 @@ private fun CompactArtworkCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val outline = hairlineColor()
+    val outline = colors.onSurface.copy(alpha = .055f)
     val selectionDecoration = if (selectionPosition != null) {
         Modifier.libraryRowSelection(
             index, hasNextRow, selectionPosition, colors.surface, colors.primaryContainer,
-            outline, colors.primary.copy(alpha = .55f)
+            outline, colors.primary.copy(alpha = .34f)
         )
     } else Modifier
     Surface(
@@ -551,7 +545,7 @@ private fun CompactArtworkCard(
         shape = WinZShapes.Medium,
         color = if (selectionPosition == null) colors.surface else Color.Transparent,
         contentColor = colors.onSurface,
-        border = if (selectionPosition == null) BorderStroke(1.dp, outline) else null
+        border = if (selectionPosition == null) preferenceEdge() else null
     ) {
         Row(
             Modifier.fillMaxWidth().height(LibraryRowHeight)
@@ -581,7 +575,7 @@ private fun Modifier.libraryRowSelection(
     selectedOutline: Color
 ): Modifier = drawBehind {
     val radius = WinZShapes.Medium.topStart.toPx(size, this)
-    val stroke = 1.dp.toPx()
+    val stroke = .5.dp.toPx().coerceAtLeast(1f)
     val inset = Offset(stroke / 2f, stroke / 2f)
     val borderSize = Size(size.width - stroke, size.height - stroke)
     val borderRadius = CornerRadius((radius - stroke / 2f).coerceAtLeast(0f))
@@ -613,7 +607,7 @@ private fun GridArtworkCard(item: LibraryItem, cb: LibraryCallbacks, modifier: M
             ),
         shape = WinZShapes.Large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = preferenceEdge()
     ) {
         Column(Modifier.padding(5.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(WinZShapes.Medium)) {
@@ -640,7 +634,7 @@ private fun LibraryPreviewCard(
         shape = WinZShapes.Large,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, hairlineColor())
+        border = panelEdge()
     ) {
         Column(Modifier.padding(8.dp)) {
             LibraryBanner(
@@ -662,7 +656,7 @@ private fun LibraryPreviewCard(
                             shape = WinZShapes.Small,
                             color = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.onSurface,
-                            border = BorderStroke(1.dp, hairlineColor())
+                            border = preferenceEdge()
                         ) {
                             Box(
                                 Modifier.heightIn(min = LibraryPreviewActionHeight).padding(horizontal = 14.dp),
@@ -797,8 +791,8 @@ private fun LibraryPlayButton(item: LibraryItem, cb: LibraryCallbacks, showLabel
     Surface(
         onClick = { cb.onRun(item.shortcutPath) },
         shape = WinZShapes.Small,
-        color = controlAccentColor(),
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        color = if (showLabel) controlAccentColor() else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (showLabel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     ) {
         Row(
             modifier = if (showLabel) {
@@ -826,7 +820,7 @@ private fun LibraryMenuButton(item: LibraryItem, cb: LibraryCallbacks, onArtwork
         ) {
             Icon(
                 TablerIcons.DotsVertical, stringResource(R.string.ui_more_options),
-                tint = if (onArtwork) Color.White else controlAccentColor(),
+                tint = if (onArtwork) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -883,57 +877,37 @@ internal fun LibraryItemMenu(item: LibraryItem, cb: LibraryCallbacks, close: () 
             overflow = TextOverflow.Ellipsis
         )
         androidx.compose.material3.HorizontalDivider(
-            color = dividerColor()
+            thickness = .5.dp, color = dividerColor()
         )
         val favoriteLabel = if (item.favorite) stringResource(R.string.ui_unfavorite) else stringResource(R.string.ui_favorite)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LibraryActionTile(
-                if (item.favorite) TablerIcons.StarFilled else TablerIcons.Star,
-                favoriteLabel,
-                Modifier.weight(1f),
-                horizontal = landscape
-            ) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_FAVORITE)
+        val actions = listOf(
+            Triple(if (item.favorite) TablerIcons.StarFilled else TablerIcons.Star, favoriteLabel, LibraryComposeHost.ACTION_FAVORITE),
+            Triple(TablerIcons.Settings, stringResource(R.string.ui_configure), LibraryComposeHost.ACTION_SETTINGS),
+            Triple(TablerIcons.Photo, stringResource(R.string.ui_artwork), LibraryComposeHost.ACTION_ICON),
+            Triple(TablerIcons.Home, stringResource(R.string.ui_home_screen), LibraryComposeHost.ACTION_HOME),
+            Triple(TablerIcons.Copy, stringResource(R.string.ui_clone), LibraryComposeHost.ACTION_CLONE),
+            Triple(TablerIcons.Upload, stringResource(R.string.ui_export), LibraryComposeHost.ACTION_EXPORT),
+            Triple(TablerIcons.Trash, stringResource(R.string.ui_remove_from_library), LibraryComposeHost.ACTION_REMOVE)
+        )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = if (landscape && maxWidth.value / LocalDensity.current.fontScale >= 540f) 3 else 1
+            Column {
+                actions.chunked(columns).forEachIndexed { index, group ->
+                    if (index > 0 && columns == 1) PreferenceDivider(withIcon = false)
+                    Row(Modifier.fillMaxWidth().padding(top = if (columns == 1) 0.dp else 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        group.forEach { (icon, label, action) ->
+                            LibraryActionTile(icon, label, Modifier.weight(1f),
+                                destructive = action == LibraryComposeHost.ACTION_REMOVE,
+                                horizontal = columns > 1, flat = columns == 1,
+                                maxLines = if (columns == 1) Int.MAX_VALUE else 2) {
+                                close()
+                                cb.onAction(item.shortcutPath, action)
+                            }
+                        }
+                    }
+                }
             }
-            LibraryActionTile(TablerIcons.Settings, stringResource(R.string.ui_configure), Modifier.weight(1f), horizontal = landscape) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS)
-            }
-            LibraryActionTile(TablerIcons.Photo, stringResource(R.string.ui_artwork), Modifier.weight(1f), horizontal = landscape) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_ICON)
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LibraryActionTile(TablerIcons.Home, stringResource(R.string.ui_home_screen), Modifier.weight(1f), horizontal = landscape) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_HOME)
-            }
-            LibraryActionTile(TablerIcons.Copy, stringResource(R.string.ui_clone), Modifier.weight(1f), horizontal = landscape) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_CLONE)
-            }
-            LibraryActionTile(TablerIcons.Upload, stringResource(R.string.ui_export), Modifier.weight(1f), horizontal = landscape) {
-                close()
-                cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_EXPORT)
-            }
-        }
-        LibraryActionTile(
-            TablerIcons.Trash,
-            stringResource(R.string.ui_remove_from_library),
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            destructive = true,
-            horizontal = landscape
-        ) {
-            close()
-            cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_REMOVE)
         }
     }
 }
@@ -946,7 +920,8 @@ internal fun LibraryActionTile(
     destructive: Boolean = false,
     horizontal: Boolean = false,
     primary: Boolean = false,
-    maxLines: Int = 1,
+    maxLines: Int = 2,
+    flat: Boolean = false,
     click: () -> Unit
 ) {
     val tint = when {
@@ -958,11 +933,15 @@ internal fun LibraryActionTile(
         onClick = click,
         modifier = modifier,
         shape = WinZShapes.Medium,
-        color = if (primary) controlAccentColor() else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f),
-        border = if (primary) null else BorderStroke(1.dp, hairlineColor())
+        color = when {
+            flat -> Color.Transparent
+            primary -> controlAccentColor()
+            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)
+        },
+        border = if (primary || flat) null else preferenceEdge()
     ) {
         Row(
-            modifier = Modifier.padding(
+            modifier = Modifier.heightIn(min = 48.dp).padding(
                 horizontal = if (horizontal) 13.dp else 12.dp,
                 vertical = if (horizontal) 9.dp else 10.dp
             ),
@@ -970,7 +949,7 @@ internal fun LibraryActionTile(
             horizontalArrangement = if (primary) Arrangement.Center else Arrangement.Start
         ) {
             Icon(icon, null, modifier = Modifier.size(if (horizontal) 21.dp else 23.dp),
-                tint = if (destructive || primary) tint else controlAccentColor())
+                tint = if (destructive || primary) tint else MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(9.dp))
             Text(
                 label,
@@ -1019,7 +998,7 @@ private fun LibrarySearchField(
                     .height(44.dp)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(BorderStroke(1.dp, hairlineColor()), shape)
+                    .border(preferenceEdge(), shape)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

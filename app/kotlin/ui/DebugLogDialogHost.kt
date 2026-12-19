@@ -1,9 +1,9 @@
 package ui
 
+import ui.theme.panelEdge
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,7 +62,6 @@ import ui.theme.WinZOverlayTheme
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.dividerColor
-import ui.theme.hairlineColor
 
 // Backing store for DebugDialog's live log stream. append() only grows the list when not
 // paused (matches the old LogView.append/DebugDialog.paused gating) — the file write in
@@ -125,7 +124,7 @@ object DebugLogDialogHost {
                                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
                             shape = WinZShapes.ExtraLarge,
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, hairlineColor())
+                            border = panelEdge()
                         ) {
                             DebugLogContent(
                                 state = state,
@@ -243,7 +242,7 @@ private fun DebugLogContent(
             }
         }
         Spacer(Modifier.height(8.dp))
-        HorizontalDivider(color = dividerColor())
+        HorizontalDivider(thickness = .5.dp, color = dividerColor())
         Spacer(Modifier.height(8.dp))
 
         if (visibleLines.isEmpty()) {

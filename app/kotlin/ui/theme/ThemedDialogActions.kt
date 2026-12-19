@@ -1,7 +1,6 @@
 package ui.theme
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -41,17 +40,19 @@ internal fun ThemedDialogButton(
         OutlinedButton(
             onClick = onClick,
             modifier = size,
+            shape = WinZShapes.Medium,
             enabled = enabled,
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ),
-            border = BorderStroke(1.dp, hairlineColor())
+            border = preferenceEdge()
         ) { Text(label, textAlign = TextAlign.Center) }
     } else {
         Button(
             onClick = onClick,
             modifier = size,
+            shape = WinZShapes.Medium,
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (tone == DialogButtonTone.Destructive) destructiveColor() else controlAccentColor(),

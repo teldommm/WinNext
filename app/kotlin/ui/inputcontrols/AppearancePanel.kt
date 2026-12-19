@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -131,7 +132,7 @@ internal fun ColumnScope.AppearancePanelContent(
             exit = shrinkHorizontally(WinZMotion.exit(), shrinkTowards = Alignment.Start) + fadeOut(WinZMotion.exit())
         ) {
             IconButton(onClick = { if (layer != null || !entireProfile) onBack() }, modifier = Modifier.size(36.dp)) {
-                Icon(TablerIcons.ArrowLeft, contentDescription = uiStr(R.string.ui_back))
+                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), Modifier.size(21.dp), tint = MaterialTheme.colorScheme.onSurface)
             }
         }
         Crossfade(
@@ -147,7 +148,7 @@ internal fun ColumnScope.AppearancePanelContent(
             )
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-            Icon(TablerIcons.X, contentDescription = uiStr(R.string.ui_close))
+            Icon(TablerIcons.X, uiStr(R.string.ui_close), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
@@ -234,12 +235,13 @@ internal fun AppearanceRow(
         label = "advanced chevron"
     ).value
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         if (detail != null) {
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
         }
