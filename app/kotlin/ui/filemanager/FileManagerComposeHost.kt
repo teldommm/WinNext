@@ -2,7 +2,10 @@ package ui.filemanager
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.LaunchedEffect
+import ui.theme.ThemeManager
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -55,7 +58,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,14 +66,12 @@ import app.resources.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
-import storage.NativeFileIndex
 import storage.windows.ExeIconExtractor
 import ui.LandscapeScreenHeader
 import ui.PortraitMainHeader
 import ui.ShellChrome
 import ui.formatBinarySize
 import ui.library.LibraryImageCache
-import ui.shell.MainActivity
 import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
 import ui.theme.TablerIcons
@@ -134,7 +134,9 @@ data class DriveOptionUiModel(
 
 data class FileManagerModel(
     val currentPath: String,
+    val crumbs: List<File>,
     val entries: List<FileEntryUiModel>,
+    val readFailed: Boolean,
     val driveTitle: String,
     val driveIcon: FileManagerIcon,
     val driveOptions: List<DriveOptionUiModel>,
@@ -166,7 +168,6 @@ const val DRIVE_OPTION_SCAN_ID = "scan"
 internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCallbacks) {
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
-    val activity = LocalContext.current as? MainActivity
     var driveSheetOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -215,14 +216,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             }
         }
 
-        // The current path used to be its own card above this one; it now takes the place of
-        // the "Storage" caption over the usage bar.
-        StorageMeter(
-            path = model.currentPath,
-            usedText = model.storageUsedText,
-            percent = model.storagePercent,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        DrivePath(model, callbacks)
 
         HorizontalDivider(color = dividerColor())
 
@@ -235,14 +229,14 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             AnimatedContent(
                 targetState = model,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = { fadeIn(tween(220, delayMillis = 40)) togetherWith fadeOut(tween(110)) },
+                transitionSpec = { fadeIn(WinZMotion.enter()) togetherWith fadeOut(WinZMotion.exit()) },
                 contentKey = { it.currentPath },
                 label = "folderListing"
             ) { shown ->
             if (shown.entries.isEmpty()) {
                 FadeInOnShow {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(uiStr(R.string.ui_this_folder_is_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(uiStr(if (shown.readFailed) R.string.ui_folder_is_not_accessible else R.string.ui_this_folder_is_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
@@ -252,7 +246,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 ) {
                     items(shown.entries, key = { it.path }) { entry ->
                         // Rows slide into place when one is deleted, renamed or pasted.
-                        Column(Modifier.animateItem()) {
+                        Column(if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem()) {
                             FileRow(entry = entry, callbacks = callbacks)
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 73.dp),
@@ -287,29 +281,33 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
 }
 
 @Composable
-private fun StorageMeter(path: String, usedText: String, percent: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, hairlineColor())
-    ) {
-        Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    path,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    // Keeps both the drive root and the current folder visible on long paths.
-                    overflow = TextOverflow.MiddleEllipsis
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(usedText, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(model.currentPath, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    val accent = controlAccentColor()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            model.crumbs.forEachIndexed { index, dir ->
+                val current = index == model.crumbs.lastIndex
+                if (index > 0) Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = accent)
+                Box(
+                    Modifier.clickable(enabled = !current) { callbacks.onOpenDirectory(dir.path) }
+                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                ) {
+                    if (index == 0) Icon(TablerIcons.FolderOpen, "Drive root", Modifier.size(20.dp), tint = accent)
+                    else Text(dir.name, style = MaterialTheme.typography.labelLarge,
+                        color = if (current) MaterialTheme.colorScheme.onSurface else accent, maxLines = 1)
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            WinZProgressBar(percent / 100f, Modifier.fillMaxWidth().height(4.dp))
+        }
+        if (model.storageUsedText.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                WinZProgressBar(model.storagePercent / 100f, Modifier.weight(1f).height(4.dp))
+                Text("${model.storagePercent}%", Modifier.padding(horizontal = 10.dp),
+                    style = MaterialTheme.typography.labelMedium, color = accent)
+                Text(model.storageUsedText, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -332,11 +330,11 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                     },
                     onLongClick = { menuExpanded = true }
                 )
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                FileIcon(entry, Modifier.size(30.dp))
+            Box(Modifier.size(44.dp).background(controlAccentColor().copy(alpha = 0.12f), WinZShapes.Medium), contentAlignment = Alignment.Center) {
+                FileIcon(entry, Modifier.size(26.dp))
             }
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
@@ -355,6 +353,9 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(TablerIcons.DotsVertical, "Actions for ${entry.name}", tint = controlAccentColor())
             }
         }
 
@@ -414,9 +415,7 @@ private fun entryDetails(entry: FileEntryUiModel): String {
             SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(entry.lastModified))
     }
     return if (entry.isDirectory) {
-        val count = remember(entry.path) { NativeFileIndex.names(File(entry.path))?.size ?: 0 }
-        "Folder  •  $count" + (if (count == 1) " item" else " items") +
-                (if (dateText.isEmpty()) "" else "  •  $dateText")
+        "Folder" + (if (dateText.isEmpty()) "" else "  •  $dateText")
     } else {
         formatBinarySize(entry.sizeBytes, Locale.getDefault()) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     }
@@ -532,8 +531,8 @@ private fun PasteFab(visible: Boolean, onClick: () -> Unit, modifier: Modifier) 
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(tween(180)) + scaleIn(tween(WinZMotion.DurationM), initialScale = 0.7f),
-        exit = fadeOut(tween(130)) + scaleOut(tween(WinZMotion.DurationS), targetScale = 0.7f)
+        enter = fadeIn(WinZMotion.enter()) + scaleIn(WinZMotion.enter(), initialScale = 0.7f),
+        exit = fadeOut(WinZMotion.exit()) + scaleOut(WinZMotion.exit(), targetScale = 0.7f)
     ) {
         FloatingActionButton(
             onClick = onClick,

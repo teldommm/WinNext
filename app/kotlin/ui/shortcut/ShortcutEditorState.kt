@@ -25,7 +25,6 @@ import graphics.GPUInformation
 import graphics.GpuTurbo
 import graphics.VulkanPacer
 import input.xinput.DirectXInput
-import kotlinx.coroutines.launch
 import platform.DefaultVersion
 import platform.util.StringUtils
 import runtime.LaunchEnvironment
@@ -33,8 +32,6 @@ import runtime.RuntimeSelection
 import runtime.cpu.GameThreadHints
 import runtime.process.ShortcutCompanionProgram
 import steam.SteamGames
-import ui.settings.DxvkAsyncMode
-import ui.settings.dxvkAsyncMode
 import ui.settings.envPut
 import ui.settings.envValue
 import ui.settings.normalizeResolution
@@ -52,13 +49,36 @@ internal val shortcutComponentRows = listOf(
     "vcrun2010" to "Visual C++ 2010"
 )
 
-internal class ShortcutEditorState(private val context: Context, val shortcut: Shortcut, contents: ContentsManager) {
+internal class ShortcutEditorState(
+    private val context: Context,
+    val shortcut: Shortcut,
+    contents: ContentsManager,
+    private val reload: (ShortcutEditorState) -> Unit
+) {
+    var overrides by mutableStateOf(shortcut.gameOverrides())
+        private set
+
+    fun reset(item: GameOverride?) {
+        if (installing.isNotEmpty() || !flushEnvironmentSave()) return
+        val changes = if (item == null) overrides.map { it.key }.distinct().map { it to null }
+            else listOf(item.resetChange(shortcut))
+        if (shortcut.saveOptions(*changes.toTypedArray())) reload(this) else reportSaveFailure()
+    }
+
+    fun saveOptions(options: Map<String, String?>): Boolean {
+        if (!shortcut.saveOptions(*options.toList().toTypedArray())) {
+            reportSaveFailure()
+            return false
+        }
+        overrides = shortcut.gameOverrides()
+        return true
+    }
+
     val container: Container = shortcut.container
     private val wine = RuntimeSelection.wine(context, contents, container.wineVersion)
     val arm64 = wine.isArm64EC
     private val graphics = RuntimeSelection.graphics(arm64, container, shortcut)
     private val translators = RuntimeSelection.translators(arm64, container, shortcut)
-    val containerEmulator64 = RuntimeSelection.translators(arm64, container, null).emulator64
 
     var name by mutableStateOf(SteamGames.displayName(shortcut))
     var executablePath by mutableStateOf(shortcut.targetPath)
@@ -157,10 +177,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     }
 
     fun setInput(key: String, value: String?) {
-        if (!shortcut.saveOptions(key to value)) {
-            reportSaveFailure()
-            return
-        }
+        if (!saveOptions(mapOf(key to value))) return
         if (value == null) inputOverrides.remove(key) else inputOverrides[key] = value
     }
 
@@ -198,7 +215,10 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     var installing by mutableStateOf<Set<String>>(emptySet())
 
     private fun save(): Boolean {
-        if (shortcut.saveData()) return true
+        if (shortcut.saveData()) {
+            overrides = shortcut.gameOverrides()
+            return true
+        }
         reportSaveFailure()
         return false
     }
@@ -209,15 +229,12 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
     // (main-thread disk I/O), so it is written 500 ms after the last change. flushEnvironmentSave()
     // is called before anything that reads the file or moves it (launch, rename, container change).
     private val envSaveHandler = Handler(Looper.getMainLooper())
-    private var envSavePending = false
     private val envSaveRunnable = Runnable {
-        envSavePending = false
         save()
     }
 
     fun flushEnvironmentSave(): Boolean {
         envSaveHandler.removeCallbacks(envSaveRunnable)
-        envSavePending = false
         return !shortcut.hasPendingSettings() || save()
     }
 
@@ -252,16 +269,7 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
 
     fun selectDxvkVersion(version: String) {
         dxvkVersion = version
-        val mode = dxvkAsyncMode(version)
-        async = mode != DxvkAsyncMode.NONE
-        asyncCache = mode == DxvkAsyncMode.GPL_ASYNC
-        var local = shortcut.getExtra("dxwrapperConfig")
-        for ((key, value) in listOf("version" to version, "async" to (if (async) "1" else "0"),
-            "asyncCache" to (if (asyncCache) "1" else "0"))) {
-            wrapperConfig = writeConfig(wrapperConfig, key, value, ',')
-            local = writeConfig(local, key, value, ',')
-        }
-        extra("dxwrapperConfig", local)
+        wrapperValue("version", version)
     }
 
     fun setEnvironment(raw: String) {
@@ -273,8 +281,8 @@ internal class ShortcutEditorState(private val context: Context, val shortcut: S
         val edits = LaunchOverrides.environment(LaunchEnvironment.configured(container, null), EnvVars(raw))
         shortcut.putExtra("envVars", edits.values)
         shortcut.putExtra("removedEnvVars", edits.removed)
+        overrides = shortcut.gameOverrides()
         envSaveHandler.removeCallbacks(envSaveRunnable)
-        envSavePending = true
         envSaveHandler.postDelayed(envSaveRunnable, 500)
     }
 

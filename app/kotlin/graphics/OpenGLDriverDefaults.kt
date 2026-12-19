@@ -5,7 +5,6 @@ import container.Container
 import org.json.JSONException
 import org.json.JSONObject
 import platform.DefaultVersion
-import runtime.guest.GuestProcesses
 
 internal object OpenGLDriverDefaults {
     private const val INITIALIZED = "openGlDefaultInitialized"
@@ -29,25 +28,6 @@ internal object OpenGLDriverDefaults {
             false
         }
     }
-
-    fun initialize(context: Context, container: Container): Boolean =
-        GuestProcesses.withContainerEdits(container.id) {
-            if (container.getExtra(INITIALIZED, "0") == "1") return@withContainerEdits true
-
-            val oldDriver = container.graphicsDriver
-            val oldConfig = container.graphicsDriverConfig
-            val oldMarker = container.getExtra(INITIALIZED, null)
-            val version = resolveDriverVersion(context, oldConfig)
-            container.graphicsDriver = driverFor(version)
-            container.graphicsDriverConfig = withVersion(oldConfig, version)
-            container.putExtra(INITIALIZED, "1")
-            if (container.saveData()) return@withContainerEdits true
-
-            container.graphicsDriver = oldDriver
-            container.graphicsDriverConfig = oldConfig
-            container.putExtra(INITIALIZED, oldMarker)
-            false
-        } ?: false
 
     fun isTurnipDriver(version: String): Boolean {
         val normalized = version.lowercase()

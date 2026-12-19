@@ -103,8 +103,8 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     val editing = state.editing
     val scope = rememberCoroutineScope()
 
-    var category by remember { mutableStateOf("General") }
-    val categories = listOf("General", "Video", "Compatibility", "Input", "Storage", "Environment", "Advanced")
+    var category by remember { mutableStateOf("Environment") }
+    val categories = listOf("Environment", "Graphics", "Compatibility", "Audio", "Input", "Storage", "Variables", "Advanced")
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     var revision by remember { mutableIntStateOf(0) }
     var installing by remember { mutableStateOf<Set<String>>(emptySet()) }

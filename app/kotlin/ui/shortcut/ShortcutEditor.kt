@@ -2,6 +2,7 @@
 
 package ui.shortcut
 
+import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -21,6 +22,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -41,7 +43,6 @@ import container.ContainerManager
 import container.SaveProfiles
 import container.Shortcut
 import container.ShortcutRelocation
-import graphics.OpenGLDriverDefaults
 import input.controls.InputControlsManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,12 +90,19 @@ internal fun ShortcutEditor(
 ) {
     val context: android.content.Context = activity
     val dialogView = LocalView.current
-    var loaded by remember(shortcut.file.path) { mutableStateOf<Triple<ContentsManager, ShortcutEditorState, Boolean>?>(null) }
+    var loaded by remember(shortcut.file.path) { mutableStateOf<Pair<ContentsManager, ShortcutEditorState>?>(null) }
+    fun createState(contents: ContentsManager): ShortcutEditorState =
+        ShortcutEditorState(context, shortcut, contents) { previous ->
+            loaded = contents to createState(contents).apply {
+                name = previous.name
+                executablePath = previous.executablePath
+                revision = previous.revision + 1
+            }
+        }
     LaunchedEffect(shortcut.file.path) {
         loaded = withContext(Dispatchers.IO) {
             val contents = ContentsManager(context).apply { syncContents() }
-            val initialized = OpenGLDriverDefaults.initialize(context, shortcut.container)
-            Triple(contents, ShortcutEditorState(context, shortcut, contents), initialized)
+            contents to createState(contents)
         }
     }
     if (loaded == null) {
@@ -103,10 +111,7 @@ internal fun ShortcutEditor(
         }
         return
     }
-    val (contents, state, initialized) = loaded ?: return
-    LaunchedEffect(initialized) {
-        if (!initialized) WinToast.show(context, R.string.ui_container_save_failed)
-    }
+    val (contents, state) = loaded ?: return
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
         onDispose { state.flushEnvironmentSave() }
@@ -164,7 +169,6 @@ internal fun ShortcutEditor(
         scope.launch {
             val outcome = installRuntimeComponent(context, type, version)
             val installed = outcome.id
-            state.installing = state.installing - key
             if (installed == null) WinToast.show(context, outcome.failureText(uiStr(R.string.ui_unable_to_install, version)), Toast.LENGTH_SHORT, dialogView)
             else {
                 withContext(Dispatchers.IO) { contents.syncContents() }
@@ -172,6 +176,7 @@ internal fun ShortcutEditor(
                 state.revision++
                 WinToast.show(context, uiStr(R.string.ui_installed, version), Toast.LENGTH_SHORT, dialogView)
             }
+            state.installing = state.installing - key
         }
     }
 
@@ -217,6 +222,8 @@ internal fun ShortcutEditor(
             ShortcutRenameResult.Unchanged -> Unit
         }
     }
+
+    BackHandler { closeEditor() }
 
     fun enterContainer() {
         if (!state.flushEnvironmentSave()) return
@@ -292,14 +299,16 @@ internal fun ShortcutEditor(
         onMoved?.invoke(moved.path)
     }
 
-    var category by remember { mutableStateOf("General") }
+    var category by remember { mutableStateOf("Launch") }
     val categories = listOf(
-        ShortcutCategoryItem("General", TablerIcons.Settings),
-        ShortcutCategoryItem("Video", TablerIcons.DeviceDesktop),
+        ShortcutCategoryItem("Launch", TablerIcons.PlayerPlay),
+        ShortcutCategoryItem("Overrides", TablerIcons.LayoutList),
+        ShortcutCategoryItem("Graphics", TablerIcons.DeviceDesktop),
         ShortcutCategoryItem("Compatibility", TablerIcons.Adjustments),
+        ShortcutCategoryItem("Audio", TablerIcons.Music),
         ShortcutCategoryItem("Input", TablerIcons.DeviceGamepad),
-        ShortcutCategoryItem("Environment", TablerIcons.Terminal),
-        ShortcutCategoryItem("Advanced", TablerIcons.Terminal)
+        ShortcutCategoryItem("Variables", TablerIcons.Terminal),
+        ShortcutCategoryItem("Advanced", TablerIcons.Settings)
     )
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
@@ -318,7 +327,10 @@ internal fun ShortcutEditor(
         }
     ) { padding ->
         EditorCategoryLayout(
-            entries = categories.map { CategoryNavEntry(it.label, editorCategoryLabel(it.label), it.icon) },
+            entries = categories.map {
+                val label = if (it.label == "Overrides") "Overrides (${state.overrides.size})" else editorCategoryLabel(it.label)
+                CategoryNavEntry(it.label, label, it.icon)
+            },
             selected = category,
             onSelect = { category = it },
             landscape = landscape,
@@ -327,12 +339,15 @@ internal fun ShortcutEditor(
             landscapeBottomPadding = 16.dp,
             portraitBottomPadding = 18.dp
         ) { page ->
-            ShortcutCategory(
-                page, state, catalog, screenEntries, graphicsEntries, audioEntries,
-                wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
-                profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,
-                ::installRuntime, ::installDriver, context
-            )
+            key(state) {
+                if (page == "Overrides") OverridesPage(state)
+                else ShortcutCategory(
+                    page, state, catalog, screenEntries, graphicsEntries, audioEntries,
+                    wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
+                    profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,
+                    ::installRuntime, ::installDriver, context
+                )
+            }
         }
     }
 }

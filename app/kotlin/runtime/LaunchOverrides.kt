@@ -2,7 +2,7 @@ package runtime
 
 /** A missing key follows its parent. An explicitly empty value is still an override. */
 internal object LaunchOverrides {
-    private fun fields(raw: String, separator: Char): MutableMap<String, String> {
+    fun fields(raw: String, separator: Char): MutableMap<String, String> {
         val result = linkedMapOf<String, String>()
         for (pair in raw.split(separator)) {
             val at = pair.indexOf('=')

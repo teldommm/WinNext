@@ -24,11 +24,11 @@ object NativeFileIndex {
     }
 
     @JvmStatic
-    fun list(dir: File, hideDots: Boolean, foldersOnly: Boolean, visitor: Visitor) {
+    fun list(dir: File, hideDots: Boolean, foldersOnly: Boolean, visitor: Visitor): Boolean {
         val data = try {
             snapshot(NativeFiles.path(dir), hideDots, foldersOnly)
         } catch (_: IOException) {
-            return
+            return false
         }
         val rows = ByteBuffer.wrap(data).order(ByteOrder.nativeOrder())
         while (rows.hasRemaining()) {
@@ -40,6 +40,7 @@ object NativeFileIndex {
             rows.position(rows.position() + length)
             visitor.entry(name, folder, size, modified)
         }
+        return true
     }
 
     class Size internal constructor(

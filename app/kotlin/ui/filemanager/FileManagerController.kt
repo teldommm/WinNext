@@ -95,10 +95,13 @@ class FileManagerController(
 
     private fun buildModel(): FileManagerModel {
         val path = currentDir.absolutePath
-        val normalized = canonicalPath(currentDir)
+        val normalized = canonicalPath(currentDriveRoot)
+        val owner = if (normalized.endsWith(WINE_DRIVE_C)) containerManager.containers.firstOrNull {
+            canonicalPath(File(it.rootDir, ".wine/drive_c")) == normalized
+        } else null
         val primary = canonicalPath(Environment.getExternalStorageDirectory())
         val (driveTitle, driveIcon) = when {
-            WINE_DRIVE_C in normalized -> "Drive C:" to FileManagerIcon.WINE
+            owner != null -> "C: · ${owner.name}" to FileManagerIcon.WINE
             isWithin(normalized, primary) -> "Drive D:" to FileManagerIcon.INTERNAL_STORAGE
             normalized.startsWith("/storage/") && !normalized.startsWith("/storage/emulated") ->
                 "External Storage" to FileManagerIcon.INTERNAL_STORAGE
@@ -121,15 +124,19 @@ class FileManagerController(
             }
         }
 
+        val entries = if (insideDrive(currentDir, currentDriveRoot)) buildEntries(currentDir) else null
+        val crumbs = generateSequence(currentDir.absoluteFile) { dir ->
+            if (dir == currentDriveRoot.absoluteFile) null else dir.parentFile
+        }.toList().asReversed().dropWhile { it != currentDriveRoot.absoluteFile }
         return FileManagerModel(
-            path, buildEntries(currentDir), driveTitle, driveIcon, buildDriveOptions(),
-            storageUsedText, storagePercent, clipboard != null,
+            path, crumbs, entries.orEmpty(), entries == null, driveTitle, driveIcon, buildDriveOptions(owner?.name),
+            storageUsedText, storagePercent, clipboard != null && entries != null,
         )
     }
 
-    private fun buildEntries(dir: File): List<FileEntryUiModel> {
+    private fun buildEntries(dir: File): List<FileEntryUiModel>? {
         val entries = mutableListOf<FileEntryUiModel>()
-        NativeFileIndex.list(dir, false, false) { name, isDirectory, size, modified ->
+        val readable = NativeFileIndex.list(dir, false, false) { name, isDirectory, size, modified ->
             val file = File(dir, name)
             val executable = !isDirectory && isExecutable(file)
             val icon = when {
@@ -140,6 +147,7 @@ class FileManagerController(
             val iconCachePath = if (executable) fileIconCachePath(file, size, modified) else null
             entries.add(FileEntryUiModel(file.absolutePath, name, isDirectory, executable, size, modified, icon, iconCachePath))
         }
+        if (!readable) return null
         entries.sortWith(
             compareByDescending<FileEntryUiModel> { it.isDirectory }
                 .thenByDescending { it.isExecutable }
@@ -148,10 +156,10 @@ class FileManagerController(
         return entries
     }
 
-    private fun buildDriveOptions(): List<DriveOptionUiModel> = buildList {
+    private fun buildDriveOptions(owner: String?): List<DriveOptionUiModel> = buildList {
         val primary = Environment.getExternalStorageDirectory()
         add(DriveOptionUiModel("D", "Drive D:", "Downloads", samePath(currentDriveRoot, primary)))
-        add(DriveOptionUiModel("C", "Drive C:", "Wine System", WINE_DRIVE_C in canonicalPath(currentDir)))
+        add(DriveOptionUiModel("C", "Drive C:", owner ?: "Wine System", owner != null))
         add(DriveOptionUiModel("Z", "Drive Z:", "RootFS", samePath(currentDriveRoot, imageFsDir)))
         discoveredExternalStorageRoots?.forEach { external ->
             add(DriveOptionUiModel(external.absolutePath, "External Storage", external.name, samePath(currentDriveRoot, external)))
@@ -210,12 +218,13 @@ class FileManagerController(
     }
 
     private fun openDrive(directory: File, driveRoot: File) {
-        if (!directory.isDirectory || !directory.canRead()) {
+        if (!insideDrive(directory, driveRoot) || !directory.isDirectory || !directory.canRead()) {
             toast(R.string.ui_storage_is_not_accessible)
             return
         }
         currentDriveRoot = driveRoot
-        loadDirectory(directory)
+        currentDir = directory
+        pushState()
     }
 
     private fun inferDriveRoot(directory: File): File {
@@ -267,8 +276,14 @@ class FileManagerController(
         }
     }
 
+    private fun insideDrive(dir: File, root: File): Boolean = try {
+        dir.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())
+    } catch (_: java.io.IOException) {
+        false
+    }
+
     private fun loadDirectory(dir: File) {
-        if (!dir.isDirectory || !dir.canRead()) {
+        if (!insideDrive(dir, currentDriveRoot) || !dir.isDirectory || !dir.canRead()) {
             toast(R.string.ui_folder_is_not_accessible)
             return
         }

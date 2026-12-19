@@ -101,8 +101,8 @@ private fun AudioOutputDialog(
             else AudioOutputSettings.latencyMs(value(amountKey))
         )
     }
-    val initialApi = remember { api }
-    val initialAmount = remember { amount }
+    var apiSelected by remember { mutableStateOf(false) }
+    var amountSelected by remember { mutableStateOf(false) }
     val amountLabel = uiStr(if (alsa) R.string.audio_buffer_size else R.string.audio_pulse_latency)
     val amountText = if (amount == 0) uiStr(R.string.ui_automatic)
     else uiStr(if (alsa) R.string.audio_buffer_bytes else R.string.audio_latency_ms, amount)
@@ -110,7 +110,10 @@ private fun AudioOutputDialog(
         ThemedDialogTitle(title)
         ThemedDialogScrollBody {
             SettingsCard {
-                SettingMappedChoice(uiStr(R.string.audio_output_api), api, apiLabels) { api = it }
+                SettingMappedChoice(uiStr(R.string.audio_output_api), api, apiLabels) {
+                    api = it
+                    apiSelected = true
+                }
                 SettingsDivider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,7 +122,10 @@ private fun AudioOutputDialog(
                     }
                     Slider(
                         value = amount.toFloat(),
-                        onValueChange = { amount = (it / increment).roundToInt() * increment },
+                        onValueChange = {
+                            amount = (it / increment).roundToInt() * increment
+                            amountSelected = true
+                        },
                         valueRange = 0f..maximum.toFloat(),
                         colors = accentSliderColors(),
                         modifier = Modifier.fillMaxWidth().semantics {
@@ -135,8 +141,8 @@ private fun AudioOutputDialog(
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onDismiss)
             ThemedDialogButton(uiStr(R.string.ok), button, DialogButtonTone.Accent) {
                 onConfirm(buildMap {
-                    if (api != initialApi) put(AudioOutputSettings.API, api)
-                    if (amount != initialAmount) put(amountKey, amount.toString())
+                    if (apiSelected) put(AudioOutputSettings.API, api)
+                    if (amountSelected) put(amountKey, amount.toString())
                 })
                 onDismiss()
             }

@@ -17,7 +17,6 @@ import java.util.regex.Pattern
 
 object VulkanPacer {
     const val EXTRA_ENABLED = "vulkanPacer"
-    private const val LEGACY_EXTRA_ENABLED = "winliteVulkanPacer"
     private const val ENABLE = "ENABLE_VULKAN_PACER"
     private const val STATE = "VULKAN_PACER_STATE"
     private const val IMPLICIT_PATH = "VK_ADD_IMPLICIT_LAYER_PATH"
@@ -31,8 +30,8 @@ object VulkanPacer {
 
     @JvmStatic
     fun isEnabled(container: Container?, shortcut: Shortcut?): Boolean {
-        val fallback = container?.getExtra(EXTRA_ENABLED, container.getExtra(LEGACY_EXTRA_ENABLED, "0")) ?: "0"
-        return (shortcut?.getExtra(EXTRA_ENABLED, shortcut.getExtra(LEGACY_EXTRA_ENABLED, fallback)) ?: fallback) == "1"
+        val fallback = container?.getExtra(EXTRA_ENABLED, "0") ?: "0"
+        return (shortcut?.getExtra(EXTRA_ENABLED, fallback) ?: fallback) == "1"
     }
 
     @JvmStatic

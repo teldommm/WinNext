@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
+import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
 import container.Container
 import container.SaveProfiles
@@ -110,35 +111,35 @@ internal fun ShortcutCategory(
     context: Context
 ) {
     when (category) {
-        "General" -> ShortcutGeneralPage(
-            s, audioEntries, localeEntries, soundFonts, containers, environmentLabel, changeContainer,
-            enterContainer, changeExecutable, context
+        "Launch" -> ShortcutLaunchPage(
+            s, localeEntries, containers, environmentLabel, changeContainer,
+            enterContainer, changeExecutable
         )
 
-        "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
+        "Audio" -> ShortcutAudioPage(s, audioEntries, soundFonts, context)
+
+        "Graphics" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
 
         "Compatibility" -> ShortcutCompatibilityPage(s, catalog, wrapperEntries, fexPresets, boxPresets, installRuntime)
 
         "Input" -> ShortcutInputPage(s, profiles)
 
-        "Environment" -> EnvironmentVariablesEditor(s.envVars, onChanged = { s.setEnvironment(it) })
+        "Variables" -> EnvironmentVariablesEditor(s.envVars, onChanged = s::setEnvironment,
+            source = { name -> s.VariableSource(name) })
 
         else -> ShortcutAdvancedPage(s)
     }
 }
 
 @Composable
-private fun ShortcutGeneralPage(
+private fun ShortcutLaunchPage(
     s: ShortcutEditorState,
-    audioEntries: List<String>,
     localeEntries: List<String>,
-    soundFonts: List<String>,
     containers: List<Container>,
     environmentLabel: (Container) -> String,
     changeContainer: (Int) -> Unit,
     enterContainer: () -> Unit,
-    changeExecutable: (Boolean) -> Unit,
-    context: Context
+    changeExecutable: (Boolean) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
@@ -212,6 +213,42 @@ private fun ShortcutGeneralPage(
                 Text(uiStr(R.string.ui_enter_container))
             }
         }
+        ExecArgumentsEditor(s.execArgs) {
+            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
+        }
+        SettingsCard {
+            val displayModes = displayModeLabels()
+            SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
+                s.selectDisplayMode(displayModes.indexOf(selected))
+            }
+            s.Source("displayMode")
+        }
+        SettingsCard {
+            EditorHudModeChoice(s.hudMode) {
+                s.hudMode = it
+                s.extra("hudMode", s.hudMode.toString())
+            }
+            s.Source("hudMode")
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
+            s.VariableSource("DXVK_HUD")
+        }
+        SettingsCard {
+            val locale = localeDisplayValue(s.lcAll)
+            SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
+                s.lcAll = normalizeLocaleValue(it)
+                s.extra("lc_all", s.lcAll)
+            }
+            s.Source("lc_all")
+        }
+    }
+}
+
+@Composable
+private fun ShortcutAudioPage(
+    s: ShortcutEditorState, audioEntries: List<String>, soundFonts: List<String>, context: Context
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
             val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.container.wineVersion)
             AudioDriverOptions(
@@ -222,11 +259,23 @@ private fun ShortcutGeneralPage(
                 onDriverChanged = { s.audio = it; s.extra("audioDriver", it) },
                 onOptionsConfirmed = { options ->
                     if (options.isNotEmpty()) {
-                        if (s.shortcut.saveOptions(*options.toList().toTypedArray())) s.audioOptions = s.audioOptions + options
-                        else s.reportSaveFailure()
+                        if (s.saveOptions(options)) s.audioOptions = s.audioOptions + options
                     }
                 }
             )
+            s.Source("audioDriver")
+            val driver = Container.resolveAudioDriver(s.audio)
+            if (driver == Container.AUDIO_ALSA_OBOE || driver == Container.AUDIO_PULSE_OBOE) {
+                val alsa = driver == Container.AUDIO_ALSA_OBOE
+                fun effective(key: String) = s.audioOptions[key].orEmpty().ifEmpty { s.container.getExtra(key).orEmpty() }
+                val api = effective(AudioOutputSettings.API).ifEmpty { "auto" }
+                s.Source(AudioOutputSettings.API, detail = "Output API · $api")
+                val key = if (alsa) AudioOutputSettings.BUFFER else AudioOutputSettings.LATENCY
+                val amount = effective(key).toIntOrNull() ?: 0
+                val label = if (alsa) "Buffer" else "Latency"
+                val value = if (amount == 0) "Auto" else if (alsa) "$amount bytes" else "$amount ms"
+                s.Source(key, detail = "$label · $value")
+            }
             RevealSection(visible = DirectAudioDriver.isSelected(s.audio)) {
                 SettingsDivider()
                 SettingToggle(uiStr(R.string.ui_microphone), s.directAudioMic) {
@@ -234,32 +283,14 @@ private fun ShortcutGeneralPage(
                     s.extra(DirectAudioDriver.EXTRA_MIC, if (it) "1" else "0")
                     if (it) DirectAudioDriver.requestMicPermission(context)
                 }
-            }
-            SettingsDivider()
-            val displayModes = displayModeLabels()
-            SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
-                s.selectDisplayMode(displayModes.indexOf(selected))
-            }
-        }
-        SettingsCard {
-            EditorHudModeChoice(s.hudMode) {
-                s.hudMode = it
-                s.extra("hudMode", s.hudMode.toString())
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
-        }
-        SettingsCard {
-            val locale = localeDisplayValue(s.lcAll)
-            SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
-                s.lcAll = normalizeLocaleValue(it)
-                s.extra("lc_all", s.lcAll.ifBlank { null })
+                s.Source(DirectAudioDriver.EXTRA_MIC)
             }
             SettingsDivider()
             val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
             SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
                 s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
             }
+            s.Source("midiSoundFont")
         }
     }
 }
@@ -314,6 +345,7 @@ private fun ShortcutInputPage(
                 if (speed != null) SpeedRow(uiStr(R.string.ui_cursor_speed), speed) {
                     s.setInput(InputDefaults.SPEED, it.toString())
                 }
+                s.Source(InputDefaults.SPEED)
             }
         }
     }
@@ -330,6 +362,7 @@ private fun InputChoice(
     val selected = s.inputOverrides[key].orEmpty()
     if (selected !in entries) entries[selected] = "Unavailable · $inherited"
     SettingMappedChoice(label, selected, entries) { s.setInput(key, it.ifEmpty { null }) }
+    s.Source(key)
 }
 
 @Composable
@@ -341,17 +374,21 @@ private fun ShortcutAdvancedPage(
             EditorStartupChoice(s.startup) {
                 s.startup = it; s.extra("startupSelection", s.startup.toString())
             }
+            s.Source("startupSelection")
         }
         SettingsCard {
             SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it; s.extra("syncCpuTopology", if (it) "1" else "0") }
+            s.Source("syncCpuTopology")
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_thread_placement), s.threadPlacement) { s.threadPlacement = it; s.extra("threadPlacement", if (it) "1" else "0") }
+            s.Source("threadPlacement")
             SettingsDivider()
             if (GameThreadHints.isSupported()) {
                 SettingToggle(uiStr(R.string.ui_thread_hints), s.threadHints) {
                     s.threadHints = it
                     s.extra(GameThreadHints.EXTRA_ENABLED, if (it) "1" else "0")
                 }
+                s.Source(GameThreadHints.EXTRA_ENABLED)
                 SettingsDivider()
             }
             if (GpuTurbo.isSupported()) {
@@ -359,27 +396,29 @@ private fun ShortcutAdvancedPage(
                     s.gpuTurbo = it
                     s.extra(GpuTurbo.EXTRA_ENABLED, if (it) "1" else "0")
                 }
+                s.Source(GpuTurbo.EXTRA_ENABLED)
                 SettingsDivider()
             }
             CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
+            s.Source("cpuList")
         }
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_sharpness_effect), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                 s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
             }
+            s.Source("sharpnessEffect")
             RevealSection(visible = s.sharpnessEffect != "None") {
                 SettingsDivider()
                 SharpnessSlider(uiStr(R.string.ui_sharpness_level), s.sharpnessLevel) {
                     s.sharpnessLevel = it; s.extra("sharpnessLevel", it)
                 }
+                s.Source("sharpnessLevel")
                 SettingsDivider()
                 SharpnessSlider(uiStr(R.string.ui_sharpness_denoise), s.sharpnessDenoise) {
                     s.sharpnessDenoise = it; s.extra("sharpnessDenoise", it)
                 }
+                s.Source("sharpnessDenoise")
             }
-        }
-        ExecArgumentsEditor(s.execArgs) {
-            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
         }
         SettingsCard {
             shortcutComponentRows.forEachIndexed { index, (key, label) ->
@@ -388,6 +427,7 @@ private fun ShortcutAdvancedPage(
                 SettingChoice(label, selected, entries) {
                     s.components[key] = entries.indexOf(it).coerceAtLeast(0); s.saveComponent(key)
                 }
+                s.Source("wincomponents", key)
                 if (index != shortcutComponentRows.lastIndex) SettingsDivider()
             }
         }

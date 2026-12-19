@@ -74,9 +74,11 @@ internal fun ContainerCategory(
     installRuntime: (String, String, (String) -> Unit) -> Unit
 ) {
     when (category) {
-        "General" -> ContainerGeneralPage(s, runtimes, audioEntries, localeEntries, soundFonts, installing, installWine)
+        "Environment" -> ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
 
-        "Video" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
+        "Audio" -> ContainerAudioPage(s, audioEntries, soundFonts)
+
+        "Graphics" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
 
         "Compatibility" -> ContainerCompatibilityPage(
             s, arm64, wrapperEntries, fexPresets, boxPresets, catalog, installing, installRuntime
@@ -91,7 +93,7 @@ internal fun ContainerCategory(
             ) { s.drives = it }
         }
 
-        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        "Variables" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EnvironmentVariablesEditor(s.envVars, onChanged = { s.envVars = it })
         }
 
@@ -100,12 +102,10 @@ internal fun ContainerCategory(
 }
 
 @Composable
-private fun ContainerGeneralPage(
+private fun ContainerEnvironmentPage(
     s: ContainerEditorState,
     runtimes: List<WineRuntimeOption>,
-    audioEntries: List<String>,
     localeEntries: List<String>,
-    soundFonts: List<String>,
     installing: Set<String>,
     installWine: (WineRuntimeOption) -> Unit
 ) {
@@ -138,35 +138,13 @@ private fun ContainerGeneralPage(
                 s.audio = Container.DEFAULT_AUDIO_DRIVER
             }
         }
-        val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.runtime)
-        SettingsCard {
-            AudioDriverOptions(
-                driver = Container.resolveAudioDriver(s.audio),
-                driverEntries = visibleAudioEntries,
-                value = { s.audioOptions[it].orEmpty() },
-                onDriverChanged = { s.audio = it },
-                onOptionsConfirmed = { s.audioOptions = s.audioOptions + it }
-            )
-            RevealSection(visible = DirectAudioDriver.isSelected(s.audio)) {
-                val micContext = LocalContext.current
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_microphone), s.directAudioMic) {
-                    s.directAudioMic = it
-                    if (it) DirectAudioDriver.requestMicPermission(micContext)
-                }
-            }
-            SettingsDivider()
-            EditorHudModeChoice(s.hudMode) {
-                s.hudMode = it
-            }
-        }
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
                 s.locale = normalizeLocaleValue(it)
             }
             SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
-                s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
+            EditorHudModeChoice(s.hudMode) {
+                s.hudMode = it
             }
             SettingsDivider()
             val displayModes = displayModeLabels()
@@ -200,6 +178,34 @@ private fun ContainerGeneralPage(
                         Text(if (s.wallpaperStamp > 0L) uiStr(R.string.ui_change) else uiStr(R.string.ui_choose))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContainerAudioPage(s: ContainerEditorState, audioEntries: List<String>, soundFonts: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.runtime)
+        SettingsCard {
+            AudioDriverOptions(
+                driver = Container.resolveAudioDriver(s.audio),
+                driverEntries = visibleAudioEntries,
+                value = { s.audioOptions[it].orEmpty() },
+                onDriverChanged = { s.audio = it },
+                onOptionsConfirmed = { s.audioOptions = s.audioOptions + it }
+            )
+            RevealSection(visible = DirectAudioDriver.isSelected(s.audio)) {
+                val micContext = LocalContext.current
+                SettingsDivider()
+                SettingToggle(uiStr(R.string.ui_microphone), s.directAudioMic) {
+                    s.directAudioMic = it
+                    if (it) DirectAudioDriver.requestMicPermission(micContext)
+                }
+            }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
+                s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
             }
         }
     }
