@@ -775,8 +775,8 @@ private fun LibraryPlayButton(item: LibraryItem, cb: LibraryCallbacks, showLabel
     Surface(
         onClick = { cb.onRun(item.shortcutPath) },
         shape = WinZShapes.Small,
-        color = if (showLabel) controlAccentColor() else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (showLabel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+        color = controlAccentColor(),
+        contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
         Row(
             modifier = if (showLabel) {
