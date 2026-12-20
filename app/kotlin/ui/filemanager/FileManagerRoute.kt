@@ -1,45 +1,38 @@
 package ui.filemanager
 
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import ui.theme.FadeInOnShow
 import ui.theme.findActivity
+import java.io.File
 
-// File Manager as a plain composable tab of MainShell (replaces FileManagerFragment). It is now
-// a tab in both orientations — Library's "Add" navigates to it instead of pushing a second
-// File Manager instance onto the detail back stack in portrait.
+// Keep the directory, clipboard and pending transfers alive across detail pops.
 @Composable
-fun FileManagerRoute(shownSerial: Int) {
-    val activity = LocalContext.current.findActivity() as AppCompatActivity
-    var model by remember { mutableStateOf<FileManagerModel?>(null) }
-    val controller = remember { FileManagerController(activity) { model = it } }
+internal fun rememberFileManager(): Lazy<FileManagerController> {
+    val context = LocalContext.current
+    val manager = remember(context) {
+        lazy { FileManagerController(context.findActivity() as AppCompatActivity) }
+    }
+    DisposableEffect(manager) {
+        onDispose { if (manager.isInitialized()) manager.value.setActive(false) }
+    }
+    return manager
+}
+
+@Composable
+internal fun FileManagerRoute(controller: FileManagerController, directory: File?, onBack: () -> Unit) {
     val callbacks = remember(controller) { controller.createCallbacks() }
-
-    DisposableEffect(controller) {
+    var loaded by remember(controller, directory) { mutableStateOf(false) }
+    LaunchedEffect(controller, directory) {
         controller.setActive(true)
-        controller.refresh()
-        onDispose { controller.setActive(false) }
+        controller.refresh(directory)
+        loaded = true
     }
-    LaunchedEffect(shownSerial) {
-        if (shownSerial > 0) controller.refresh()
-    }
-
-    val current = model
-    if (current != null) {
-        FadeInOnShow { FileManagerScreen(current, callbacks) }
-    } else {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-    }
+    if (loaded) controller.model?.let { FileManagerScreen(it, callbacks, onBack) }
 }

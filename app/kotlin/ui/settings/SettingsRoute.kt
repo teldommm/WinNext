@@ -58,7 +58,10 @@ import java.io.FileNotFoundException
 //    core/AppDefaults.java.
 
 @Composable
-fun SettingsRoute(shownSerial: Int, active: Boolean) {
+internal fun SettingsRoute(
+    shownSerial: Int,
+    onOpenPage: (PreferencePage, SettingsScreenState) -> Unit
+) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { SettingsScreenState(activity, scope) }
@@ -73,7 +76,7 @@ fun SettingsRoute(shownSerial: Int, active: Boolean) {
 
     val model = state.model
     if (model != null) {
-        SettingsScreen(model, state, active, state.importingLossless, state.losslessReady)
+        SettingsScreen(model, state, onOpenPage = { onOpenPage(it, state) })
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }
@@ -218,7 +221,7 @@ internal class SettingsScreenState(
     }
 
     override fun onOpenFileManager() {
-        (activity as? MainActivity)?.navigateToMainDestination(R.id.main_menu_file_manager)
+        (activity as? MainActivity)?.openFileManager()
     }
 
     override fun onBox64PresetSelected(id: String) {

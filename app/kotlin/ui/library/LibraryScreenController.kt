@@ -79,7 +79,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         }
 
         override fun onOpenFileManager() {
-            (activity as? MainActivity)?.navigateToMainDestination(R.id.main_menu_file_manager)
+            (activity as? MainActivity)?.openFileManager()
         }
     }
 

@@ -57,7 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,9 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import storage.windows.ExeIconExtractor
-import ui.LandscapeScreenHeader
-import ui.PortraitMainHeader
-import ui.ShellChrome
+import ui.shell.DetailHeader
 import ui.formatBinarySize
 import ui.library.LibraryImageCache
 import ui.theme.DialogSystemBarsPolicy
@@ -154,17 +152,11 @@ const val DRIVE_OPTION_SCAN_ID = "scan"
 // The File Manager screen. Hosted by MainShell through FileManagerRoute (FileManagerRoute.kt);
 // the logic lives in FileManagerController.
 @Composable
-internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCallbacks) {
-    val configuration = LocalConfiguration.current
-    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCallbacks, onBack: () -> Unit) {
     var driveSheetOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) {
-            LandscapeScreenHeader(uiStr(R.string.ui_file_manager))
-        } else {
-            PortraitMainHeader(uiStr(R.string.ui_file_manager))
-        }
+        DetailHeader(uiStr(R.string.ui_file_manager), onBack)
 
         Row(
             modifier = Modifier
@@ -173,7 +165,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = callbacks::onUpDir) {
-                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), Modifier.rotate(90f), tint = MaterialTheme.colorScheme.onSurface)
             }
             Surface(
                 onClick = { driveSheetOpen = true },
@@ -195,9 +187,6 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
 
         HorizontalDivider(color = dividerColor())
 
-        // In portrait MainShell's bottom nav floats over this tab; keep the paste button and the
-        // last rows above it (File Manager used to be a detail screen in portrait, without the nav).
-        val navClearance = if (landscape) 0.dp else ShellChrome.PortraitNavClearance
         Box(Modifier.weight(1f)) {
             // Entering another folder cross-fades the listing instead of swapping it. The key is the
             // path, so refreshes of the same folder (paste, delete, rename) update in place.
@@ -217,7 +206,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 92.dp + navClearance)
+                    contentPadding = PaddingValues(bottom = 92.dp)
                 ) {
                     items(shown.entries, key = { it.path }) { entry ->
                         // Rows slide into place when one is deleted, renamed or pasted.
@@ -239,7 +228,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 onClick = callbacks::onPasteClick,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 18.dp + navClearance)
+                    .padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 18.dp)
             )
         }
     }

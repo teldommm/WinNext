@@ -46,7 +46,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.PortraitBottomNavigation
 import ui.ShellChrome
-import ui.filemanager.FileManagerRoute
 import ui.inputcontrols.InputControlsRoute
 import ui.library.LibraryRoute
 import ui.settings.SettingsRoute
@@ -64,12 +63,12 @@ import ui.theme.WinZTheme
 // from ~10 call sites.
 //
 // Now:
-//  - Every tab (Library, Input Controls, Settings, File Manager) is a plain composable route,
+//  - Every tab (Library, Input Controls, Settings) is a plain composable route,
 //    composed on first visit and then kept alive. Switching is a fade-through driven here.
 //    No tab is a Fragment anymore.
 //  - The portrait bottom nav is part of this composition; its visibility is derived
 //    (portrait && no detail screen open) instead of being set by each screen.
-//  - Detail screens (GameDetail, Containers, container editor, Components) are a stack of
+//  - Detail screens are a stack of
 //    composables drawn above the tabs (ShellDetails.kt). There are no Fragments left in
 //    MainActivity.
 //  - System back is handled here (BackHandler): pop a detail, else return to Library, else
@@ -116,6 +115,10 @@ class MainShellController internal constructor(
     fun popDetail(): Boolean {
         val top = detailEntries.lastOrNull { it.active } ?: return false
         top.transition.targetState = false
+        // File Manager can add shortcuts without triggering a tab switch.
+        if (top.detail is ShellDetail.FileManager && selectedTab == R.id.main_menu_shortcuts) {
+            requestRefresh(selectedTab)
+        }
         return true
     }
 
@@ -126,11 +129,9 @@ class MainShellController internal constructor(
     internal val backEnabled: Boolean
         get() = detailActive || (!editControlsMode && selectedTab != R.id.main_menu_shortcuts)
 
-    private var fileManagerOrigin = R.id.main_menu_shortcuts
-
     internal fun onBack() {
         if (popDetail()) return
-        select(if (selectedTab == R.id.main_menu_file_manager) fileManagerOrigin else R.id.main_menu_shortcuts)
+        select(R.id.main_menu_shortcuts)
     }
 
     // Ask a tab to reload now, e.g. the Library after a detail screen edited a shortcut.
@@ -140,7 +141,6 @@ class MainShellController internal constructor(
 
     fun select(tabId: Int) {
         if (!isTab(tabId) || selectedTab == tabId) return
-        if (tabId == R.id.main_menu_file_manager) fileManagerOrigin = selectedTab
         if (tabId !in visitedTabs) visitedTabs.add(tabId)
         selectedTab = tabId
     }
@@ -150,8 +150,7 @@ class MainShellController internal constructor(
         fun isTab(menuItemId: Int): Boolean =
             menuItemId == R.id.main_menu_shortcuts ||
                 menuItemId == R.id.main_menu_input_controls ||
-                menuItemId == R.id.main_menu_settings ||
-                menuItemId == R.id.main_menu_file_manager
+                menuItemId == R.id.main_menu_settings
     }
 }
 
@@ -320,8 +319,7 @@ private fun ShellTab(controller: MainShellController, tab: Int) {
         // Tabs stay composed after their first visit and are stacked in one Box; graphicsLayer
         // alpha only hides them visually, it doesn't stop hit-testing. A pointer touch that
         // lands where the selected tab has no pointer-input node (empty space) would fall
-        // through to the next sibling below — e.g. the File Manager's rows, opening its
-        // file menu / drive picker over Library. Being a pointer-input node makes this overlay
+        // through to the next sibling below. Being a pointer-input node makes this overlay
         // the hit target, so an unselected tab never receives touches (same trick as
         // DetailLayer). Not tied to alpha: the outgoing tab must stop at once, not after
         // its fade-out.
@@ -345,9 +343,8 @@ private fun TabContent(controller: MainShellController, tab: Int) {
             shownSerial = serial
         )
         R.id.main_menu_settings -> SettingsRoute(
-            active = controller.selectedTab == tab && !controller.detailActive,
-            shownSerial = serial
+            shownSerial = serial,
+            onOpenPage = { page, state -> controller.pushDetail(ShellDetail.SettingsPage(page, state)) }
         )
-        R.id.main_menu_file_manager -> FileManagerRoute(shownSerial = serial)
     }
 }

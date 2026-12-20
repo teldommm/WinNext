@@ -206,6 +206,10 @@ class MainActivity : AppCompatActivity() {
         mainShell?.pushDetail(ShellDetail.GameDetail(shortcutPath, preloaded))
     }
 
+    fun openFileManager(directory: File? = null) {
+        mainShell?.pushDetail(ShellDetail.FileManager(directory))
+    }
+
     fun openContainersSettings() {
         mainShell?.pushDetail(ShellDetail.Containers)
     }

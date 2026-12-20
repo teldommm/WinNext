@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +83,7 @@ private fun TabLabel(
     )
     Row(
         modifier.keepInViewWhen(active)
+            .clip(WinZShapes.Medium)
             .selectable(active, enabled = tab.enabled, role = Role.Tab, onClick = onClick)
             .padding(horizontal = if (compact) 1.dp else 8.dp),
         horizontalArrangement = Arrangement.Center,

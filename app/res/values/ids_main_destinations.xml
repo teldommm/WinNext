@@ -8,6 +8,5 @@
     <item name="main_menu_shortcuts" type="id" />
     <item name="main_menu_input_controls" type="id" />
     <item name="main_menu_settings" type="id" />
-    <item name="main_menu_file_manager" type="id" />
     <item name="main_menu_about" type="id" />
 </resources>

@@ -10,11 +10,19 @@ import android.text.format.Formatter
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.resources.R
 import components.ImageFs
 import container.Container
 import container.ContainerManager
 import container.NativeShortcut
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 import platform.ScreenTasks
 import runtime.guest.GuestProcesses
 import runtime.wine.WineUtils
@@ -29,18 +37,13 @@ import ui.UiStrings
 import ui.formatBinarySize
 import ui.session.XServerDisplayActivity
 import ui.toast.WinToast
-import java.io.File
-import java.io.IOException
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
-import java.util.function.Consumer
-import kotlin.math.roundToInt
 
 class FileManagerController(
     private val activity: AppCompatActivity,
-    private val modelSink: Consumer<FileManagerModel>,
 ) {
+    internal var model by mutableStateOf<FileManagerModel?>(null)
+        private set
+
     private class ClipboardEntry(val file: File, val move: Boolean)
 
     private lateinit var containerManager: ContainerManager
@@ -61,9 +64,9 @@ class FileManagerController(
         }
     }
 
-    fun refresh() {
+    fun refresh(directory: File?) {
         containerManager = ContainerManager(activity)
-        val requested = pendingOpenDir.getAndSet(null)?.takeIf(File::isDirectory)
+        val requested = directory?.takeIf(File::isDirectory)
         if (requested != null || !currentDir.isDirectory) {
             currentDir = requested ?: downloadsOrPrimary()
             currentDriveRoot = inferDriveRoot(currentDir)
@@ -92,7 +95,7 @@ class FileManagerController(
     }
 
     private fun pushState() {
-        if (tasks != null) modelSink.accept(buildModel())
+        if (tasks != null) model = buildModel()
     }
 
     private fun buildModel(): FileManagerModel {
@@ -564,7 +567,6 @@ class FileManagerController(
 
     companion object {
         private const val WINE_DRIVE_C = "/.wine/drive_c"
-        private val pendingOpenDir = AtomicReference<File?>()
         private val genericNames = listOf(
             "game", "launcher", "setup", "installer", "start", "run",
             "speed", "update", "patch", "loader", "client", "app", "main", "boot", "play",
@@ -574,11 +576,6 @@ class FileManagerController(
         private val releaseTags = Regex("""(?i)\b(v\d+|repack|setup|installer|portable|goty|edition)\b""")
         private val nonAlphanumeric = Regex("[^a-zA-Z0-9 ]")
         private val repeatedSpaces = Regex("""\s+""")
-
-        @JvmStatic
-        fun requestOpen(dir: File?) {
-            pendingOpenDir.set(dir)
-        }
 
         @JvmStatic
         fun ensureExternalStorageMapped(container: Container, file: File?): Boolean {

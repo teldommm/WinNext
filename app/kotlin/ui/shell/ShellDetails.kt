@@ -15,22 +15,40 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import app.resources.R
 import container.Shortcut
+import java.io.File
 import ui.container.ContainerEditor
+import ui.filemanager.FileManagerController
+import ui.filemanager.FileManagerRoute
+import ui.filemanager.rememberFileManager
 import ui.library.GameDetailRoute
 import ui.settings.ComponentManagerRoute
 import ui.settings.ContainersSettingsRoute
+import ui.settings.PreferencePage
+import ui.settings.SettingsScreen
+import ui.settings.SettingsScreenState
+import ui.theme.TablerIcons
+import ui.uiStr
 
 // Detail screens — everything that used to be pushed as a Fragment onto FLFragmentContainer's
 // back stack. They now live in MainShell's own stack, drawn above the tabs:
@@ -48,6 +66,8 @@ sealed class ShellDetail {
         val shortcutPath: String,
         val preloaded: Shortcut? = null
     ) : ShellDetail()
+    internal class SettingsPage(val page: PreferencePage, val state: SettingsScreenState) : ShellDetail()
+    data class FileManager(val directory: File?) : ShellDetail()
     object Containers : ShellDetail()
     data class ContainerEditor(val editContainerId: Int?) : ShellDetail()
     object ComponentManager : ShellDetail()
@@ -66,6 +86,7 @@ private const val LANDSCAPE_GAME_EXIT_MS = 180
 
 @Composable
 internal fun DetailLayer(controller: MainShellController) {
+    val fileManager = rememberFileManager()
     val entries = controller.detailEntries
     val topActiveIndex = entries.indexOfLast { it.active }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -100,7 +121,7 @@ internal fun DetailLayer(controller: MainShellController) {
                                 .focusGroup()
                         )
                 ) {
-                    DetailContent(controller, entry.detail, isTop)
+                    DetailContent(controller, entry.detail, isTop, fileManager)
                 }
             }
 
@@ -114,9 +135,18 @@ internal fun DetailLayer(controller: MainShellController) {
 }
 
 @Composable
-private fun DetailContent(controller: MainShellController, detail: ShellDetail, isTop: Boolean) {
-    val close: () -> Unit = { controller.popDetail() }
+private fun DetailContent(
+    controller: MainShellController,
+    detail: ShellDetail,
+    isTop: Boolean,
+    fileManager: Lazy<FileManagerController>
+) {
+    val close: () -> Unit = { if (isTop) controller.popDetail() }
     when (detail) {
+        is ShellDetail.FileManager -> FileManagerRoute(fileManager.value, detail.directory, close)
+        is ShellDetail.SettingsPage -> detail.state.model?.let { model ->
+            SettingsScreen(model, detail.state, currentPage = detail.page, onBack = close)
+        }
         is ShellDetail.GameDetail -> GameDetailRoute(
             shortcutPath = detail.shortcutPath,
             preloaded = detail.preloaded,
@@ -134,5 +164,20 @@ private fun DetailContent(controller: MainShellController, detail: ShellDetail, 
             onCreated = close
         )
         ShellDetail.ComponentManager -> ComponentManagerRoute(onClose = close)
+    }
+}
+
+@Composable
+internal fun DetailHeader(title: String, onBack: () -> Unit) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 0.dp else 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val tint = MaterialTheme.colorScheme.onBackground
+        IconButton(onClick = onBack) {
+            Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = tint)
+        }
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = tint)
     }
 }

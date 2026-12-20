@@ -70,7 +70,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import storage.saves.GameSaveManager
 import ui.ThemedAlertHost
-import ui.filemanager.FileManagerController
 import ui.shell.MainActivity
 import ui.theme.DialogButtonTone
 import ui.theme.DialogScrimColor
@@ -208,9 +207,8 @@ private fun ColumnScope.GameSavesPanel(
 
     fun openProfileFolder() {
         val dir = profileDir ?: return
-        FileManagerController.requestOpen(dir)
         onClose()
-        (activity as? MainActivity)?.navigateToMainDestination(R.id.main_menu_file_manager)
+        (activity as? MainActivity)?.openFileManager(dir)
     }
 
     fun rescan() {
