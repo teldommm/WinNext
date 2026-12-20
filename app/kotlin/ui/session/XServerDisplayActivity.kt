@@ -367,7 +367,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             )
             val launch = {
                 val renderer = setupGameViews(server, drawer, inputHandler, input)
-                val profiles = inputControlsManager.getProfiles(true)
+                val profiles = inputControlsManager.getProfiles()
                 val id = input.profile
                 val profile = profiles.firstOrNull { id > 0 && it.id == id }
                 if (profile != null) showInputControls(profile) else hideInputControls()
@@ -1173,7 +1173,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                     inputControlsManager.loadProfiles()
                     controls.invalidateIconCache()
                     controls.isShowTouchscreenControls = showControls
-                    val chosen = resultId?.let(inputControlsManager::getProfile)?.takeUnless { it.isTemplate }
+                    val chosen = resultId?.let(inputControlsManager::getProfile)
                     val profile = if (chosen != null && chosen.id != selectedProfileId &&
                         saveInput(InputDefaults.PROFILE, chosen.id.toString())) chosen
                     else inputControlsManager.getProfile(selectedProfileId)
@@ -1265,7 +1265,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
 
         val refresh = {
-            val profiles = inputControlsManager.getProfiles(true)
+            val profiles = inputControlsManager.getProfiles()
             val activeProfileId = controls.profile?.id
             val state = InputPanelState(
                 profiles.map { InputProfileOption(it.id, it.name) },

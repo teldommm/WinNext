@@ -22,7 +22,6 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
         private set
     var isVirtualGamepad: Boolean = false
         private set
-    var isTemplate: Boolean = false
 
     private var cursorSpeed = 1f
     private val mutableElements = ArrayList<ControlElement>()
@@ -86,7 +85,6 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
                 .put("id", id)
                 .put("name", name)
                 .put("cursorSpeed", cursorSpeed as Any)
-            if (isTemplate) data.put("template", true)
             if (themeColor != 0) data.put("themeColor", themeColor)
             if (fillColor != 0) data.put("fillColor", fillColor)
             appearance.writeTo(data)

@@ -22,7 +22,7 @@ import ui.LandscapeScreenHeader
 import ui.theme.*
 
 @Immutable
-data class InputProfileItem(val id: Int, val name: String, val template: Boolean)
+data class InputProfileItem(val id: Int, val name: String)
 
 @Immutable
 data class InputControllerItem(
@@ -63,19 +63,16 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
     val landscape = config.screenWidthDp > config.screenHeightDp
     val names = model.profileNames()
     val selected = model.profiles.find { it.id == model.selectedProfileId }
-    val editable = selected != null && !selected.template
     var managing by remember(selected?.id) { mutableStateOf(false) }
     if (managing && selected != null) {
-        ProfileActionsSheet(selected, names.getValue(selected.id), callbacks) { managing = false }
+        ProfileActionsSheet(names.getValue(selected.id), callbacks) { managing = false }
     }
     val spacing = Arrangement.spacedBy(12.dp)
     fun LazyListScope.profiles() {
         item("profile") {
             Group("Profile") {
                 ProfileChoice(selected?.id ?: 0,
-                    linkedMapOf(0 to "Select profile") + model.profiles.associate {
-                        it.id to (names.getValue(it.id) + if (it.template) " · Template" else "")
-                    }, select = callbacks::onProfileSelected)
+                    linkedMapOf(0 to "Select profile") + names, select = callbacks::onProfileSelected)
                 PreferenceDivider(withIcon = false)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     ProfileAction(TablerIcons.Plus, "New", onClick = callbacks::onAddProfile)
@@ -84,8 +81,6 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                         managing = true
                     }
                 }
-                if (selected?.template == true) Text("Choose Manage → Duplicate to edit a copy of this template.",
-                    Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
         item("opacity") {
@@ -111,7 +106,7 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
             }
         }
         item("editor") {
-            Button(onClick = callbacks::onOpenEditor, enabled = editable,
+            Button(onClick = callbacks::onOpenEditor, enabled = selected != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = WinZShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor())) {
                 Icon(TablerIcons.DeviceGamepad2, null)
@@ -178,7 +173,7 @@ private fun RowScope.ProfileAction(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileActionsSheet(
-    profile: InputProfileItem, name: String, callbacks: InputControlsCallbacks, dismiss: () -> Unit
+    name: String, callbacks: InputControlsCallbacks, dismiss: () -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = dismiss,
@@ -189,14 +184,10 @@ private fun ProfileActionsSheet(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(name, Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!profile.template) {
-                ProfileMenuItem(TablerIcons.Pencil, "Rename") { dismiss(); callbacks.onEditProfile() }
-            }
+            ProfileMenuItem(TablerIcons.Pencil, "Rename") { dismiss(); callbacks.onEditProfile() }
             ProfileMenuItem(TablerIcons.Copy, "Duplicate") { dismiss(); callbacks.onDuplicateProfile() }
-            if (!profile.template) {
-                HorizontalDivider(Modifier.padding(horizontal = 20.dp))
-                ProfileMenuItem(TablerIcons.Trash, "Delete", danger = true) { dismiss(); callbacks.onRemoveProfile() }
-            }
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+            ProfileMenuItem(TablerIcons.Trash, "Delete", danger = true) { dismiss(); callbacks.onRemoveProfile() }
         }
     }
 }

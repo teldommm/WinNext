@@ -226,7 +226,7 @@ private fun ContainerInputPage(
         val context = LocalContext.current
         val profiles by produceState<Map<String, String>>(emptyMap(), context) {
             value = withContext(Dispatchers.IO) {
-                InputControlsManager(context).getProfiles(true).associate { it.id.toString() to it.name }
+                InputControlsManager(context).getProfiles().associate { it.id.toString() to it.name }
             }
         }
         LaunchInputFields(s.launchOptions, emptyMap(), profiles, { key, value -> s.launchOptions[key] = value }) {

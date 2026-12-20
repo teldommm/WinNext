@@ -141,7 +141,7 @@ internal class InputControlsScreenState(
 
     private fun rebuild() {
         val manager = manager ?: return
-        val profileItems = manager.getProfiles().map { InputProfileItem(it.id, it.name, it.isTemplate) }
+        val profileItems = manager.getProfiles().map { InputProfileItem(it.id, it.name) }
 
         visibleControllers = collectVisibleControllers()
         val controllerItems = visibleControllers.mapIndexed { index, controller ->
@@ -154,10 +154,10 @@ internal class InputControlsScreenState(
             )
         }
 
-        val selected = currentProfile?.takeUnless { it.isTemplate }?.id ?: 0
+        val selected = currentProfile?.id ?: 0
         if (activity.intent.getBooleanExtra("edit_input_controls", false)) {
             activity.setResult(Activity.RESULT_OK, Intent().putExtra("profile_id", selected))
-        } else if (currentProfile?.isTemplate != true && input.editorProfile != selected) {
+        } else if (input.editorProfile != selected) {
             input.editorProfile = selected
         }
         model = InputControlsModel(
@@ -294,7 +294,6 @@ internal class InputControlsScreenState(
 
     override fun onOpenController(index: Int) {
         val profile = requireProfile() ?: return
-        if (profile.isTemplate) return WinToast.show(activity, "Duplicate the template before editing bindings.")
         val controller = visibleControllers.getOrNull(index) ?: return
         if (ExternalController.isBlocked(controller.id)) return
         val intent = Intent(activity, ExternalControllerBindingsActivity::class.java)
@@ -312,7 +311,7 @@ internal class InputControlsScreenState(
     }
 
     override fun onRemoveController(index: Int) {
-        val profile = currentProfile?.takeUnless { it.isTemplate } ?: return
+        val profile = currentProfile ?: return
         val controller = visibleControllers.getOrNull(index) ?: return
         ThemedAlertHost.confirm(
             activity,

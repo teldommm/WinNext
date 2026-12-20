@@ -144,7 +144,7 @@ internal fun ShortcutEditor(
     val profiles by produceState(mapOf("0" to uiStr(R.string.ui_none)), context) {
         value = withContext(Dispatchers.IO) {
             linkedMapOf("0" to uiStr(R.string.ui_none)).apply {
-                InputControlsManager(context).getProfiles(true).forEach { put(it.id.toString(), it.name) }
+                InputControlsManager(context).getProfiles().forEach { put(it.id.toString(), it.name) }
             }
         }
     }

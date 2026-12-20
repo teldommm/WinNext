@@ -64,7 +64,7 @@ class ControlsEditorController(
 
     init {
         container.addView(inputControlsView, 0)
-        val profiles = InputControlsManager(activity).getProfiles(true)
+        val profiles = InputControlsManager(activity).getProfiles()
         val editorProfiles = if (profiles.any { it.id == initialProfile.id }) {
             profiles
         } else {

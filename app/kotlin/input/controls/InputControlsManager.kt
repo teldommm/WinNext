@@ -19,15 +19,17 @@ class InputControlsManager(private val context: Context) {
     private var maxProfileId = 0
     private var profilesLoaded = false
 
-    fun getProfiles(): ArrayList<ControlsProfile> = getProfiles(false)
-
-    fun getProfiles(ignoreTemplates: Boolean): ArrayList<ControlsProfile> {
+    fun getProfiles(): ArrayList<ControlsProfile> {
         if (!profilesLoaded) loadProfiles()
-        return if (ignoreTemplates) profiles.filterNotTo(ArrayList()) { it.isTemplate } else profiles
+        return profiles
     }
 
     private fun copyAssetProfilesIfNeeded(profilesDir: File) {
-        if (FileUtils.isEmpty(profilesDir)) FileUtils.copy(context, ASSET_PROFILES, profilesDir)
+        // An empty directory after deleting the last profile is intentional.
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (!prefs.contains("lastControlsProfileId") && FileUtils.isEmpty(profilesDir)) {
+            FileUtils.copy(context, ASSET_PROFILES, profilesDir)
+        }
     }
 
     fun loadProfiles() {
@@ -65,7 +67,6 @@ class InputControlsManager(private val context: Context) {
         return try {
             val data = JSONObject(FileUtils.readString(ControlsProfile.getProfileFile(context, source.id)))
             data.put("name", name)
-            data.remove("template")
             val profile = storeProfile(data) ?: return null
             loaded.add(profile)
             profile
@@ -158,7 +159,6 @@ class InputControlsManager(private val context: Context) {
             JsonReader(stream.reader(Charsets.UTF_8)).use { reader ->
                 var id = 0
                 var name: String? = null
-                var template = false
                 var cursorSpeed = Float.NaN
                 var savedThemeColor = 0
                 var savedFillColor = 0
@@ -168,7 +168,6 @@ class InputControlsManager(private val context: Context) {
                     when (reader.nextName()) {
                         "id" -> id = reader.nextInt()
                         "name" -> name = reader.nextString()
-                        "template" -> template = reader.nextBoolean()
                         "cursorSpeed" -> cursorSpeed = reader.nextDouble().toFloat()
                         "themeColor" -> savedThemeColor = reader.nextInt()
                         "fillColor" -> savedFillColor = reader.nextInt()
@@ -181,7 +180,6 @@ class InputControlsManager(private val context: Context) {
                 name?.let { profileName ->
                     ControlsProfile(context, id).apply {
                         this.name = profileName
-                        this.isTemplate = template
                         setCursorSpeed(cursorSpeed)
                         this.themeColor = savedThemeColor
                         this.fillColor = savedFillColor
