@@ -146,18 +146,20 @@ private fun ContainerGeneralPage(
                 s.audio = Container.DEFAULT_AUDIO_DRIVER
             }
         }
-        ContainerAudioPage(s, audioEntries, soundFonts)
+        ContainerAudioPage(s, audioEntries)
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
                 s.locale = normalizeLocaleValue(it)
             }
             SettingsDivider()
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
+                s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
+            }
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.displayMode = displayModes.indexOf(selected).coerceAtLeast(Container.DISPLAY_MODE_ASPECT_FIT)
             }
-            SettingsDivider()
-            HudDefaults(s.launchOptions, emptyMap()) { key, value -> s.launchOptions[key] = value }
         }
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, listOf("Dark", "Light")) { s.desktopTheme = it }
@@ -191,7 +193,7 @@ private fun ContainerGeneralPage(
 }
 
 @Composable
-private fun ContainerAudioPage(s: ContainerEditorState, audioEntries: List<String>, soundFonts: List<String>) {
+private fun ContainerAudioPage(s: ContainerEditorState, audioEntries: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val visibleAudioEntries = DirectAudioDriver.audioEntriesFor(audioEntries, s.runtime)
         SettingsCard {
@@ -211,9 +213,7 @@ private fun ContainerAudioPage(s: ContainerEditorState, audioEntries: List<Strin
                 }
             }
             SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
-                s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
-            }
+            HudDefaults(s.launchOptions, emptyMap()) { key, value -> s.launchOptions[key] = value }
         }
     }
 }

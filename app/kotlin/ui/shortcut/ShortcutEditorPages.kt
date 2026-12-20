@@ -107,8 +107,8 @@ internal fun ShortcutCategory(
     when (category) {
         "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ShortcutLaunchPage(s, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
-            ShortcutAudioPage(s, audioEntries, soundFonts, context)
-            ShortcutDisplayPage(s, localeEntries)
+            ShortcutAudioPage(s, audioEntries, context)
+            ShortcutDisplayPage(s, localeEntries, soundFonts)
         }
 
         "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
@@ -192,7 +192,7 @@ private fun ShortcutLaunchPage(
 }
 
 @Composable
-private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<String>) {
+private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<String>, soundFonts: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
             val locale = localeDisplayValue(s.lcAll)
@@ -201,12 +201,15 @@ private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<Stri
                 s.extra("lc_all", s.lcAll)
             }
             SettingsDivider()
+            SettingsDivider()
+            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
+            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
+                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
+            }
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.selectDisplayMode(displayModes.indexOf(selected))
             }
-            SettingsDivider()
-            HudDefaults(s.launchOverrides, s.parentOptions, s::setLaunchOption)
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
         }
@@ -215,7 +218,7 @@ private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<Stri
 
 @Composable
 private fun ShortcutAudioPage(
-    s: ShortcutEditorState, audioEntries: List<String>, soundFonts: List<String>, context: Context
+    s: ShortcutEditorState, audioEntries: List<String>, context: Context
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
@@ -241,10 +244,7 @@ private fun ShortcutAudioPage(
                 }
             }
             SettingsDivider()
-            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
-            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
-                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
-            }
+            HudDefaults(s.launchOverrides, s.parentOptions, s::setLaunchOption)
         }
     }
 }
