@@ -76,19 +76,6 @@ internal class ContainerEditorState(
     var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(editing?.getExtra(DirectAudioDriver.EXTRA_MIC, "0")))
     val video = containerVideo(editing)
 
-    fun applyVideoChanges(target: Container) {
-        val previous = containerVideo(target).containerOptions()
-        for ((key, value) in video.containerOptions()) {
-            // The outgoing active ID can be the only record of a base filter or SGSR mode.
-            if (previous[key] == value && key != "graphicsBaseFilter" && key != "graphicsUpscalerMode") continue
-            target.putExtra(key, value)
-            if (key == "nativeFpsLimit") {
-                target.putExtra("nativeFpsLimiterEnabled", null)
-                target.putExtra("graphicsFpsPreset", null)
-            }
-        }
-    }
-
     var locale by mutableStateOf(
         editing?.lcAll.orEmpty().ifBlank {
             if (editing == null) {
@@ -222,16 +209,7 @@ internal class ContainerEditorState(
         }
     }
 
-    fun fingerprint(): String = listOf(
-        name, screen, audio, audioOptions, launchOptions.toMap(), directAudioMic, video.containerOptions(), locale, soundFont,
-        displayMode, desktopTheme, desktopBackground, wallpaperStamp, drives,
-        rendererPresentMode, rendererSwapRB, rendererDriver, video.filter, surfaceFormat, surfaceUbwc, perfHint, vulkanPacer,
-        graphicsDriver, graphicsConfig,
-        wrapper, wrapperConfig, emulator, fexVersion, boxVersion, fexPreset, forceSsbs, boxPreset,
-        exclusive, xinput, dinput, directXInput,
-        syncCpu, threadPlacement, threadHints, gpuTurbo, startup, openGlDefaultInitialized, envVars,
-        cpu64.joinToString(), cpu32.joinToString(), components.entries.sortedBy { it.key }.joinToString()
-    ).joinToString("|")
+
 }
 
 private fun containerVideo(container: Container?) = videoOptions(

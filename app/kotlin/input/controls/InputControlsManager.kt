@@ -22,15 +22,15 @@ class InputControlsManager(private val context: Context) {
     fun getProfiles(): ArrayList<ControlsProfile> = getProfiles(false)
 
     fun getProfiles(ignoreTemplates: Boolean): ArrayList<ControlsProfile> {
-        if (!profilesLoaded) loadProfiles(ignoreTemplates)
-        return profiles
+        if (!profilesLoaded) loadProfiles()
+        return if (ignoreTemplates) profiles.filterNotTo(ArrayList()) { it.isTemplate } else profiles
     }
 
     private fun copyAssetProfilesIfNeeded(profilesDir: File) {
         if (FileUtils.isEmpty(profilesDir)) FileUtils.copy(context, ASSET_PROFILES, profilesDir)
     }
 
-    fun loadProfiles(ignoreTemplates: Boolean) {
+    fun loadProfiles() {
         val profilesDir = getProfilesDir(context)
         copyAssetProfilesIfNeeded(profilesDir)
 
@@ -38,7 +38,7 @@ class InputControlsManager(private val context: Context) {
         for (file in NativeFileIndex.entries(profilesDir).orEmpty()) {
             val profile = loadProfile(context, file) ?: continue
             maxProfileId = maxOf(maxProfileId, profile.id)
-            if (!ignoreTemplates || !profile.isTemplate) loaded.add(profile)
+            loaded.add(profile)
         }
         rememberLastId()
         loaded.sort()
@@ -46,11 +46,11 @@ class InputControlsManager(private val context: Context) {
         profilesLoaded = true
     }
 
-    fun createProfile(name: String): ControlsProfile {
+    fun createProfile(name: String): ControlsProfile? {
         val loaded = getProfiles()
         val profile = ControlsProfile(context, nextProfileId())
         profile.name = name
-        profile.save()
+        if (!profile.save()) return null
         loaded.add(profile)
         return profile
     }
@@ -119,8 +119,12 @@ class InputControlsManager(private val context: Context) {
     }
 
     fun exportProfile(profile: ControlsProfile): File? {
-        val destination = File(getExportDir(context), "${profile.name}.icp")
-        FileUtils.copy(ControlsProfile.getProfileFile(context, profile.id), destination)
+        val dir = getExportDir(context)
+        val name = File(profile.name).name.ifBlank { "Profile" }
+        var destination = File(dir, "$name.icp")
+        var suffix = 1
+        while (destination.exists()) destination = File(dir, "$name (${suffix++}).icp")
+        if (!FileUtils.copy(ControlsProfile.getProfileFile(context, profile.id), destination)) return null
         MediaScannerConnection.scanFile(context, arrayOf(destination.absolutePath), null, null)
         return destination.takeIf { it.isFile }
     }

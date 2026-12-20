@@ -167,16 +167,19 @@ class FrameRating(
 
     private fun configuredGpu(): String = GPUInformation.getRenderer(graphicsDriverConfig["version"], context)
 
-    fun setHudScale(scale: Float, persist: Boolean) {
-        requestedScale = scale
+    fun setHudScale(scale: Float, persist: Boolean): Boolean {
+        val saved = !persist || prefs.put(KEY_SCALE to scale)
+        requestedScale = if (saved) scale else prefs.getFloat(KEY_SCALE, 1f)
         applyFittedScale()
-        if (persist) prefs.put(KEY_SCALE to scale)
+        return saved
     }
 
-    fun setHudAlpha(alpha: Float, persist: Boolean) {
-        val value = alpha.coerceIn(0f, 1f)
+    fun setHudAlpha(alpha: Float, persist: Boolean): Boolean {
+        val percent = Math.round(alpha.coerceIn(0f, 1f) * 100f)
+        val saved = !persist || prefs.put(KEY_ALPHA to percent)
+        val value = if (saved) alpha else getSavedAlphaPercent(prefs) / 100f
         applyBackgroundAlpha(value)
-        if (persist) prefs.put(KEY_ALPHA to Math.round(value * 100f))
+        return saved
     }
 
     private fun applyBackgroundAlpha(alpha: Float) {
@@ -187,8 +190,8 @@ class FrameRating(
     companion object {
         private const val SAMPLE_MS = 500L
         private const val DEFAULT_RENDERER = "Vulkan"
-        internal const val KEY_SCALE = "classic_hud_scale"
-        internal const val KEY_ALPHA = "classic_hud_alpha_int"
+        internal const val KEY_SCALE = OverlayOptions.CLASSIC_SCALE
+        internal const val KEY_ALPHA = OverlayOptions.CLASSIC_ALPHA
 
         @JvmStatic
         fun getSavedScalePercent(prefs: HudSettings): Int =

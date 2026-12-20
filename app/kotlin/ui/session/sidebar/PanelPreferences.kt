@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import ui.hud.OverlayOptions
 import ui.session.saveSessionOptions
 import android.content.Context
 import androidx.compose.runtime.*
@@ -15,31 +16,29 @@ internal class PanelPreferences(
     private val game: Shortcut? = null,
     private val container: Container
 ) {
-    private fun read(key: String, fallback: Int) =
-        game?.getExtra(key)?.toIntOrNull() ?: container.getExtra(key).toIntOrNull() ?: fallback
+    private fun read(key: String) =
+        OverlayOptions.resolve(key, game?.getExtra(key), container.getExtra(key)).toInt()
 
-    private fun save(key: String, value: Int) {
+    private fun save(key: String, value: Int) =
         container.saveSessionOptions(context, game, key to value.toString())
-    }
 
-    var left by mutableStateOf(read("panelLeft", 0) == 1)
-    var opacity by mutableFloatStateOf(read("panelOpacity", 96).coerceIn(65, 100).toFloat())
-    var stats by mutableStateOf(read("panelStats", 1) == 1)
-    var edge by mutableStateOf(read("panelEdge", 0) == 1)
-    var rememberTab by mutableStateOf(read("panelRememberTab", 1) == 1)
+    var left by mutableStateOf(read("panelLeft") == 1)
+    var opacity by mutableFloatStateOf(read("panelOpacity").toFloat())
+    var stats by mutableStateOf(read("panelStats") == 1)
+    var edge by mutableStateOf(read("panelEdge") == 1)
+    var rememberTab by mutableStateOf(read("panelRememberTab") == 1)
 
     @Composable
     fun Controls() {
         SettingChoice("Panel position", if (left) "Left" else "Right", listOf("Left", "Right")) {
             if (left != (it == "Left")) {
-                left = it == "Left"
-                save("panelLeft", if (left) 1 else 0)
+                if (save("panelLeft", if (it == "Left") 1 else 0)) left = it == "Left"
             }
         }
         PreferencePercent("Panel opacity", opacity, 65f..100f, { opacity = it },
-            { save("panelOpacity", opacity.roundToInt()) })
-        PreferenceToggle("Show performance stats", stats) { stats = it; save("panelStats", if (it) 1 else 0) }
-        PreferenceToggle("Edge gesture", edge) { edge = it; save("panelEdge", if (it) 1 else 0) }
-        PreferenceToggle("Remember last tab", rememberTab) { rememberTab = it; save("panelRememberTab", if (it) 1 else 0) }
+            { if (!save("panelOpacity", opacity.roundToInt())) opacity = read("panelOpacity").toFloat() })
+        PreferenceToggle("Show performance stats", stats) { if (save("panelStats", if (it) 1 else 0)) stats = it }
+        PreferenceToggle("Edge gesture", edge) { if (save("panelEdge", if (it) 1 else 0)) edge = it }
+        PreferenceToggle("Remember last tab", rememberTab) { if (save("panelRememberTab", if (it) 1 else 0)) rememberTab = it }
     }
 }

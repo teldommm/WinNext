@@ -79,7 +79,7 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
 
     override fun compareTo(other: ControlsProfile): Int = id.compareTo(other.id)
 
-    fun save() {
+    fun save(): Boolean {
         val file = getProfileFile(context, id)
         try {
             val data = JSONObject()
@@ -114,9 +114,10 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
             }
             if (savedControllers.length() > 0) data.put("controllers", savedControllers)
 
-            FileUtils.writeString(file, data.toString())
+            return FileUtils.writeString(file, data.toString())
         } catch (_: JSONException) {
             // An unreadable profile may still contain unloaded data, so keep its existing file.
+            return false
         }
     }
 

@@ -12,7 +12,6 @@ import ui.session.sidebar.GraphicsSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
 import ui.session.sidebar.LsfgPanelState
 import ui.session.sidebar.options
-import ui.session.sidebar.containerOptions
 import ui.session.sidebar.parseFpsLimit
 import ui.session.sidebar.videoOptions
 import ui.toast.WinToast
@@ -22,15 +21,12 @@ internal class SessionGraphicsSettings(
     private val container: Container,
     private val shortcut: Shortcut?
 ) {
-    private val parentVideo by lazy {
+    private fun parentVideo(): GraphicsPanelState {
         val fps = parseFpsLimit(container.getExtra("nativeFpsLimit"), container.getExtra("graphicsFpsPreset"),
             container.getExtra("nativeFpsLimiterEnabled"))
-        videoOptions(container.rendererFilterMode, fps, readExtra = container::getExtra)
+        return videoOptions(container.rendererFilterMode, fps, readExtra = container::getExtra)
     }
-    private val inherited by lazy {
-        parentVideo.containerOptions() + parentVideo.scaling.options() +
-            ("displayMode" to container.displayMode.toString())
-    }
+
 
     private lateinit var state: GraphicsPanelState
     private var previousLsfg = emptyMap<String, String>()
@@ -38,13 +34,13 @@ internal class SessionGraphicsSettings(
     fun initializeRenderer(renderer: NativeX11View) {
         renderer.setPerfHintEnabled(shortcut?.isPerfHintEnabled() ?: container.isPerfHintEnabled())
 
-        state = videoOptions(configuredFilter(), loadFpsLimit(), parentVideo.scaling, ::readExtra)
+        state = videoOptions(configuredFilter(), loadFpsLimit(), parentVideo().scaling, ::readExtra)
         val settings = state.lsfg
         renderer.setFpsLimit(state.fpsLimit)
         applyGraphicsOptions(renderer)
         renderer.setOnLsfgRejected {
-            settings.enabled = false
-            previousLsfg = settings.options()
+            state.lsfg.enabled = false
+            previousLsfg = state.lsfg.options()
             WinToast.show(context, R.string.ui_lsfg_unavailable)
         }
         applyLsfg(renderer, settings)
@@ -54,37 +50,46 @@ internal class SessionGraphicsSettings(
         if (sidebar == null) return
         val settings = state.lsfg
         previousLsfg = settings.options()
+        fun commit(success: Boolean) {
+            if (success) return
+            val parent = parentVideo()
+            state = videoOptions(configuredFilter(), loadFpsLimit(), parent.scaling, ::readExtra)
+            renderer.setFpsLimit(state.fpsLimit)
+            applyGraphicsOptions(renderer)
+            applyLsfg(renderer, state.lsfg)
+            attachSidebar(sidebar, renderer)
+        }
         val callbacks = object : GraphicsPanelCallbacks {
             override fun onFpsLimitChanged(fps: Int) {
                 val limit = fps.coerceIn(0, 1000)
-                save(mapOf("nativeFpsLimit" to limit.toString(),
+                val saved = save(mapOf("nativeFpsLimit" to limit.toString(),
                     "graphicsFpsPreset" to null, "nativeFpsLimiterEnabled" to null))
-                renderer.setFpsLimit(limit)
+                if (saved) renderer.setFpsLimit(limit) else commit(false)
             }
 
             override fun onFilterChanged() {
                 applyGraphicsOptions(renderer)
-                save(state.scaling.options())
+                commit(save(state.scaling.options()))
             }
 
             override fun onSharpnessChanged() = applyGraphicsOptions(renderer)
 
-            override fun onSharpnessCommitted(percent: Int) = saveSetting("graphicsSharpness", percent)
+            override fun onSharpnessCommitted(percent: Int) = commit(saveSetting("graphicsSharpness", percent))
 
             override fun onPostEffectChanged(effect: Int) {
                 applyGraphicsOptions(renderer)
-                saveSetting("graphicsPostFXMode", effect)
+                commit(saveSetting("graphicsPostFXMode", effect))
             }
 
             override fun onEffectStrengthChanged() = applyGraphicsOptions(renderer)
 
-            override fun onEffectStrengthCommitted(percent: Int) = saveSetting("graphicsEffectStrength", percent)
+            override fun onEffectStrengthCommitted(percent: Int) = commit(saveSetting("graphicsEffectStrength", percent))
 
             override fun onLsfgChanged() {
                 applyLsfg(renderer, settings)
                 val current = settings.options()
                 val changes = current.filter { (key, value) -> previousLsfg[key] != value }
-                if (changes.isNotEmpty()) save(changes)
+                if (changes.isNotEmpty() && !save(changes)) return commit(false)
                 previousLsfg = current
             }
         }
@@ -127,20 +132,16 @@ internal class SessionGraphicsSettings(
         if (limit.isNotEmpty() || preset.isNotEmpty() || enabled.isNotEmpty()) {
             return parseFpsLimit(limit, preset, enabled)
         }
-        return inherited.getValue("nativeFpsLimit").toInt()
+        return parentVideo().fpsLimit
     }
 
-    private fun saveSetting(key: String, value: Int) {
-        save(mapOf(key to value.toString()))
-    }
+    private fun saveSetting(key: String, value: Int) = save(mapOf(key to value.toString()))
 
     fun saveDisplayMode(mode: Int) = saveSetting("displayMode", mode)
 
-    private fun save(values: Map<String, String?>) {
+    private fun save(values: Map<String, String?>): Boolean {
         if (shortcut != null) {
-            val changes = values.map { (key, value) -> key to value?.takeUnless { it == inherited[key] } }
-            shortcut.saveGameOptions(context, *changes.toTypedArray())
-            return
+            return shortcut.saveGameOptions(context, *values.toList().toTypedArray())
         }
         // The running session owns the container. Restore the in-memory values on failure.
         fun read(key: String) = when (key) {
@@ -160,6 +161,8 @@ internal class SessionGraphicsSettings(
         if (!container.saveSessionData()) {
             before.forEach { (key, value) -> write(key, value) }
             WinToast.show(context, R.string.ui_container_save_failed)
+            return false
         }
+        return true
     }
 }

@@ -168,8 +168,7 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
 
     override fun performClick(): Boolean {
         super.performClick()
-        vertical = !vertical
-        prefs.put(KEY_VERT to vertical)
+        if (prefs.put(KEY_VERT to !vertical)) vertical = !vertical
         updatePanel()
         return true
     }
@@ -324,17 +323,20 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         invalidate()
     }
 
-    fun setHudScale(scale: Float, persist: Boolean) {
-        requestedScale = scale
-        clampToParent(persist)
-        if (persist) prefs.put(KEY_SCALE to scale)
+    fun setHudScale(scale: Float, persist: Boolean): Boolean {
+        val saved = !persist || prefs.put(KEY_SCALE to scale)
+        requestedScale = if (saved) scale else prefs.getFloat(KEY_SCALE, 1f)
+        clampToParent(persist && saved)
+        return saved
     }
 
-    fun setHudAlpha(alpha: Float, persist: Boolean) {
-        val value = alpha.coerceIn(0f, 1f)
+    fun setHudAlpha(alpha: Float, persist: Boolean): Boolean {
+        val percent = Math.round(alpha.coerceIn(0f, 1f) * 100f)
+        val saved = !persist || prefs.put(KEY_ALPHA to percent)
+        val value = if (saved) alpha else getSavedAlphaPercent(prefs) / 100f
         applyHudAlpha(value)
-        if (persist) prefs.put(KEY_ALPHA to Math.round(value * 100f))
         invalidate()
+        return saved
     }
 
     private fun applyHudAlpha(value: Float) {
@@ -363,14 +365,19 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
     }
 
     private fun savePosition() {
-        prefs.put(KEY_X to x, KEY_Y to y, KEY_ALIGN_RIGHT to alignRight)
+        if (!prefs.put(KEY_X to x, KEY_Y to y, KEY_ALIGN_RIGHT to alignRight)) {
+            x = prefs.getFloat(KEY_X, DEFAULT_POS)
+            y = prefs.getFloat(KEY_Y, DEFAULT_POS)
+            alignRight = prefs.getBoolean(KEY_ALIGN_RIGHT, false)
+            clampToParent(false)
+        }
     }
 
     companion object {
         const val PREFS = "winlator_hud"
         const val KEY_OUTLINE = "hud_outline"
         const val KEY_DUAL_CELL = "hud_dual_cell_correction"
-        const val DEFAULT_ALPHA_PERCENT = 50
+        const val DEFAULT_ALPHA_PERCENT = OverlayOptions.DEFAULT_ALPHA
         const val SHOW_FPS = 1
         const val SHOW_GPU_USAGE = 1 shl 1
         const val SHOW_CPU_USAGE = 1 shl 2
@@ -387,8 +394,8 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         private const val METRIC_PREFIX = "hud_metric_"
         private const val KEY_X = "hud_x"
         private const val KEY_Y = "hud_y"
-        internal const val KEY_SCALE = "hud_scale"
-        internal const val KEY_ALPHA = "hud_alpha_int"
+        internal const val KEY_SCALE = OverlayOptions.SCALE
+        internal const val KEY_ALPHA = OverlayOptions.ALPHA
         private const val KEY_VERT = "hud_vertical"
         private const val KEY_ALIGN_RIGHT = "hud_align_right"
         private const val DEFAULT_POS = 16f
@@ -439,9 +446,8 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         fun isOptionEnabled(prefs: HudSettings, bit: Int): Boolean =
             prefs.getBoolean(METRIC_PREFIX + bit, SHOW_DEFAULT and bit != 0)
 
-        fun setOptionPreference(prefs: HudSettings, bit: Int, enabled: Boolean) {
+        fun setOptionPreference(prefs: HudSettings, bit: Int, enabled: Boolean) =
             prefs.put(METRIC_PREFIX + bit to enabled)
-        }
 
         fun getSavedScalePercent(prefs: HudSettings): Int = Math.round(prefs.getFloat(KEY_SCALE, 1f) * 50f)
         fun getSavedAlphaPercent(prefs: HudSettings): Int = prefs.getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT)

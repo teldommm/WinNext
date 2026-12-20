@@ -30,10 +30,11 @@ internal class SessionHud(
     }
 
     fun attachSidebar(sidebar: IngameSidebarController, enableLogs: Boolean, showLogs: () -> Unit) {
-        val currentMode = when {
-            modernHud != null -> 2
-            classicHud != null -> 1
-            else -> prefs.mode
+        val currentMode = prefs.mode
+        fun saveMode(mode: Int): Boolean {
+            if (prefs.put("hudMode" to mode)) return true
+            attachSidebar(sidebar, enableLogs, showLogs)
+            return false
         }
         val state = HudPanelState(
             prefs, currentMode != 0, prefs.modern, HudView.getSavedScalePercent(prefs),
@@ -43,6 +44,7 @@ internal class SessionHud(
         HudSidebarPanelHost.attach(sidebar, R.id.LLSubFPS, state, object : HudPanelCallbacks {
             override fun onHudMasterToggled(enabled: Boolean, styleIsModern: Boolean) {
                 val style = if (!enabled) 0 else if (styleIsModern) 2 else 1
+                if (!saveMode(style)) return
                 if (enabled) {
                     enableHudLazily(style)
                 } else {
@@ -50,24 +52,25 @@ internal class SessionHud(
                     modernHud?.disableByUser()
                     renderer.setFrameRating(null)
                 }
-                saveHudMode(style)
             }
 
             override fun onStyleChanged(isModern: Boolean) {
                 val style = if (isModern) 2 else 1
+                if (!saveMode(style)) return
                 classicHud?.disableByUser()
                 modernHud?.disableByUser()
                 enableHudLazily(style)
-                saveHudMode(style)
             }
 
             override fun onHudScale(percent: Int, commit: Boolean, isModern: Boolean) {
                 val scale = percent / 50f
-                if (isModern) modernHud?.setHudScale(scale, commit) else classicHud?.setHudScale(scale, commit)
+                val saved = if (isModern) modernHud?.setHudScale(scale, commit) else classicHud?.setHudScale(scale, commit)
+                if (saved == false) attachSidebar(sidebar, enableLogs, showLogs)
             }
 
             override fun onHudAlpha(percent: Int, commit: Boolean, isModern: Boolean) {
-                if (isModern) modernHud?.setHudAlpha(percent / 100f, commit) else classicHud?.setHudAlpha(percent / 100f, commit)
+                val saved = if (isModern) modernHud?.setHudAlpha(percent / 100f, commit) else classicHud?.setHudAlpha(percent / 100f, commit)
+                if (saved == false) attachSidebar(sidebar, enableLogs, showLogs)
             }
 
             override fun onShowLogs() {
@@ -96,9 +99,5 @@ internal class SessionHud(
             hud.enableByUser()
             renderer.setFrameRating(hud)
         }
-    }
-
-    private fun saveHudMode(mode: Int) {
-        prefs.put("hudMode" to mode)
     }
 }

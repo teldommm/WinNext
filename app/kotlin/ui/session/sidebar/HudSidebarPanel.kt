@@ -146,8 +146,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                         label = uiStr(R.string.ui_hud_outline),
                         checked = modernOutline,
                         onCheckedChange = {
-                            modernOutline = it
-                            prefs.put(HudView.KEY_OUTLINE to it)
+                            if (prefs.put(HudView.KEY_OUTLINE to it)) modernOutline = it
                         }
                     )
                 }
@@ -199,8 +198,7 @@ private fun MetricCheckbox(prefs: HudSettings, label: String, bit: Int, modifier
         modifier = modifier
             .heightIn(min = 40.dp)
             .toggleable(value = checked, role = Role.Checkbox) {
-                checked = it
-                HudView.setOptionPreference(prefs, bit, it)
+                if (HudView.setOptionPreference(prefs, bit, it)) checked = it
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -228,8 +226,7 @@ private fun DualCellRow(prefs: HudSettings) {
         label = uiStr(R.string.ui_dual_cell_correction),
         checked = checked,
         onCheckedChange = {
-            checked = it
-            prefs.put(HudView.KEY_DUAL_CELL to it)
+            if (prefs.put(HudView.KEY_DUAL_CELL to it)) checked = it
         }
     )
 }

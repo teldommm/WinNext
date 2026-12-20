@@ -86,7 +86,6 @@ object InputSidebarPanelHost {
 @Composable
 private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallbacks) {
     fun choose(id: Int) {
-        if (state.selectedProfileId == id) return
         state.selectedProfileId = id
         callbacks.onProfile(id)
     }
@@ -136,23 +135,25 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     checked = state.showTouchscreenControls,
                     onCheckedChange = ::touch
                 )
-                // Fades the controls out after 5 s idle; the next touch only brings them back.
-                SidebarInlineToggle(
-                    label = stringResource(R.string.enable_touchscreen_timeout),
-                    checked = state.touchscreenTimeout,
-                    onCheckedChange = {
-                        state.touchscreenTimeout = it
-                        callbacks.onTouchscreenTimeout(it)
-                    }
-                )
-                SidebarInlineToggle(
-                    label = stringResource(R.string.enable_touchscreen_haptics),
-                    checked = state.touchscreenHaptics,
-                    onCheckedChange = {
-                        state.touchscreenHaptics = it
-                        callbacks.onFeedback(it)
-                    }
-                )
+                if (state.showTouchscreenControls) {
+                    // Fades the controls out after 5 s idle; the next touch only brings them back.
+                    SidebarInlineToggle(
+                        label = stringResource(R.string.enable_touchscreen_timeout),
+                        checked = state.touchscreenTimeout,
+                        onCheckedChange = {
+                            state.touchscreenTimeout = it
+                            callbacks.onTouchscreenTimeout(it)
+                        }
+                    )
+                    SidebarInlineToggle(
+                        label = stringResource(R.string.enable_touchscreen_haptics),
+                        checked = state.touchscreenHaptics,
+                        onCheckedChange = {
+                            state.touchscreenHaptics = it
+                            callbacks.onFeedback(it)
+                        }
+                    )
+                }
             }
         }
 

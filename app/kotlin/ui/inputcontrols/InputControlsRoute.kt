@@ -34,6 +34,8 @@ import org.json.JSONObject
 import storage.FileUtils
 import storage.network.HttpUtils
 import storage.network.RemoteSources
+import container.ContainerManager
+import input.controls.ProfileUsage
 import ui.ThemedAlertHost
 import ui.ThemedLoadingOverlayHost
 import ui.filemanager.FilePickerDialog
@@ -165,7 +167,7 @@ internal class InputControlsScreenState(
             val trimmed = name.trim()
             val manager = manager
             if (trimmed.isEmpty() || manager == null) return@prompt
-            currentProfile = manager.createProfile(trimmed)
+            currentProfile = manager.createProfile(trimmed) ?: return@prompt profileError()
             rebuild()
             onOpenEditor()
             WinToast.show(activity, uiStr(R.string.ui_profile_created, trimmed), Toast.LENGTH_SHORT)
@@ -177,8 +179,12 @@ internal class InputControlsScreenState(
         ThemedAlertHost.prompt(activity, uiStr(R.string.ui_profile_name), profile.name, uiStr(R.string.ui_save)) { name ->
             val trimmed = name.trim()
             if (trimmed.isEmpty()) return@prompt
+            val old = profile.name
             profile.name = trimmed
-            profile.save()
+            if (!profile.save()) {
+                profile.name = old
+                return@prompt profileError()
+            }
             rebuild()
             WinToast.show(activity, uiStr(R.string.ui_profile_renamed_to, trimmed), Toast.LENGTH_SHORT)
         }
@@ -193,7 +199,7 @@ internal class InputControlsScreenState(
             uiStr(R.string.duplicate),
             {
                 val manager = manager ?: return@confirm
-                currentProfile = manager.duplicateProfile(profile) ?: return@confirm
+                currentProfile = manager.duplicateProfile(profile) ?: return@confirm profileError()
                 rebuild()
                 if (profile.isTemplate) onOpenEditor()
                 WinToast.show(activity, uiStr(R.string.ui_profile_duplicated), Toast.LENGTH_SHORT)
@@ -201,22 +207,49 @@ internal class InputControlsScreenState(
         )
     }
 
+    private fun profileError() = WinToast.show(activity, "Could not save the profile.")
+
     override fun onRemoveProfile() {
         val profile = requireProfile() ?: return
-        ThemedAlertHost.confirm(
-            activity,
-            uiStr(R.string.ui_remove_profile_2),
-            uiStr(R.string.ui_do_you_want_to_remove_this_profile),
-            uiStr(R.string.remove),
-            {
-                val manager = manager ?: return@confirm
-                manager.removeProfile(profile)
-                currentProfile = null
-                rebuild()
-                WinToast.show(activity, uiStr(R.string.ui_profile_removed, profile.name), Toast.LENGTH_SHORT)
-            },
-            true
-        )
+        val context = activity.applicationContext
+        scope.launch {
+            val usage = withContext(Dispatchers.IO) {
+                runCatching { ProfileUsage.read(ContainerManager(context), profile.id) }.getOrNull()
+            } ?: return@launch WinToast.show(activity, "Could not check profile usage.")
+            if (currentProfile?.id != profile.id || activity.isFinishing) return@launch
+            fun remove(replacement: Int?) {
+                scope.launch {
+                    val deleted = withContext(Dispatchers.IO) {
+                        runCatching { usage.replaceAndDelete(context, profile.id, replacement) }.getOrDefault(false)
+                    }
+                    if (deleted) {
+                        if (currentProfile?.id == profile.id) currentProfile = null
+                        WinToast.show(activity, uiStr(R.string.ui_profile_removed, profile.name))
+                    } else {
+                        WinToast.show(activity, "Profile kept. Check assignments and close any running games before retrying.")
+                    }
+                    reload()
+                }
+            }
+            if (usage.containers.isEmpty() && usage.games.isEmpty()) {
+                ThemedAlertHost.confirm(activity, uiStr(R.string.ui_remove_profile_2),
+                    uiStr(R.string.ui_do_you_want_to_remove_this_profile), uiStr(R.string.remove), { remove(null) }, true)
+            } else {
+                val choices = mutableListOf<ThemedAlertHost.Option>()
+                if (usage.games.isNotEmpty()) {
+                    val label = if (usage.containers.isEmpty()) "Use container settings" else "Games inherit · Containers off"
+                    choices.add(ThemedAlertHost.Option(label, { remove(null) }))
+                }
+                choices.add(ThemedAlertHost.Option("Turn off", { remove(0) }))
+                manager?.getProfiles()?.filter { !it.isTemplate && it.id != profile.id }?.forEach { other ->
+                    choices.add(ThemedAlertHost.Option("Use ${other.name} (#${other.id})", { remove(other.id) }))
+                }
+                ThemedAlertHost.choice(activity, "Delete ${profile.name}?",
+                    "Direct assignments · ${usage.games.size} games, ${usage.containers.size} containers. " +
+                        "Choose a replacement to delete this profile. Inherited games follow their container.",
+                    choices)
+            }
+        }
     }
 
     override fun onImportProfile() {
@@ -273,7 +306,10 @@ internal class InputControlsScreenState(
             uiStr(R.string.remove),
             {
                 profile.removeController(controller)
-                profile.save()
+                if (!profile.save()) {
+                    reload()
+                    return@confirm profileError()
+                }
                 rebuild()
                 WinToast.show(activity, uiStr(R.string.ui_controller_removed), Toast.LENGTH_SHORT)
             },

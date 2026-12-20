@@ -1,7 +1,6 @@
 package ui.settings
 
-import ui.hud.HudView
-import ui.hud.FrameRating
+import ui.hud.OverlayOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -16,9 +15,7 @@ import ui.theme.TablerIcons
 import kotlin.math.roundToInt
 
 internal val controlKeys = InputDefaults.fields.keys + (0 until WinHandler.MAX_CONTROLLERS).map { "vibration_slot_$it" }
-internal val launchKeys = controlKeys + setOf(
-    HudView.KEY_SCALE, HudView.KEY_ALPHA, FrameRating.KEY_SCALE, FrameRating.KEY_ALPHA,
-    "hudMode", "panelLeft", "panelOpacity", "panelStats", "panelEdge", "panelRememberTab")
+internal val launchKeys = controlKeys + OverlayOptions.keys
 
 @Composable
 internal fun LaunchInputFields(
@@ -31,7 +28,9 @@ internal fun LaunchInputFields(
     profiles.filterKeys { it != "0" }.forEach { (id, name) ->
         choices[id] = if (names[name] == 1 && name != "Off") name else "$name (#$id)"
     }
-    fun value(key: String) = local[key] ?: parent[key]?.takeIf { it.isNotBlank() } ?: InputDefaults.fields[key] ?: "1"
+    val resolved = InputDefaults.resolve({ parent[it].orEmpty() }, { local[it].orEmpty() })
+    val options = resolved.options()
+    fun value(key: String) = options[key] ?: sequenceOf(local[key], parent[key]).firstOrNull { it == "0" || it == "1" } ?: "1"
     @Composable fun field(key: String, title: String, options: Map<String, String>? = null, range: IntRange? = null) {
         LaunchField(key, title, value(key), game && key in local, options, range, change)
     }
@@ -42,18 +41,22 @@ internal fun LaunchInputFields(
             Text("Select a profile to display touch controls.", Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        field("showControls", "Touch controls")
-        field("controlsOpacity", "Controls opacity", range = 0..100)
-        field("touchFeedback", "Touch feedback")
-        field("autoHide", "Auto-hide controls")
+        if (resolved.profile > 0 && resolved.profile.toString() in choices) {
+            field("showControls", "Touch controls")
+            if (resolved.showControls) {
+                field("controlsOpacity", "Controls opacity", range = 0..100)
+                field("touchFeedback", "Touch feedback")
+                field("autoHide", "Auto-hide controls")
+            }
+        }
     }
     SettingsCard {
         field(InputDefaults.MODE, "Touch mode", mapOf("0" to "Trackpad", "1" to "Touchscreen", "2" to "Off"))
         field(InputDefaults.SPEED, "Cursor speed", range = 10..200)
-        field("tapToClick", "Tap to click")
+        if (resolved.mode != 2) field("tapToClick", "Tap to click")
         field(InputDefaults.RELATIVE, "Relative mouse")
         field("cursorLock", "Mouse capture")
-        field("hideCursor", "Hide cursor")
+        if (resolved.mode != 2) field("hideCursor", "Hide cursor")
         field(InputDefaults.WARP, "Mouse warp override", mapOf("disable" to "Disable", "enable" to "Enable", "force" to "Force"))
     }
     SettingsCard {

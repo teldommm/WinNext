@@ -128,19 +128,27 @@ class Shortcut internal constructor(
 
     internal fun hasPendingSettings(): Boolean = synchronized(Shortcut::class.java) { pendingExtras.isNotEmpty() }
 
-    internal fun saveOptions(vararg changes: Pair<String, String?>): Boolean =
-        GuestProcesses.withContainerEdits(container.id) { saveLiveOptions(*changes) } ?: false
+    internal fun saveEdit(change: Shortcut.() -> Unit): Boolean =
+        GuestProcesses.withContainerEdits(container.id) { saveLiveEdit(change) } ?: false
 
-    /** The running game already owns the container. Discard failed edits before the next write. */
+    internal fun saveOptions(vararg changes: Pair<String, String?>): Boolean =
+        saveEdit { changes.forEach { (key, value) -> putExtra(key, value) } }
+
+    /** The running game already owns the container. */
     internal fun saveLiveOptions(vararg changes: Pair<String, String?>): Boolean =
+        saveLiveEdit { changes.forEach { (key, value) -> putExtra(key, value) } }
+
+    private fun saveLiveEdit(change: Shortcut.() -> Unit): Boolean =
         synchronized(Shortcut::class.java) {
-            val before = pendingExtras.toMap()
-            val options = changes.associate { it.first to getExtra(it.first, null) }
-            changes.forEach { (key, value) -> putExtra(key, value) }
+            val previous = pendingExtras.toMap()
+            change()
             if (saveSessionData()) return@synchronized true
-            options.forEach(::putExtra)
+            // Retain pre-existing drafts, including explicit removals, but discard this failed edit.
+            for (key in pendingExtras.keys.toList()) {
+                putExtra(key, if (key in previous) previous[key] else persistedExtras[key])
+            }
             pendingExtras.clear()
-            pendingExtras.putAll(before)
+            pendingExtras.putAll(previous)
             false
         }
 
@@ -301,18 +309,10 @@ class Shortcut internal constructor(
         return if (value.isEmpty()) container.getSurfaceFormat() else SurfaceFormat.fromId(value)
     }
 
-    private fun putOverride(key: String, value: String, parent: String) =
-        putExtra(key, value.takeUnless { it == parent })
-
-    private fun putFlag(key: String, enabled: Boolean, parent: Boolean) =
-        putExtra(key, when {
-            enabled == parent -> null
-            enabled -> "1"
-            else -> "0"
-        })
+    private fun putFlag(key: String, enabled: Boolean) = putExtra(key, if (enabled) "1" else "0")
 
     fun setSurfaceFormat(format: SurfaceFormat?) {
-        putOverride("surfaceFormat", (format ?: SurfaceFormat.DEFAULT).id, container.getSurfaceFormat().id)
+        putExtra("surfaceFormat", (format ?: SurfaceFormat.DEFAULT).id)
     }
 
     fun isSurfaceUbwc(): Boolean = when (val value = getExtra("surfaceUbwc")) {
@@ -320,10 +320,10 @@ class Shortcut internal constructor(
         else -> value == "1"
     }
 
-    fun setSurfaceUbwc(enabled: Boolean) = putFlag("surfaceUbwc", enabled, container.isSurfaceUbwc())
+    fun setSurfaceUbwc(enabled: Boolean) = putFlag("surfaceUbwc", enabled)
 
     fun isPerfHintEnabled(): Boolean = getExtra("perfHint", null)?.let { it == "1" } ?: container.isPerfHintEnabled()
-    fun setPerfHintEnabled(enabled: Boolean) = putFlag("perfHint", enabled, container.isPerfHintEnabled())
+    fun setPerfHintEnabled(enabled: Boolean) = putFlag("perfHint", enabled)
 
     fun getDisplayMode(): Int {
         val mode = getExtra("displayMode").singleOrNull()?.minus('0')
@@ -334,23 +334,23 @@ class Shortcut internal constructor(
     }
 
     fun setDisplayMode(value: Int) {
-        putOverride("displayMode", value.toString(), container.displayMode.toString())
+        putExtra("displayMode", value.toString())
     }
 
     fun getRendererPresentMode(): String =
         getExtra("rendererPresentMode").ifEmpty { container.rendererPresentMode }
 
     fun setRendererPresentMode(value: String?) =
-        putOverride("rendererPresentMode", value ?: "fifo", container.rendererPresentMode)
+        putExtra("rendererPresentMode", value ?: "fifo")
 
     fun getRendererSwapRB(): Boolean =
         getExtra("rendererSwapRB", null)?.let { it == "1" } ?: container.rendererSwapRB
 
-    fun setRendererSwapRB(enabled: Boolean) = putFlag("rendererSwapRB", enabled, container.rendererSwapRB)
+    fun setRendererSwapRB(enabled: Boolean) = putFlag("rendererSwapRB", enabled)
 
     fun getRendererDriverId(): String = getExtra("rendererDriverId", null) ?: container.rendererDriverId
     fun setRendererDriverId(value: String?) =
-        putOverride("rendererDriverId", value.orEmpty(), container.rendererDriverId)
+        putExtra("rendererDriverId", value.orEmpty())
 
     fun getRendererFilterMode(): Int {
         val value = getExtra("rendererFilterMode")

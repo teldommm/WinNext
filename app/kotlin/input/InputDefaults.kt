@@ -36,6 +36,16 @@ internal data class InputDefaults(
         )
     }
 
+    fun options(): Map<String, String> {
+        fun Boolean.flag() = if (this) "1" else "0"
+        return mapOf(
+            PROFILE to profile.toString(), SPEED to speed.toString(), MODE to mode.toString(),
+            RELATIVE to relative.flag(), WARP to warp, "cursorLock" to capture.flag(),
+            "tapToClick" to tap.flag(), "hideCursor" to hideCursor.flag(), "showControls" to showControls.flag(),
+            "touchFeedback" to feedback.flag(), "autoHide" to autoHide.flag(), "controlsOpacity" to opacity.toString()
+        )
+    }
+
     companion object {
         const val PROFILE = "controlsProfile"
         const val SPEED = "cursorSpeedPercent"
@@ -43,17 +53,13 @@ internal data class InputDefaults(
         const val RELATIVE = "enableRelativeMouse"
         const val WARP = "mouseWarpOverride"
 
-        val fields = mapOf(
-            PROFILE to "0", SPEED to "100", MODE to "0", RELATIVE to "0", WARP to "disable",
-            "cursorLock" to "1", "tapToClick" to "1", "hideCursor" to "0",
-            "showControls" to "1", "touchFeedback" to "0", "autoHide" to "0", "controlsOpacity" to "85"
-        )
-
         private val base = InputDefaults(
             profile = 0, speed = 100, mode = 0, relative = false, tap = true,
             hideCursor = false, warp = "disable", showControls = true,
             feedback = false, capture = true, autoHide = false, opacity = 85
         )
+
+        val fields = base.options()
 
         fun resolve(container: (String) -> String, game: (String) -> String): InputDefaults =
             base.overlay(container).overlay(game)

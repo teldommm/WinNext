@@ -52,13 +52,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import platform.DefaultVersion
-import runtime.LaunchEnvironment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import runtime.RuntimeSelection
 import runtime.TranslatorPresets
 import runtime.cpu.GameThreadHints
-import runtime.guest.GuestProcesses
 import runtime.guest.WinHandler
-import storage.FileUtils
 import ui.components.EditorCategoryLayout
 import ui.components.editorCategoryLabel
 import ui.components.loadEditorSoundFonts
@@ -116,7 +116,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         if (state.runtime.isBlank()) state.runtime = runtimeOptions.firstOrNull { it.installed }?.id.orEmpty()
     }
     LaunchedEffect(editing?.id, state.driverVersion) {
-        if (!state.openGlDefaultInitialized) {
+        if (editing == null && !state.openGlDefaultInitialized) {
             if (OpenGLDriverDefaults.isTurnipDriver(state.driverVersion)) state.graphicsDriver = "freedreno"
             state.openGlDefaultInitialized = true
         }
@@ -223,82 +223,16 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         }
     }
 
-    fun saveExisting(container: Container) {
-        val previousEnvironment = LaunchEnvironment.configured(container, null).toString()
-        if (previousEnvironment != state.envVars) {
-            val current = Container(container.id, container.manager).apply {
-                rootDir = container.rootDir
-                loadData(JSONObject(FileUtils.readString(container.configFile)))
-            }
-            if (LaunchEnvironment.configured(current, null).toString() != previousEnvironment) {
-                throw java.io.IOException("The container environment changed in another editor")
-            }
+    if (editing != null) {
+        val edits = ContainerEdits(state, arm64)
+        val writer = remember(state) { ContainerWriter(editing, edits) }
+        val latestArm by rememberUpdatedState(arm64)
+        LaunchedEffect(writer, edits.values, arm64) {
+            delay(300)
+            withContext(Dispatchers.IO) { writer.flush(edits) }
         }
-        container.name = state.name.trim().ifBlank { container.name }
-        container.screenSize = normalizeResolution(state.screen)
-        container.setEnvVars(state.envVars)
-        container.drives = state.drives
-        container.cpuList = state.cpu64.indices.filter { state.cpu64[it] }.joinToString(",")
-        container.cpuListWoW64 = state.cpu32.indices.filter { state.cpu32[it] }.joinToString(",")
-        container.isSyncCpuTopology = state.syncCpu
-        container.putExtra("threadPlacement", if (state.threadPlacement) "1" else "0")
-        container.putExtra(GameThreadHints.EXTRA_ENABLED, if (state.threadHints) "1" else "0")
-        container.putExtra(GpuTurbo.EXTRA_ENABLED, if (state.gpuTurbo) "1" else "0")
-        container.graphicsDriver = state.graphicsDriver
-        container.graphicsDriverConfig = state.graphicsConfig
-        container.setRendererPresentMode(state.rendererPresentMode)
-        container.rendererSwapRB = state.rendererSwapRB
-        container.setRendererDriverId(state.rendererDriver)
-        container.setSurfaceFormat(state.surfaceFormat)
-        container.setSurfaceUbwc(state.surfaceUbwc)
-        container.putExtra("perfHint", if (state.perfHint) "1" else "0")
-        container.putExtra(VulkanPacer.EXTRA_ENABLED, if (state.vulkanPacer) "1" else "0")
-        container.dxWrapper = state.wrapper
-        container.setDXWrapperConfig(state.wrapperConfig)
-        container.audioDriver = state.audio
-        state.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) container.putExtra(key, value) }
-        container.putExtra(DirectAudioDriver.EXTRA_MIC, if (state.directAudioMic) "1" else "0")
-        container.emulator = RuntimeSelection.storedEmulator(arm64, state.emulator)
-        container.winComponents = serializeContainerComponents(state.components)
-        container.displayMode = state.displayMode
-        state.launchOptions.forEach { (key, value) -> container.putExtra(key, value) }
-        container.isExclusiveXInput = state.exclusive
-        container.putExtra(DirectXInput.EXTRA_ENABLED, if (state.directXInput) "1" else "0")
-        var inputType = 0
-        if (state.xinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
-        if (state.dinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
-        container.inputType = inputType
-        container.startupSelection = state.startup.toByte()
-        container.box64Version = state.boxVersion
-        container.box64Preset = state.boxPreset
-        container.fexCoreVersion = state.fexVersion
-        container.fexCorePreset = state.fexPreset
-        container.isForceSsbs = state.forceSsbs
-        container.desktopTheme = containerDesktopThemeValue(state.desktopTheme, state.desktopBackground, state.wallpaperStamp)
-        container.midiSoundFont = state.soundFont
-        container.lcAll = state.locale
-        if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
-        state.applyVideoChanges(container)
-        container.rendererFilterMode = state.video.filter
-        container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
-        container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
-        if (!container.saveData()) throw java.io.IOException("Cannot save container configuration")
-    }
-
-    val fingerprint = state.fingerprint()
-    LaunchedEffect(editing?.id, fingerprint, arm64) {
-        if (editing == null) return@LaunchedEffect
-        if (!GuestProcesses.acquireContainerEdit(editing.id)) {
-            WinToast.show(context, uiStr(R.string.ui_container_operation_busy), Toast.LENGTH_SHORT)
-            return@LaunchedEffect
-        }
-        try {
-            saveExisting(editing)
-        } catch (error: Exception) {
-            android.util.Log.w("ContainerEditor", "Could not save container ${editing.id}", error)
-            WinToast.show(context, uiStr(R.string.ui_container_save_failed), Toast.LENGTH_LONG)
-        } finally {
-            GuestProcesses.releaseContainerEdit(editing.id)
+        DisposableEffect(writer) {
+            onDispose { writer.flush(ContainerEdits(state, latestArm), closing = true) }
         }
     }
 
