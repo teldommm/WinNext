@@ -169,6 +169,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             iconPath = iconPath,
             fallbackIcon = LibraryImageCache.load(iconPath) ?: shortcut.icon,
             favorite = shortcut.getExtra("favorite", "0") == "1",
+            lastRunAt = shortcut.getExtra("lastRunAt").toLongOrNull() ?: 0L,
         )
     }
 

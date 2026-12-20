@@ -36,7 +36,8 @@ data class LibraryItem(
     val bannerPath: String?,
     val iconPath: String?,
     val fallbackIcon: Bitmap?,
-    val favorite: Boolean
+    val favorite: Boolean,
+    val lastRunAt: Long = 0L
 )
 
 @Stable
@@ -153,7 +154,13 @@ internal fun LibraryContent(controller: LibraryComposeController, callbacks: Lib
     }
 }
 
+internal enum class LibraryFilter { All, Favorites, Recent }
 
-internal fun visibleShortcuts(items: List<LibraryItem>, query: String): List<LibraryItem> =
-    items.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
-        .sortedByDescending { it.favorite }
+internal fun visibleShortcuts(items: List<LibraryItem>, query: String, filter: LibraryFilter): List<LibraryItem> {
+    val matches = if (query.isBlank()) items else items.filter { it.name.contains(query, ignoreCase = true) }
+    return when (filter) {
+        LibraryFilter.All -> matches
+        LibraryFilter.Favorites -> matches.filter { it.favorite }
+        LibraryFilter.Recent -> matches.filter { it.lastRunAt > 0L }.sortedByDescending { it.lastRunAt }
+    }
+}

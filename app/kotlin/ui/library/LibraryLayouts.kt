@@ -119,6 +119,9 @@ import ui.shell.LandscapeStatusCluster
 import ui.shell.MainActivity
 import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
+import androidx.compose.runtime.saveable.rememberSaveable
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
@@ -146,7 +149,8 @@ internal fun LibraryRoot(
     BackHandler(enabled = active && searching) { closeSearch() }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    val visible = remember(items, query) { visibleShortcuts(items, query) }
+    var filter by rememberSaveable { mutableStateOf(LibraryFilter.All) }
+    val visible = remember(items, query, filter) { visibleShortcuts(items, query, filter) }
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activity = LocalContext.current.findActivity() as? MainActivity
@@ -159,12 +163,28 @@ internal fun LibraryRoot(
         } else {
             LibraryPortraitHeader(activity, grid, query, cb)
         }
+        SelectionTabs(
+            tabs = listOf(
+                SelectionTab(LibraryFilter.All, stringResource(R.string.ui_filter_all)),
+                SelectionTab(LibraryFilter.Favorites, stringResource(R.string.ui_filter_favorites)),
+                SelectionTab(LibraryFilter.Recent, stringResource(R.string.ui_filter_recent))
+            ),
+            selected = filter,
+            modifier = Modifier.padding(bottom = 8.dp)
+        ) { next ->
+            if (next != filter) {
+                filter = next
+                listState.requestScrollToItem(0)
+                gridState.requestScrollToItem(0)
+            }
+        }
         if (visible.isEmpty()) {
-            if (query.isNotBlank()) {
+            if (query.isNotBlank() || items.isNotEmpty()) {
                 FadeInOnShow {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            stringResource(R.string.ui_no_games_match_search),
+                            stringResource(if (query.isNotBlank()) R.string.ui_no_games_match_search
+                                else R.string.ui_no_games_in_section),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
