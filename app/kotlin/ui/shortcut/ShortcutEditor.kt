@@ -32,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +78,6 @@ import java.io.File
 
 private val saveProfileRenames = ApplicationTasks(1)
 
-private data class ShortcutCategoryItem(val label: String, val icon: ImageVector)
 
 @Composable
 internal fun ShortcutEditor(
@@ -301,15 +299,7 @@ internal fun ShortcutEditor(
     }
 
     var category by remember { mutableStateOf("Launch") }
-    val categories = listOf(
-        ShortcutCategoryItem("Launch", TablerIcons.PlayerPlay),
-        ShortcutCategoryItem("Graphics", TablerIcons.DeviceDesktop),
-        ShortcutCategoryItem("Compatibility", TablerIcons.Adjustments),
-        ShortcutCategoryItem("Audio", TablerIcons.Music),
-        ShortcutCategoryItem("Input", TablerIcons.DeviceGamepad),
-        ShortcutCategoryItem("Variables", TablerIcons.Terminal),
-        ShortcutCategoryItem("Advanced", TablerIcons.Settings)
-    )
+    val categories = listOf("Launch", "Graphics", "Compatibility", "Audio", "Input", "Variables", "Advanced")
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
     Scaffold(
@@ -327,10 +317,7 @@ internal fun ShortcutEditor(
         }
     ) { padding ->
         EditorCategoryLayout(
-            entries = categories.map {
-                val label = editorCategoryLabel(it.label)
-                CategoryNavEntry(it.label, label, it.icon)
-            },
+            entries = categories.map { CategoryNavEntry(it, editorCategoryLabel(it)) },
             selected = category,
             onSelect = { category = it },
             landscape = landscape,

@@ -1,15 +1,14 @@
 package ui.inputcontrols
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +38,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,8 +58,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -188,10 +184,10 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
             Spacer(Modifier.height(14.dp))
             SidebarCaption(uiStr(R.string.orientation))
             Spacer(Modifier.height(6.dp))
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SegmentButton(uiStr(R.string.horizontal), !model.verticalOrientation, Modifier.weight(1f)) { cb.onOrientationChanged(false) }
-                SegmentButton(uiStr(R.string.vertical), model.verticalOrientation, Modifier.weight(1f)) { cb.onOrientationChanged(true) }
-            }
+            SelectionTabs(listOf(
+                SelectionTab(false, uiStr(R.string.horizontal)),
+                SelectionTab(true, uiStr(R.string.vertical))
+            ), model.verticalOrientation, equalWidth = true, onSelect = { cb.onOrientationChanged(it) })
         }
 
         RevealSection(visible = model.showColumns) {
@@ -297,23 +293,6 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
             }
         }
         Spacer(Modifier.height(4.dp))
-    }
-}
-
-@Composable
-private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier.heightIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(if (selected) colors.primaryContainer else colors.onSurface.copy(alpha = .055f))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
-            textAlign = TextAlign.Center)
     }
 }
 

@@ -1,21 +1,12 @@
 package ui.theme
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -34,10 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -52,59 +39,7 @@ internal fun translucentControlFill(): Color {
     return controlAccentColor().copy(alpha = .15f)
 }
 
-@Composable
-internal fun FilterPillRow(
-    state: SlidingPillState,
-    selectedKey: Any,
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit
-) {
-    SlidingPillHost(state, selectedKey, translucentControlFill(), 14.dp, modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
-    }
-}
-
-@Composable
-internal fun FilterPillChip(
-    state: SlidingPillState,
-    key: Any,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val contentColor by animateColorAsState(
-        if (selected) colors.primary else colors.onSurfaceVariant,
-        animationSpec = tween(WinZMotion.DurationSelectionTint),
-        label = "filter chip text"
-    )
-    val outline by animateColorAsState(
-        if (selected) colors.primary.copy(alpha = .55f) else hairlineColor(),
-        animationSpec = tween(WinZMotion.DurationSelectionTint),
-        label = "filter chip outline"
-    )
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.semantics {
-            this.selected = selected
-            role = Role.RadioButton
-        },
-        shape = WinZShapes.Medium,
-        color = Color.Transparent,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, outline)
-    ) {
-        // Measure the outlined chip inside Surface's expanded touch target.
-        Box(Modifier.slidingPillTarget(state, key)) {
-            Text(label, Modifier.padding(horizontal = 15.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-// Sliding selection pill — one highlight shape that travels between the items of an exclusive
-// group (bottom/landscape navigation, Shortcuts / Containers chips) instead of every item
-// fading its own highlight in and out, which reads as the pill "teleporting".
-//
+// A single moving highlight for navigation and tab indicators.
 // Usage:
 //     val pill = rememberSlidingPillState()
 //     SlidingPillHost(pill, selectedKey, color, cornerRadius) {

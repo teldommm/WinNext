@@ -1,11 +1,10 @@
 package steam
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import android.content.Intent
 import android.os.Bundle
-import android.widget.ImageView
-import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,10 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,20 +25,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import app.resources.R
-import com.bumptech.glide.Glide
-import container.ContainerManager
-import org.json.JSONObject
 import ui.applyAppFullscreen
-import ui.session.XServerDisplayActivity
 import ui.theme.FadeInOnShow
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.WinZSpinner
 import ui.theme.WinZTheme
-import ui.theme.controlAccentColor
 import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
@@ -106,9 +96,9 @@ class SteamActivity : ImmersiveSteamActivity() {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         val form: @Composable () -> Unit = {
-                    SteamSegmented(
-                        listOf(SteamTabItem(0, uiStr(R.string.steam_login_account), TablerIcons.User), SteamTabItem(1, uiStr(R.string.steam_login_qr), TablerIcons.QrCode)),
-                        if (qr) 1 else 0, { index ->
+                    SelectionTabs(
+                        listOf(SelectionTab(0, uiStr(R.string.steam_login_account)), SelectionTab(1, uiStr(R.string.steam_login_qr))),
+                        if (qr) 1 else 0, equalWidth = true, onSelect = { index ->
                             val value = index == 1
                             if (qr != value) { SteamSession.cancelLogin(); password = ""; code = ""; qr = value }
                         })

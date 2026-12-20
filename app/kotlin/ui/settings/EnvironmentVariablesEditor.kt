@@ -1,18 +1,17 @@
 package ui.settings
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
 import ui.theme.TablerIcons
 import ui.theme.PreferenceValue
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,11 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,7 +56,6 @@ import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogScrollBody
 import ui.theme.ThemedDialogTitle
-import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.accentCheckboxColors
 import ui.theme.controlAccentColor
@@ -499,49 +492,10 @@ private fun AddEnvironmentVariableDialog(
 
 @Composable
 private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) -> Unit) {
-    val accent = controlAccentColor()
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = preferenceEdge()
-    ) {
-        // The accent pill slides between the two options instead of jumping.
-        val slide by animateFloatAsState(if (mode == AddMode.PRESET) 0f else 1f, tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing), label = "modeSlide")
-        val pillRadius = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
-        Row(
-            Modifier.padding(3.dp).drawBehind {
-                val w = size.width / 2f
-                drawRoundRect(accent.copy(alpha = .15f), topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(pillRadius))
-            }
-        ) {
-            listOf(AddMode.PRESET to uiStr(R.string.preset), AddMode.CUSTOM to uiStr(R.string.ui_custom)).forEach { (m, label) ->
-                val selected = m == mode
-                val enabled = m != AddMode.PRESET || presetEnabled
-                val textColor by animateColorAsState(
-                    when {
-                        selected -> accent
-                        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                    tween(220), label = "modeText"
-                )
-                Surface(
-                    onClick = { onMode(m) },
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f),
-                    shape = WinZShapes.Small,
-                    color = Color.Transparent
-                ) {
-                    Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            if (m == AddMode.PRESET && !presetEnabled) uiStr(R.string.ui_all_added, label) else label,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = textColor
-                        )
-                    }
-                }
-            }
-        }
-    }
+    val preset = uiStr(R.string.preset)
+    SelectionTabs(listOf(
+        SelectionTab(AddMode.PRESET, if (presetEnabled) preset else uiStr(R.string.ui_all_added, preset),
+            enabled = presetEnabled),
+        SelectionTab(AddMode.CUSTOM, uiStr(R.string.ui_custom))
+    ), mode, equalWidth = true, onSelect = onMode)
 }

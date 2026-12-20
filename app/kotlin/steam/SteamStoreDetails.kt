@@ -1,5 +1,7 @@
 package steam
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -12,7 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -164,7 +164,7 @@ internal fun SteamStoreDetails(
         if (tab == 1 && state.signedIn && !state.gameActive) SteamUserData.refreshAchievements(context, id)
     }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        SteamTabRow(tabs.mapIndexed { index, title -> SteamTabItem(index, title) }, tab) { tab = it }
+        SelectionTabs(tabs.mapIndexed { index, title -> SelectionTab(index, title) }, tab, contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
         val scroll = rememberScrollState()
         LaunchedEffect(tab) { if (scroll.value > 0) scroll.animateScrollTo(0, tween(200)) }
         // The tab body is cross-faded; the box around it follows the new height smoothly instead of jumping.

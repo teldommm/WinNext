@@ -1,6 +1,7 @@
 package ui.filemanager
 
-import ui.theme.preferenceEdge
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -86,15 +87,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Icons the file manager shows for entries and for the drive header. The controller (Java) picks
-// one by meaning; the actual graphic is resolved in painter() below, so Tabler vectors (all
-// 24dp-grid, so sizes stay consistent) and the two app-specific drawables can be mixed.
 enum class FileManagerIcon {
-    FOLDER,            // directory row
-    FILE,              // regular, non-executable file row
-    WINE,              // executable row (until its own icon is extracted) + Drive C:
-    INTERNAL_STORAGE,  // Drive D: and external volumes
-    SYSTEM_DRIVE       // Drive Z:
+    FOLDER, FILE, WINE
 }
 
 @Composable
@@ -102,8 +96,6 @@ private fun FileManagerIcon.painter(): Painter = when (this) {
     FileManagerIcon.FOLDER -> rememberVectorPainter(TablerIcons.Folder)
     FileManagerIcon.FILE -> rememberVectorPainter(TablerIcons.FileDescription)
     FileManagerIcon.WINE -> painterResource(R.drawable.icon_wine)
-    FileManagerIcon.INTERNAL_STORAGE -> rememberVectorPainter(TablerIcons.DeviceMobile)
-    FileManagerIcon.SYSTEM_DRIVE -> rememberVectorPainter(TablerIcons.Database)
 }
 
 // One row in the file listing — a file or a folder in the current directory.
@@ -136,7 +128,6 @@ data class FileManagerModel(
     val entries: List<FileEntryUiModel>,
     val readFailed: Boolean,
     val driveTitle: String,
-    val driveIcon: FileManagerIcon,
     val driveOptions: List<DriveOptionUiModel>,
     val storageUsedText: String,
     val storagePercent: Int,
@@ -184,32 +175,26 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             IconButton(onClick = callbacks::onUpDir) {
                 Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = MaterialTheme.colorScheme.onSurface)
             }
-            Spacer(Modifier.width(4.dp))
-            Surface(
-                onClick = { driveSheetOpen = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = WinZShapes.Medium,
-                color = MaterialTheme.colorScheme.surface,
-                border = preferenceEdge()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(model.driveIcon.painter(), null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        model.driveTitle,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            val drives = model.driveOptions.filterNot { it.id == DRIVE_OPTION_SCAN_ID }
+            // An external directory may be opened before the first storage scan.
+            val selectedDrive = drives.firstOrNull { it.selected }
+            SelectionTabs(
+                if (selectedDrive == null) listOf(SelectionTab("", model.driveTitle)) +
+                    drives.map { SelectionTab(it.id, it.title) }
+                else drives.map { drive ->
+                    val label = when {
+                        drive.id == "C" && drive.selected -> model.driveTitle
+                        drive.id.startsWith("/") -> drive.subtitle
+                        else -> drive.title
+                    }
+                    SelectionTab(drive.id, label)
+                },
+                selectedDrive?.id.orEmpty(),
+                Modifier.weight(1f),
+                onSelect = { if (it.isNotEmpty()) callbacks.onDriveOptionSelected(it) }
+            )
+            IconButton(onClick = { driveSheetOpen = true }) {
+                Icon(TablerIcons.ChevronDown, "Select drive or scan for external storage")
             }
         }
 
@@ -479,7 +464,7 @@ private fun DriveSelectorSheet(
                     onClick = { onSelect(option.id) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = WinZShapes.Medium,
-                    color = if (option.selected) accent.copy(alpha = 0.16f) else Color.Transparent
+                    color = Color.Transparent
                 ) {
                     Row(
                         modifier = Modifier

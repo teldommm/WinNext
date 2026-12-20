@@ -1,5 +1,7 @@
 package ui.inputcontrols
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -29,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -65,15 +66,12 @@ import androidx.compose.ui.unit.dp
 import app.resources.R
 import input.controls.ControlAppearance.Layer
 import ui.theme.DialogButtonTone
-import ui.theme.FilterPillChip
-import ui.theme.FilterPillRow
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogButton
 import ui.theme.WinZMotion
 import ui.theme.accentSliderColors
-import ui.theme.rememberSlidingPillState
 import ui.theme.tabularNumbers
 import ui.uiStr
 import kotlin.math.roundToInt
@@ -157,7 +155,7 @@ internal fun ColumnScope.AppearancePanelContent(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PreviewStatePicker(pressed, onPressed)
+        PreviewStatePicker(pressed, onPressed, Modifier.weight(1f, fill = false))
         Text(
             uiStr(R.string.ui_appearance_preview_opacity, (playOpacity * 100).roundToInt()),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -212,12 +210,11 @@ internal fun ColumnScope.AppearancePanelContent(
 }
 
 @Composable
-private fun PreviewStatePicker(pressed: Boolean, onPressed: (Boolean) -> Unit) {
-    val pill = rememberSlidingPillState()
-    FilterPillRow(pill, pressed, Modifier.selectableGroup()) {
-        FilterPillChip(pill, false, uiStr(R.string.ui_appearance_idle), !pressed) { onPressed(false) }
-        FilterPillChip(pill, true, uiStr(R.string.ui_appearance_pressed), pressed) { onPressed(true) }
-    }
+private fun PreviewStatePicker(pressed: Boolean, onPressed: (Boolean) -> Unit, modifier: Modifier) {
+    SelectionTabs(listOf(
+        SelectionTab(false, uiStr(R.string.ui_appearance_idle)),
+        SelectionTab(true, uiStr(R.string.ui_appearance_pressed))
+    ), pressed, modifier, onSelect = onPressed)
 }
 
 @Composable

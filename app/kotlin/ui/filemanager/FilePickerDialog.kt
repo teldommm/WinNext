@@ -1,5 +1,7 @@
 package ui.filemanager
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import ui.theme.PreferenceToggle
 import ui.theme.PreferenceIcon
 import android.app.Activity
@@ -26,7 +28,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,14 +43,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -421,30 +419,7 @@ private fun ColumnScope.FilePickerPanel(
 
     // More than one storage (an SD card or USB drive is present): pick which one to browse.
     if (state.roots.size > 1) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            state.roots.forEach { root ->
-                val selected = root === state.root
-                Surface(
-                    onClick = { state.openRoot(root) },
-                    shape = WinZShapes.Medium,
-                    color = if (selected) accent.copy(alpha = .15f) else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        root.label,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+        SelectionTabs(state.roots.map { SelectionTab(it, it.label) }, state.root, onSelect = state::openRoot)
         Spacer(Modifier.size(8.dp))
     }
 

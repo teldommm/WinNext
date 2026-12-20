@@ -100,12 +100,12 @@ class FileManagerController(
             canonicalPath(File(it.rootDir, ".wine/drive_c")) == normalized
         } else null
         val primary = canonicalPath(Environment.getExternalStorageDirectory())
-        val (driveTitle, driveIcon) = when {
-            owner != null -> "C: · ${owner.name}" to FileManagerIcon.WINE
-            isWithin(normalized, primary) -> "Drive D:" to FileManagerIcon.INTERNAL_STORAGE
+        val driveTitle = when {
+            owner != null -> "C: · ${owner.name}"
+            isWithin(normalized, primary) -> "Drive D:"
             normalized.startsWith("/storage/") && !normalized.startsWith("/storage/emulated") ->
-                "External Storage" to FileManagerIcon.INTERNAL_STORAGE
-            else -> "Drive Z:" to FileManagerIcon.SYSTEM_DRIVE
+                "External Storage"
+            else -> "Drive Z:"
         }
 
         var storageUsedText = ""
@@ -129,7 +129,7 @@ class FileManagerController(
             if (dir == currentDriveRoot.absoluteFile) null else dir.parentFile
         }.toList().asReversed().dropWhile { it != currentDriveRoot.absoluteFile }
         return FileManagerModel(
-            path, crumbs, entries.orEmpty(), entries == null, driveTitle, driveIcon, buildDriveOptions(owner?.name),
+            path, crumbs, entries.orEmpty(), entries == null, driveTitle, buildDriveOptions(owner?.name),
             storageUsedText, storagePercent, clipboard != null && entries != null,
         )
     }

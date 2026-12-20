@@ -1,8 +1,9 @@
 package ui.onboarding
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
@@ -62,8 +63,6 @@ import app.resources.R
 import components.ProtonPackageManager
 import kotlinx.coroutines.delay
 import ui.theme.RevealSection
-import ui.theme.SlidingPillHost
-import ui.theme.SlidingPillState
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZProgressBar
@@ -72,9 +71,6 @@ import ui.theme.WinZSpinner
 import ui.theme.controlAccentColor
 import ui.theme.destructiveColor
 import ui.theme.fitSingleLineLabels
-import ui.theme.keepInViewWhen
-import ui.theme.rememberSlidingPillState
-import ui.theme.slidingPillTarget
 import ui.uiStr
 
 private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIER}"
@@ -536,46 +532,8 @@ private fun CategorySelector(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     select: (String) -> Unit
 ) {
-    val pill = rememberSlidingPillState()
-    // Padding goes inside the scroll so chips scroll out to the screen edge instead of being
-    // clipped at the padded boundary. The pill host sits inside the scrolling Row, so the single
-    // selection pill scrolls with the chips and slides from one chip to the next.
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(contentPadding)) {
-        SlidingPillHost(
-            state = pill,
-            selectedKey = selected,
-            color = controlAccentColor().copy(alpha = .15f),
-            cornerRadius = 10.dp // WinZShapes.Small
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                componentCategories.forEach { name ->
-                    CategoryChip(pill, name, selected == name) { select(name) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategoryChip(pill: SlidingPillState, name: String, selected: Boolean, onClick: () -> Unit) {
-    val contentColor by animateColorAsState(
-        if (selected) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(WinZMotion.DurationSelectionTint),
-        label = "componentCategoryTint"
-    )
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.keepInViewWhen(selected),
-        shape = WinZShapes.Small,
-        color = Color.Transparent,
-        contentColor = contentColor
-    ) {
-        // Target on the content, not the Surface: a clickable Surface pads itself up to the 48dp
-        // touch target outside its border, which would make the pill taller than the chip.
-        Box(Modifier.slidingPillTarget(pill, name)) {
-            Text(name, Modifier.padding(horizontal = 13.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
-        }
-    }
+    SelectionTabs(componentCategories.map { SelectionTab(it, it) }, selected,
+        contentPadding = contentPadding, onSelect = select)
 }
 
 @Composable

@@ -1,30 +1,27 @@
 package steam
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import android.widget.ImageView
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,10 +85,10 @@ import java.io.File
                 }
             }
         }
-        SteamTabRow(listOf(
-            SteamTabItem(0, uiStr(R.string.steam_ui_games), TablerIcons.DeviceGamepad2), SteamTabItem(4, uiStr(R.string.steam_ui_demos), TablerIcons.DeviceGamepad),
-            SteamTabItem(1, uiStr(R.string.steam_ui_downloads), TablerIcons.Download), SteamTabItem(2, uiStr(R.string.steam_ui_installed), TablerIcons.CircleCheck),
-            SteamTabItem(3, uiStr(R.string.steam_ui_achievements), TablerIcons.Trophy)), tab) { tab = it }
+        SelectionTabs(listOf(
+            SelectionTab(0, uiStr(R.string.steam_ui_games)), SelectionTab(4, uiStr(R.string.steam_ui_demos)),
+            SelectionTab(1, uiStr(R.string.steam_ui_downloads)), SelectionTab(2, uiStr(R.string.steam_ui_installed)),
+            SelectionTab(3, uiStr(R.string.steam_ui_achievements))), tab, contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
         Spacer(Modifier.height(8.dp))
         RevealSection(state.restoring || (!state.signedIn && state.savedAccount)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -60,6 +60,7 @@ class LibraryComposeController internal constructor(
 ) {
     // False until the first item list arrives. Items are loaded off the main thread now, so
     // without this the "empty library" state would flash for a frame on every cold start.
+    internal val containerCount = mutableStateOf(0)
     internal val loaded = mutableStateOf(false)
 
     // Set once the Library has been shown (see LibraryContent): later entries don't replay the fade-in.
@@ -144,6 +145,7 @@ internal fun LibraryContent(controller: LibraryComposeController, callbacks: Lib
         CompositionLocalProvider(LocalLibrarySearchActive provides controller.searchActive) {
             LibraryRoot(
                 controller.items.value,
+                controller.containerCount,
                 controller.grid.value,
                 controller.query.value,
                 controller.selectedShortcutPath,

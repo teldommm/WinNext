@@ -1,5 +1,7 @@
 package ui.library
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import ui.theme.PreferenceDivider
 import ui.theme.preferenceEdge
 import ui.theme.panelEdge
@@ -100,7 +102,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -122,15 +123,12 @@ import ui.shell.LandscapeStatusCluster
 import ui.shell.MainActivity
 import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
-import ui.theme.FilterPillChip
-import ui.theme.FilterPillRow
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.dividerColor
-import ui.theme.rememberSlidingPillState
 import androidx.compose.ui.graphics.asImageBitmap as composeAsImageBitmap
 
 internal fun Bitmap.asImageBitmap(): ImageBitmap = this.composeAsImageBitmap()
@@ -138,6 +136,7 @@ internal fun Bitmap.asImageBitmap(): ImageBitmap = this.composeAsImageBitmap()
 @Composable
 internal fun LibraryRoot(
     items: List<LibraryItem>,
+    containerCount: MutableState<Int>,
     grid: Boolean,
     query: String,
     selectedShortcutPath: MutableState<String?>,
@@ -161,7 +160,6 @@ internal fun LibraryRoot(
     BackHandler(enabled = active && (searching || containers)) {
         if (searching) closeSearch() else switchTo(LibrarySection.Shortcuts)
     }
-    val chipPill = rememberSlidingPillState()
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val visible = remember(items, query) { visibleShortcuts(items, query) }
@@ -177,15 +175,15 @@ internal fun LibraryRoot(
         } else {
             LibraryPortraitHeader(activity, grid, query, cb, containers)
         }
-        FilterPillRow(chipPill, section, Modifier.padding(vertical = 8.dp)) {
-            LibrarySection.entries.forEach { option ->
-                FilterPillChip(chipPill, option, option.name, section == option) { switchTo(option) }
-            }
-        }
+        SelectionTabs(listOf(
+            SelectionTab(LibrarySection.Shortcuts, stringResource(R.string.ui_my_games), items.size),
+            SelectionTab(LibrarySection.Containers, stringResource(R.string.ui_containers), containerCount.value)
+        ), section, Modifier.padding(vertical = 8.dp), onSelect = ::switchTo)
         if (containers) {
             ContainersSettingsRoute(
                 isTop = active, onBack = null, onOpenEditor = { activity?.openContainerEditor(it) },
-                query = query, bottomPadding = bottomPadding
+                query = query, bottomPadding = bottomPadding,
+                onCountChanged = { containerCount.value = it }
             )
         } else if (visible.isEmpty()) {
             if (query.isNotBlank()) {
@@ -199,36 +197,35 @@ internal fun LibraryRoot(
                 }
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Surface(
-                        onClick = cb::onOpenFileManager,
-                        shape = CircleShape,
-                        color = controlAccentColor(),
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            Modifier.heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Text(stringResource(R.string.ui_no_games_yet), style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.ui_add_first_game), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(18.dp))
+                        Surface(
+                            onClick = cb::onOpenFileManager,
+                            shape = CircleShape,
+                            color = controlAccentColor(),
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ) {
-                            Icon(TablerIcons.Plus, null, Modifier.size(21.dp))
-                            Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleMedium)
+                            Row(
+                                Modifier.heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(TablerIcons.Plus, null, Modifier.size(21.dp))
+                                Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                 }
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.ui_my_games), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    pluralStringResource(R.plurals.ui_library_game_count, visible.size, visible.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             var previousLandscape by remember { mutableStateOf(landscape) }
             val rotationAlpha = remember { Animatable(1f) }
             LaunchedEffect(landscape) {

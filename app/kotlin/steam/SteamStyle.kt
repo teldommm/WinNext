@@ -2,10 +2,8 @@ package steam
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -15,9 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -27,11 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -42,12 +34,9 @@ import androidx.compose.ui.unit.dp
 import app.resources.R
 import ui.session.sidebar.SidebarChoiceItem
 import ui.theme.DialogSystemBarsPolicy
-import ui.theme.SlidingPillHost
-import ui.theme.SlidingPillState
 import ui.theme.TablerIcons
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
-import ui.theme.WinZMotion
 import ui.theme.WinZProgressBar
 import ui.theme.WinZShapes
 import ui.theme.WinZTheme
@@ -56,10 +45,6 @@ import ui.theme.controlAccentColor
 import ui.theme.destructiveColor
 import ui.theme.dividerColor
 import ui.theme.hairlineColor
-import ui.theme.keepInViewWhen
-import ui.theme.rememberSlidingPillState
-import ui.theme.slidingPillTarget
-import ui.theme.translucentControlFill
 import ui.uiStr
 
 // Steam screens use WinLite's own look and nothing of their own: the WinZ theme (black / white /
@@ -145,73 +130,6 @@ import ui.uiStr
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
-    }
-}
-
-/** One entry of a [SteamTabRow]. The icon is optional (the store-details tabs have none). */
-internal class SteamTabItem(val key: Int, val label: String, val icon: ImageVector? = null)
-
-/**
- * Library tabs: exactly WinLite's Shortcuts / Containers chips (same SlidingPillHost, translucent pill,
- * 14dp radius, 15x8dp padding, accent-tinted outline on the selected chip), with an optional icon. The
- * pill target sits on the chip's CONTENT, not on the clickable Surface: a clickable Surface pads itself to
- * the 48dp touch target outside its border, which used to make the pill taller than the chip.
- */
-@Composable internal fun SteamTabRow(tabs: List<SteamTabItem>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val pill = rememberSlidingPillState()
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        SlidingPillHost(pill, selected, translucentControlFill(), 14.dp) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tabs.forEach { tab -> SteamTabChip(pill, tab, tab.key == selected) { onSelect(tab.key) } }
-            }
-        }
-    }
-}
-
-@Composable private fun SteamTabChip(pill: SlidingPillState, tab: SteamTabItem, selected: Boolean, click: () -> Unit) {
-    val content by animateColorAsState(
-        if (selected) controlAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
-        tween(WinZMotion.DurationSelectionTint), label = "steamTabTint"
-    )
-    val outline by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .55f) else hairlineColor(),
-        tween(WinZMotion.DurationSelectionTint), label = "steamTabOutline"
-    )
-    Surface(onClick = click, shape = WinZShapes.Medium, color = Color.Transparent, contentColor = content, border = BorderStroke(1.dp, outline)) {
-        Box(Modifier.slidingPillTarget(pill, tab.key).keepInViewWhen(selected)) {
-            Row(Modifier.padding(horizontal = 15.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                tab.icon?.let { Icon(it, null, Modifier.size(18.dp)) }
-                Text(tab.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            }
-        }
-    }
-}
-
-/**
- * Exclusive switch with a sliding accent pill: the Steam counterpart of the Preset / Custom switch in
- * Add environment variable. The pill glides between options and the label tint cross-fades.
- */
-@Composable internal fun SteamSegmented(options: List<SteamTabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val accent = controlAccentColor()
-    val index = options.indexOfFirst { it.key == selected }.coerceAtLeast(0)
-    Surface(modifier.fillMaxWidth(), shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.surfaceVariant, border = BorderStroke(1.dp, hairlineColor())) {
-        val slide by animateFloatAsState(index.toFloat(), tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing), label = "steamSegmentSlide")
-        val radius = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
-        Row(Modifier.padding(3.dp).drawBehind {
-            val w = size.width / options.size
-            drawRoundRect(accent.copy(alpha = .15f), topLeft = Offset(slide * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(radius))
-        }) {
-            options.forEach { option ->
-                val on = option.key == selected
-                val tint by animateColorAsState(if (on) accent else MaterialTheme.colorScheme.onSurface, tween(WinZMotion.DurationSelectionTint), label = "steamSegmentTint")
-                Surface(onClick = { onSelect(option.key) }, modifier = Modifier.weight(1f), shape = WinZShapes.Small, color = Color.Transparent, contentColor = tint) {
-                    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        option.icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-                        Text(option.label, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                    }
-                }
-            }
-        }
     }
 }
 

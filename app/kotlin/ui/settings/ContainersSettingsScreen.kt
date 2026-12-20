@@ -78,7 +78,8 @@ fun ContainersSettingsRoute(
     onBack: (() -> Unit)?,
     onOpenEditor: (Int?) -> Unit,
     query: String = "",
-    bottomPadding: Dp = 12.dp
+    bottomPadding: Dp = 12.dp,
+    onCountChanged: (Int) -> Unit = {}
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     // Read up front (not from emptyList() + an effect): the list used to start empty, which put
@@ -87,6 +88,7 @@ fun ContainersSettingsRoute(
     var propertiesContainer by remember { mutableStateOf<Container?>(null) }
     val refresh = { containers = ContainerManager(activity).containers.toList() }
 
+    LaunchedEffect(containers.size) { onCountChanged(containers.size) }
     LaunchedEffect(isTop) { if (isTop) refresh() }
     LifecycleResumeEffect(Unit) {
         if (isTop) refresh()

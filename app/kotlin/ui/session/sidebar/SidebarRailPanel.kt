@@ -1,9 +1,10 @@
 package ui.session.sidebar
 
+import ui.theme.SelectionTab
+import ui.theme.SelectionTabs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Keyboard
@@ -14,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -68,18 +68,8 @@ internal fun PanelHeader(state: IngameSidebarController, title: String, actions:
             if (state.paused) "Resume" else "Pause", if (state.paused) accent else colors.onSurface, actions::onPauseToggle)
         Action(TablerIcons.Logout, "End game", destructiveColor(), actions::onExit)
     }
-    Row(Modifier.fillMaxWidth()) {
-        for ((id, label) in tabs) {
-            val active = state.selected == id
-            Box(Modifier.weight(1f).height(44.dp).selectable(active, role = Role.Tab) { actions.onSelect(id) },
-                contentAlignment = Alignment.Center) {
-                Text(label, color = if (active) accent else colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (active) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.65f).height(3.dp)
-                    .background(accent, RoundedCornerShape(2.dp)))
-            }
-        }
-    }
+    SelectionTabs(tabs.map { (id, label) -> SelectionTab(id, label) }, state.selected,
+        equalWidth = true, compact = true, onSelect = actions::onSelect)
 }
 
 @Composable
