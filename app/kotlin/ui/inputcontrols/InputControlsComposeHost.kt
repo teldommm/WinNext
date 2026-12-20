@@ -5,6 +5,9 @@ import ui.PortraitMainHeader
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -61,22 +64,27 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
     val names = model.profileNames()
     val selected = model.profiles.find { it.id == model.selectedProfileId }
     val editable = selected != null && !selected.template
+    var managing by remember(selected?.id) { mutableStateOf(false) }
+    if (managing && selected != null) {
+        ProfileActionsSheet(selected, names.getValue(selected.id), callbacks) { managing = false }
+    }
     val spacing = Arrangement.spacedBy(12.dp)
     fun LazyListScope.profiles() {
         item("profile") {
             Group("Profile") {
-                Choice(TablerIcons.DeviceGamepad2, "Profile", selected?.id ?: 0,
+                ProfileChoice(selected?.id ?: 0,
                     linkedMapOf(0 to "Select profile") + model.profiles.associate {
                         it.id to (names.getValue(it.id) + if (it.template) " · Template" else "")
                     }, select = callbacks::onProfileSelected)
                 PreferenceDivider(withIcon = false)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    IconButton(onClick = callbacks::onAddProfile) { Icon(TablerIcons.Plus, "New profile") }
-                    IconButton(onClick = callbacks::onEditProfile, enabled = editable) { Icon(TablerIcons.Pencil, "Rename profile") }
-                    IconButton(onClick = callbacks::onDuplicateProfile, enabled = selected != null) { Icon(TablerIcons.Copy, "Duplicate profile") }
-                    IconButton(onClick = callbacks::onRemoveProfile, enabled = editable) { Icon(TablerIcons.Trash, "Delete profile") }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ProfileAction(TablerIcons.Plus, "New", onClick = callbacks::onAddProfile)
+                    VerticalDivider(Modifier.height(24.dp))
+                    ProfileAction(TablerIcons.Adjustments, "Manage", enabled = selected != null) {
+                        managing = true
+                    }
                 }
-                if (selected?.template == true) Text("Duplicate this template to edit its layout and bindings.",
+                if (selected?.template == true) Text("Choose Manage → Duplicate to edit a copy of this template.",
                     Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -151,50 +159,74 @@ private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun ControlRow(
-    icon: ImageVector, title: String, modifier: Modifier = Modifier,
-    value: String? = null, danger: Boolean = false, trailing: @Composable () -> Unit
+private fun RowScope.ProfileAction(
+    icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val stacked = value != null && (maxWidth < 350.dp || LocalConfiguration.current.fontScale > 1.2f)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 54.dp)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (danger) Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = colors.error)
-            } else PreferenceIcon(icon)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge,
-                    color = if (danger) colors.error else colors.onSurface)
-                if (stacked) Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    val tint = if (enabled) controlAccentColor() else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+    Row(
+        Modifier.weight(1f).heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = tint)
+        Text(label, color = tint, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProfileActionsSheet(
+    profile: InputProfileItem, name: String, callbacks: InputControlsCallbacks, dismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = dismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        DialogSystemBarsPolicy()
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Text(name, Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!profile.template) {
+                ProfileMenuItem(TablerIcons.Pencil, "Rename") { dismiss(); callbacks.onEditProfile() }
             }
-            if (!stacked && value != null) Text(value, Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .36f), maxLines = 2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End, overflow = TextOverflow.Ellipsis,
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            trailing()
+            ProfileMenuItem(TablerIcons.Copy, "Duplicate") { dismiss(); callbacks.onDuplicateProfile() }
+            if (!profile.template) {
+                HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+                ProfileMenuItem(TablerIcons.Trash, "Delete", danger = true) { dismiss(); callbacks.onRemoveProfile() }
+            }
         }
     }
 }
 
 @Composable
-private fun Link(icon: ImageVector, title: String, value: String? = null, danger: Boolean = false, click: () -> Unit) {
-    ControlRow(icon, title, Modifier.clickable(onClick = click), value, danger) {
-        Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ProfileMenuItem(icon: ImageVector, label: String, danger: Boolean = false, onClick: () -> Unit) {
+    val tint = if (danger) destructiveColor() else MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = tint)
+        Text(label, color = tint, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
-private fun <T> Choice(
-    icon: ImageVector, title: String, selected: T, options: Map<T, String>,
-    placeholder: String = "", select: (T) -> Unit
-) {
+private fun ProfileChoice(selected: Int, options: Map<Int, String>, select: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Link(icon, title, options[selected] ?: placeholder) { expanded = true }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 56.dp)
+                .clickable(role = Role.DropdownList) { expanded = true }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            PreferenceIcon(TablerIcons.DeviceGamepad2)
+            Text(options[selected] ?: options.getValue(0), Modifier.weight(1f), maxLines = 2,
+                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+            Icon(TablerIcons.ChevronDown, null, Modifier.size(20.dp))
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             containerColor = MaterialTheme.colorScheme.surface, shape = WinZShapes.Medium) {
             options.forEach { (id, name) ->
