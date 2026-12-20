@@ -30,6 +30,7 @@ import container.Shortcut
 import ui.container.ContainerEditor
 import ui.library.GameDetailRoute
 import ui.settings.ComponentManagerRoute
+import ui.settings.ContainersSettingsRoute
 
 // Detail screens — everything that used to be pushed as a Fragment onto FLFragmentContainer's
 // back stack. They now live in MainShell's own stack, drawn above the tabs:
@@ -47,6 +48,7 @@ sealed class ShellDetail {
         val shortcutPath: String,
         val preloaded: Shortcut? = null
     ) : ShellDetail()
+    object Containers : ShellDetail()
     data class ContainerEditor(val editContainerId: Int?) : ShellDetail()
     object ComponentManager : ShellDetail()
 }
@@ -120,6 +122,11 @@ private fun DetailContent(controller: MainShellController, detail: ShellDetail, 
             preloaded = detail.preloaded,
             onClose = close,
             onLibraryChanged = { controller.requestRefresh(R.id.main_menu_shortcuts) }
+        )
+        ShellDetail.Containers -> ContainersSettingsRoute(
+            isTop = isTop,
+            onBack = close,
+            onOpenEditor = { editId -> controller.pushDetail(ShellDetail.ContainerEditor(editId)) }
         )
         is ShellDetail.ContainerEditor -> ContainerEditor(
             editId = detail.editContainerId,

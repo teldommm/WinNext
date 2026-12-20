@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
+import input.InputPreferences
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -57,7 +57,7 @@ import java.io.FileNotFoundException
 //    core/AppDefaults.java.
 
 @Composable
-fun SettingsRoute(visit: Int, shownSerial: Int, active: Boolean) {
+fun SettingsRoute(shownSerial: Int) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { SettingsScreenState(activity, scope) }
@@ -72,9 +72,7 @@ fun SettingsRoute(visit: Int, shownSerial: Int, active: Boolean) {
 
     val model = state.model
     if (model != null) {
-        key(visit) {
-            SettingsScreen(model, state, active)
-        }
+        SettingsScreen(model, state)
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }
@@ -85,9 +83,15 @@ internal class SettingsScreenState(
     private val scope: CoroutineScope
 ) : SettingsCallbacks {
 
-    private var selectedBox = TranslatorPresets.COMPATIBILITY
-    private var selectedFex = TranslatorPresets.INTERMEDIATE
+    private val input = InputPreferences(activity)
     private val preferences = PreferenceManager.getDefaultSharedPreferences(activity)
+    private var selectedBox: String
+        get() = preferences.getString("box64_preset", null) ?: TranslatorPresets.COMPATIBILITY
+        set(value) { preferences.edit().putString("box64_preset", value).apply() }
+    private var selectedFex: String
+        get() = preferences.getString("fexcore_preset", null) ?: TranslatorPresets.INTERMEDIATE
+        set(value) { preferences.edit().putString("fexcore_preset", value).apply() }
+
     private var reloadJob: Job? = null
 
     var model by mutableStateOf<SettingsModel?>(null)
@@ -138,6 +142,8 @@ internal class SettingsScreenState(
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
+            input.speed,
+            input.capture,
             preferences.getBoolean("use_dri3", true),
             preferences.getBoolean("high_refresh_rate_mode", false),
             preferences.getBoolean("enable_file_provider", true),
@@ -196,6 +202,15 @@ internal class SettingsScreenState(
     }
 
     // ---------- Detail screens (MainShell detail stack) ----------
+
+    override fun onOpenContainers() {
+        (activity as? MainActivity)?.openContainersSettings()
+    }
+
+    override fun onCursorSpeedChanged(percent: Int) {
+        input.speed = percent
+        rebuild()
+    }
 
     override fun onOpenComponents() {
         (activity as? MainActivity)?.openComponentManager()

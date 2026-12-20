@@ -64,43 +64,7 @@ internal fun ContainerVideoPage(
                 SettingsDivider()
                 ResolutionField(s.screen) { s.screen = it }
             }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_vulkan_pacer), s.vulkanPacer) { s.vulkanPacer = it }
-            SettingsDivider()
-            SettingChoice(
-                uiStr(R.string.ui_surface_format),
-                s.surfaceFormat.label,
-                SurfaceFormat.values().map { it.label }
-            ) { s.surfaceFormat = SurfaceFormat.fromLabel(it) }
-            // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
-            RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) { s.surfaceUbwc = it }
-            }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_present_mode), s.rendererPresentMode, listOf("fifo", "mailbox")) {
-                s.rendererPresentMode = it
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) { s.rendererSwapRB = it }
-            catalog?.let { c ->
-                SettingsDivider()
-                SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
-                    s.rendererDriver = it
-                }
-            }
-            SettingsDivider()
-            ScalingControls(s.video)
-            if (s.video.filter in 2..4) {
-                SettingsDivider()
-                VideoPercent("Sharpness", s.video.sharpnessPercent) { s.video.sharpnessPercent = it }
-            }
         }
-        FpsLimiterCard(s.video.fpsLimit) { s.video.fpsLimit = it }
         SettingsCard {
             SettingChoice("Post effect", POST_EFFECTS[s.video.postEffect], POST_EFFECTS) {
                 s.video.postEffect = POST_EFFECTS.indexOf(it)
@@ -167,6 +131,43 @@ internal fun ContainerVideoPage(
                 s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0")
             }
         }
+        SettingsCard {
+            SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_vulkan_pacer), s.vulkanPacer) { s.vulkanPacer = it }
+            SettingsDivider()
+            SettingChoice(
+                uiStr(R.string.ui_surface_format),
+                s.surfaceFormat.label,
+                SurfaceFormat.values().map { it.label }
+            ) { s.surfaceFormat = SurfaceFormat.fromLabel(it) }
+            // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
+            RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
+                SettingsDivider()
+                SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) { s.surfaceUbwc = it }
+            }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_present_mode), s.rendererPresentMode, listOf("fifo", "mailbox")) {
+                s.rendererPresentMode = it
+            }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) { s.rendererSwapRB = it }
+            catalog?.let { c ->
+                SettingsDivider()
+                SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
+                    s.rendererDriver = it
+                }
+            }
+            SettingsDivider()
+            ScalingControls(s.video)
+            if (s.video.filter in 2..4) {
+                SettingsDivider()
+                VideoPercent("Sharpness", s.video.sharpnessPercent) { s.video.sharpnessPercent = it }
+            }
+        }
+        FpsLimiterCard(s.video.fpsLimit) { s.video.fpsLimit = it }
     }
 }
 

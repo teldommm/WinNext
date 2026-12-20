@@ -106,7 +106,6 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         val generation = ++loadGeneration
         tasks.launch {
             val manager = ContainerManager(activity)
-            val containerCount = manager.containers.size
             val shortcuts = manager.loadShortcuts().filter { it.file.name.isNotEmpty() }
             val fallback = defaultIcon ?: BitmapFactory.decodeResource(activity.resources, R.drawable.icon_wine)
                 .also { defaultIcon = it }
@@ -118,7 +117,6 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             postToUi {
                 if (generation == loadGeneration) {
                     snapshot = loaded
-                    libraryController.containerCount.value = containerCount
                     libraryController.setItems(items)
                 }
             }

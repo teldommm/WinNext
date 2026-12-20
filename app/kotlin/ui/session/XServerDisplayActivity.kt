@@ -1,7 +1,7 @@
 package ui.session
 
 import input.InputDefaults
-import android.app.Activity
+import input.InputPreferences
 import android.app.ActivityManager
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -139,12 +139,13 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var wineRequestHandler: WineRequestHandler? = null
     private var taskManagerSidebar: TaskManagerSidebar? = null
     private var ingameSidebar: IngameSidebarController? = null
-    private var panelGravity = Gravity.RIGHT
+    private var panelGravity = Gravity.LEFT
+    private var panelOwnsInput = false
     private var configChangedCallback: (() -> Unit)? = null
     private var touchpadView: TouchpadView? = null
     private var magnifierView: MagnifierView? = null
     private var controlsEditor: SessionControlsEditor? = null
-    private var editInputControlsCallback: (() -> Unit)? = null
+    private var editInputControlsCallback: ((Int?) -> Unit)? = null
     private var refreshInputPanel: (() -> Unit)? = null
     private var shortcut: Shortcut? = null
     private var debugDialog: DebugDialog? = null
@@ -185,8 +186,8 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private val controlsEditorActivityResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { _ ->
-        editInputControlsCallback?.invoke()
+    ) { result ->
+        editInputControlsCallback?.invoke(result.data?.getIntExtra("profile_id", -1)?.takeIf { it > 0 })
         editInputControlsCallback = null
     }
 
@@ -325,7 +326,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
             }
 
-            val input = InputDefaults.resolve(selectedContainer::getExtra) { selectedShortcut?.getExtra(it).orEmpty() }
+            val input = InputPreferences(this@XServerDisplayActivity).resolve(selectedContainer::getExtra) { selectedShortcut?.getExtra(it).orEmpty() }
             simulateTouchScreen = input.mode == TouchpadView.MODE_TOUCHSCREEN
             touchMode = if (simulateTouchScreen) TouchpadView.MODE_TOUCHSCREEN else TouchpadView.MODE_TRACKPAD
             isMouseDisabled = input.mode == TouchpadView.MODE_OFF
@@ -391,14 +392,24 @@ class XServerDisplayActivity : AppCompatActivity() {
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                 drawerView.alpha = (slideOffset * 1.8f).coerceAtMost(1f)
-                if (slideOffset > 0) releaseGamePointerCapture()
+                if (slideOffset > 0 && !panelOwnsInput) {
+                    panelOwnsInput = true
+                    releaseGamePointerCapture()
+                    syncGameInput()
+                }
             }
 
             override fun onDrawerOpened(drawerView: View) {
                 ingameSidebar?.visible = gameInForeground
                 syncTaskManagerPolling()
             }
-            override fun onDrawerClosed(drawerView: View) = onSidebarClosed()
+            // A cancelled edge drag can reach idle without ever firing onDrawerClosed.
+            override fun onDrawerStateChanged(newState: Int) {
+                if (newState == DrawerLayout.STATE_IDLE && panelOwnsInput && !drawer.isDrawerVisible(panelGravity)) {
+                    panelOwnsInput = false
+                    onSidebarClosed()
+                }
+            }
         })
     }
 
@@ -427,14 +438,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         configChangedCallback?.invoke()
         configChangedCallback = null
-    }
-
-    protected override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == MainActivity.EDIT_INPUT_CONTROLS_REQUEST_CODE.toInt() && resultCode == Activity.RESULT_OK) {
-            editInputControlsCallback?.invoke()
-            editInputControlsCallback = null
-        }
     }
 
     public override fun onResume() {
@@ -711,7 +714,15 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         if (environment != null) {
             drawerLayout?.let { drawer ->
-                if (drawer.isDrawerOpen(panelGravity)) drawer.closeDrawers() else drawer.openDrawer(panelGravity)
+                when {
+                    SidebarTextInputFocus.active -> clearSidebarTextInputFocus()
+                    ingameSidebar?.configuring == true -> {
+                        ingameSidebar?.configuring = false
+                        syncTaskManagerPolling()
+                    }
+                    panelOwnsInput || drawer.isDrawerVisible(panelGravity) -> drawer.closeDrawers()
+                    else -> drawer.openDrawer(panelGravity)
+                }
             }
         }
     }
@@ -834,11 +845,12 @@ class XServerDisplayActivity : AppCompatActivity() {
 
         val touchpad = TouchpadView(this, server)
         touchpadView = touchpad
+        ingameSidebar?.let { applyPanelPreferences(drawer, it.preferences) }
         touchpad.sensitivity = globalCursorSpeed
         touchpad.setTapToClickEnabled(isTapToClickEnabled)
         touchpad.setMouseEnabled(!isMouseDisabled)
         touchpad.setFourFingersTapCallback {
-            if (!drawer.isDrawerOpen(panelGravity)) drawer.openDrawer(panelGravity)
+            if (!panelOwnsInput && controlsEditor == null) drawer.openDrawer(panelGravity)
         }
         val captured = CapturedMouseInput(server, inputHandler, touchpad)
         capturedMouse = captured
@@ -895,6 +907,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             return
         }
 
+        drawerLayout?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         drawerLayout?.closeDrawers()
         if (!isPaused) {
             suspendGame()
@@ -910,13 +923,14 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun closeInGameControlsEditor() {
-        if (controlsEditor == null) return
+        val editedProfileId = controlsEditor?.profileId ?: return
         releaseInGameControlsEditor()
+        ingameSidebar?.let { sidebar -> drawerLayout?.let { applyPanelPreferences(it, sidebar.preferences) } }
         if (controlsEditorFroze) {
             controlsEditorFroze = false
             if (!isPaused && !backgroundSuspended) resumeGame()
         }
-        editInputControlsCallback?.invoke()
+        editInputControlsCallback?.invoke(editedProfileId)
         editInputControlsCallback = null
         restoreGamePointerCapture()
     }
@@ -936,7 +950,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
-        val panel = PanelPreferences(this, shortcut, requireNotNull(container))
+        val panel = PanelPreferences(this)
         val sidebar = IngameSidebarHost.attach(sidebarView, shortcut?.name ?: "Desktop", panel, object : PanelActions {
             override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
             override fun onClose() = drawer.closeDrawers()
@@ -1055,6 +1069,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun applyPanelPreferences(drawer: DrawerLayout, panel: PanelPreferences) {
+        ingameSidebar?.openFromLeft = panel.left
         panelGravity = if (panel.left) Gravity.LEFT else Gravity.RIGHT
         val view = drawer.findViewById<View>(R.id.SidebarScrollView)
         val params = view.layoutParams as DrawerLayout.LayoutParams
@@ -1062,7 +1077,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             params.gravity = panelGravity
             view.layoutParams = params
         }
-        val lock = if (panel.edge) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED
+        val lock = if (panel.edge && controlsEditor == null && touchpadView != null) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED
         if (drawer.getDrawerLockMode(view) != lock) drawer.setDrawerLockMode(lock)
     }
 
@@ -1071,10 +1086,11 @@ class XServerDisplayActivity : AppCompatActivity() {
         ingameSidebar?.let {
             it.visible = false
             it.configuring = false
-            if (!it.preferences.rememberTab) it.selected = R.id.LLSubInput
+            if (!it.preferences.rememberTab) it.selected = R.id.LLSubFPS
             drawerLayout?.let { drawer -> applyPanelPreferences(drawer, it.preferences) }
         }
         clearSidebarTextInputFocus()
+        syncGameInput()
         restoreGamePointerCapture()
     }
 
@@ -1158,14 +1174,17 @@ class XServerDisplayActivity : AppCompatActivity() {
 
             override fun onEditProfiles(selectedProfileId: Int) {
                 val editInGame = selectedProfileId >= 0 && inputControlsManager.getProfile(selectedProfileId) != null
-                editInputControlsCallback = {
-                    val profileId = selectedProfileId
+                editInputControlsCallback = { resultId ->
                     val showControls = controls.isShowTouchscreenControls
                     hideInputControls()
                     inputControlsManager.loadProfiles()
                     controls.invalidateIconCache()
                     controls.isShowTouchscreenControls = showControls
-                    inputControlsManager.getProfile(profileId)?.let(::showInputControls)
+                    val chosen = resultId?.let(inputControlsManager::getProfile)?.takeUnless { it.isTemplate }
+                    val profile = if (chosen != null && chosen.id != selectedProfileId &&
+                        saveInput(InputDefaults.PROFILE, chosen.id.toString())) chosen
+                    else inputControlsManager.getProfile(selectedProfileId)
+                    profile?.let(::showInputControls)
                     refreshInputPanel?.invoke()
                 }
                 if (editInGame) {
@@ -1336,7 +1355,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun canSendGameInput(): Boolean =
-        gameInForeground && hasWindowFocus() && !isPaused && !controlsEditorFroze && controlsEditor == null && !exiting.get()
+        gameInForeground && hasWindowFocus() && !panelOwnsInput && !isPaused && !controlsEditorFroze && controlsEditor == null && !exiting.get()
 
     private fun syncGameInput() {
         val enabled = canSendGameInput()
@@ -1357,7 +1376,12 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (isPaused && controlsEditor == null && !ThemedAlertHost.isShowing() && !isSidebarOpen()) return true
+        // Paused game views reject local input. Let DrawerLayout receive the full edge gesture.
+        if (isPaused && controlsEditor == null && !ThemedAlertHost.isShowing() && !panelOwnsInput &&
+            event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 4) {
+            drawerLayout?.openDrawer(panelGravity)
+            return true
+        }
         return super.dispatchTouchEvent(event)
     }
 
@@ -1373,14 +1397,9 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (ExternalController.isBlockedControllerKeyEvent(event)) return true
-        if (isSidebarOpen()) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK && !SidebarTextInputFocus.active) {
-                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
-                    if (ingameSidebar?.configuring == true) {
-                        ingameSidebar?.configuring = false
-                        syncTaskManagerPolling()
-                    } else drawerLayout?.closeDrawers()
-                }
+        if (panelOwnsInput || isSidebarOpen()) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) onBackPressed()
                 return true
             }
             return super.dispatchKeyEvent(event)

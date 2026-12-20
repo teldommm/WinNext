@@ -100,10 +100,6 @@ class MainShellController internal constructor(
 
     internal val visitedTabs = mutableStateListOf(initialTab)
 
-    // Start a new navigation scope on re-entry, before the incoming tab is drawn.
-    // Refreshes and detail overlays do not constitute a new visit.
-    internal val visits = mutableStateMapOf<Int, Int>()
-
     // Tabs that have been shown at least once. The first showing is covered by the route's own
     // initial load, so shownSerial is only bumped on later returns.
     internal val shownOnce = HashSet<Int>()
@@ -145,11 +141,7 @@ class MainShellController internal constructor(
     fun select(tabId: Int) {
         if (!isTab(tabId) || selectedTab == tabId) return
         if (tabId == R.id.main_menu_file_manager) fileManagerOrigin = selectedTab
-        if (tabId in visitedTabs) {
-            visits[tabId] = (visits[tabId] ?: 0) + 1
-        } else {
-            visitedTabs.add(tabId)
-        }
+        if (tabId !in visitedTabs) visitedTabs.add(tabId)
         selectedTab = tabId
     }
 
@@ -219,8 +211,7 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
 
     LaunchedEffect(controller.selectedTab) {
         val tab = controller.selectedTab
-        // File Manager reads its requested or default directory immediately on entry.
-        if (tab == R.id.main_menu_file_manager || controller.shownOnce.add(tab)) return@LaunchedEffect
+        if (controller.shownOnce.add(tab)) return@LaunchedEffect
         if (!ThemeManager.reducedMotion) delay(WinZMotion.DurationTabSlide.toLong())
         controller.shownSerial[tab] = (controller.shownSerial[tab] ?: 0) + 1
     }
@@ -343,25 +334,19 @@ private fun ShellTab(controller: MainShellController, tab: Int) {
 @Composable
 private fun TabContent(controller: MainShellController, tab: Int) {
     val serial = controller.shownSerial[tab] ?: 0
-    val visit = controller.visits[tab] ?: 0
     when (tab) {
         R.id.main_menu_shortcuts -> LibraryRoute(
-            visit = visit,
             shownSerial = serial,
             active = controller.selectedTab == tab,
             detailOpen = controller.detailActive
         )
         R.id.main_menu_input_controls -> InputControlsRoute(
-            visit = visit,
             initialProfileId = controller.inputControlsProfileId,
-            active = controller.selectedTab == tab && !controller.detailActive,
             shownSerial = serial
         )
         R.id.main_menu_settings -> SettingsRoute(
-            visit = visit,
-            shownSerial = serial,
-            active = controller.selectedTab == tab && !controller.detailActive
+            shownSerial = serial
         )
-        R.id.main_menu_file_manager -> FileManagerRoute(visit = visit, shownSerial = serial)
+        R.id.main_menu_file_manager -> FileManagerRoute(shownSerial = serial)
     }
 }

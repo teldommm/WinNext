@@ -1,6 +1,6 @@
 package ui.shortcut
 
-import ui.settings.launchKeys
+import ui.session.launchKeys
 import ui.session.launchValue
 import runtime.EnvVars
 import runtime.LaunchOverrides
@@ -190,7 +190,7 @@ internal class ShortcutEditorState(
     }
 
     val parentOptions = (launchKeys + setOf("exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED))
-        .associateWith(container::launchValue)
+        .associateWith { container.launchValue(context, it) }
     val launchOverrides = mutableStateMapOf<String, String>().apply {
         for (key in parentOptions.keys) shortcut.getExtra(key, null)?.let { put(key, it) }
     }

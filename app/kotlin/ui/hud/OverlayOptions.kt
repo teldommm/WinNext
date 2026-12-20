@@ -9,10 +9,11 @@ internal object OverlayOptions {
     const val DEFAULT_ALPHA = 50
     private val defaults = mapOf(
         SCALE to "1.0", CLASSIC_SCALE to "1.0", ALPHA to DEFAULT_ALPHA.toString(),
-        CLASSIC_ALPHA to DEFAULT_ALPHA.toString(), "hudMode" to "0", "panelLeft" to "0",
-        "panelOpacity" to "96", "panelStats" to "1", "panelEdge" to "1", "panelRememberTab" to "1"
+        CLASSIC_ALPHA to DEFAULT_ALPHA.toString(), "hudMode" to "0", "panelLeft" to "1",
+        "panelOpacity" to "96", "panelStats" to "1", "panelEdge" to "0", "panelRememberTab" to "1"
     )
-    val keys get() = defaults.keys
+    val panelKeys = defaults.keys.filterTo(mutableSetOf()) { it.startsWith("panel") }
+    val keys = defaults.keys - panelKeys
 
     fun resolve(key: String, local: String?, parent: String?): String {
         fun parse(raw: String?): String? = when (key) {

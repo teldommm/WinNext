@@ -1,18 +1,18 @@
 package ui.inputcontrols
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyListScope
+import ui.PortraitMainHeader
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ui.LandscapeScreenHeader
@@ -34,11 +34,13 @@ data class InputControllerItem(
 internal data class InputControlsModel(
     val profiles: List<InputProfileItem>,
     val selectedProfileId: Int,
-    val controllers: List<InputControllerItem>
+    val controllers: List<InputControllerItem>,
+    val opacity: Int
 )
 
 @Stable
 interface InputControlsCallbacks {
+    fun onOpacityChanged(percent: Int)
     fun onProfileSelected(profileId: Int)
     fun onAddProfile()
     fun onEditProfile()
@@ -53,102 +55,88 @@ interface InputControlsCallbacks {
 }
 
 @Composable
-internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks, active: Boolean) {
-    var devices by remember { mutableStateOf(false) }
-    val rootList = rememberLazyListState()
-    val deviceList = rememberLazyListState()
-    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+    val config = LocalConfiguration.current
+    val landscape = config.screenWidthDp > config.screenHeightDp
     val names = model.profileNames()
-    val playable = model.profiles.filterNot { it.template }
-    val templates = model.profiles.filter { it.template }
-    val selected = playable.find { it.id == model.selectedProfileId }
-    BackHandler(enabled = active && devices) { devices = false }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) LandscapeScreenHeader()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (devices) IconButton(onClick = { devices = false }) {
-                Icon(TablerIcons.ArrowLeft, "Back")
-            }
-            Text(if (devices) "External controllers" else "Input Controls",
-                Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            if (!devices) {
-                IconButton(onClick = callbacks::onImportProfile) { Icon(TablerIcons.Download, "Import profile") }
-                IconButton(onClick = callbacks::onAddProfile) { Icon(TablerIcons.Plus, "New profile") }
+    val selected = model.profiles.find { it.id == model.selectedProfileId }
+    val editable = selected != null && !selected.template
+    val spacing = Arrangement.spacedBy(12.dp)
+    fun LazyListScope.profiles() {
+        item("profile") {
+            Group("Profile") {
+                Choice(TablerIcons.DeviceGamepad2, "Profile", selected?.id ?: 0,
+                    linkedMapOf(0 to "Select profile") + model.profiles.associate {
+                        it.id to (names.getValue(it.id) + if (it.template) " · Template" else "")
+                    }, select = callbacks::onProfileSelected)
+                PreferenceDivider(withIcon = false)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    IconButton(onClick = callbacks::onAddProfile) { Icon(TablerIcons.Plus, "New profile") }
+                    IconButton(onClick = callbacks::onEditProfile, enabled = editable) { Icon(TablerIcons.Pencil, "Rename profile") }
+                    IconButton(onClick = callbacks::onDuplicateProfile, enabled = selected != null) { Icon(TablerIcons.Copy, "Duplicate profile") }
+                    IconButton(onClick = callbacks::onRemoveProfile, enabled = editable) { Icon(TablerIcons.Trash, "Delete profile") }
+                }
+                if (selected?.template == true) Text("Duplicate this template to edit its layout and bindings.",
+                    Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f), state = if (devices) deviceList else rootList,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (landscape) 20.dp else 120.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (devices) {
-                item {
-                    Group("Controller bindings") {
-                        Choice(TablerIcons.DeviceGamepad2, "Profile", selected?.id ?: 0,
-                            linkedMapOf(0 to "Select profile") + playable.associate { it.id to names.getValue(it.id) },
-                            select = callbacks::onProfileSelected)
-                    }
-                    Text("Bindings belong to the selected profile. Blocking applies to all games.",
-                        Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        item("opacity") {
+            var opacity by remember(model.opacity) { mutableFloatStateOf(model.opacity.toFloat()) }
+            PreferenceGroup {
+                PreferencePercent("Controls opacity", opacity, 0f..100f, { opacity = it },
+                    { callbacks.onOpacityChanged(opacity.roundToInt()) })
+            }
+        }
+        item("transfer") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = callbacks::onImportProfile, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(TablerIcons.Download, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Import")
                 }
-                val available = model.controllers.filterNot { it.blocked }
-                val blocked = model.controllers.filter { it.blocked }
-                if (available.isNotEmpty() || blocked.isEmpty()) controllerItems(available, callbacks)
-                if (blocked.isNotEmpty()) {
-                    item { WinZSectionTitle("Blocked devices") }
-                    controllerItems(blocked, callbacks)
+                OutlinedButton(onClick = callbacks::onExportProfile, enabled = selected != null,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(TablerIcons.Upload, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Export")
                 }
-            } else {
-                item { WinZSectionTitle("Profiles") }
-                if (playable.isEmpty()) item {
-                    PreferenceGroup { Link(TablerIcons.Plus, "Create profile", click = callbacks::onAddProfile) }
-                }
-                items(playable.size, key = { playable[it].id }) { index ->
-                    val profile = playable[index]
-                    val name = names.getValue(profile.id)
-                    var menu by remember { mutableStateOf(false) }
-                    fun select() = callbacks.onProfileSelected(profile.id)
-                    fun edit() { select(); callbacks.onOpenEditor() }
-                    PreferenceGroup {
-                        ControlRow(TablerIcons.DeviceGamepad2, name, Modifier.clickable { edit() }) {
-                            IconButton(onClick = { edit() }) { Icon(TablerIcons.Pencil, "Edit layout") }
-                            Box {
-                                IconButton(onClick = { menu = true }) { Icon(TablerIcons.DotsVertical, "Profile actions") }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    for ((title, action) in listOf(
-                                        "Rename" to callbacks::onEditProfile,
-                                        "Duplicate" to callbacks::onDuplicateProfile,
-                                        "Export" to callbacks::onExportProfile,
-                                        "Delete" to callbacks::onRemoveProfile
-                                    )) DropdownMenuItem(text = { Text(title) }, onClick = {
-                                        menu = false
-                                        select()
-                                        action()
-                                    })
-                                }
-                            }
-                        }
-                    }
-                }
-                if (templates.isNotEmpty()) item {
-                    Group("Templates") {
-                        templates.forEach { profile ->
-                            Link(TablerIcons.Copy, names.getValue(profile.id), "Create copy") {
-                                callbacks.onProfileSelected(profile.id)
-                                callbacks.onDuplicateProfile()
-                            }
-                        }
-                    }
-                }
-                item {
-                    val count = model.controllers.count { it.connected && !it.blocked }
-                    Group("Controllers") {
-                        Link(TablerIcons.DeviceGamepad, "External controllers", "$count connected") {
-                            if (selected == null) callbacks.onProfileSelected(playable.firstOrNull()?.id ?: 0)
-                            devices = true
-                        }
-                    }
-                }
+            }
+        }
+        item("editor") {
+            Button(onClick = callbacks::onOpenEditor, enabled = editable,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = WinZShapes.Medium,
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor())) {
+                Icon(TablerIcons.DeviceGamepad2, null)
+                Spacer(Modifier.width(10.dp))
+                Text("Controls Editor")
+            }
+        }
+    }
+    fun LazyListScope.devices() {
+        item("controllers") { WinZSectionTitle("External controllers") }
+        val blocked = model.controllers.filter { it.blocked }
+        val available = model.controllers.filterNot { it.blocked }
+        if (available.isNotEmpty() || blocked.isEmpty()) controllerItems(available, callbacks)
+        if (blocked.isNotEmpty()) {
+            item("blocked") { WinZSectionTitle("Blocked devices") }
+            controllerItems(blocked, callbacks)
+        }
+    }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (landscape) {
+            LandscapeScreenHeader()
+            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), horizontalArrangement = spacing) {
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = spacing) { profiles() }
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = spacing) { devices() }
+            }
+        } else {
+            PortraitMainHeader("Input Controls")
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = spacing,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)) {
+                profiles()
+                devices()
             }
         }
     }

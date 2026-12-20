@@ -43,7 +43,7 @@ class FileManagerController(
 ) {
     private class ClipboardEntry(val file: File, val move: Boolean)
 
-    private val containerManager = ContainerManager(activity)
+    private lateinit var containerManager: ContainerManager
     private var currentDir = downloadsOrPrimary()
     private var currentDriveRoot = inferDriveRoot(currentDir)
     private var discoveredExternalStorageRoots: List<File>? = null
@@ -61,9 +61,10 @@ class FileManagerController(
         }
     }
 
-    fun refresh(newVisit: Boolean) {
+    fun refresh() {
+        containerManager = ContainerManager(activity)
         val requested = pendingOpenDir.getAndSet(null)?.takeIf(File::isDirectory)
-        if (requested != null || newVisit) {
+        if (requested != null || !currentDir.isDirectory) {
             currentDir = requested ?: downloadsOrPrimary()
             currentDriveRoot = inferDriveRoot(currentDir)
         }

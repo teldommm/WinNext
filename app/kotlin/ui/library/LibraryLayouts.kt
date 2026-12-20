@@ -1,7 +1,5 @@
 package ui.library
 
-import ui.theme.SelectionTab
-import ui.theme.SelectionTabs
 import ui.theme.PreferenceDivider
 import ui.theme.preferenceEdge
 import ui.theme.panelEdge
@@ -9,7 +7,6 @@ import androidx.compose.ui.platform.LocalDensity
 import ui.theme.findActivity
 import ui.theme.ThemeManager
 import androidx.activity.compose.BackHandler
-import ui.settings.ContainersSettingsRoute
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
@@ -135,30 +132,18 @@ internal fun Bitmap.asImageBitmap(): ImageBitmap = this.composeAsImageBitmap()
 @Composable
 internal fun LibraryRoot(
     items: List<LibraryItem>,
-    containerCount: MutableState<Int>,
     grid: Boolean,
     query: String,
     selectedShortcutPath: MutableState<String?>,
     cb: LibraryCallbacks,
-    active: Boolean,
-    reload: () -> Unit
+    active: Boolean
 ) {
-    var section by remember { mutableStateOf(LibrarySection.Shortcuts) }
-    val containers = section == LibrarySection.Containers
     var searching by LocalLibrarySearchActive.current
     fun closeSearch() {
         searching = false
         cb.onSearchQueryChanged("")
     }
-    fun switchTo(target: LibrarySection) {
-        if (target == section) return
-        closeSearch()
-        section = target
-        if (target == LibrarySection.Shortcuts) reload()
-    }
-    BackHandler(enabled = active && (searching || containers)) {
-        if (searching) closeSearch() else switchTo(LibrarySection.Shortcuts)
-    }
+    BackHandler(enabled = active && searching) { closeSearch() }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val visible = remember(items, query) { visibleShortcuts(items, query) }
@@ -170,21 +155,11 @@ internal fun LibraryRoot(
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 14.dp)) {
         if (landscape) {
-            LibraryLandscapeHeader(activity, grid, query, cb, containers)
+            LibraryLandscapeHeader(activity, grid, query, cb)
         } else {
-            LibraryPortraitHeader(activity, grid, query, cb, containers)
+            LibraryPortraitHeader(activity, grid, query, cb)
         }
-        SelectionTabs(listOf(
-            SelectionTab(LibrarySection.Shortcuts, stringResource(R.string.ui_my_games), items.size),
-            SelectionTab(LibrarySection.Containers, stringResource(R.string.ui_containers), containerCount.value)
-        ), section, Modifier.padding(vertical = 8.dp), onSelect = ::switchTo)
-        if (containers) {
-            ContainersSettingsRoute(
-                isTop = active, onBack = null, onOpenEditor = { activity?.openContainerEditor(it) },
-                query = query, bottomPadding = bottomPadding,
-                onCountChanged = { containerCount.value = it }
-            )
-        } else if (visible.isEmpty()) {
+        if (visible.isEmpty()) {
             if (query.isNotBlank()) {
                 FadeInOnShow {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -324,7 +299,7 @@ private const val LIBRARY_HEADER_FADE_IN_MS = 170
 private const val LIBRARY_HEADER_FADE_OUT_MS = 90
 
 @Composable
-private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks, containers: Boolean) {
+private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks) {
     KeepLandscapeChromeHidden(activity)
     val compact = ShellChrome.isCompactLandscape()
     val centerReserve = ShellChrome.landscapeStatusWidth(compact) / 2 + ShellChrome.LandscapeChromeGap
@@ -332,7 +307,7 @@ private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query
         val actionsWidth = maxOf(0.dp, maxWidth / 2 - centerReserve)
         LandscapeStatusCluster(Modifier.align(Alignment.Center))
         LibraryHeaderActions(
-            activity, grid, query, cb, containers,
+            activity, grid, query, cb,
             modifier = Modifier.align(Alignment.CenterEnd).width(actionsWidth).height(ShellChrome.LandscapeHeaderHeight),
             actionSize = minOf(LibraryHeaderActionWidth, actionsWidth / 5)
         )
@@ -340,11 +315,11 @@ private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query
 }
 
 @Composable
-private fun LibraryPortraitHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks, containers: Boolean) {
+private fun LibraryPortraitHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(ShellChrome.PortraitHeaderHeight)) {
         val actionsWidth = (maxWidth - 98.dp).coerceAtLeast(0.dp)
         LibraryHeaderActions(
-            activity, grid, query, cb, containers,
+            activity, grid, query, cb,
             modifier = Modifier.fillMaxSize(),
             actionSize = minOf(LibraryHeaderActionWidth, actionsWidth / 5),
             showTitle = true
@@ -358,7 +333,6 @@ private fun LibraryHeaderActions(
     grid: Boolean,
     query: String,
     cb: LibraryCallbacks,
-    containers: Boolean,
     modifier: Modifier,
     actionSize: Dp,
     showTitle: Boolean = false
@@ -405,19 +379,13 @@ private fun LibraryHeaderActions(
                     )
                 }
                 LibraryTopIcon(TablerIcons.Search, stringResource(R.string.ui_search), actionSize) { searchActive = true }
-                if (containers) {
-                    LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_new_container), actionSize) {
-                        activity?.openContainerEditor(null)
-                    }
-                } else {
-                    LibraryTopIcon(
-                        if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid,
-                        stringResource(if (grid) R.string.ui_list_view else R.string.ui_grid_view),
-                        actionSize
-                    ) { cb.onGridViewChanged(!grid) }
-                    LibrarySteamButton(actionSize)
-                    LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onOpenFileManager)
-                }
+                LibraryTopIcon(
+                    if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid,
+                    stringResource(if (grid) R.string.ui_list_view else R.string.ui_grid_view),
+                    actionSize
+                ) { cb.onGridViewChanged(!grid) }
+                LibrarySteamButton(actionSize)
+                LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onOpenFileManager)
                 LibraryOrientationMenu(activity, actionSize)
             }
         }

@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.Role
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +45,18 @@ private val tabs = listOf(
 internal fun PanelHeader(state: IngameSidebarController, title: String, actions: PanelActions) {
     val colors = MaterialTheme.colorScheme
     val accent = controlAccentColor()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // A close gesture on the header stays available even when game-edge gestures are disabled.
+    val left = state.openFromLeft
+    Row(Modifier.fillMaxWidth().pointerInput(actions, left) {
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragEnd = {
+                val towardEdge = if (left) -distance else distance
+                if (towardEdge > 40.dp.toPx()) actions.onClose()
+            }
+        ) { _, delta -> distance += delta }
+    }, verticalAlignment = Alignment.CenterVertically) {
         Text(if (state.configuring) "Game panel" else title, Modifier.weight(1f).padding(start = 6.dp),
             style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (state.paused) Text("Paused", color = accent, style = MaterialTheme.typography.labelMedium)
@@ -70,7 +83,11 @@ internal fun PanelHeader(state: IngameSidebarController, title: String, actions:
             if (state.paused) "Resume" else "Pause", if (state.paused) accent else colors.onSurface, actions::onPauseToggle)
         Action(TablerIcons.Logout, "End game", destructiveColor(), actions::onExit)
     }
-    if (state.visible && state.selected != R.id.LLSubTaskManager && state.preferences.stats) state.statsSource?.invoke()
+    if (state.selected != R.id.LLSubTaskManager && state.preferences.stats) {
+        Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
+            if (state.visible) state.statsSource?.invoke()
+        }
+    }
     SelectionTabs(tabs.map { (id, label) -> SelectionTab(id, label) }, state.selected,
         equalWidth = true, compact = true, onSelect = actions::onSelect)
 }

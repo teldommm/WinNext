@@ -206,8 +206,8 @@ class MainActivity : AppCompatActivity() {
         mainShell?.pushDetail(ShellDetail.GameDetail(shortcutPath, preloaded))
     }
 
-    fun openContainerEditor(id: Int?) {
-        mainShell?.pushDetail(ShellDetail.ContainerEditor(id))
+    fun openContainersSettings() {
+        mainShell?.pushDetail(ShellDetail.Containers)
     }
 
     fun openComponentManager() {
@@ -240,7 +240,6 @@ class MainActivity : AppCompatActivity() {
         const val PERMISSION_WRITE_EXTERNAL_STORAGE_REQUEST_CODE = 500
         const val PERMISSION_POST_NOTIFICATIONS_REQUEST_CODE = 501
         const val OPEN_FILE_REQUEST_CODE: Byte = 2
-        const val EDIT_INPUT_CONTROLS_REQUEST_CODE: Byte = 3
         const val OPEN_DIRECTORY_REQUEST_CODE: Byte = 4
         const val OPEN_IMAGE_REQUEST_CODE: Byte = 5
 

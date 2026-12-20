@@ -1,6 +1,6 @@
 package ui.shortcut
 
-import ui.settings.launchKeys
+import ui.session.launchKeys
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +50,7 @@ internal fun ResetGameSettings(state: ShortcutEditorState) {
         ThemedDialog(onDismissRequest = { confirming = false }) {
             ThemedDialogTitle("Reset game settings?")
             ThemedDialogScrollBody {
-                ThemedDialogMessage("Restore inherited settings for this game, including controls, graphics, HUD, panel and environment variables? " +
+                ThemedDialogMessage("Restore inherited settings for this game, including controls, graphics, HUD and environment variables? " +
                     "The executable, arguments, companion program and saves will stay unchanged.")
             }
             ThemedDialogActionRow { button ->

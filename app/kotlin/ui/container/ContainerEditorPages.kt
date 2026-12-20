@@ -3,6 +3,9 @@
 package ui.container
 
 import ui.settings.LaunchInputFields
+import ui.settings.SettingMappedChoice
+import ui.settings.gamepadApis
+import runtime.guest.WinHandler
 import ui.settings.HudDefaults
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
@@ -82,12 +85,9 @@ internal fun ContainerCategory(
         "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
             ContainerAudioPage(s, audioEntries, soundFonts)
-            HudDefaults(s.launchOptions, emptyMap()) { key, value ->
-                s.launchOptions[key] = value
-            }
         }
 
-        "Graphics" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
+        "Video" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
 
         "Compatibility" -> ContainerCompatibilityPage(
             s, arm64, wrapperEntries, fexPresets, boxPresets, catalog, installing, installRuntime
@@ -102,7 +102,7 @@ internal fun ContainerCategory(
             ) { s.drives = it }
         }
 
-        "Variables" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EnvironmentVariablesEditor(s.envVars, onChanged = { s.envVars = it })
         }
 
@@ -156,6 +156,8 @@ private fun ContainerEnvironmentPage(
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.displayMode = displayModes.indexOf(selected).coerceAtLeast(Container.DISPLAY_MODE_ASPECT_FIT)
             }
+            SettingsDivider()
+            HudDefaults(s.launchOptions, emptyMap()) { key, value -> s.launchOptions[key] = value }
         }
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, listOf("Dark", "Light")) { s.desktopTheme = it }
@@ -227,27 +229,24 @@ private fun ContainerInputPage(
                 InputControlsManager(context).getProfiles(true).associate { it.id.toString() to it.name }
             }
         }
-        LaunchInputFields(s.launchOptions, emptyMap(), profiles) { key, value ->
-            s.launchOptions[key] = value
-        }
-        SettingsCard {
-            SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { enabled ->
-                s.exclusive = enabled
-                if (!enabled) {
-                    s.xinput = true; s.dinput = true
-                } else if (s.xinput && s.dinput) s.dinput = false
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_enable_xinput), s.xinput, s.exclusive) {
-                s.xinput = it; if (s.exclusive && it && s.dinput) s.dinput = false
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_direct_xinput), s.directXInput, !s.exclusive || s.xinput) {
-                s.directXInput = it
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_enable_dinput), s.dinput, s.exclusive) {
-                s.dinput = it; if (s.exclusive && it && s.xinput) s.xinput = false
+        LaunchInputFields(s.launchOptions, emptyMap(), profiles, { key, value -> s.launchOptions[key] = value }) {
+            SettingsCard {
+                SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { s.exclusive = it }
+                if (s.exclusive) {
+                    SettingsDivider()
+                    val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
+                    val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
+                    val api = (if (s.xinput) x else 0) or (if (s.dinput) d else 0)
+                    SettingMappedChoice("Gamepad API", api.toString(), gamepadApis) {
+                        val mask = it.toInt()
+                        s.xinput = (mask and x) != 0
+                        s.dinput = (mask and d) != 0
+                    }
+                }
+                if (!s.exclusive || s.xinput) {
+                    SettingsDivider()
+                    SettingToggle(uiStr(R.string.ui_direct_xinput), s.directXInput) { s.directXInput = it }
+                }
             }
         }
     }

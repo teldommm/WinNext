@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
 import app.resources.R
+import input.InputPreferences
 import input.controls.Binding
 import input.controls.ControlAppearance
 import input.controls.ControlElement
@@ -36,7 +37,7 @@ class ControlsEditorController(
     initialProfile: ControlsProfile,
     overlayMode: Boolean,
     onExit: Runnable?,
-    playOpacity: Float = InputControlsView.DEFAULT_OVERLAY_OPACITY
+    playOpacity: Float = InputPreferences(activity).opacity / 100f
 ) {
     private var profile = initialProfile
     private var released = false

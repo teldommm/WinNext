@@ -298,7 +298,7 @@ internal fun ShortcutEditor(
     }
 
     var category by remember { mutableStateOf("General") }
-    val categories = listOf("General", "Graphics", "Compatibility", "Input", "Variables", "Advanced")
+    val categories = listOf("General", "Video", "Compatibility", "Input", "Environment", "Advanced")
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
     Scaffold(

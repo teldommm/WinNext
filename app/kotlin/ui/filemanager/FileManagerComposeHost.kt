@@ -1,7 +1,7 @@
 package ui.filemanager
 
-import ui.theme.SelectionTab
-import ui.theme.SelectionTabs
+import androidx.compose.foundation.layout.Arrangement
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -175,26 +175,19 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             IconButton(onClick = callbacks::onUpDir) {
                 Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), tint = MaterialTheme.colorScheme.onSurface)
             }
-            val drives = model.driveOptions.filterNot { it.id == DRIVE_OPTION_SCAN_ID }
-            // An external directory may be opened before the first storage scan.
-            val selectedDrive = drives.firstOrNull { it.selected }
-            SelectionTabs(
-                if (selectedDrive == null) listOf(SelectionTab("", model.driveTitle)) +
-                    drives.map { SelectionTab(it.id, it.title) }
-                else drives.map { drive ->
-                    val label = when {
-                        drive.id == "C" && drive.selected -> model.driveTitle
-                        drive.id.startsWith("/") -> drive.subtitle
-                        else -> drive.title
-                    }
-                    SelectionTab(drive.id, label)
-                },
-                selectedDrive?.id.orEmpty(),
-                Modifier.weight(1f),
-                onSelect = { if (it.isNotEmpty()) callbacks.onDriveOptionSelected(it) }
-            )
-            IconButton(onClick = { driveSheetOpen = true }) {
-                Icon(TablerIcons.ChevronDown, "Select drive or scan for external storage")
+            Surface(
+                onClick = { driveSheetOpen = true },
+                modifier = Modifier.weight(1f),
+                shape = WinZShapes.Medium,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
+                    Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(TablerIcons.ChevronDown, "Select drive or scan for external storage")
+                }
             }
         }
 

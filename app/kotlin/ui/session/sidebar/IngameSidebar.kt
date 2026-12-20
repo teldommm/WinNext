@@ -1,6 +1,10 @@
 package ui.session.sidebar
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,8 +25,9 @@ import ui.theme.ThemeType
 import ui.theme.WinZOverlayTheme
 
 class IngameSidebarController internal constructor(internal val preferences: PanelPreferences) {
-    var selected by mutableIntStateOf(R.id.LLSubInput)
+    var selected by mutableIntStateOf(R.id.LLSubFPS)
     var paused by mutableStateOf(false)
+    var openFromLeft by mutableStateOf(preferences.left)
     var capture by mutableStateOf(false)
     var visible by mutableStateOf(false)
     var configuring by mutableStateOf(false)
@@ -53,7 +58,6 @@ internal fun sidebarPanelColor(): Color =
 @Composable
 private fun IngameSidebar(controller: IngameSidebarController, title: String, actions: PanelActions) {
     val shape = RoundedCornerShape(18.dp)
-    val scrolls = remember { mutableMapOf<Int, ScrollState>() }
     val selected = if (controller.configuring) 0 else controller.selected
     val settings = controller.preferences
     Column(
@@ -65,18 +69,33 @@ private fun IngameSidebar(controller: IngameSidebarController, title: String, ac
             .padding(horizontal = 10.dp)
     ) {
         PanelHeader(controller, title, actions)
-        key(selected) {
-            Column(
-                Modifier.fillMaxWidth().weight(1f)
-                    .verticalScroll(scrolls.getOrPut(selected) { ScrollState(0) })
-                    .padding(top = 6.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                when (selected) {
-                    0 -> settings.Controls()
-                    else -> controller.panels[selected]?.invoke()
+        // Keep drafts and scroll positions, but only measure and place the current page.
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            controller.panels.forEach { (id, panel) ->
+                key(id) {
+                    PanelPage(selected == id) { key(panel) { panel() } }
                 }
             }
+            PanelPage(controller.configuring) { settings.Controls() }
         }
+    }
+}
+
+@Composable
+private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
+    Layout(
+        modifier = Modifier.fillMaxSize().then(
+            if (active) Modifier else Modifier.clearAndSetSemantics { }
+                .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+        ),
+        content = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) { content() }
+        }
+    ) { children, constraints ->
+        val page = if (active) children.single().measure(constraints) else null
+        layout(constraints.maxWidth, constraints.maxHeight) { page?.place(0, 0) }
     }
 }

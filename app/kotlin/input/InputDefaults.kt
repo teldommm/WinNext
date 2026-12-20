@@ -62,6 +62,11 @@ internal data class InputDefaults(
         val fields = base.options()
 
         fun resolve(container: (String) -> String, game: (String) -> String): InputDefaults =
-            base.overlay(container).overlay(game)
+            resolve(base.speed, base.opacity, base.capture, container, game)
+
+        fun resolve(speed: Int, opacity: Int, capture: Boolean,
+                    container: (String) -> String, game: (String) -> String): InputDefaults =
+            base.copy(speed = speed.coerceIn(10, 200), opacity = opacity.coerceIn(0, 100), capture = capture)
+                .overlay(container).overlay(game)
     }
 }

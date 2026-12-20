@@ -3,6 +3,7 @@
 package ui.shortcut
 
 import ui.settings.LaunchInputFields
+import ui.settings.gamepadApis
 import ui.settings.HudDefaults
 import ui.settings.LaunchField
 import ui.theme.PreferenceValue
@@ -105,18 +106,18 @@ internal fun ShortcutCategory(
 ) {
     when (category) {
         "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutLaunchPage(s, localeEntries, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
-            ShortcutAudioPage(s, audioEntries, soundFonts, context)
-            HudDefaults(s.launchOverrides, s.parentOptions, s::setLaunchOption)
+            ShortcutLaunchPage(s, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
+            ShortcutAudioPage(s, audioEntries, context)
+            ShortcutDisplayPage(s, localeEntries, soundFonts)
         }
 
-        "Graphics" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
+        "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
 
         "Compatibility" -> ShortcutCompatibilityPage(s, catalog, wrapperEntries, fexPresets, boxPresets, installRuntime)
 
         "Input" -> ShortcutInputPage(s, profiles)
 
-        "Variables" -> EnvironmentVariablesEditor(s.envVars, onChanged = s::setEnvironment)
+        "Environment" -> EnvironmentVariablesEditor(s.envVars, onChanged = s::setEnvironment)
 
         else -> ShortcutAdvancedPage(s)
     }
@@ -125,7 +126,6 @@ internal fun ShortcutCategory(
 @Composable
 private fun ShortcutLaunchPage(
     s: ShortcutEditorState,
-    localeEntries: List<String>,
     containers: List<Container>,
     environmentLabel: (Container) -> String,
     changeContainer: (Int) -> Unit,
@@ -156,7 +156,11 @@ private fun ShortcutLaunchPage(
                     Icon(TablerIcons.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            SettingsDivider()
+        }
+        ExecArgumentsEditor(s.execArgs) {
+            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
+        }
+        SettingsCard {
             CompanionExecutableRow(
                 path = s.companionExecutable,
                 onBrowse = { changeExecutable(true) },
@@ -167,11 +171,11 @@ private fun ShortcutLaunchPage(
             val currentLabel = environmentLabel(s.container)
             if (containers.size > 1) {
                 val labels = containers.associate { it.id to environmentLabel(it) }
-                SettingChoice(uiStr(R.string.ui_cat_environment), currentLabel, labels.values.toList()) { selected ->
+                SettingChoice("Container", currentLabel, labels.values.toList()) { selected ->
                     labels.entries.firstOrNull { it.value == selected }?.key?.let(changeContainer)
                 }
             } else {
-                PreferenceValue(uiStr(R.string.ui_cat_environment), currentLabel)
+                PreferenceValue("Container", currentLabel)
             }
             SettingsDivider()
             // Off: saves stay in the container. Own: Winlator/saves/<Game>. Shared: Winlator/saves/_Common.
@@ -188,16 +192,20 @@ private fun ShortcutLaunchPage(
             SettingsDivider()
             PreferenceValue(uiStr(R.string.ui_enter_container), indicator = TablerIcons.ChevronRight, onClick = enterContainer)
         }
-        ExecArgumentsEditor(s.execArgs) {
-            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
-        }
+    }
+}
+
+@Composable
+private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<String>, soundFonts: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.selectDisplayMode(displayModes.indexOf(selected))
             }
-        }
-        SettingsCard {
+            SettingsDivider()
+            HudDefaults(s.launchOverrides, s.parentOptions, s::setLaunchOption)
+            SettingsDivider()
             SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
         }
         SettingsCard {
@@ -206,13 +214,18 @@ private fun ShortcutLaunchPage(
                 s.lcAll = normalizeLocaleValue(it)
                 s.extra("lc_all", s.lcAll)
             }
+            SettingsDivider()
+            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
+            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
+                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
+            }
         }
     }
 }
 
 @Composable
 private fun ShortcutAudioPage(
-    s: ShortcutEditorState, audioEntries: List<String>, soundFonts: List<String>, context: Context
+    s: ShortcutEditorState, audioEntries: List<String>, context: Context
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
@@ -237,11 +250,7 @@ private fun ShortcutAudioPage(
                     if (it) DirectAudioDriver.requestMicPermission(context)
                 }
             }
-            SettingsDivider()
-            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
-            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
-                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
-            }
+
         }
     }
 }
@@ -252,23 +261,22 @@ private fun ShortcutInputPage(
     profiles: Map<String, String>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LaunchInputFields(s.launchOverrides, s.parentOptions, profiles, s::setLaunchOption)
-        SettingsCard {
-            val switches = mapOf("1" to "On", "0" to "Off")
-            val container = s.container
-            InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches)
-            val exclusive = (s.launchOverrides["exclusiveXInput"] ?: s.parentOptions["exclusiveXInput"]) == "1"
-            val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
-            val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
-            val apis = mapOf("0" to "Off", "$x" to "XInput", "$d" to "DInput", "${x or d}" to "Both")
-            if (exclusive) {
-                SettingsDivider()
-                InputChoice(s, "inputType", "Gamepad API", apis)
-            }
-            val mask = s.launchOverrides["inputType"]?.toIntOrNull() ?: container.inputType
-            if (!exclusive || (mask and x) != 0) {
-                SettingsDivider()
-                InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches)
+        LaunchInputFields(s.launchOverrides, s.parentOptions, profiles, s::setLaunchOption) {
+            SettingsCard {
+                val switches = mapOf("1" to "On", "0" to "Off")
+                val container = s.container
+                InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches)
+                val exclusive = (s.launchOverrides["exclusiveXInput"] ?: s.parentOptions["exclusiveXInput"]) == "1"
+                val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
+                if (exclusive) {
+                    SettingsDivider()
+                    InputChoice(s, "inputType", "Gamepad API", gamepadApis)
+                }
+                val mask = s.launchOverrides["inputType"]?.toIntOrNull() ?: container.inputType
+                if (!exclusive || (mask and x) != 0) {
+                    SettingsDivider()
+                    InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches)
+                }
             }
         }
     }

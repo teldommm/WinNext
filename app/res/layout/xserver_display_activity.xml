@@ -13,9 +13,9 @@
 
     <FrameLayout
         android:id="@+id/SidebarScrollView"
-        android:layout_width="364dp"
+        android:layout_width="344dp"
         android:layout_height="match_parent"
-        android:layout_gravity="right"
+        android:layout_gravity="left"
         android:background="@android:color/transparent">
 
         <include layout="@layout/left_sidebar" />

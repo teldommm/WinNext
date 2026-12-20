@@ -2,7 +2,7 @@
 
 package ui.container
 
-import ui.settings.launchKeys
+import ui.session.launchKeys
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,7 +17,6 @@ import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
 import container.ContainerManager
-import ui.session.sidebar.containerOptions
 import ui.session.sidebar.parseFpsLimit
 import ui.session.sidebar.videoOptions
 import graphics.DXVKConfig

@@ -1,6 +1,9 @@
 package ui.inputcontrols
 
 import android.content.Intent
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.input.InputManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -12,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
+import input.InputPreferences
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -58,11 +61,20 @@ import java.io.File
 //    onStart — and whenever MainShell re-shows the tab (shownSerial).
 
 @Composable
-fun InputControlsRoute(visit: Int, initialProfileId: Int, shownSerial: Int, active: Boolean) {
+fun InputControlsRoute(initialProfileId: Int, shownSerial: Int) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
-    val state = remember { InputControlsScreenState(activity, initialProfileId, scope) }
+    var returnedId by remember { mutableStateOf<Int?>(null) }
+    val editor = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = result.data?.getIntExtra("profile_id", -1) ?: -1
+        if (result.resultCode == Activity.RESULT_OK && id > 0) returnedId = id
+    }
+    val state = remember { InputControlsScreenState(activity, initialProfileId, scope) { editor.launch(it) } }
 
+    LaunchedEffect(returnedId) {
+        returnedId?.let { state.reload(it) }
+        returnedId = null
+    }
     LifecycleStartEffect(state) {
         state.reload()
         val devices = activity.getSystemService(InputManager::class.java)
@@ -80,9 +92,7 @@ fun InputControlsRoute(visit: Int, initialProfileId: Int, shownSerial: Int, acti
 
     val model = state.model
     if (model != null) {
-        key(visit) {
-            InputControlsScreen(model, state, active)
-        }
+        InputControlsScreen(model, state)
     } else {
         // First load is in flight (a few ms of disk IO off the main thread).
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -92,7 +102,8 @@ fun InputControlsRoute(visit: Int, initialProfileId: Int, shownSerial: Int, acti
 internal class InputControlsScreenState(
     private val activity: AppCompatActivity,
     initialProfileId: Int,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val openEditor: (Intent) -> Unit
 ) : InputControlsCallbacks {
 
     private var manager: InputControlsManager? = null
@@ -100,7 +111,10 @@ internal class InputControlsScreenState(
     private var visibleControllers: List<ExternalController> = emptyList()
 
     // Profile to select on the first load (from MainActivity's edit_input_controls intent).
-    private var pendingProfileId = initialProfileId
+    private val input = InputPreferences(activity)
+    private var pendingProfileId: Int? = initialProfileId.takeIf {
+        it > 0 || activity.intent.getBooleanExtra("edit_input_controls", false)
+    }
     private var reloadJob: Job? = null
 
     var model by mutableStateOf<InputControlsModel?>(null)
@@ -108,8 +122,9 @@ internal class InputControlsScreenState(
 
     // ---------- Loading ----------
 
-    fun reload() {
-        val keepProfileId = currentProfile?.id ?: pendingProfileId
+    fun reload(returnedProfile: Int? = null) {
+        if (returnedProfile != null) pendingProfileId = returnedProfile
+        val keepProfileId = pendingProfileId ?: currentProfile?.id ?: input.editorProfile
         reloadJob?.cancel()
         reloadJob = scope.launch {
             val fresh = withContext(Dispatchers.IO) {
@@ -117,7 +132,7 @@ internal class InputControlsScreenState(
             }
             manager = fresh
             currentProfile = if (keepProfileId > 0) fresh.getProfile(keepProfileId) else null
-            pendingProfileId = 0
+            pendingProfileId = null
             rebuild()
         }
     }
@@ -139,10 +154,17 @@ internal class InputControlsScreenState(
             )
         }
 
+        val selected = currentProfile?.takeUnless { it.isTemplate }?.id ?: 0
+        if (activity.intent.getBooleanExtra("edit_input_controls", false)) {
+            activity.setResult(Activity.RESULT_OK, Intent().putExtra("profile_id", selected))
+        } else if (currentProfile?.isTemplate != true && input.editorProfile != selected) {
+            input.editorProfile = selected
+        }
         model = InputControlsModel(
             profileItems,
             currentProfile?.id ?: 0,
-            controllerItems
+            controllerItems,
+            input.opacity
         )
     }
 
@@ -155,6 +177,11 @@ internal class InputControlsScreenState(
     }
 
     // ---------- InputControlsCallbacks ----------
+
+    override fun onOpacityChanged(percent: Int) {
+        input.opacity = percent
+        rebuild()
+    }
 
     override fun onProfileSelected(profileId: Int) {
         val manager = manager ?: return
@@ -169,7 +196,6 @@ internal class InputControlsScreenState(
             if (trimmed.isEmpty() || manager == null) return@prompt
             currentProfile = manager.createProfile(trimmed) ?: return@prompt profileError()
             rebuild()
-            onOpenEditor()
             WinToast.show(activity, uiStr(R.string.ui_profile_created, trimmed), Toast.LENGTH_SHORT)
         }
     }
@@ -201,7 +227,6 @@ internal class InputControlsScreenState(
                 val manager = manager ?: return@confirm
                 currentProfile = manager.duplicateProfile(profile) ?: return@confirm profileError()
                 rebuild()
-                if (profile.isTemplate) onOpenEditor()
                 WinToast.show(activity, uiStr(R.string.ui_profile_duplicated), Toast.LENGTH_SHORT)
             }
         )
@@ -223,7 +248,7 @@ internal class InputControlsScreenState(
                         runCatching { usage.clearAndDelete(context, profile.id) }.getOrDefault(false)
                     }
                     if (deleted) {
-                        if (currentProfile?.id == profile.id) currentProfile = null
+                        if (currentProfile?.id == profile.id) { currentProfile = null; input.editorProfile = 0 }
                         WinToast.show(activity, uiStr(R.string.ui_profile_removed, profile.name))
                     } else {
                         WinToast.show(activity, "Profile kept. Check assignments and close any running games before retrying.")
@@ -254,7 +279,7 @@ internal class InputControlsScreenState(
 
     override fun onExportProfile() {
         val profile = requireProfile() ?: return
-        val exportedFile = manager?.exportProfile(profile) ?: return
+        val exportedFile = manager?.exportProfile(profile) ?: return WinToast.show(activity, "Could not export the profile.")
         WinToast.show(activity, uiStr(R.string.ui_profile_exported_to) + exportedFile.path, Toast.LENGTH_LONG)
     }
 
@@ -262,13 +287,14 @@ internal class InputControlsScreenState(
         val profile = requireProfile() ?: return
         val intent = Intent(activity, ControlsEditorActivity::class.java)
         intent.putExtra("profile_id", profile.id)
-        activity.startActivity(intent)
+        openEditor(intent)
         @Suppress("DEPRECATION")
         activity.overridePendingTransition(R.anim.shared_axis_enter, R.anim.shared_axis_exit)
     }
 
     override fun onOpenController(index: Int) {
         val profile = requireProfile() ?: return
+        if (profile.isTemplate) return WinToast.show(activity, "Duplicate the template before editing bindings.")
         val controller = visibleControllers.getOrNull(index) ?: return
         if (ExternalController.isBlocked(controller.id)) return
         val intent = Intent(activity, ExternalControllerBindingsActivity::class.java)
@@ -286,7 +312,7 @@ internal class InputControlsScreenState(
     }
 
     override fun onRemoveController(index: Int) {
-        val profile = currentProfile ?: return
+        val profile = currentProfile?.takeUnless { it.isTemplate } ?: return
         val controller = visibleControllers.getOrNull(index) ?: return
         ThemedAlertHost.confirm(
             activity,
