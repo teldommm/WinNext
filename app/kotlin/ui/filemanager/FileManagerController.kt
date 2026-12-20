@@ -61,10 +61,11 @@ class FileManagerController(
         }
     }
 
-    fun refresh() {
-        pendingOpenDir.getAndSet(null)?.takeIf(File::isDirectory)?.let { requested ->
-            currentDriveRoot = inferDriveRoot(requested)
-            currentDir = requested
+    fun refresh(newVisit: Boolean) {
+        val requested = pendingOpenDir.getAndSet(null)?.takeIf(File::isDirectory)
+        if (requested != null || newVisit) {
+            currentDir = requested ?: downloadsOrPrimary()
+            currentDriveRoot = inferDriveRoot(currentDir)
         }
         pushState()
     }

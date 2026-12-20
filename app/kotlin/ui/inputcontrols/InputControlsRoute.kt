@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,7 +60,7 @@ import kotlin.math.roundToInt
 //    onStart — and whenever MainShell re-shows the tab (shownSerial).
 
 @Composable
-fun InputControlsRoute(initialProfileId: Int, shownSerial: Int, active: Boolean) {
+fun InputControlsRoute(visit: Int, initialProfileId: Int, shownSerial: Int, active: Boolean) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { InputControlsScreenState(activity, initialProfileId, scope) }
@@ -81,7 +82,9 @@ fun InputControlsRoute(initialProfileId: Int, shownSerial: Int, active: Boolean)
 
     val model = state.model
     if (model != null) {
-        InputControlsScreen(model, state, active)
+        key(visit) {
+            InputControlsScreen(model, state, active)
+        }
     } else {
         // First load is in flight (a few ms of disk IO off the main thread).
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))

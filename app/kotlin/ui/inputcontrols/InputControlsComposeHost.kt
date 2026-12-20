@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,7 +69,7 @@ private enum class InputPage(val title: String) {
 
 @Composable
 internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks, active: Boolean) {
-    var page by rememberSaveable { mutableStateOf<InputPage?>(null) }
+    var page by remember { mutableStateOf<InputPage?>(null) }
     val root = rememberLazyListState()
     val pointer = rememberLazyListState()
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE

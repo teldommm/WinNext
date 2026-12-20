@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -56,7 +57,7 @@ import java.io.FileNotFoundException
 //    core/AppDefaults.java.
 
 @Composable
-fun SettingsRoute(shownSerial: Int, active: Boolean) {
+fun SettingsRoute(visit: Int, shownSerial: Int, active: Boolean) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { SettingsScreenState(activity, scope) }
@@ -71,7 +72,9 @@ fun SettingsRoute(shownSerial: Int, active: Boolean) {
 
     val model = state.model
     if (model != null) {
-        SettingsScreen(model, state, active)
+        key(visit) {
+            SettingsScreen(model, state, active)
+        }
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }

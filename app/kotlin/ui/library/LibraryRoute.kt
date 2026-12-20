@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -24,7 +25,7 @@ import ui.uiStr
 //  - reload when MainShell re-shows the tab or asks for a refresh (shownSerial), e.g. after
 //    File Manager added a game or GameDetail edited a shortcut.
 @Composable
-fun LibraryRoute(shownSerial: Int, active: Boolean, detailOpen: Boolean = false) {
+fun LibraryRoute(visit: Int, shownSerial: Int, active: Boolean, detailOpen: Boolean = false) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val controller = remember { LibraryScreenController(activity) }
 
@@ -63,6 +64,8 @@ fun LibraryRoute(shownSerial: Int, active: Boolean, detailOpen: Boolean = false)
         LocalArtworkMotion provides motionEnabled,
         LocalArtworkMotionPaused provides (!active || detailOpen)
     ) {
-        LibraryContent(controller.libraryController, controller.callbacks, active && !detailOpen, controller::loadShortcutsList)
+        key(visit) {
+            LibraryContent(controller.libraryController, controller.callbacks, active && !detailOpen, controller::loadShortcutsList)
+        }
     }
 }

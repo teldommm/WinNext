@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -151,7 +150,7 @@ interface SettingsCallbacks {
 // which owns the state and actions SettingsFragment used to.
 @Composable
 internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, active: Boolean) {
-    var page by rememberSaveable { mutableStateOf<PreferencePage?>(null) }
+    var page by remember { mutableStateOf<PreferencePage?>(null) }
     val rootScroll = rememberLazyListState()
     BackHandler(enabled = active && page != null) { page = null }
     val context = LocalContext.current

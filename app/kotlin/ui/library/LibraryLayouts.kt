@@ -78,7 +78,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,7 +143,7 @@ internal fun LibraryRoot(
     active: Boolean,
     reload: () -> Unit
 ) {
-    var section by rememberSaveable { mutableStateOf(LibrarySection.Shortcuts) }
+    var section by remember { mutableStateOf(LibrarySection.Shortcuts) }
     val containers = section == LibrarySection.Containers
     var searching by LocalLibrarySearchActive.current
     fun closeSearch() {

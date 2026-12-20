@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,7 +22,7 @@ import ui.theme.findActivity
 // a tab in both orientations — Library's "Add" navigates to it instead of pushing a second
 // File Manager instance onto the detail back stack in portrait.
 @Composable
-fun FileManagerRoute(shownSerial: Int) {
+fun FileManagerRoute(visit: Int, shownSerial: Int) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     var model by remember { mutableStateOf<FileManagerModel?>(null) }
     val controller = remember { FileManagerController(activity) { model = it } }
@@ -29,16 +30,19 @@ fun FileManagerRoute(shownSerial: Int) {
 
     DisposableEffect(controller) {
         controller.setActive(true)
-        controller.refresh()
         onDispose { controller.setActive(false) }
     }
-    LaunchedEffect(shownSerial) {
-        if (shownSerial > 0) controller.refresh()
+    // Keep the controller (clipboard and running operations), reset only browsing state.
+    var displayedVisit by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(visit, shownSerial) {
+        controller.refresh(newVisit = displayedVisit != visit)
+        displayedVisit = visit
     }
-
     val current = model
-    if (current != null) {
-        FadeInOnShow { FileManagerScreen(current, callbacks) }
+    if (current != null && displayedVisit == visit) {
+        key(visit) {
+            FadeInOnShow { FileManagerScreen(current, callbacks) }
+        }
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }
