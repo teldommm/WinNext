@@ -28,21 +28,16 @@ internal data class ProfileUsage(val containers: Set<Int>, val games: Map<File, 
         }
     }
 
-    fun replaceAndDelete(context: Context, id: Int, replacement: Int?): Boolean {
+    fun clearAndDelete(context: Context, id: Int): Boolean {
         val owners = (containers + games.values).toIntArray()
         return GuestProcesses.withContainerEdits(*owners) {
             val manager = ContainerManager(context)
             if (read(manager, id) != this) return@withContainerEdits false
-            if (replacement != null && replacement > 0) {
-                if (replacement == id || !ControlsProfile.getProfileFile(context, replacement).isFile) {
-                    return@withContainerEdits false
-                }
-            }
             val edits = ProfileReplacement()
             for (owner in containers) {
                 val container = manager.getContainerById(owner) ?: return@withContainerEdits false
                 edits.add(container.getExtra(KEY)) { value ->
-                    container.putExtra(KEY, value ?: "0")
+                    container.putExtra(KEY, value)
                     container.saveSessionData()
                 }
             }
@@ -52,7 +47,7 @@ internal data class ProfileUsage(val containers: Set<Int>, val games: Map<File, 
                 if (old.toIntOrNull() != id) return@withContainerEdits false
                 edits.add(old) { value -> game.saveLiveOptions(KEY to value) }
             }
-            edits.commit(replacement, {
+            edits.commit({
                 android.util.Log.e("ProfileUsage", "Could not restore a profile assignment")
             }) { ControlsProfile.getProfileFile(context, id).delete() }
         } ?: false

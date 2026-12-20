@@ -309,10 +309,18 @@ class Shortcut internal constructor(
         return if (value.isEmpty()) container.getSurfaceFormat() else SurfaceFormat.fromId(value)
     }
 
-    private fun putFlag(key: String, enabled: Boolean) = putExtra(key, if (enabled) "1" else "0")
+    private fun putOverride(key: String, value: String, parent: String) =
+        putExtra(key, value.takeUnless { it == parent })
+
+    private fun putFlag(key: String, enabled: Boolean, parent: Boolean) =
+        putExtra(key, when {
+            enabled == parent -> null
+            enabled -> "1"
+            else -> "0"
+        })
 
     fun setSurfaceFormat(format: SurfaceFormat?) {
-        putExtra("surfaceFormat", (format ?: SurfaceFormat.DEFAULT).id)
+        putOverride("surfaceFormat", (format ?: SurfaceFormat.DEFAULT).id, container.getSurfaceFormat().id)
     }
 
     fun isSurfaceUbwc(): Boolean = when (val value = getExtra("surfaceUbwc")) {
@@ -320,10 +328,10 @@ class Shortcut internal constructor(
         else -> value == "1"
     }
 
-    fun setSurfaceUbwc(enabled: Boolean) = putFlag("surfaceUbwc", enabled)
+    fun setSurfaceUbwc(enabled: Boolean) = putFlag("surfaceUbwc", enabled, container.isSurfaceUbwc())
 
     fun isPerfHintEnabled(): Boolean = getExtra("perfHint", null)?.let { it == "1" } ?: container.isPerfHintEnabled()
-    fun setPerfHintEnabled(enabled: Boolean) = putFlag("perfHint", enabled)
+    fun setPerfHintEnabled(enabled: Boolean) = putFlag("perfHint", enabled, container.isPerfHintEnabled())
 
     fun getDisplayMode(): Int {
         val mode = getExtra("displayMode").singleOrNull()?.minus('0')
@@ -334,23 +342,23 @@ class Shortcut internal constructor(
     }
 
     fun setDisplayMode(value: Int) {
-        putExtra("displayMode", value.toString())
+        putOverride("displayMode", value.toString(), container.displayMode.toString())
     }
 
     fun getRendererPresentMode(): String =
         getExtra("rendererPresentMode").ifEmpty { container.rendererPresentMode }
 
     fun setRendererPresentMode(value: String?) =
-        putExtra("rendererPresentMode", value ?: "fifo")
+        putOverride("rendererPresentMode", value ?: "fifo", container.rendererPresentMode)
 
     fun getRendererSwapRB(): Boolean =
         getExtra("rendererSwapRB", null)?.let { it == "1" } ?: container.rendererSwapRB
 
-    fun setRendererSwapRB(enabled: Boolean) = putFlag("rendererSwapRB", enabled)
+    fun setRendererSwapRB(enabled: Boolean) = putFlag("rendererSwapRB", enabled, container.rendererSwapRB)
 
     fun getRendererDriverId(): String = getExtra("rendererDriverId", null) ?: container.rendererDriverId
     fun setRendererDriverId(value: String?) =
-        putExtra("rendererDriverId", value.orEmpty())
+        putOverride("rendererDriverId", value.orEmpty(), container.rendererDriverId)
 
     fun getRendererFilterMode(): Int {
         val value = getExtra("rendererFilterMode")

@@ -2,6 +2,8 @@ package runtime
 
 /** A missing key follows its parent. An explicitly empty value is still an override. */
 internal object LaunchOverrides {
+    fun difference(value: String?, inherited: String?): String? = value?.takeUnless { it == inherited }
+
     fun fields(raw: String, separator: Char): MutableMap<String, String> {
         val result = linkedMapOf<String, String>()
         for (pair in raw.split(separator)) {
@@ -19,20 +21,21 @@ internal object LaunchOverrides {
         return encode(fields(base, separator).apply { putAll(fields(local, separator)) }, separator)
     }
 
-    fun editField(local: String, key: String, value: String, separator: Char): String? {
+    fun editField(base: String, local: String, key: String, value: String, separator: Char): String? {
         val edits = fields(local, separator)
-        edits[key] = value
+        if (fields(base, separator)[key] == value) edits.remove(key) else edits[key] = value
         return encode(edits, separator).ifEmpty { null }
     }
 
-    fun editGraphics(local: String, before: String, after: String): String? {
+    fun editGraphics(base: String, local: String, before: String, after: String): String? {
+        val inherited = fields(base, ';')
         val edits = fields(local, ';')
         val old = fields(before, ';')
         val new = fields(after, ';')
         for (key in old.keys + new.keys) {
             if (old[key] == new[key]) continue
             val value = new[key].orEmpty()
-            edits[key] = value
+            if (value == inherited[key].orEmpty()) edits.remove(key) else edits[key] = value
         }
         return encode(edits, ';').ifEmpty { null }
     }
@@ -60,23 +63,11 @@ internal object LaunchOverrides {
         }
     }
 
-    fun editEnvironment(base: EnvVars, local: Environment, before: EnvVars, after: EnvVars): Environment {
-        val values = EnvVars(local.values)
-        val removed = EnvVars(local.removed)
-        if (local.values == "") for (name in base) removed.put(name, 1)
-        for (name in before.toSet() + after.toSet()) {
-            if (before.has(name) == after.has(name) && before[name] == after[name]) continue
-            if (after.has(name)) {
-                values.put(name, after[name])
-                removed.remove(name)
-            } else {
-                values.remove(name)
-                if (base.has(name)) removed.put(name, 1) else removed.remove(name)
-            }
-        }
-        return Environment(values.toString().ifEmpty { null }, removed.toString().ifEmpty { null })
+    fun environment(base: EnvVars, edited: EnvVars): Environment {
+        val changed = EnvVars()
+        val removed = EnvVars()
+        for (key in edited) if (!base.has(key) || edited[key] != base[key]) changed.put(key, edited[key])
+        for (key in base) if (!edited.has(key)) removed.put(key, 1)
+        return Environment(changed.toString().ifEmpty { null }, removed.toString().ifEmpty { null })
     }
-
-    fun resetField(local: String, key: String, separator: Char): String? =
-        encode(fields(local, separator).apply { remove(key) }, separator).ifEmpty { null }
 }

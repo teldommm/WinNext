@@ -11,7 +11,9 @@ import ui.session.sidebar.GraphicsPanelState
 import ui.session.sidebar.GraphicsSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
 import ui.session.sidebar.LsfgPanelState
+import ui.session.sidebar.containerOptions
 import ui.session.sidebar.options
+import runtime.LaunchOverrides
 import ui.session.sidebar.parseFpsLimit
 import ui.session.sidebar.videoOptions
 import ui.toast.WinToast
@@ -141,7 +143,11 @@ internal class SessionGraphicsSettings(
 
     private fun save(values: Map<String, String?>): Boolean {
         if (shortcut != null) {
-            return shortcut.saveGameOptions(context, *values.toList().toTypedArray())
+            val parent = parentVideo()
+            val inherited = parent.containerOptions() + parent.scaling.options() +
+                ("displayMode" to container.displayMode.toString())
+            val changes = values.map { (key, value) -> key to LaunchOverrides.difference(value, inherited[key]) }
+            return shortcut.saveGameOptions(context, *changes.toTypedArray())
         }
         // The running session owns the container. Restore the in-memory values on failure.
         fun read(key: String) = when (key) {

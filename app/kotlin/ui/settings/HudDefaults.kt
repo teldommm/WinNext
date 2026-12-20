@@ -8,12 +8,12 @@ import androidx.compose.runtime.Composable
 
 @Composable
 internal fun HudDefaults(
-    local: Map<String, String>, parent: Map<String, String>, change: (String, String?) -> Unit
+    local: Map<String, String>, parent: Map<String, String>, change: (String, String) -> Unit
 ) {
     fun value(key: String) = OverlayOptions.resolve(key, local[key], parent[key])
     @Composable fun field(key: String, label: String, choices: Map<String, String>? = null, range: IntRange? = null) {
         LaunchField(key, label, value(key),
-            parent.isNotEmpty() && key in local, choices, range, change)
+            choices, range, change)
     }
     SettingsCard {
         field("hudMode", "HUD", mapOf("0" to "Off", "1" to "Classic", "2" to "Modern"))
@@ -23,8 +23,8 @@ internal fun HudDefaults(
             val alpha = if (mode == "2") HudView.KEY_ALPHA else FrameRating.KEY_ALPHA
             val raw = value(scale).toFloat()
             LaunchField(scale, "HUD size", (raw * 50f).roundToInt().toString(),
-                parent.isNotEmpty() && scale in local, range = 0..100) { key, percent ->
-                change(key, percent?.let { (it.toInt() / 50f).toString() })
+                range = 0..100) { key, percent ->
+                change(key, (percent.toInt() / 50f).toString())
             }
             field(alpha, "HUD opacity", range = 0..100)
         }

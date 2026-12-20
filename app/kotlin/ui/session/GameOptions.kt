@@ -1,12 +1,29 @@
 package ui.session
 
 import container.Container
+import input.InputDefaults
+import input.xinput.DirectXInput
+import runtime.LaunchOverrides
+import ui.hud.HudView
+import ui.hud.OverlayOptions
 import android.content.Context
 import app.resources.R
 import container.Shortcut
 import ui.toast.WinToast
 
 internal fun Boolean.flag() = if (this) "1" else "0"
+
+// Compare with the effective parent, including defaults absent from the container file.
+internal fun Container.launchValue(key: String): String = when {
+    key in InputDefaults.fields -> InputDefaults.resolve(::getExtra) { "" }.options().getValue(key)
+    key in OverlayOptions.keys -> OverlayOptions.resolve(key, null, getExtra(key))
+    key.startsWith("vibration_slot_") -> if (getExtra(key) == "0") "0" else "1"
+    key == "exclusiveXInput" -> isExclusiveXInput.flag()
+    key == "inputType" -> inputType.toString()
+    key == DirectXInput.EXTRA_ENABLED -> DirectXInput.isEnabled(this, null).flag()
+    key in HudView.gameKeys -> getExtra(key, null) ?: HudView.defaultValue(key)
+    else -> getExtra(key)
+}
 
 internal fun Shortcut.saveGameOptions(context: Context, vararg changes: Pair<String, String?>): Boolean {
     if (changes.isEmpty() || saveLiveOptions(*changes)) return true
@@ -17,7 +34,8 @@ internal fun Shortcut.saveGameOptions(context: Context, vararg changes: Pair<Str
 internal fun Container.saveSessionOptions(context: Context, game: Shortcut?, vararg changes: Pair<String, String?>): Boolean {
     if (changes.isEmpty()) return true
     if (game != null) {
-        return game.saveGameOptions(context, *changes)
+        val differences = changes.map { (key, value) -> key to LaunchOverrides.difference(value, launchValue(key)) }
+        return game.saveGameOptions(context, *differences.toTypedArray())
     }
     val before = changes.associate { it.first to getExtra(it.first, null) }
     changes.forEach { (key, value) -> putExtra(key, value) }

@@ -8,12 +8,12 @@ internal class ProfileReplacement {
         assignments.add(previous to write)
     }
 
-    fun commit(replacement: Int?, onRestoreFailure: () -> Unit, delete: () -> Boolean): Boolean {
+    fun commit(onRestoreFailure: () -> Unit, delete: () -> Boolean): Boolean {
         var changed = 0
         var deleted = false
         try {
             for ((_, write) in assignments) {
-                if (!write(replacement?.toString())) return false
+                if (!write(null)) return false
                 changed++
             }
             deleted = delete()

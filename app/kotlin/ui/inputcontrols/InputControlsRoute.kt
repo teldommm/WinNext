@@ -217,10 +217,10 @@ internal class InputControlsScreenState(
                 runCatching { ProfileUsage.read(ContainerManager(context), profile.id) }.getOrNull()
             } ?: return@launch WinToast.show(activity, "Could not check profile usage.")
             if (currentProfile?.id != profile.id || activity.isFinishing) return@launch
-            fun remove(replacement: Int?) {
+            fun remove() {
                 scope.launch {
                     val deleted = withContext(Dispatchers.IO) {
-                        runCatching { usage.replaceAndDelete(context, profile.id, replacement) }.getOrDefault(false)
+                        runCatching { usage.clearAndDelete(context, profile.id) }.getOrDefault(false)
                     }
                     if (deleted) {
                         if (currentProfile?.id == profile.id) currentProfile = null
@@ -231,24 +231,13 @@ internal class InputControlsScreenState(
                     reload()
                 }
             }
-            if (usage.containers.isEmpty() && usage.games.isEmpty()) {
-                ThemedAlertHost.confirm(activity, uiStr(R.string.ui_remove_profile_2),
-                    uiStr(R.string.ui_do_you_want_to_remove_this_profile), uiStr(R.string.remove), { remove(null) }, true)
-            } else {
-                val choices = mutableListOf<ThemedAlertHost.Option>()
-                if (usage.games.isNotEmpty()) {
-                    val label = if (usage.containers.isEmpty()) "Use container settings" else "Games inherit · Containers off"
-                    choices.add(ThemedAlertHost.Option(label, { remove(null) }))
-                }
-                choices.add(ThemedAlertHost.Option("Turn off", { remove(0) }))
-                manager?.getProfiles()?.filter { !it.isTemplate && it.id != profile.id }?.forEach { other ->
-                    choices.add(ThemedAlertHost.Option("Use ${other.name} (#${other.id})", { remove(other.id) }))
-                }
-                ThemedAlertHost.choice(activity, "Delete ${profile.name}?",
-                    "Direct assignments · ${usage.games.size} games, ${usage.containers.size} containers. " +
-                        "Choose a replacement to delete this profile. Inherited games follow their container.",
-                    choices)
+            val warning = buildString {
+                append("Delete ${profile.name}?")
+                if (usage.games.isNotEmpty()) append("\n\nGames assigned directly to this profile (${usage.games.size}) will use their container settings.")
+                if (usage.containers.isNotEmpty()) append("\n\nContainers using this profile (${usage.containers.size}) will turn off touch controls for all games that inherit it.")
             }
+            ThemedAlertHost.confirm(activity, uiStr(R.string.ui_remove_profile_2),
+                warning, uiStr(R.string.remove), { remove() }, true)
         }
     }
 

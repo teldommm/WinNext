@@ -18,7 +18,8 @@ class InputDefaultsTest {
         assertEquals("enable", start(null).warp)
     }
 
-    @Test fun individualOverridesSurviveAContainerChange() {
+    @Test fun distinctOverridesSurviveAContainerChange() {
+        container["controlsOpacity"] = "75"
         val game = mutableMapOf("controlsProfile" to "0", "showControls" to "0",
             "controlsOpacity" to "85", "mouseWarpOverride" to "force")
         container["controlsProfile"] = "4"

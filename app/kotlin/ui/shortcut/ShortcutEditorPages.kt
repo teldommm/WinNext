@@ -108,11 +108,6 @@ internal fun ShortcutCategory(
             ShortcutLaunchPage(s, localeEntries, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
             ShortcutAudioPage(s, audioEntries, soundFonts, context)
             HudDefaults(s.launchOverrides, s.parentOptions, s::setLaunchOption)
-            if (s.launchOverrides.keys.any { it in ui.hud.HudView.gameKeys }) {
-                androidx.compose.material3.TextButton(onClick = s::resetHudDetails) {
-                    androidx.compose.material3.Text("Reset HUD appearance and metrics")
-                }
-            }
         }
 
         "Graphics" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
@@ -230,7 +225,7 @@ private fun ShortcutAudioPage(
                 onDriverChanged = { s.audio = it; s.extra("audioDriver", it) },
                 onOptionsConfirmed = { options ->
                     if (options.isNotEmpty()) {
-                        if (s.saveOptions(options)) s.audioOptions = s.audioOptions + options
+                        if (s.saveOptions(options)) s.audioOptions = s.audioOptions + options.keys.associateWith { s.shortcut.getExtra(it) }
                     }
                 }
             )
@@ -261,26 +256,19 @@ private fun ShortcutInputPage(
         SettingsCard {
             val switches = mapOf("1" to "On", "0" to "Off")
             val container = s.container
-            InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches,
-                if (container.isExclusiveXInput) "1" else "0")
-            val exclusive = s.launchOverrides["exclusiveXInput"]?.let { it == "1" } ?: container.isExclusiveXInput
+            InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches)
+            val exclusive = (s.launchOverrides["exclusiveXInput"] ?: s.parentOptions["exclusiveXInput"]) == "1"
             val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
             val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
             val apis = mapOf("0" to "Off", "$x" to "XInput", "$d" to "DInput", "${x or d}" to "Both")
             if (exclusive) {
                 SettingsDivider()
-                InputChoice(s, "inputType", "Gamepad API", apis, container.inputType.toString())
+                InputChoice(s, "inputType", "Gamepad API", apis)
             }
             val mask = s.launchOverrides["inputType"]?.toIntOrNull() ?: container.inputType
             if (!exclusive || (mask and x) != 0) {
                 SettingsDivider()
-                InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches,
-                    if (DirectXInput.isEnabled(container, null)) "1" else "0")
-            }
-        }
-        if (s.launchOverrides.keys.any { it in s.inputKeys }) {
-            androidx.compose.material3.TextButton(onClick = s::resetInput) {
-                androidx.compose.material3.Text("Reset input settings")
+                InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches)
             }
         }
     }
@@ -288,9 +276,9 @@ private fun ShortcutInputPage(
 
 @Composable
 private fun InputChoice(
-    s: ShortcutEditorState, key: String, label: String, choices: Map<String, String>, inherited: String
+    s: ShortcutEditorState, key: String, label: String, choices: Map<String, String>
 ) {
-    LaunchField(key, label, s.launchOverrides[key] ?: inherited, key in s.launchOverrides, choices, change = s::setLaunchOption)
+    LaunchField(key, label, s.launchOverrides[key] ?: s.parentOptions.getValue(key), choices, change = s::setLaunchOption)
 }
 
 @Composable

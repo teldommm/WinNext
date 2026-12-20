@@ -5,13 +5,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import input.InputDefaults
 import runtime.guest.WinHandler
 import ui.theme.PreferencePercent
 import ui.theme.PreferenceToggle
-import ui.theme.TablerIcons
 import kotlin.math.roundToInt
 
 internal val controlKeys = InputDefaults.fields.keys + (0 until WinHandler.MAX_CONTROLLERS).map { "vibration_slot_$it" }
@@ -20,9 +18,8 @@ internal val launchKeys = controlKeys + OverlayOptions.keys
 @Composable
 internal fun LaunchInputFields(
     local: Map<String, String>, parent: Map<String, String>, profiles: Map<String, String>,
-    change: (String, String?) -> Unit
+    change: (String, String) -> Unit
 ) {
-    val game = parent.isNotEmpty()
     val names = profiles.values.groupingBy { it }.eachCount()
     val choices = linkedMapOf("0" to "Off")
     profiles.filterKeys { it != "0" }.forEach { (id, name) ->
@@ -32,9 +29,8 @@ internal fun LaunchInputFields(
     val options = resolved.options()
     fun value(key: String) = options[key] ?: sequenceOf(local[key], parent[key]).firstOrNull { it == "0" || it == "1" } ?: "1"
     @Composable fun field(key: String, title: String, options: Map<String, String>? = null, range: IntRange? = null) {
-        LaunchField(key, title, value(key), game && key in local, options, range, change)
+        LaunchField(key, title, value(key), options, range, change)
     }
-    if (game) Text("Uses container settings. Tap ↶ to reset a change.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     SettingsCard {
         field(InputDefaults.PROFILE, "Controls profile", choices)
         if (value(InputDefaults.PROFILE) !in choices || value(InputDefaults.PROFILE) == "0") {
@@ -66,28 +62,21 @@ internal fun LaunchInputFields(
 
 @Composable
 internal fun LaunchField(
-    key: String, title: String, value: String, overridden: Boolean,
+    key: String, title: String, value: String,
     options: Map<String, String>? = null, range: IntRange? = null,
-    change: (String, String?) -> Unit
+    change: (String, String) -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            when {
-                options != null -> {
-                    val entries = if (value in options) options else options + (value to "Unavailable · Off")
-                    SettingMappedChoice(title, value, entries) { change(key, it) }
-                }
-                range != null -> {
-                    val current = (value.toIntOrNull() ?: range.first).coerceIn(range).toFloat()
-                    var draft by remember(key, current) { mutableFloatStateOf(current) }
-                    PreferencePercent(title, draft, range.first.toFloat()..range.last.toFloat(),
-                        { draft = it }, { change(key, draft.roundToInt().toString()); draft = current })
-                }
-                else -> PreferenceToggle(title, value == "1") { change(key, if (it) "1" else "0") }
-            }
+    when {
+        options != null -> {
+            val entries = if (value in options) options else options + (value to "Unavailable · Off")
+            SettingMappedChoice(title, value, entries) { change(key, it) }
         }
-        if (overridden) IconButton(onClick = { change(key, null) }) {
-            Icon(TablerIcons.ArrowBackUp, "Use container for $title", tint = MaterialTheme.colorScheme.primary)
+        range != null -> {
+            val current = (value.toIntOrNull() ?: range.first).coerceIn(range).toFloat()
+            var draft by remember(key, current) { mutableFloatStateOf(current) }
+            PreferencePercent(title, draft, range.first.toFloat()..range.last.toFloat(),
+                { draft = it }, { change(key, draft.roundToInt().toString()); draft = current })
         }
+        else -> PreferenceToggle(title, value == "1") { change(key, if (it) "1" else "0") }
     }
 }

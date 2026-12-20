@@ -83,7 +83,7 @@ internal fun ContainerCategory(
             ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
             ContainerAudioPage(s, audioEntries, soundFonts)
             HudDefaults(s.launchOptions, emptyMap()) { key, value ->
-                if (value != null) s.launchOptions[key] = value
+                s.launchOptions[key] = value
             }
         }
 
@@ -228,7 +228,7 @@ private fun ContainerInputPage(
             }
         }
         LaunchInputFields(s.launchOptions, emptyMap(), profiles) { key, value ->
-            if (value != null) s.launchOptions[key] = value
+            s.launchOptions[key] = value
         }
         SettingsCard {
             SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { enabled ->

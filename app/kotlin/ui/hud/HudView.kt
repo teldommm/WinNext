@@ -406,6 +406,13 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         private const val SHOW_DEFAULT = SHOW_FPS or SHOW_GPU_USAGE or SHOW_CPU_USAGE or SHOW_POWER or
             SHOW_RENDERER or SHOW_RAM or SHOW_GPU_NAME or SHOW_CPU_TEMP or SHOW_BATTERY_TEMP or
             SHOW_CHARGE_STATE or SHOW_FRAME_GRAPH or SHOW_AVG_MS
+        internal fun defaultValue(key: String) = when {
+            key == KEY_X || key == KEY_Y -> DEFAULT_POS.toString()
+            key == KEY_OUTLINE -> "true"
+            key.startsWith(METRIC_PREFIX) -> (SHOW_DEFAULT and key.removePrefix(METRIC_PREFIX).toInt() != 0).toString()
+            else -> "false"
+        }
+
         internal val gameKeys = buildSet {
             addAll(listOf(KEY_X, KEY_Y, KEY_VERT, KEY_ALIGN_RIGHT, KEY_OUTLINE, KEY_DUAL_CELL,
                 KEY_SCALE, KEY_ALPHA, FrameRating.KEY_SCALE, FrameRating.KEY_ALPHA))
