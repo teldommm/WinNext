@@ -8,6 +8,7 @@ internal class SessionControlsEditor(
     activity: XServerDisplayActivity,
     private val root: FrameLayout,
     profile: ControlsProfile,
+    opacity: Float,
     onDone: () -> Unit
 ) {
     private val host = FrameLayout(activity).apply {
@@ -22,7 +23,7 @@ internal class SessionControlsEditor(
 
     init {
         root.addView(host)
-        editor = ControlsEditorController(activity, host, profile, true, Runnable(onDone))
+        editor = ControlsEditorController(activity, host, profile, true, Runnable(onDone), opacity)
     }
 
     val profileId: Int

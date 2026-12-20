@@ -13,22 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,11 +31,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.resources.R
-import ui.uiStr
 
 @Composable
 fun ThemeChoices(
@@ -164,69 +153,6 @@ private fun ThemePreview(colors: ThemePreviewColors) {
                     .background(colors.accent, CircleShape)
                     .border(1.dp, colors.outline, CircleShape)
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ThemePreferenceCard(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val current = ThemeManager.currentTheme()
-    var expanded by remember { mutableStateOf(false) }
-
-    Surface(
-        onClick = { expanded = true },
-        modifier = modifier.fillMaxWidth(),
-        shape = WinZShapes.Medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = preferenceEdge(),
-        tonalElevation = 0.dp
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PreferenceIcon(TablerIcons.Palette)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(uiStr(R.string.ui_theme), style = MaterialTheme.typography.bodyLarge)
-                Text(current.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(TablerIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-
-    if (expanded) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { expanded = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
-        ) {
-            DialogSystemBarsPolicy()
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp)
-                    .padding(bottom = 24.dp)
-            ) {
-                Text(uiStr(R.string.ui_appearance), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    uiStr(R.string.ui_choose_the_app_theme_changes_are_app),
-                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                HorizontalDivider(color = dividerColor())
-                Spacer(Modifier.size(12.dp))
-                ThemeChoices(
-                    selected = current,
-                    onSelected = { ThemeManager.setTheme(context, it) }
-                )
-            }
         }
     }
 }

@@ -8,7 +8,6 @@ import androidx.preference.PreferenceManager
 import container.AppDefaults
 import org.json.JSONException
 import org.json.JSONObject
-import platform.AppUtils
 import storage.FileUtils
 import storage.NativeFileIndex
 import java.io.File
@@ -28,32 +27,7 @@ class InputControlsManager(private val context: Context) {
     }
 
     private fun copyAssetProfilesIfNeeded(profilesDir: File) {
-        if (FileUtils.isEmpty(profilesDir)) {
-            FileUtils.copy(context, ASSET_PROFILES, profilesDir)
-            return
-        }
-
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        val version = AppUtils.getVersionCode(context)
-        if (preferences.getInt("inputcontrols_app_version", 0) == version) return
-
-        val files = NativeFileIndex.entries(profilesDir) ?: return
-        val installed = files.mapNotNull { file ->
-            val profile = loadProfile(context, file) ?: return@mapNotNull null
-            (profile.id to profile.name) to file
-        }.toMap()
-        try {
-            val assets = context.assets
-            for (asset in assets.list(ASSET_PROFILES).orEmpty()) {
-                val path = "$ASSET_PROFILES/$asset"
-                val profile = loadProfile(context, assets.open(path)) ?: continue
-                val target = installed[profile.id to profile.name] ?: continue
-                if (!FileUtils.copy(context, path, target)) return
-            }
-            preferences.edit().putInt("inputcontrols_app_version", version).apply()
-        } catch (_: IOException) {
-            // Retry asset updates on the next load.
-        }
+        if (FileUtils.isEmpty(profilesDir)) FileUtils.copy(context, ASSET_PROFILES, profilesDir)
     }
 
     fun loadProfiles(ignoreTemplates: Boolean) {
@@ -110,8 +84,7 @@ class InputControlsManager(private val context: Context) {
         val loaded = getProfiles()
         return try {
             val profile = storeProfile(data) ?: return null
-            val index = loaded.indexOfFirst { it.name == profile.name }
-            if (index >= 0) loaded[index] = profile else loaded.add(profile)
+            loaded.add(profile)
             profile
         } catch (_: JSONException) {
             null
@@ -181,6 +154,7 @@ class InputControlsManager(private val context: Context) {
             JsonReader(stream.reader(Charsets.UTF_8)).use { reader ->
                 var id = 0
                 var name: String? = null
+                var template = false
                 var cursorSpeed = Float.NaN
                 var savedThemeColor = 0
                 var savedFillColor = 0
@@ -190,6 +164,7 @@ class InputControlsManager(private val context: Context) {
                     when (reader.nextName()) {
                         "id" -> id = reader.nextInt()
                         "name" -> name = reader.nextString()
+                        "template" -> template = reader.nextBoolean()
                         "cursorSpeed" -> cursorSpeed = reader.nextDouble().toFloat()
                         "themeColor" -> savedThemeColor = reader.nextInt()
                         "fillColor" -> savedFillColor = reader.nextInt()
@@ -202,6 +177,7 @@ class InputControlsManager(private val context: Context) {
                 name?.let { profileName ->
                     ControlsProfile(context, id).apply {
                         this.name = profileName
+                        this.isTemplate = template
                         setCursorSpeed(cursorSpeed)
                         this.themeColor = savedThemeColor
                         this.fillColor = savedFillColor

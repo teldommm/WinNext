@@ -102,8 +102,8 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     val editing = state.editing
     val scope = rememberCoroutineScope()
 
-    var category by remember { mutableStateOf("Environment") }
-    val categories = listOf("Environment", "Graphics", "Compatibility", "Audio", "Input", "Storage", "Variables", "Advanced")
+    var category by remember { mutableStateOf("General") }
+    val categories = listOf("General", "Graphics", "Compatibility", "Input", "Storage", "Variables", "Advanced")
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     var revision by remember { mutableIntStateOf(0) }
     var installing by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -261,6 +261,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.emulator = RuntimeSelection.storedEmulator(arm64, state.emulator)
         container.winComponents = serializeContainerComponents(state.components)
         container.displayMode = state.displayMode
+        state.launchOptions.forEach { (key, value) -> container.putExtra(key, value) }
         container.isExclusiveXInput = state.exclusive
         container.putExtra(DirectXInput.EXTRA_ENABLED, if (state.directXInput) "1" else "0")
         var inputType = 0
@@ -346,6 +347,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("midiSoundFont", state.soundFont)
                 put("lc_all", state.locale)
                 put("extraData", JSONObject()
+                    .apply { state.launchOptions.forEach { (key, value) -> put(key, value) } }
                     .put(Container.EXTRA_EMULATOR64, if (arm64) state.emulator64 else Container.DEFAULT_EMULATOR)
                     .apply { state.video.containerOptions().forEach { (key, value) -> put(key, value) } }
                     .put("surfaceFormat", state.surfaceFormat.id)

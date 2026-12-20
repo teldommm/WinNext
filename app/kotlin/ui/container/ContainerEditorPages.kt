@@ -2,6 +2,13 @@
 
 package ui.container
 
+import ui.settings.LaunchInputFields
+import ui.settings.HudDefaults
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import input.controls.InputControlsManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
@@ -72,9 +79,13 @@ internal fun ContainerCategory(
     installRuntime: (String, String, (String) -> Unit) -> Unit
 ) {
     when (category) {
-        "Environment" -> ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
-
-        "Audio" -> ContainerAudioPage(s, audioEntries, soundFonts)
+        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
+            ContainerAudioPage(s, audioEntries, soundFonts)
+            HudDefaults(s.launchOptions, emptyMap()) { key, value ->
+                if (value != null) s.launchOptions[key] = value
+            }
+        }
 
         "Graphics" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
 
@@ -210,6 +221,15 @@ private fun ContainerInputPage(
     s: ContainerEditorState
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val context = LocalContext.current
+        val profiles by produceState<Map<String, String>>(emptyMap(), context) {
+            value = withContext(Dispatchers.IO) {
+                InputControlsManager(context).getProfiles(true).associate { it.id.toString() to it.name }
+            }
+        }
+        LaunchInputFields(s.launchOptions, emptyMap(), profiles) { key, value ->
+            if (value != null) s.launchOptions[key] = value
+        }
         SettingsCard {
             SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { enabled ->
                 s.exclusive = enabled

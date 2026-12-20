@@ -1,7 +1,6 @@
 package ui.hud
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
@@ -411,17 +410,6 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
             }
         }
 
-        internal fun inheritedValue(prefs: SharedPreferences, key: String): String? = when (key) {
-            KEY_X, KEY_Y -> prefs.getFloat(key, DEFAULT_POS).toString()
-            KEY_SCALE, FrameRating.KEY_SCALE -> prefs.getFloat(key, 1f).toString()
-            KEY_ALPHA, FrameRating.KEY_ALPHA -> prefs.getInt(key, DEFAULT_ALPHA_PERCENT).toString()
-            KEY_OUTLINE -> prefs.getBoolean(key, true).toString()
-            KEY_VERT, KEY_ALIGN_RIGHT, KEY_DUAL_CELL -> prefs.getBoolean(key, false).toString()
-            else -> key.removePrefix(METRIC_PREFIX).toIntOrNull()?.let { bit ->
-                prefs.getBoolean(key, prefs.getInt("hud_show", SHOW_DEFAULT) and bit != 0).toString()
-            }
-        }
-
         private val gpuPrefix = Regex("(?i)^wrapper\\s*[:\\-]?\\s*")
 
         private fun cleanGpuName(raw: String?): String {
@@ -449,7 +437,7 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         }
 
         fun isOptionEnabled(prefs: HudSettings, bit: Int): Boolean =
-            prefs.getBoolean(METRIC_PREFIX + bit, prefs.defaults.getInt("hud_show", SHOW_DEFAULT) and bit != 0)
+            prefs.getBoolean(METRIC_PREFIX + bit, SHOW_DEFAULT and bit != 0)
 
         fun setOptionPreference(prefs: HudSettings, bit: Int, enabled: Boolean) {
             prefs.put(METRIC_PREFIX + bit to enabled)

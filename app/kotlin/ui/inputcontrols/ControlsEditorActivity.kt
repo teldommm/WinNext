@@ -34,9 +34,6 @@ class ControlsEditorActivity : AppCompatActivity() {
 
         val container = findViewById<FrameLayout>(R.id.FLContainer)
         controller = ControlsEditorController(this, container, profile, false, ::finish)
-        if (intent.getBooleanExtra("open_profile_appearance", false)) {
-            container.post { controller?.openProfileAppearance() }
-        }
     }
 
     override fun onPause() {

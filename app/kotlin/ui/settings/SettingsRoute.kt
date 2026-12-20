@@ -85,6 +85,8 @@ internal class SettingsScreenState(
     private val scope: CoroutineScope
 ) : SettingsCallbacks {
 
+    private var selectedBox = TranslatorPresets.COMPATIBILITY
+    private var selectedFex = TranslatorPresets.INTERMEDIATE
     private val preferences = PreferenceManager.getDefaultSharedPreferences(activity)
     private var reloadJob: Job? = null
 
@@ -130,9 +132,9 @@ internal class SettingsScreenState(
 
         return SettingsModel(
             box64Choices,
-            preferences.getString("box64_preset", TranslatorPresets.COMPATIBILITY) ?: TranslatorPresets.COMPATIBILITY,
+            selectedBox,
             fexChoices,
-            preferences.getString("fexcore_preset", null) ?: TranslatorPresets.INTERMEDIATE,
+            selectedFex,
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
@@ -203,19 +205,13 @@ internal class SettingsScreenState(
         (activity as? MainActivity)?.navigateToMainDestination(R.id.main_menu_file_manager)
     }
 
-    override fun onOpenContainers() {
-        (activity as? MainActivity)?.openContainersSettings()
-    }
-
-    // ---------- SettingsCallbacks ----------
-
     override fun onBox64PresetSelected(id: String) {
-        preferences.edit().putString("box64_preset", id).apply()
+        selectedBox = id
         rebuild()
     }
 
     override fun onFexPresetSelected(id: String) {
-        preferences.edit().putString("fexcore_preset", id).apply()
+        selectedFex = id
         rebuild()
     }
 
@@ -342,10 +338,8 @@ internal class SettingsScreenState(
                     uiStr(R.string.remove),
                     {
                         translator.store(activity).remove(id)
-                        val key = "${translator.prefix}_preset"
-                        if (id == preferences.getString(key, "")) {
-                            preferences.edit().putString(key, TranslatorPresets.COMPATIBILITY).apply()
-                        }
+                        if (kind == "box64" && selectedBox == id) selectedBox = TranslatorPresets.COMPATIBILITY
+                        if (kind != "box64" && selectedFex == id) selectedFex = TranslatorPresets.INTERMEDIATE
                         rebuild()
                         WinToast.show(activity, uiStr(R.string.ui_preset_removed), Toast.LENGTH_SHORT)
                     },

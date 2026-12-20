@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import ui.settings.controlKeys
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -9,9 +10,7 @@ import audio.direct.DirectAudioDriver
 import container.Container
 import graphics.GpuTurbo
 import graphics.VulkanPacer
-import input.InputDefaults
 import input.xinput.DirectXInput
-import runtime.guest.WinHandler
 import ui.hud.HudView
 import runtime.cpu.GameThreadHints
 import androidx.compose.runtime.getValue
@@ -29,8 +28,6 @@ import ui.settings.SettingsCard
 
 // Only launch options belong here. Never infer reset targets from arbitrary .desktop metadata.
 internal val gameSettingKeys = setOf(
-    InputDefaults.PROFILE, InputDefaults.MODE, InputDefaults.RELATIVE, InputDefaults.SPEED,
-    "cursorLock", "tapToClick", "hideCursor", "showControls", "touchFeedback", "autoHide", "controlsOpacity",
     "panelLeft", "panelOpacity", "panelStats", "panelEdge", "panelRememberTab",
     "graphicsDriverConfig", "dxwrapperConfig", "wincomponents", "envVars", "removedEnvVars",
     "nativeFpsLimit", "nativeFpsLimiterEnabled", "graphicsFpsPreset", "graphicsSharpness",
@@ -45,7 +42,7 @@ internal val gameSettingKeys = setOf(
     "box64Preset", "forceSsbs", "startupSelection", "syncCpuTopology", "threadPlacement",
     GameThreadHints.EXTRA_ENABLED, GpuTurbo.EXTRA_ENABLED, "cpuList", "sharpnessEffect",
     "sharpnessLevel", "sharpnessDenoise"
-) + HudView.gameKeys + (0 until WinHandler.MAX_CONTROLLERS).map { "vibration_slot_$it" }
+) + HudView.gameKeys + controlKeys
 
 @Composable
 internal fun ResetGameSettings(state: ShortcutEditorState) {

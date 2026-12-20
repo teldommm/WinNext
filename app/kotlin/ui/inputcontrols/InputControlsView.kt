@@ -79,7 +79,10 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     var isShowTouchscreenControls = true
         set(value) {
             field = value
-            runOnUi(::resetAutoHide)
+            runOnUi {
+                if (!value) releaseStaleElements()
+                resetAutoHide()
+            }
         }
     var overlayOpacity = DEFAULT_OVERLAY_OPACITY
     var snappingSize = 0
@@ -733,6 +736,10 @@ class InputControlsView(context: Context) : View(context), SessionInput {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         UnbufferedInput.onTouchEvent(this, event)
         if (!isEditMode && xServer?.isLocalInputEnabled == false) return true
+        if (!isEditMode && !isShowTouchscreenControls) {
+            touchpadView?.onTouchEvent(event)
+            return true
+        }
         if (handleAutoHideTouch(event)) return true
         if (isEditMode) {
             if (readyToDraw) handleEditTouch(event)

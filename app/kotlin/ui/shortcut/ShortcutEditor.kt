@@ -78,7 +78,6 @@ import java.io.File
 
 private val saveProfileRenames = ApplicationTasks(1)
 
-
 @Composable
 internal fun ShortcutEditor(
     activity: AppCompatActivity,
@@ -298,8 +297,8 @@ internal fun ShortcutEditor(
         onMoved?.invoke(moved.path)
     }
 
-    var category by remember { mutableStateOf("Launch") }
-    val categories = listOf("Launch", "Graphics", "Compatibility", "Audio", "Input", "Variables", "Advanced")
+    var category by remember { mutableStateOf("General") }
+    val categories = listOf("General", "Graphics", "Compatibility", "Input", "Variables", "Advanced")
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
     Scaffold(

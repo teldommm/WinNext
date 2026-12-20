@@ -20,7 +20,7 @@ internal class SessionHud(
     private val graphicsDriverConfig: HashMap<String, String>,
     private val shortcut: Shortcut?
 ) {
-    private val prefs = HudSettings(activity, shortcut)
+    private val prefs = HudSettings(activity, shortcut, requireNotNull(activity.container))
     private var classicHud: FrameRating? = null
     private var modernHud: HudView? = null
 
@@ -99,6 +99,6 @@ internal class SessionHud(
     }
 
     private fun saveHudMode(mode: Int) {
-        shortcut.saveGameOptions(activity, "hudMode" to mode.takeUnless { it == prefs.globalMode }?.toString())
+        prefs.put("hudMode" to mode)
     }
 }

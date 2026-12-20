@@ -30,6 +30,7 @@ data class InputProfileOption(val id: Int, val name: String)
 
 class InputPanelState(
     val profiles: List<InputProfileOption>,
+    val isGame: Boolean,
     selectedProfileId: Int, // -1 = disabled
     showTouchscreenControls: Boolean,
     touchscreenTimeout: Boolean,
@@ -37,7 +38,7 @@ class InputPanelState(
     controlsOpacityPercent: Int,
     relativeMouse: Boolean,
     touchMode: Int,          // TouchpadView.MODE_TRACKPAD (0) / MODE_TOUCHSCREEN (1) / MODE_OFF (2)
-    cursorSpeedPercent: Int, // global Cursor Speed, 10..200 (Settings > Cursor speed); also drives stick mouse
+    cursorSpeedPercent: Int, // Session speed, including stick mouse
     tapToClick: Boolean,
     hideCursor: Boolean   // per-game: mouse input stays, the drawn cursor overlay is hidden
 ) {
@@ -59,6 +60,7 @@ interface InputPanelCallbacks {
     fun onFeedback(enabled: Boolean)
     fun onTouchscreenTimeout(enabled: Boolean)
 
+    fun onCopyForGame(profileId: Int)
     fun onEditProfiles(selectedProfileId: Int)
     /** commit = false while dragging (live preview only), true once on release (persist). */
     fun onControlsOpacity(percent: Int, commit: Boolean)
@@ -97,7 +99,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle(uiStr(R.string.ui_controls))
+        SidebarPanelTitle(if (state.isGame) "Controls · This game" else "Controls · This container")
 
         SidebarCard {
             ProfileRow(
@@ -106,8 +108,10 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                 onSelect = ::choose,
                 onEditClick = { callbacks.onEditProfiles(state.selectedProfileId) }
             )
-            // Opacity belongs to the selected layout, so it only shows while one is selected.
-            RevealSection(visible = state.selectedProfileId != -1) {
+            if (state.isGame && state.selectedProfileId > 0) {
+                SidebarActionRow(label = "Duplicate for this game", onClick = { callbacks.onCopyForGame(state.selectedProfileId) })
+            }
+            RevealSection(visible = state.selectedProfileId > 0 && state.showTouchscreenControls) {
                 Spacer(Modifier.height(6.dp))
                 var opacityDraft by remember {
                     mutableStateOf(state.controlsOpacityPercent.coerceIn(0, 100).toFloat())
@@ -125,29 +129,31 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     valueRange = 0f..100f
                 )
             }
-            Spacer(Modifier.height(6.dp))
-            SidebarInlineToggle(
-                label = stringResource(R.string.show_touchscreen_controls),
-                checked = state.showTouchscreenControls,
-                onCheckedChange = ::touch
-            )
-            // Fades the controls out after 5 s idle; the next touch only brings them back.
-            SidebarInlineToggle(
-                label = stringResource(R.string.enable_touchscreen_timeout),
-                checked = state.touchscreenTimeout,
-                onCheckedChange = {
-                    state.touchscreenTimeout = it
-                    callbacks.onTouchscreenTimeout(it)
-                }
-            )
-            SidebarInlineToggle(
-                label = stringResource(R.string.enable_touchscreen_haptics),
-                checked = state.touchscreenHaptics,
-                onCheckedChange = {
-                    state.touchscreenHaptics = it
-                    callbacks.onFeedback(it)
-                }
-            )
+            if (state.selectedProfileId > 0) {
+                Spacer(Modifier.height(6.dp))
+                SidebarInlineToggle(
+                    label = stringResource(R.string.show_touchscreen_controls),
+                    checked = state.showTouchscreenControls,
+                    onCheckedChange = ::touch
+                )
+                // Fades the controls out after 5 s idle; the next touch only brings them back.
+                SidebarInlineToggle(
+                    label = stringResource(R.string.enable_touchscreen_timeout),
+                    checked = state.touchscreenTimeout,
+                    onCheckedChange = {
+                        state.touchscreenTimeout = it
+                        callbacks.onTouchscreenTimeout(it)
+                    }
+                )
+                SidebarInlineToggle(
+                    label = stringResource(R.string.enable_touchscreen_haptics),
+                    checked = state.touchscreenHaptics,
+                    onCheckedChange = {
+                        state.touchscreenHaptics = it
+                        callbacks.onFeedback(it)
+                    }
+                )
+            }
         }
 
         // Touch Mode: how the finger on the free area drives the mouse — Trackpad, Touchscreen,
@@ -233,10 +239,13 @@ private fun ProfileRow(
     onSelect: (Int) -> Unit,
     onEditClick: () -> Unit
 ) {
-    val disabledLabel = "-- ${stringResource(R.string.disabled)} --"
+    val disabledLabel = "Off"
     // Index 0 is always "Disabled" (id -1); profiles follow in order. An id that no longer
     // exists (profile deleted in the editor) falls back to Disabled, as before.
-    val options = listOf(disabledLabel) + profiles.map { it.name }
+    val counts = profiles.groupingBy { it.name }.eachCount()
+    val options = listOf(disabledLabel) + profiles.map {
+        if (counts[it.name] == 1 && it.name != disabledLabel) it.name else it.name + " (#" + it.id + ")"
+    }
     val selectedIndex = if (selectedProfileId < 0) 0
         else profiles.indexOfFirst { it.id == selectedProfileId }.let { if (it < 0) 0 else it + 1 }
 

@@ -15,16 +15,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.resources.R
-import input.InputDefaults
 import ui.LandscapeScreenHeader
-import ui.PortraitMainHeader
 import ui.theme.*
-import ui.uiStr
-import kotlin.math.roundToInt
 
 @Immutable
-data class InputProfileItem(val id: Int, val name: String)
+data class InputProfileItem(val id: Int, val name: String, val template: Boolean)
 
 @Immutable
 data class InputControllerItem(
@@ -39,75 +34,119 @@ data class InputControllerItem(
 internal data class InputControlsModel(
     val profiles: List<InputProfileItem>,
     val selectedProfileId: Int,
-    val opacityPercent: Int,
-    val controllers: List<InputControllerItem>,
-    val defaults: InputDefaults,
-    val playable: Map<String, String>
+    val controllers: List<InputControllerItem>
 )
 
 @Stable
 interface InputControlsCallbacks {
-    fun onVibration()
-    fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit)
     fun onProfileSelected(profileId: Int)
-    fun onOpacityChanged(percent: Int)
     fun onAddProfile()
     fun onEditProfile()
     fun onDuplicateProfile()
     fun onRemoveProfile()
     fun onImportProfile()
     fun onExportProfile()
-    fun onOpenEditor(appearance: Boolean)
+    fun onOpenEditor()
     fun onOpenController(index: Int)
     fun onToggleControllerBlocked(index: Int)
     fun onRemoveController(index: Int)
 }
 
-private enum class InputPage(val title: String) {
-    Profiles("Manage profiles"), Controllers("External controllers")
-}
-
 @Composable
 internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputControlsCallbacks, active: Boolean) {
-    var page by remember { mutableStateOf<InputPage?>(null) }
-    val root = rememberLazyListState()
-    val pointer = rememberLazyListState()
+    var devices by remember { mutableStateOf(false) }
+    val rootList = rememberLazyListState()
+    val deviceList = rememberLazyListState()
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (landscape) 20.dp else 120.dp)
-    val spacing = Arrangement.spacedBy(14.dp)
-    BackHandler(enabled = active && page != null) { page = null }
-
+    val names = model.profileNames()
+    val playable = model.profiles.filterNot { it.template }
+    val templates = model.profiles.filter { it.template }
+    val selected = playable.find { it.id == model.selectedProfileId }
+    BackHandler(enabled = active && devices) { devices = false }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (landscape) LandscapeScreenHeader()
-        val child = page
-        if (child != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { page = null }) {
-                    Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
-                }
-                Text(child.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (devices) IconButton(onClick = { devices = false }) {
+                Icon(TablerIcons.ArrowLeft, "Back")
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = padding, verticalArrangement = spacing) {
-                item { EditingProfile(model, callbacks) }
-                when (child) {
-                    InputPage.Profiles -> item { ProfileActions(model, callbacks) }
-                    InputPage.Controllers -> controllerItems(model.controllers, callbacks)
-                }
+            Text(if (devices) "External controllers" else "Input Controls",
+                Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (!devices) {
+                IconButton(onClick = callbacks::onImportProfile) { Icon(TablerIcons.Download, "Import profile") }
+                IconButton(onClick = callbacks::onAddProfile) { Icon(TablerIcons.Plus, "New profile") }
             }
-        } else {
-            if (!landscape) PortraitMainHeader(uiStr(R.string.ui_input_controls))
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                LazyColumn(Modifier.weight(1f), state = root, contentPadding = padding, verticalArrangement = spacing) {
-                    item("profiles") { ProfilesAndDevices(model, callbacks) { page = it } }
-                    item("overlay") { TouchOverlay(model, callbacks) { page = InputPage.Profiles } }
-                    item("gamepad") {
-                        Group("Gamepad") { Link(TablerIcons.DeviceGamepad, "Vibration", click = callbacks::onVibration) }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f), state = if (devices) deviceList else rootList,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (landscape) 20.dp else 120.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (devices) {
+                item {
+                    Group("Controller bindings") {
+                        Choice(TablerIcons.DeviceGamepad2, "Profile", selected?.id ?: 0,
+                            linkedMapOf(0 to "Select profile") + playable.associate { it.id to names.getValue(it.id) },
+                            select = callbacks::onProfileSelected)
                     }
-                    if (!landscape) item("pointer") { PointerDefaults(model.defaults, callbacks) }
+                    Text("Bindings belong to the selected profile. Blocking applies to all games.",
+                        Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (landscape) {
-                    LazyColumn(Modifier.weight(1f), state = pointer, contentPadding = padding) {
-                        item { PointerDefaults(model.defaults, callbacks) }
+                val available = model.controllers.filterNot { it.blocked }
+                val blocked = model.controllers.filter { it.blocked }
+                if (available.isNotEmpty() || blocked.isEmpty()) controllerItems(available, callbacks)
+                if (blocked.isNotEmpty()) {
+                    item { WinZSectionTitle("Blocked devices") }
+                    controllerItems(blocked, callbacks)
+                }
+            } else {
+                item { WinZSectionTitle("Profiles") }
+                if (playable.isEmpty()) item {
+                    PreferenceGroup { Link(TablerIcons.Plus, "Create profile", click = callbacks::onAddProfile) }
+                }
+                items(playable.size, key = { playable[it].id }) { index ->
+                    val profile = playable[index]
+                    val name = names.getValue(profile.id)
+                    var menu by remember { mutableStateOf(false) }
+                    fun select() = callbacks.onProfileSelected(profile.id)
+                    fun edit() { select(); callbacks.onOpenEditor() }
+                    PreferenceGroup {
+                        ControlRow(TablerIcons.DeviceGamepad2, name, Modifier.clickable { edit() }) {
+                            IconButton(onClick = { edit() }) { Icon(TablerIcons.Pencil, "Edit layout") }
+                            Box {
+                                IconButton(onClick = { menu = true }) { Icon(TablerIcons.DotsVertical, "Profile actions") }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    for ((title, action) in listOf(
+                                        "Rename" to callbacks::onEditProfile,
+                                        "Duplicate" to callbacks::onDuplicateProfile,
+                                        "Export" to callbacks::onExportProfile,
+                                        "Delete" to callbacks::onRemoveProfile
+                                    )) DropdownMenuItem(text = { Text(title) }, onClick = {
+                                        menu = false
+                                        select()
+                                        action()
+                                    })
+                                }
+                            }
+                        }
+                    }
+                }
+                if (templates.isNotEmpty()) item {
+                    Group("Templates") {
+                        templates.forEach { profile ->
+                            Link(TablerIcons.Copy, names.getValue(profile.id), "Create copy") {
+                                callbacks.onProfileSelected(profile.id)
+                                callbacks.onDuplicateProfile()
+                            }
+                        }
+                    }
+                }
+                item {
+                    val count = model.controllers.count { it.connected && !it.blocked }
+                    Group("Controllers") {
+                        Link(TablerIcons.DeviceGamepad, "External controllers", "$count connected") {
+                            if (selected == null) callbacks.onProfileSelected(playable.firstOrNull()?.id ?: 0)
+                            devices = true
+                        }
                     }
                 }
             }
@@ -161,11 +200,6 @@ private fun Link(icon: ImageVector, title: String, value: String? = null, danger
 }
 
 @Composable
-private fun Toggle(icon: ImageVector, title: String, checked: Boolean, change: (Boolean) -> Unit) {
-    PreferenceToggle(title, checked, icon = icon, onChanged = change)
-}
-
-@Composable
 private fun <T> Choice(
     icon: ImageVector, title: String, selected: T, options: Map<T, String>,
     placeholder: String = "", select: (T) -> Unit
@@ -189,142 +223,4 @@ private fun <T> Choice(
 private fun InputControlsModel.profileNames(): Map<Int, String> {
     val counts = profiles.groupingBy { it.name }.eachCount()
     return profiles.associate { it.id to if (counts[it.name] == 1) it.name else "${it.name} (#${it.id})" }
-}
-
-@Composable
-private fun ProfilesAndDevices(model: InputControlsModel, callbacks: InputControlsCallbacks, navigate: (InputPage) -> Unit) {
-    val count = model.controllers.count { it.connected }
-    val profiles = linkedMapOf("0" to "Off")
-    val names = model.profileNames()
-    model.playable.forEach { (id, name) -> profiles[id] = names[id.toInt()] ?: name }
-    Group("Profiles & devices") {
-        Choice(TablerIcons.DeviceGamepad2, "Controls profile", model.defaults.profile.toString(), profiles, "Unavailable · Off") {
-            callbacks.changeDefaults { putInt(InputDefaults.PROFILE, it.toInt()) }
-        }
-        PreferenceDivider()
-        Link(TablerIcons.StackFront, "Manage profiles") { navigate(InputPage.Profiles) }
-        PreferenceDivider()
-        Link(TablerIcons.DeviceGamepad, "External controllers", if (count == 0) "Not connected" else "$count connected") {
-            navigate(InputPage.Controllers)
-        }
-    }
-}
-
-@Composable
-private fun EditingProfile(model: InputControlsModel, callbacks: InputControlsCallbacks) {
-    Column {
-        Group("Editing profile") {
-            Choice(TablerIcons.DeviceGamepad2, "Profile", model.selectedProfileId,
-                linkedMapOf(0 to "Select profile") + model.profileNames(), select = callbacks::onProfileSelected)
-        }
-        Text("Choosing a profile here won’t change the launch profile.", Modifier.padding(start = 4.dp, top = 6.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun ProfileActions(model: InputControlsModel, callbacks: InputControlsCallbacks) {
-    val selected = model.profiles.any { it.id == model.selectedProfileId }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Group("Profiles") {
-            Link(TablerIcons.Plus, "Add profile", click = callbacks::onAddProfile)
-            if (selected) {
-                PreferenceDivider()
-                Link(TablerIcons.Pencil, "Rename profile", click = callbacks::onEditProfile)
-                PreferenceDivider()
-                Link(TablerIcons.Copy, "Duplicate profile", click = callbacks::onDuplicateProfile)
-            }
-        }
-        Group("Transfer") {
-            Link(TablerIcons.Download, "Import profile", click = callbacks::onImportProfile)
-            if (selected) {
-                PreferenceDivider()
-                Link(TablerIcons.Upload, "Export profile", click = callbacks::onExportProfile)
-            }
-        }
-        if (selected) PreferenceGroup {
-            Link(TablerIcons.Trash, "Remove profile", danger = true, click = callbacks::onRemoveProfile)
-        }
-    }
-}
-
-@Composable
-private fun TouchOverlay(model: InputControlsModel, callbacks: InputControlsCallbacks, manage: () -> Unit) {
-    val input = model.defaults
-    val names = model.profileNames()
-    Group("Touch overlay") {
-        Toggle(TablerIcons.DeviceDesktop, "Touch controls", input.showControls) {
-            callbacks.changeDefaults { putBoolean("show_touchscreen_controls_enabled", it) }
-        }
-        if (input.showControls) {
-            PreferenceDivider()
-            Percent(TablerIcons.Eye, "Controls opacity", model.opacityPercent, 0f..100f, callbacks::onOpacityChanged)
-        }
-        for (appearance in listOf(false, true)) {
-            PreferenceDivider()
-            val title = if (appearance) "Profile appearance" else "Controls editor"
-            val icon = if (appearance) TablerIcons.Palette else TablerIcons.Pencil
-            val name = names[model.selectedProfileId]
-            when {
-                name != null -> Link(icon, title, if (appearance) null else name) { callbacks.onOpenEditor(appearance) }
-                names.isEmpty() -> Link(icon, title, "Add profile", click = manage)
-                else -> Choice(icon, title, 0, names, "Select profile") { id ->
-                    callbacks.onProfileSelected(id)
-                    callbacks.onOpenEditor(appearance)
-                }
-            }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.Bell, "Touch feedback", input.feedback) {
-            callbacks.changeDefaults { putBoolean("touchscreen_haptics_enabled", it) }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.Clock, "Auto-hide controls", input.autoHide) {
-            callbacks.changeDefaults { putBoolean("touchscreen_timeout_enabled", it) }
-        }
-    }
-}
-
-@Composable
-private fun PointerDefaults(input: InputDefaults, callbacks: InputControlsCallbacks) {
-    Group("Pointer") {
-        Choice(TablerIcons.Mouse, "Touch mode", input.mode, mapOf(0 to "Trackpad", 1 to "Touchscreen", 2 to "Off")) {
-            callbacks.changeDefaults { putInt(InputDefaults.MODE, it) }
-        }
-        PreferenceDivider()
-        Percent(TablerIcons.Gauge, "Cursor speed", input.speed, 10f..200f) {
-            callbacks.changeDefaults { putFloat("cursor_speed", it / 100f) }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.DeviceMobile, "Tap to click", input.tap) {
-            callbacks.changeDefaults { putBoolean("tapToClick", it) }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.ArrowsMove, "Relative mouse", input.relative) {
-            callbacks.changeDefaults { putBoolean(InputDefaults.RELATIVE, it) }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.Mouse, "Mouse capture", input.capture) {
-            callbacks.changeDefaults { putBoolean("cursor_lock", it) }
-        }
-        PreferenceDivider()
-        Toggle(TablerIcons.EyeOff, "Hide cursor", input.hideCursor) {
-            callbacks.changeDefaults { putBoolean("hideCursor", it) }
-        }
-        PreferenceDivider()
-        Choice(TablerIcons.Adjustments, "Mouse warp override", input.warp,
-            mapOf("disable" to "Disable", "enable" to "Enable", "force" to "Force"), input.warp) {
-            callbacks.changeDefaults { putString(InputDefaults.WARP, it) }
-        }
-    }
-}
-
-@Composable
-private fun Percent(icon: ImageVector, title: String, value: Int, range: ClosedFloatingPointRange<Float>, save: (Int) -> Unit) {
-    var draft by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    PreferencePercent(title, draft, range, icon = icon, onChange = { draft = it },
-        onFinished = {
-            save(draft.roundToInt())
-            draft = value.toFloat()
-        })
 }

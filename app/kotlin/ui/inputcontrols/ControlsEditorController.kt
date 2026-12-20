@@ -35,7 +35,8 @@ class ControlsEditorController(
     private val container: FrameLayout,
     initialProfile: ControlsProfile,
     overlayMode: Boolean,
-    onExit: Runnable?
+    onExit: Runnable?,
+    playOpacity: Float = InputControlsView.DEFAULT_OVERLAY_OPACITY
 ) {
     private var profile = initialProfile
     private var released = false
@@ -62,7 +63,7 @@ class ControlsEditorController(
 
     init {
         container.addView(inputControlsView, 0)
-        val profiles = InputControlsManager(activity).getProfiles()
+        val profiles = InputControlsManager(activity).getProfiles(true)
         val editorProfiles = if (profiles.any { it.id == initialProfile.id }) {
             profiles
         } else {
@@ -74,8 +75,7 @@ class ControlsEditorController(
             editorProfiles.map { it.id },
             editorProfiles.map { it.name },
             initialProfile.id,
-            PreferenceManager.getDefaultSharedPreferences(activity)
-                .getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY),
+            playOpacity,
             createEditorActions(),
             createSettingsCallbacks(),
             onExit?.let { exit ->

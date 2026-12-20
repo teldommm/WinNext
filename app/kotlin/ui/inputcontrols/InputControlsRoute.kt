@@ -1,6 +1,5 @@
 package ui.inputcontrols
 
-import input.InputDefaults
 import android.content.Intent
 import android.hardware.input.InputManager
 import android.widget.Toast
@@ -20,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.preference.PreferenceManager
 import app.resources.R
 import input.controls.ControlsProfile
 import input.controls.InputControlsManager
@@ -36,7 +34,6 @@ import org.json.JSONObject
 import storage.FileUtils
 import storage.network.HttpUtils
 import storage.network.RemoteSources
-import runtime.guest.WinHandler
 import ui.ThemedAlertHost
 import ui.ThemedLoadingOverlayHost
 import ui.filemanager.FilePickerDialog
@@ -44,7 +41,6 @@ import ui.theme.findActivity
 import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
-import kotlin.math.roundToInt
 
 // Input Controls as a plain composable tab of MainShell — the first screen moved off Fragments.
 // Everything InputControlsFragment did lives in InputControlsScreenState below, with the same
@@ -97,7 +93,6 @@ internal class InputControlsScreenState(
     private val scope: CoroutineScope
 ) : InputControlsCallbacks {
 
-    private val preferences = PreferenceManager.getDefaultSharedPreferences(activity)
     private var manager: InputControlsManager? = null
     private var currentProfile: ControlsProfile? = null
     private var visibleControllers: List<ExternalController> = emptyList()
@@ -129,7 +124,7 @@ internal class InputControlsScreenState(
 
     private fun rebuild() {
         val manager = manager ?: return
-        val profileItems = manager.getProfiles().map { InputProfileItem(it.id, it.name) }
+        val profileItems = manager.getProfiles().map { InputProfileItem(it.id, it.name, it.isTemplate) }
 
         visibleControllers = collectVisibleControllers()
         val controllerItems = visibleControllers.mapIndexed { index, controller ->
@@ -142,18 +137,10 @@ internal class InputControlsScreenState(
             )
         }
 
-        val opacity = (preferences.getFloat(
-            "overlay_opacity",
-            InputControlsView.DEFAULT_OVERLAY_OPACITY
-        ) * 100f).roundToInt()
-
         model = InputControlsModel(
             profileItems,
             currentProfile?.id ?: 0,
-            opacity,
-            controllerItems,
-            InputDefaults.read(preferences),
-            manager.getProfiles().filterNot { it.isTemplate }.associate { it.id.toString() to it.name }
+            controllerItems
         )
     }
 
@@ -167,36 +154,9 @@ internal class InputControlsScreenState(
 
     // ---------- InputControlsCallbacks ----------
 
-    override fun onVibration() {
-        val slots = 0 until WinHandler.MAX_CONTROLLERS
-        val current = slots.map { preferences.getBoolean("vibration_slot_$it", true) }
-        ThemedAlertHost.multiChoice(
-            activity, activity.getString(R.string.vibration),
-            slots.map { activity.getString(R.string.vibration_slot, it + 1) },
-            activity.getString(R.string.ok), { selected ->
-                changeDefaults {
-                    for (slot in slots) if (current[slot] != (slot in selected)) {
-                        putBoolean("vibration_slot_$slot", slot in selected)
-                    }
-                }
-            }, current
-        )
-    }
-
-    override fun changeDefaults(change: android.content.SharedPreferences.Editor.() -> Unit) {
-        preferences.edit().apply(change).apply()
-        rebuild()
-    }
-
     override fun onProfileSelected(profileId: Int) {
         val manager = manager ?: return
         currentProfile = if (profileId > 0) manager.getProfile(profileId) else null
-        rebuild()
-    }
-
-    override fun onOpacityChanged(percent: Int) {
-        val snapped = ((percent / 5.0f).roundToInt() * 5).coerceIn(0, 100)
-        preferences.edit().putFloat("overlay_opacity", snapped / 100.0f).apply()
         rebuild()
     }
 
@@ -207,6 +167,7 @@ internal class InputControlsScreenState(
             if (trimmed.isEmpty() || manager == null) return@prompt
             currentProfile = manager.createProfile(trimmed)
             rebuild()
+            onOpenEditor()
             WinToast.show(activity, uiStr(R.string.ui_profile_created, trimmed), Toast.LENGTH_SHORT)
         }
     }
@@ -234,6 +195,7 @@ internal class InputControlsScreenState(
                 val manager = manager ?: return@confirm
                 currentProfile = manager.duplicateProfile(profile) ?: return@confirm
                 rebuild()
+                if (profile.isTemplate) onOpenEditor()
                 WinToast.show(activity, uiStr(R.string.ui_profile_duplicated), Toast.LENGTH_SHORT)
             }
         )
@@ -274,10 +236,9 @@ internal class InputControlsScreenState(
         WinToast.show(activity, uiStr(R.string.ui_profile_exported_to) + exportedFile.path, Toast.LENGTH_LONG)
     }
 
-    override fun onOpenEditor(appearance: Boolean) {
+    override fun onOpenEditor() {
         val profile = requireProfile() ?: return
         val intent = Intent(activity, ControlsEditorActivity::class.java)
-        intent.putExtra("open_profile_appearance", appearance)
         intent.putExtra("profile_id", profile.id)
         activity.startActivity(intent)
         @Suppress("DEPRECATION")
@@ -400,8 +361,7 @@ internal class InputControlsScreenState(
                         try {
                             if (text == null) false
                             else {
-                                manager.importProfile(JSONObject(text))
-                                true
+                                manager.importProfile(JSONObject(text)) != null
                             }
                         } catch (_: JSONException) {
                             false

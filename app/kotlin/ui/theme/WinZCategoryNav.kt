@@ -12,11 +12,9 @@ data class CategoryNavEntry(val key: String, val label: String)
 
 private fun CategoryNavEntry.asTab(): SelectionTab<String> {
     val icon = when (key) {
-        "Launch" -> TablerIcons.PlayerPlay
-        "Environment" -> TablerIcons.Server
+        "General" -> TablerIcons.Apps
         "Graphics" -> TablerIcons.DeviceDesktop
         "Compatibility" -> TablerIcons.Adjustments
-        "Audio" -> TablerIcons.Music
         "Input" -> TablerIcons.DeviceGamepad
         "Storage" -> TablerIcons.Database
         "Variables" -> TablerIcons.Terminal

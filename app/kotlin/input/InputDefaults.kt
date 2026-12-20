@@ -1,8 +1,5 @@
 package input
 
-import android.content.SharedPreferences
-import kotlin.math.roundToInt
-
 internal data class InputDefaults(
     val profile: Int,
     val speed: Int,
@@ -14,25 +11,10 @@ internal data class InputDefaults(
     val showControls: Boolean,
     val feedback: Boolean,
     val capture: Boolean,
-    val autoHide: Boolean
+    val autoHide: Boolean,
+    val opacity: Int
 ) {
-    private fun Boolean.flag() = if (this) "1" else "0"
-
-    fun valueFor(key: String): String? = when (key) {
-        PROFILE -> profile.toString()
-        SPEED -> speed.toString()
-        MODE -> mode.toString()
-        RELATIVE -> relative.flag()
-        "cursorLock" -> capture.flag()
-        "tapToClick" -> tap.flag()
-        "hideCursor" -> hideCursor.flag()
-        "showControls" -> showControls.flag()
-        "touchFeedback" -> feedback.flag()
-        "autoHide" -> autoHide.flag()
-        else -> null
-    }
-
-    fun forGame(extra: (String) -> String): InputDefaults {
+    private fun overlay(extra: (String) -> String): InputDefaults {
         fun flag(key: String, inherited: Boolean) = when (extra(key)) {
             "1" -> true
             "0" -> false
@@ -48,15 +30,10 @@ internal data class InputDefaults(
             hideCursor = flag("hideCursor", hideCursor),
             showControls = flag("showControls", showControls),
             feedback = flag("touchFeedback", feedback),
-            autoHide = flag("autoHide", autoHide)
+            autoHide = flag("autoHide", autoHide),
+            opacity = extra("controlsOpacity").toIntOrNull()?.coerceIn(0, 100) ?: opacity,
+            warp = extra(WARP).takeIf { it == "enable" || it == "disable" || it == "force" } ?: warp
         )
-    }
-
-    fun profileId(requested: Int, available: (Int) -> Boolean): Int = when {
-        requested == 0 -> 0
-        available(requested) -> requested
-        profile > 0 && available(profile) -> profile
-        else -> 0
     }
 
     companion object {
@@ -66,18 +43,19 @@ internal data class InputDefaults(
         const val RELATIVE = "enableRelativeMouse"
         const val WARP = "mouseWarpOverride"
 
-        fun read(p: SharedPreferences) = InputDefaults(
-            p.getInt(PROFILE, 0),
-            (p.getFloat("cursor_speed", 1f) * 100).roundToInt().coerceIn(10, 200),
-            p.getInt(MODE, 0).coerceIn(0, 2),
-            p.getBoolean(RELATIVE, false),
-            p.getBoolean("tapToClick", true),
-            p.getBoolean("hideCursor", false),
-            p.getString(WARP, null) ?: "disable",
-            p.getBoolean("show_touchscreen_controls_enabled", false),
-            p.getBoolean("touchscreen_haptics_enabled", false),
-            p.getBoolean("cursor_lock", true),
-            p.getBoolean("touchscreen_timeout_enabled", false)
+        val fields = mapOf(
+            PROFILE to "0", SPEED to "100", MODE to "0", RELATIVE to "0", WARP to "disable",
+            "cursorLock" to "1", "tapToClick" to "1", "hideCursor" to "0",
+            "showControls" to "1", "touchFeedback" to "0", "autoHide" to "0", "controlsOpacity" to "85"
         )
+
+        private val base = InputDefaults(
+            profile = 0, speed = 100, mode = 0, relative = false, tap = true,
+            hideCursor = false, warp = "disable", showControls = true,
+            feedback = false, capture = true, autoHide = false, opacity = 85
+        )
+
+        fun resolve(container: (String) -> String, game: (String) -> String): InputDefaults =
+            base.overlay(container).overlay(game)
     }
 }

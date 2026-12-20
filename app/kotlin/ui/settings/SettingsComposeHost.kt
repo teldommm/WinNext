@@ -1,12 +1,8 @@
 package ui.settings
 
-import ui.theme.PreferencePercent
-import ui.session.sidebar.PanelPreferences
+import ui.theme.ThemeChoices
 import ui.theme.PreferenceToggle
 import ui.theme.findActivity
-import platform.util.StringUtils
-import androidx.preference.PreferenceManager
-import container.Container
 import ui.theme.ThemeManager
 import ui.theme.Accent
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,7 +75,6 @@ import ui.PortraitMainHeader
 import ui.shell.MainActivity
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
-import ui.theme.ThemePreferenceCard
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogMessage
@@ -95,7 +89,6 @@ import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
 import ui.toast.WinToast
 import ui.uiStr
-import kotlin.math.roundToInt
 
 @Immutable
 data class SettingChoice(val id: String, val name: String)
@@ -133,7 +126,6 @@ data class SettingsModel(
 @Stable
 interface SettingsCallbacks {
     fun onOpenComponents()
-    fun onOpenContainers()
     fun onOpenFileManager()
     fun onBox64PresetSelected(id: String)
     fun onFexPresetSelected(id: String)
@@ -237,18 +229,30 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     item("appearance") {
                         GroupCard {
                             PageRow(PreferencePage.Appearance, ThemeManager.currentTheme().displayName, ::open)
-                            PreferenceDivider()
-                            PageRow(PreferencePage.InGame, navigate = ::open)
                         }
                     }
-                    item("workspace") { SectionTitle("Workspace") }
-                    item("workspace-pages") {
+                    item("environment-title") { SectionTitle("Environment") }
+                    item("components") {
                         GroupCard {
-                            PageRow(PreferencePage.Environments, navigate = ::open)
+                            NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components),
+                                uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
                             PreferenceDivider()
+                            PageRow(PreferencePage.Presets, navigate = ::open)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.LosslessScalingDuck, uiStr(R.string.ui_lsfg_import),
+                                uiStr(losslessSubtitle), enabled = !importing) { picker.launch(arrayOf("*/*")) }
+                        }
+                    }
+                    item("application-title") { SectionTitle("Application") }
+                    item("application-pages") {
+                        GroupCard {
                             PageRow(PreferencePage.Storage, navigate = ::open)
                             PreferenceDivider()
                             PageRow(PreferencePage.Steam, navigate = ::open)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.Server, "Services", "Download sources and mirrors") {
+                                activity?.let { ServicesDialog.show(it) }
+                            }
                         }
                     }
                     item("advanced") { SectionTitle("Advanced") }
@@ -262,17 +266,10 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                         }
                     }
                 }
-                PreferencePage.InGame -> {
-                    item("panel-title") { SectionTitle("Game Panel") }
-                    item("panel") {
-                        val panel = remember(context) { PanelPreferences(context) }
-                        GroupCard { panel.Controls() }
-                    }
-                    item("hud-title") { SectionTitle("HUD") }
-                    item("hud") { GroupCard { HudDefaults() } }
-                }
                 PreferencePage.Appearance -> {
-                    item("theme") { ThemePreferenceCard() }
+                    item("theme") {
+                        ThemeChoices(ThemeManager.currentTheme(), { ThemeManager.setTheme(context, it) })
+                    }
                     item("color-title") { SectionTitle("Color") }
                     item("accent") { AccentPicker() }
                     item("interface-title") { SectionTitle("Interface") }
@@ -289,20 +286,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     }
                 }
                 PreferencePage.Steam, PreferencePage.About -> Unit
-                PreferencePage.Environments -> {
-                    item("environments") {
-                        PreferenceGroup {
-                            NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers), uiStr(R.string.ui_create_and_manage_windows_environments), onClick = callbacks::onOpenContainers)
-                            PreferenceDivider()
-                            NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components), uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
-                            PreferenceDivider()
-                            NavigationRow(TablerIcons.LosslessScalingDuck, uiStr(R.string.ui_lsfg_import),
-                                uiStr(losslessSubtitle), enabled = !importing) { picker.launch(arrayOf("*/*")) }
-                        }
-                    }
-                    item("defaults-title") { SectionTitle("Defaults for new containers") }
-                    item("defaults") { NewContainerDefaults() }
-                    item("presets-title") { SectionTitle("Emulation presets") }
+                PreferencePage.Presets -> {
                     item("presets") {
                         GroupCard {
                             PresetChoiceRow(
@@ -460,46 +444,9 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
     }
 }
 
-@Composable
-private fun NewContainerDefaults() {
-    val context = LocalContext.current
-    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    val screens = remember(context) { context.resources.getStringArray(R.array.screen_size_entries).toList() }
-    val wrappers = remember(context) { context.resources.getStringArray(R.array.dxwrapper_entries).associateBy { StringUtils.parseIdentifier(it) } }
-    val auto = "Automatic"
-    var screen by remember { mutableStateOf(prefs.getString("new_container_screen", null)) }
-    var custom by remember { mutableStateOf(screen != null && screens.none { normalizeResolution(it) == screen }) }
-    var driver by remember { mutableStateOf(prefs.getString("new_container_gl", null).orEmpty()) }
-    var wrapper by remember { mutableStateOf(prefs.getString("new_container_dx", null) ?: Container.DEFAULT_DXWRAPPER) }
-    fun setScreen(value: String?) {
-        screen = value
-        prefs.edit().putString("new_container_screen", value).apply()
-    }
-    GroupCard {
-        val selected = if (custom) "Custom" else screens.firstOrNull { normalizeResolution(it) == screen } ?: auto
-        SettingChoice(uiStr(R.string.ui_screen_size), selected, listOf(auto) + screens) {
-            custom = it == "Custom"
-            if (!custom) setScreen(if (it == auto) null else normalizeResolution(it))
-        }
-        if (custom) ResolutionField(screen ?: Container.defaultScreenSizeFor(context)) { setScreen(it) }
-        GroupDivider()
-        SettingMappedChoice(uiStr(R.string.ui_opengl_driver), driver,
-            linkedMapOf("" to auto, "zink" to "Zink", "freedreno" to "Freedreno")) {
-            driver = it
-            prefs.edit().putString("new_container_gl", it.ifEmpty { null }).apply()
-        }
-        GroupDivider()
-        SettingMappedChoice(uiStr(R.string.dxwrapper), wrapper, wrappers) {
-            wrapper = it
-            prefs.edit().putString("new_container_dx", it).apply()
-        }
-    }
-}
-
 private enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
     Appearance("Appearance", "Theme, accent color and motion", TablerIcons.Palette),
-    InGame("In-game", "Game panel and HUD", TablerIcons.Adjustments),
-    Environments("Environments", "Containers, components and presets", TablerIcons.Server),
+    Presets("Emulation presets", "Manage Box64 and FEXCore presets", TablerIcons.Cpu),
     Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
     Steam("Steam", "Integration, account and downloads", TablerIcons.BrandSteam),
     System("System", "XServer and experimental features", TablerIcons.Cpu),
@@ -592,13 +539,6 @@ internal fun SettingsRowIcon(icon: ImageVector) = PreferenceIcon(icon)
 @Composable
 private fun ToggleRow(title: String, checked: Boolean, subtitle: String? = null, onChecked: (Boolean) -> Unit) {
     PreferenceToggle(title, checked, subtitle = subtitle, onChanged = onChecked)
-}
-
-@Composable
-internal fun SpeedRow(title: String, value: Int, onChanged: (Int) -> Unit) {
-    var draft by remember(value) { mutableFloatStateOf(value.coerceIn(10, 200).toFloat()) }
-    PreferencePercent(title, draft, 10f..200f, onChange = { draft = it },
-        onFinished = { onChanged(draft.roundToInt()) })
 }
 
 @Composable

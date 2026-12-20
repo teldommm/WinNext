@@ -146,7 +146,6 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var controlsEditor: SessionControlsEditor? = null
     private var editInputControlsCallback: (() -> Unit)? = null
     private var refreshInputPanel: (() -> Unit)? = null
-    private var editorResultProfileId = -1
     private var shortcut: Shortcut? = null
     private var debugDialog: DebugDialog? = null
     private var logcatLogger: LogcatLogger? = null
@@ -186,8 +185,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private val controlsEditorActivityResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        editorResultProfileId = result.data?.getIntExtra("profile_id", -1) ?: -1
+    ) { _ ->
         editInputControlsCallback?.invoke()
         editInputControlsCallback = null
     }
@@ -281,7 +279,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             null
         }
         for (slot in 0 until inputHandler.getMaxControllers()) {
-            selectedShortcut?.getExtra("vibration_slot_$slot")?.toIntOrNull()?.let {
+            (selectedShortcut?.getExtra("vibration_slot_$slot", null) ?: selectedContainer.getExtra("vibration_slot_$slot")).toIntOrNull()?.let {
                 inputHandler.setVibrationEnabledForSlot(slot, it == 1)
             }
         }
@@ -327,8 +325,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 if (!selectedShortcut.saveSessionData()) Log.w(TAG, "Could not save the shortcut launch time")
             }
 
-            val defaults = InputDefaults.read(preferences)
-            val input = selectedShortcut?.let { defaults.forGame(it::getExtra) } ?: defaults
+            val input = InputDefaults.resolve(selectedContainer::getExtra) { selectedShortcut?.getExtra(it).orEmpty() }
             simulateTouchScreen = input.mode == TouchpadView.MODE_TOUCHSCREEN
             touchMode = if (simulateTouchScreen) TouchpadView.MODE_TOUCHSCREEN else TouchpadView.MODE_TRACKPAD
             isMouseDisabled = input.mode == TouchpadView.MODE_OFF
@@ -371,7 +368,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             val launch = {
                 val renderer = setupGameViews(server, drawer, inputHandler, input)
                 val profiles = inputControlsManager.getProfiles(true)
-                val id = defaults.profileId(input.profile) { candidate -> profiles.any { it.id == candidate } }
+                val id = input.profile
                 val profile = profiles.firstOrNull { id > 0 && it.id == id }
                 if (profile != null) showInputControls(profile) else hideInputControls()
                 setupSidebarInputControls()
@@ -855,8 +852,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
         val controls = InputControlsView(this)
         inputControlsView = controls
-        controls.overlayOpacity = shortcut?.getExtra("controlsOpacity")?.toIntOrNull()?.coerceIn(0, 100)?.div(100f)
-            ?: preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY)
+        controls.overlayOpacity = input.opacity / 100f
         controls.touchpadView = touchpad
         controls.xServer = server
         controls.visibility = View.GONE
@@ -907,21 +903,19 @@ class XServerDisplayActivity : AppCompatActivity() {
         controls.visibility = View.GONE
 
         val root = findViewById<FrameLayout>(R.id.FLXServerDisplay)
-        controlsEditor = SessionControlsEditor(this, root, profile) {
+        controlsEditor = SessionControlsEditor(this, root, profile, controls.overlayOpacity) {
             // Dispose the toolbar after it finishes handling the Done click.
             handler.post(::closeInGameControlsEditor)
         }.also { it.showMixWarningIfNeeded() }
     }
 
     private fun closeInGameControlsEditor() {
-        val editor = controlsEditor ?: return
-        val editedProfileId = editor.profileId
+        if (controlsEditor == null) return
         releaseInGameControlsEditor()
         if (controlsEditorFroze) {
             controlsEditorFroze = false
             if (!isPaused && !backgroundSuspended) resumeGame()
         }
-        editorResultProfileId = editedProfileId
         editInputControlsCallback?.invoke()
         editInputControlsCallback = null
         restoreGamePointerCapture()
@@ -942,7 +936,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
-        val panel = PanelPreferences(this, shortcut, container)
+        val panel = PanelPreferences(this, shortcut, requireNotNull(container))
         val sidebar = IngameSidebarHost.attach(sidebarView, shortcut?.name ?: "Desktop", panel, object : PanelActions {
             override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
             override fun onClose() = drawer.closeDrawers()
@@ -1115,10 +1109,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         get() = if (graphicsDriver.equals("freedreno", ignoreCase = true)) "freedreno" else "Vulkan"
 
     private fun saveInput(key: String, value: String) {
-        val parent = if (key == "controlsOpacity") {
-            Math.round(preferences.getFloat("overlay_opacity", InputControlsView.DEFAULT_OVERLAY_OPACITY) * 100f).toString()
-        } else InputDefaults.read(preferences).valueFor(key)
-        shortcut.saveGameOptions(this, key to value.takeUnless { it == parent })
+        container?.saveSessionOptions(this, shortcut, key to value)
     }
 
     private fun setupSidebarInputControls() {
@@ -1149,19 +1140,29 @@ class XServerDisplayActivity : AppCompatActivity() {
                 controls.setAutoHideEnabled(enabled)
             }
 
+            override fun onCopyForGame(profileId: Int) {
+                val game = shortcut ?: return
+                val source = inputControlsManager.getProfile(profileId) ?: return
+                val copy = inputControlsManager.duplicateProfile(source)
+                if (copy == null || !game.saveLiveOptions(InputDefaults.PROFILE to copy.id.toString())) {
+                    if (copy != null) inputControlsManager.removeProfile(copy)
+                    WinToast.show(this@XServerDisplayActivity, R.string.ui_shortcut_save_failed)
+                    return
+                }
+                showInputControls(copy)
+                refreshInputPanel?.invoke()
+            }
+
             override fun onEditProfiles(selectedProfileId: Int) {
                 val editInGame = selectedProfileId >= 0 && inputControlsManager.getProfile(selectedProfileId) != null
-                editorResultProfileId = -1
                 editInputControlsCallback = {
-                    val profileId = if (editorResultProfileId >= 0) editorResultProfileId else selectedProfileId
-                    editorResultProfileId = -1
+                    val profileId = selectedProfileId
                     val showControls = controls.isShowTouchscreenControls
                     hideInputControls()
                     inputControlsManager.loadProfiles(true)
                     controls.invalidateIconCache()
                     controls.isShowTouchscreenControls = showControls
-                    if (profileId != selectedProfileId) onProfile(profileId)
-                    else inputControlsManager.getProfile(profileId)?.let(::showInputControls)
+                    inputControlsManager.getProfile(profileId)?.let(::showInputControls)
                     refreshInputPanel?.invoke()
                 }
                 if (editInGame) {
@@ -1237,6 +1238,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             val activeProfileId = controls.profile?.id
             val state = InputPanelState(
                 profiles.map { InputProfileOption(it.id, it.name) },
+                shortcut != null,
                 profiles.firstOrNull { it.id == activeProfileId }?.id ?: -1,
                 controls.isShowTouchscreenControls,
                 isTouchscreenTimeout,
@@ -1286,9 +1288,9 @@ class XServerDisplayActivity : AppCompatActivity() {
                     val enabled = it in positions
                     inputHandler.setVibrationEnabledForSlot(it, enabled)
                     val key = "vibration_slot_$it"
-                    key to enabled.takeUnless { value -> value == preferences.getBoolean(key, true) }?.flag()
+                    key to enabled.flag()
                 }
-                shortcut.saveGameOptions(this, *changes.toTypedArray())
+                container?.saveSessionOptions(this, shortcut, *changes.toTypedArray())
             }, slots.map(inputHandler::isVibrationEnabledForSlot)
         )
     }

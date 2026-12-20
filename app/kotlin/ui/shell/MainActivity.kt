@@ -210,10 +210,6 @@ class MainActivity : AppCompatActivity() {
         mainShell?.pushDetail(ShellDetail.ContainerEditor(id))
     }
 
-    fun openContainersSettings() {
-        mainShell?.pushDetail(ShellDetail.Containers)
-    }
-
     fun openComponentManager() {
         mainShell?.pushDetail(ShellDetail.ComponentManager)
     }

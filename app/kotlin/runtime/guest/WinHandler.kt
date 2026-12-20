@@ -10,7 +10,6 @@ import android.util.SparseArray
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import androidx.preference.PreferenceManager
 import input.TouchHaptics
 import input.controls.SessionInput
 import input.fakeinput.FakeInputWriter
@@ -61,10 +60,7 @@ class WinHandler(
         }
     }
 
-    private val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-    private val vibrationEnabledSlots = BooleanArray(MAX_CONTROLLERS) { slot ->
-        preferences.getBoolean("vibration_slot_$slot", true)
-    }
+    private val vibrationEnabledSlots = BooleanArray(MAX_CONTROLLERS) { true }
 
     init {
         inputManager.registerInputDeviceListener(inputDeviceListener, null)

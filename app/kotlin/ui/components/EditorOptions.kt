@@ -9,14 +9,6 @@ import ui.settings.SettingChoice
 import ui.uiStr
 
 @Composable
-internal fun EditorHudModeChoice(mode: Int, onChanged: (Int) -> Unit) {
-    val entries = listOf(uiStr(R.string.ui_off), uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
-    SettingChoice(uiStr(R.string.ui_app_hud), entries.getOrElse(mode) { entries.first() }, entries) {
-        onChanged(entries.indexOf(it).coerceAtLeast(0))
-    }
-}
-
-@Composable
 internal fun EditorStartupChoice(mode: Int, onChanged: (Int) -> Unit) {
     val entries = listOf(
         uiStr(R.string.ui_load_all_services),

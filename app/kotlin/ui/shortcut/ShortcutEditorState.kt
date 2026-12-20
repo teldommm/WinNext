@@ -1,10 +1,10 @@
 package ui.shortcut
 
+import ui.settings.launchKeys
+import ui.settings.controlKeys
+import ui.hud.HudView
 import runtime.EnvVars
 import runtime.LaunchOverrides
-import androidx.preference.PreferenceManager
-import input.InputDefaults
-import ui.hud.HudSettings
 import ui.session.flag
 import android.content.Context
 import android.os.Handler
@@ -182,7 +182,6 @@ internal class ShortcutEditorState(
     )
     var boxPreset by mutableStateOf(translators.boxPreset)
 
-    val globalInput = InputDefaults.read(PreferenceManager.getDefaultSharedPreferences(context))
     var displayMode by mutableIntStateOf(shortcut.getDisplayMode())
 
     fun selectDisplayMode(mode: Int) {
@@ -191,23 +190,23 @@ internal class ShortcutEditorState(
         save()
     }
 
+    val inputKeys = controlKeys + setOf("exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED)
+    val parentOptions = launchKeys.associateWith { container.getExtra(it) }
     val inputOverrides = mutableStateMapOf<String, String>().apply {
-        for (key in listOf(InputDefaults.PROFILE, InputDefaults.MODE, InputDefaults.RELATIVE, InputDefaults.SPEED,
-            "exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED)) {
-            shortcut.getExtra(key, null)?.let { put(key, it) }
-        }
+        for (key in inputKeys + launchKeys + HudView.gameKeys) shortcut.getExtra(key, null)?.let { put(key, it) }
     }
 
     fun setInput(key: String, value: String?) {
-        val parent = when (key) {
-            "exclusiveXInput" -> container.isExclusiveXInput.flag()
-            "inputType" -> container.inputType.toString()
-            DirectXInput.EXTRA_ENABLED -> DirectXInput.isEnabled(container, null).flag()
-            else -> globalInput.valueFor(key)
-        }
-        val local = value?.takeUnless { it == parent }
-        if (!saveOptions(mapOf(key to local))) return
-        if (local == null) inputOverrides.remove(key) else inputOverrides[key] = local
+        if (!saveOptions(mapOf(key to value))) return
+        if (value == null) inputOverrides.remove(key) else inputOverrides[key] = value
+    }
+
+    fun resetInput() = resetFields(inputKeys)
+    fun resetHudDetails() = resetFields(HudView.gameKeys)
+
+    private fun resetFields(keys: Set<String>) {
+        val changes = inputOverrides.keys.filter { it in keys }.associateWith { null }
+        if (changes.isNotEmpty() && saveOptions(changes)) changes.keys.forEach { inputOverrides.remove(it) }
     }
 
     var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology) "1" else "0") == "1")
@@ -231,9 +230,6 @@ internal class ShortcutEditorState(
     var midiSoundFont by mutableStateOf(shortcut.getExtra("midiSoundFont", null) ?: container.midiSoundFont)
     var execArgs by mutableStateOf(shortcut.getExtra("execArgs"))
     var envVars by mutableStateOf(LaunchEnvironment.configured(container, shortcut).toString())
-    var hudMode by mutableIntStateOf(
-        HudSettings(context, shortcut).mode
-    )
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
@@ -267,7 +263,6 @@ internal class ShortcutEditorState(
     fun extra(key: String, value: String?) {
         val parent = when (key) {
             "screenSize" -> normalizeResolution(container.screenSize)
-            "hudMode" -> HudSettings(context, null).mode.toString()
             "lc_all" -> container.lcAll
             "midiSoundFont" -> container.midiSoundFont
             "audioDriver" -> container.audioDriver

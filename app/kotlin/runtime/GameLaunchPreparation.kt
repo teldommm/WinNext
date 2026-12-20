@@ -286,7 +286,7 @@ internal class GameLaunchPreparation(
         }
         WineRegistryEditor(File(imageFs.wineprefix, "user.reg")).use { registry ->
             registry.setStringValue("Software\\Wine\\DirectInput", "MouseWarpOverride",
-                preferences.getString(InputDefaults.WARP, null) ?: "disable")
+                InputDefaults.resolve(container::getExtra) { shortcut?.getExtra(it).orEmpty() }.warp)
             val key = "Software\\Wine\\X11 Driver"
             for (name in listOf("EmulateModelist", "EmulateModeset")) {
                 if (randr) registry.setStringValue(key, name, "Y") else registry.removeValue(key, name)

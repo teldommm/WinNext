@@ -12,7 +12,6 @@ import storage.FileUtils
 import ui.inputcontrols.InputControlsView
 import java.io.File
 import java.util.Collections
-import java.util.Locale
 
 class ControlsProfile(private val context: Context, @JvmField val id: Int) : Comparable<ControlsProfile> {
     var name: String = ""
@@ -23,8 +22,7 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
         private set
     var isVirtualGamepad: Boolean = false
         private set
-    val isTemplate: Boolean
-        get() = name.lowercase(Locale.ENGLISH).contains("template")
+    var isTemplate: Boolean = false
 
     private var cursorSpeed = 1f
     private val mutableElements = ArrayList<ControlElement>()
@@ -88,6 +86,7 @@ class ControlsProfile(private val context: Context, @JvmField val id: Int) : Com
                 .put("id", id)
                 .put("name", name)
                 .put("cursorSpeed", cursorSpeed as Any)
+            if (isTemplate) data.put("template", true)
             if (themeColor != 0) data.put("themeColor", themeColor)
             if (fillColor != 0) data.put("fillColor", fillColor)
             appearance.writeTo(data)

@@ -2,11 +2,12 @@
 
 package ui.shortcut
 
+import ui.settings.LaunchInputFields
+import ui.settings.HudDefaults
+import ui.settings.LaunchField
 import ui.theme.PreferenceValue
 import ui.theme.PreferencePercent
-import ui.settings.SpeedRow
 import runtime.guest.WinHandler
-import input.InputDefaults
 import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -42,7 +43,6 @@ import container.SaveProfiles
 import graphics.GpuTurbo
 import input.xinput.DirectXInput
 import runtime.cpu.GameThreadHints
-import ui.components.EditorHudModeChoice
 import ui.components.EditorStartupChoice
 import ui.session.sidebar.displayModeLabels
 import ui.settings.AudioDriverOptions
@@ -50,7 +50,6 @@ import ui.settings.CpuSelectorRow
 import ui.settings.DriverOption
 import ui.settings.EnvironmentVariablesEditor
 import ui.settings.SettingChoice
-import ui.settings.SettingMappedChoice
 import ui.settings.SettingText
 import ui.settings.SettingToggle
 import ui.settings.SettingsCard
@@ -105,12 +104,16 @@ internal fun ShortcutCategory(
     context: Context
 ) {
     when (category) {
-        "Launch" -> ShortcutLaunchPage(
-            s, localeEntries, containers, environmentLabel, changeContainer,
-            enterContainer, changeExecutable
-        )
-
-        "Audio" -> ShortcutAudioPage(s, audioEntries, soundFonts, context)
+        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ShortcutLaunchPage(s, localeEntries, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
+            ShortcutAudioPage(s, audioEntries, soundFonts, context)
+            HudDefaults(s.inputOverrides, s.parentOptions, s::setInput)
+            if (s.inputOverrides.keys.any { it in ui.hud.HudView.gameKeys }) {
+                androidx.compose.material3.TextButton(onClick = s::resetHudDetails) {
+                    androidx.compose.material3.Text("Reset HUD appearance and metrics")
+                }
+            }
+        }
 
         "Graphics" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
 
@@ -200,11 +203,6 @@ private fun ShortcutLaunchPage(
             }
         }
         SettingsCard {
-            EditorHudModeChoice(s.hudMode) {
-                s.hudMode = it
-                s.extra("hudMode", s.hudMode.toString())
-            }
-            SettingsDivider()
             SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
         }
         SettingsCard {
@@ -259,49 +257,30 @@ private fun ShortcutInputPage(
     profiles: Map<String, String>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LaunchInputFields(s.inputOverrides, s.parentOptions, profiles, s::setInput)
         SettingsCard {
-            val global = s.globalInput
-            val names = profiles.mapValues { (id, name) -> if (id == "0") "Off" else "$name (#$id)" }
-            val defaultName = names[global.profile.toString()] ?: "Unavailable · Off"
-            InputChoice(s, InputDefaults.PROFILE, uiStr(R.string.ui_controls_profile), names, defaultName)
-            SettingsDivider()
             val switches = mapOf("1" to "On", "0" to "Off")
             val container = s.container
             InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches,
-                if (container.isExclusiveXInput) "On" else "Off", true)
+                if (container.isExclusiveXInput) "1" else "0")
             val exclusive = s.inputOverrides["exclusiveXInput"]?.let { it == "1" } ?: container.isExclusiveXInput
             val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
             val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
             val apis = mapOf("0" to "Off", "$x" to "XInput", "$d" to "DInput", "${x or d}" to "Both")
             if (exclusive) {
                 SettingsDivider()
-                InputChoice(s, "inputType", "Gamepad API", apis, apis[container.inputType.toString()] ?: "Off", true)
+                InputChoice(s, "inputType", "Gamepad API", apis, container.inputType.toString())
             }
             val mask = s.inputOverrides["inputType"]?.toIntOrNull() ?: container.inputType
             if (!exclusive || (mask and x) != 0) {
                 SettingsDivider()
                 InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches,
-                    if (DirectXInput.isEnabled(container, null)) "On" else "Off", true)
+                    if (DirectXInput.isEnabled(container, null)) "1" else "0")
             }
         }
-        SettingsCard {
-            var expanded by remember { mutableStateOf(false) }
-            PreferenceValue("Advanced input", indicator = if (expanded) TablerIcons.ChevronDown else TablerIcons.ChevronRight) {
-                expanded = !expanded
-            }
-            RevealSection(visible = expanded) {
-                val global = s.globalInput
-                val modes = mapOf("0" to "Trackpad", "1" to "Touchscreen", "2" to "Off")
-                SettingsDivider()
-                InputChoice(s, InputDefaults.MODE, uiStr(R.string.ui_touch_mode), modes, modes.getValue(global.mode.toString()))
-                SettingsDivider()
-                InputChoice(s, InputDefaults.RELATIVE, uiStr(R.string.ui_relative_mouse),
-                    mapOf("1" to "On", "0" to "Off"), if (global.relative) "On" else "Off")
-                SettingsDivider()
-                val speed = s.inputOverrides[InputDefaults.SPEED]?.toIntOrNull() ?: global.speed
-                SpeedRow(uiStr(R.string.ui_cursor_speed), speed) {
-                    s.setInput(InputDefaults.SPEED, it.toString())
-                }
+        if (s.inputOverrides.keys.any { it in s.inputKeys }) {
+            androidx.compose.material3.TextButton(onClick = s::resetInput) {
+                androidx.compose.material3.Text("Reset input settings")
             }
         }
     }
@@ -309,15 +288,9 @@ private fun ShortcutInputPage(
 
 @Composable
 private fun InputChoice(
-    s: ShortcutEditorState, key: String, label: String, choices: Map<String, String>,
-    inherited: String, fromContainer: Boolean = false
+    s: ShortcutEditorState, key: String, label: String, choices: Map<String, String>, inherited: String
 ) {
-    val source = if (fromContainer) "Use container" else "Use global"
-    val entries = linkedMapOf("" to "$source · $inherited")
-    entries.putAll(choices)
-    val selected = s.inputOverrides[key].orEmpty()
-    if (selected !in entries) entries[selected] = "Unavailable · $inherited"
-    SettingMappedChoice(label, selected, entries) { s.setInput(key, it.ifEmpty { null }) }
+    LaunchField(key, label, s.inputOverrides[key] ?: inherited, key in s.inputOverrides, choices, change = s::setInput)
 }
 
 @Composable

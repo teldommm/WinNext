@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import androidx.compose.ui.semantics.Role
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import androidx.compose.foundation.background
