@@ -107,8 +107,8 @@ internal fun ShortcutCategory(
     when (category) {
         "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ShortcutLaunchPage(s, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
-            ShortcutAudioPage(s, audioEntries, context)
-            ShortcutDisplayPage(s, localeEntries, soundFonts)
+            ShortcutDisplayPage(s, localeEntries)
+            ShortcutAudioPage(s, audioEntries, soundFonts, context)
         }
 
         "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
@@ -157,9 +157,6 @@ private fun ShortcutLaunchPage(
                 }
             }
         }
-        ExecArgumentsEditor(s.execArgs) {
-            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
-        }
         SettingsCard {
             CompanionExecutableRow(
                 path = s.companionExecutable,
@@ -196,9 +193,15 @@ private fun ShortcutLaunchPage(
 }
 
 @Composable
-private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<String>, soundFonts: List<String>) {
+private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
+            val locale = localeDisplayValue(s.lcAll)
+            SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
+                s.lcAll = normalizeLocaleValue(it)
+                s.extra("lc_all", s.lcAll)
+            }
+            SettingsDivider()
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.selectDisplayMode(displayModes.indexOf(selected))
@@ -208,24 +211,12 @@ private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<Stri
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
         }
-        SettingsCard {
-            val locale = localeDisplayValue(s.lcAll)
-            SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
-                s.lcAll = normalizeLocaleValue(it)
-                s.extra("lc_all", s.lcAll)
-            }
-            SettingsDivider()
-            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
-            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
-                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
-            }
-        }
     }
 }
 
 @Composable
 private fun ShortcutAudioPage(
-    s: ShortcutEditorState, audioEntries: List<String>, context: Context
+    s: ShortcutEditorState, audioEntries: List<String>, soundFonts: List<String>, context: Context
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
@@ -250,7 +241,11 @@ private fun ShortcutAudioPage(
                     if (it) DirectAudioDriver.requestMicPermission(context)
                 }
             }
-
+            SettingsDivider()
+            val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
+            SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
+                s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
+            }
         }
     }
 }
@@ -334,6 +329,9 @@ private fun ShortcutAdvancedPage(
                     s.sharpnessDenoise = it; s.extra("sharpnessDenoise", it)
                 }
             }
+        }
+        ExecArgumentsEditor(s.execArgs) {
+            s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
         }
         SettingsCard {
             shortcutComponentRows.forEachIndexed { index, (key, label) ->

@@ -83,11 +83,6 @@ internal fun PanelHeader(state: IngameSidebarController, title: String, actions:
             if (state.paused) "Resume" else "Pause", if (state.paused) accent else colors.onSurface, actions::onPauseToggle)
         Action(TablerIcons.Logout, "End game", destructiveColor(), actions::onExit)
     }
-    if (state.selected != R.id.LLSubTaskManager && state.preferences.stats) {
-        Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
-            if (state.visible) state.statsSource?.invoke()
-        }
-    }
     SelectionTabs(tabs.map { (id, label) -> SelectionTab(id, label) }, state.selected,
         equalWidth = true, compact = true, onSelect = actions::onSelect)
 }

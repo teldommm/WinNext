@@ -22,12 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.resources.R
-import ui.theme.ThemeChoices
-import ui.theme.ThemeManager
+import ui.theme.AppearanceControls
 import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
 import ui.uiStr
@@ -37,8 +35,6 @@ internal fun OnboardingThemeScreen(
     onBack: (() -> Unit)? = null,
     onContinue: () -> Unit
 ) {
-    val context = LocalContext.current
-    val current = ThemeManager.currentTheme()
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
@@ -68,10 +64,7 @@ internal fun OnboardingThemeScreen(
                 modifier = Modifier.weight(1.2f).widthIn(max = 620.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ThemeChoices(
-                    selected = current,
-                    onSelected = { ThemeManager.setTheme(context, it) }
-                )
+                AppearanceControls()
                 ThemeNavigationButtons(onBack, onContinue)
             }
         }
@@ -98,10 +91,7 @@ internal fun OnboardingThemeScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            ThemeChoices(
-                selected = current,
-                onSelected = { ThemeManager.setTheme(context, it) }
-            )
+            AppearanceControls()
             ThemeNavigationButtons(onBack, onContinue)
         }
     }

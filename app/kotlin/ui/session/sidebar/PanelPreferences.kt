@@ -17,7 +17,6 @@ internal class PanelPreferences(context: Context) {
 
     var left by mutableStateOf(read("panelLeft") == 1)
     var opacity by mutableFloatStateOf(read("panelOpacity").toFloat())
-    var stats by mutableStateOf(read("panelStats") == 1)
     var edge by mutableStateOf(read("panelEdge") == 1)
     var rememberTab by mutableStateOf(read("panelRememberTab") == 1)
 
@@ -31,7 +30,6 @@ internal class PanelPreferences(context: Context) {
         }
         PreferencePercent("Panel opacity", opacity, 65f..100f, { opacity = it },
             { save("panelOpacity", opacity.roundToInt()) })
-        PreferenceToggle("Show performance stats", stats) { stats = it; save("panelStats", if (it) 1 else 0) }
         PreferenceToggle("Edge gesture", edge) { edge = it; save("panelEdge", if (it) 1 else 0) }
         PreferenceToggle("Remember last tab", rememberTab) { rememberTab = it; save("panelRememberTab", if (it) 1 else 0) }
     }

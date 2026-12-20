@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -31,11 +33,55 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ThemeChoices(
+internal fun AppearanceControls() {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ThemeChoices(ThemeManager.currentTheme(), { ThemeManager.setTheme(context, it) })
+        AccentPicker()
+        PreferenceGroup {
+            PreferenceToggle("Compact rows", ThemeManager.compact) { ThemeManager.setCompact(context, it) }
+            PreferenceDivider(withIcon = false)
+            PreferenceToggle("Reduce motion", ThemeManager.reducedMotion) { ThemeManager.setReducedMotion(context, it) }
+        }
+    }
+}
+
+@Composable
+private fun AccentPicker() {
+    val context = LocalContext.current
+    val theme = ThemeManager.currentTheme()
+    val accent = ThemeManager.accent
+    PreferenceGroup {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
+            Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Accent.entries.forEach { option ->
+                val selected = option == accent
+                Box(Modifier.weight(1f).heightIn(min = 48.dp)
+                    .semantics { contentDescription = option.name }
+                    .selectable(selected, role = Role.RadioButton) { ThemeManager.setAccent(context, option) },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp).background(option.color(theme), CircleShape), contentAlignment = Alignment.Center) {
+                        if (selected) Icon(TablerIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChoices(
     selected: ThemeType,
     onSelected: (ThemeType) -> Unit,
     modifier: Modifier = Modifier

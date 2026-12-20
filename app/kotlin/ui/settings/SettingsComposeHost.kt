@@ -11,16 +11,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.text.font.FontWeight
 import ui.theme.WinZMotion
-import ui.theme.ThemeChoices
+import ui.theme.AppearanceControls
 import ui.theme.PreferenceToggle
 import ui.theme.findActivity
 import ui.theme.ThemeManager
-import ui.theme.Accent
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +27,6 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -68,7 +61,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -401,13 +393,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
                 .padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(uiStr(R.string.ui_appearance), style = MaterialTheme.typography.headlineMedium)
-                ThemeChoices(ThemeManager.currentTheme(), { ThemeManager.setTheme(context, it) })
-                AccentPicker()
-                GroupCard {
-                    ToggleRow("Compact rows", ThemeManager.compact) { ThemeManager.setCompact(context, it) }
-                    GroupDivider()
-                    ToggleRow("Reduce motion", ThemeManager.reducedMotion) { ThemeManager.setReducedMotion(context, it) }
-                }
+                AppearanceControls()
             }
         }
     }
@@ -462,32 +448,6 @@ private fun PageRow(page: PreferencePage, value: String? = null, navigate: (Pref
             }
             if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun AccentPicker() {
-    val context = LocalContext.current
-    val theme = ThemeManager.currentTheme()
-    val accent = ThemeManager.accent
-    GroupCard {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
-            Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
-            Accent.entries.forEach { option ->
-                val selected = option == accent
-                Box(Modifier.weight(1f).heightIn(min = 48.dp)
-                    .semantics { contentDescription = option.name }
-                    .selectable(selected, role = Role.RadioButton) { ThemeManager.setAccent(context, option) },
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(34.dp).background(option.color(theme), CircleShape), contentAlignment = Alignment.Center) {
-                        if (selected) Icon(TablerIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
-                    }
-                }
-            }
         }
     }
 }

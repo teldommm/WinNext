@@ -14,7 +14,6 @@ import androidx.annotation.Keep
 import androidx.preference.PreferenceManager
 import graphics.XServerRendererView
 import ui.hud.FrameRating
-import ui.hud.HudFrameMeter
 import ui.hud.HudView
 import java.io.File
 import java.util.TreeSet
@@ -70,15 +69,7 @@ class NativeX11View(
     private var classicHud: FrameRating? = null
     private var modernHud: HudView? = null
     private var hudMode = 0
-    private var quickMeter: HudFrameMeter? = null
-    private val samplingFrames get() = hudMode != 0 || quickMeter != null
-
-    @Synchronized
-    internal fun setQuickMeter(meter: HudFrameMeter?) {
-        quickMeter = meter
-        if (hudMode == 0) setHudMode(0)
-    }
-
+    private val samplingFrames get() = hudMode != 0
     private var hudWindow = 0L
     private var hudSourceFrames = 0L
     private var hudGeneratedFrames = 0L
@@ -143,7 +134,6 @@ class NativeX11View(
         val windowChanged = window != hudWindow
         val newSourceBaseline = windowChanged || hudTime == 0L || sourceFrames < hudSourceFrames
         val newGeneratedBaseline = lsfg != hudLsfg || generatedFrames < hudGeneratedFrames
-        if (window == 0L || newSourceBaseline || newGeneratedBaseline) quickMeter?.reset()
         if (window != 0L) {
             if (windowChanged) {
                 resetHudFrameCounters()
@@ -168,7 +158,6 @@ class NativeX11View(
             if (!newSourceBaseline && now > hudTime) {
                 val sourceDelta = sourceFrames - hudSourceFrames
                 val generatedDelta = if (newGeneratedBaseline) 0L else generatedFrames - hudGeneratedFrames
-                quickMeter?.record(sourceDelta, generatedDelta, System.nanoTime())
                 modernHud?.onNativeFrames(sourceDelta, generatedDelta)
                 if (!newGeneratedBaseline) classicHud?.onNativeFrames(sourceDelta + generatedDelta, now - hudTime)
             }

@@ -95,7 +95,6 @@ import ui.session.sidebar.ScreenPanelCallbacks
 import ui.session.sidebar.ScreenSidebarPanelHost
 import ui.session.sidebar.ScreenSidebarState
 import ui.session.sidebar.PanelActions
-import ui.session.sidebar.PanelStats
 import ui.session.sidebar.PanelPreferences
 import ui.session.sidebar.SidebarTextInputFocus
 import ui.session.sidebar.TaskManagerCallbacks
@@ -400,7 +399,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onDrawerOpened(drawerView: View) {
-                ingameSidebar?.visible = gameInForeground
                 syncTaskManagerPolling()
             }
             // A cancelled edge drag can reach idle without ever firing onDrawerClosed.
@@ -443,7 +441,6 @@ class XServerDisplayActivity : AppCompatActivity() {
     public override fun onResume() {
         super.onResume()
         gameInForeground = true
-        ingameSidebar?.visible = isSidebarOpen()
         startMotionProfile()
         if (environment != null) {
             xServerView?.onResume()
@@ -461,7 +458,6 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     public override fun onPause() {
         gameInForeground = false
-        ingameSidebar?.visible = false
         syncGameInput()
         finishMotionProfile()
         sessionThreads.stopHints(xServerView as? NativeX11View)
@@ -663,7 +659,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         // Normal exit owns teardown after Steam has flushed its pending saves.
         val interrupted = exiting.compareAndSet(false, true)
         gameInForeground = false
-        ingameSidebar?.visible = false
         playtime?.stop()
         if (::preloaderDialog.isInitialized) preloaderDialog.close()
         stopSessionInput()
@@ -887,7 +882,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         ingameSidebar?.let { sidebar ->
             val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
                 preferences.getBoolean("enable_box64_logs", false)
-            sidebar.statsSource = { PanelStats(renderer) }
             hud.attachSidebar(sidebar, enableLogs) {
                 debugDialog?.show()
                 drawerLayout?.closeDrawers()
@@ -1084,7 +1078,6 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun onSidebarClosed() {
         taskManagerSidebar?.stop()
         ingameSidebar?.let {
-            it.visible = false
             it.configuring = false
             if (!it.preferences.rememberTab) it.selected = R.id.LLSubFPS
             drawerLayout?.let { drawer -> applyPanelPreferences(drawer, it.preferences) }

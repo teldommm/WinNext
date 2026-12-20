@@ -29,9 +29,7 @@ class IngameSidebarController internal constructor(internal val preferences: Pan
     var paused by mutableStateOf(false)
     var openFromLeft by mutableStateOf(preferences.left)
     var capture by mutableStateOf(false)
-    var visible by mutableStateOf(false)
     var configuring by mutableStateOf(false)
-    internal var statsSource by mutableStateOf<(@Composable () -> Unit)?>(null)
     internal val panels = mutableStateMapOf<Int, @Composable () -> Unit>()
 
     internal fun setPanel(panelId: Int, content: @Composable () -> Unit) {
