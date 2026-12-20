@@ -107,8 +107,8 @@ internal fun ShortcutCategory(
     when (category) {
         "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ShortcutLaunchPage(s, containers, environmentLabel, changeContainer, enterContainer, changeExecutable)
-            ShortcutDisplayPage(s, localeEntries)
             ShortcutAudioPage(s, audioEntries, soundFonts, context)
+            ShortcutDisplayPage(s, localeEntries)
         }
 
         "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
@@ -156,8 +156,7 @@ private fun ShortcutLaunchPage(
                     Icon(TablerIcons.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }
-        SettingsCard {
+            SettingsDivider()
             CompanionExecutableRow(
                 path = s.companionExecutable,
                 onBrowse = { changeExecutable(true) },

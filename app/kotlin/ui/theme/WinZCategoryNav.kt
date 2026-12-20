@@ -2,6 +2,7 @@ package ui.theme
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -10,19 +11,7 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class CategoryNavEntry(val key: String, val label: String)
 
-private fun CategoryNavEntry.asTab(): SelectionTab<String> {
-    val icon = when (key) {
-        "General" -> TablerIcons.Apps
-        "Graphics" -> TablerIcons.DeviceDesktop
-        "Compatibility" -> TablerIcons.Adjustments
-        "Input" -> TablerIcons.DeviceGamepad
-        "Storage" -> TablerIcons.Database
-        "Variables" -> TablerIcons.Terminal
-        "Advanced" -> TablerIcons.Settings
-        else -> null
-    }
-    return SelectionTab(key, label, icon = icon)
-}
+private fun CategoryNavEntry.asTab() = SelectionTab(key, label)
 
 @Composable
 fun CategoryNavColumn(
@@ -32,6 +21,7 @@ fun CategoryNavColumn(
     modifier: Modifier = Modifier
 ) {
     SelectionTabs(entries.map { it.asTab() }, selected, modifier,
+        labelStyle = MaterialTheme.typography.titleMedium,
         vertical = true, onSelect = onSelect)
 }
 
@@ -43,6 +33,7 @@ fun CategoryNavRow(
     modifier: Modifier = Modifier
 ) {
     SelectionTabs(entries.map { it.asTab() }, selected, modifier,
+        labelStyle = MaterialTheme.typography.titleMedium,
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), onSelect = onSelect)
 }
 

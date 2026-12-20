@@ -15,7 +15,6 @@ import runtime.cpu.GameThreadHints
 import runtime.guest.GuestProcesses
 import runtime.guest.WinHandler
 import storage.FileUtils
-import ui.video.containerOptions
 import ui.settings.normalizeResolution
 import ui.toast.WinToast
 
@@ -79,8 +78,8 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
         field("midi", s.soundFont) { midiSoundFont = it }
         field("locale", s.locale) { lcAll = it }
         extra(Container.EXTRA_EMULATOR64, s.emulator64)
-        s.video.containerOptions().forEach(::extra)
-        field("filter", s.video.filter) { rendererFilterMode = it }
+        extra("graphicsBaseFilter", s.scaling.base.toString())
+        field("filter", s.scaling.filter) { rendererFilterMode = it }
     }
 
     fun applyTo(target: Container, previous: Map<String, Any>) {
@@ -89,20 +88,13 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
             target.putExtra(key.removePrefix("extra."), null)
         }
         for ((key, value) in values) {
-            // The outgoing renderer ID may be the only stored record of the inactive filter.
-            val keepFilter = previous["filter"] != values["filter"] &&
-                (key == "extra.graphicsBaseFilter" || key == "extra.graphicsUpscalerMode")
-            if (!keepFilter && previous[key] == value) continue
+            if (previous[key] == value) continue
             if (key == "environment") {
                 check(LaunchEnvironment.configured(target, null).toString() == previous[key]) {
                     "The environment changed in another editor"
                 }
             }
             writes.getValue(key)(target)
-            if (key == "extra.nativeFpsLimit") {
-                target.putExtra("nativeFpsLimiterEnabled", null)
-                target.putExtra("graphicsFpsPreset", null)
-            }
         }
     }
 }

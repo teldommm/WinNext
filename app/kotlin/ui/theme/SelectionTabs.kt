@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ internal fun <T : Any> SelectionTabs(
     vertical: Boolean = false,
     compact: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    labelStyle: TextStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
     onSelect: (T) -> Unit
 ) {
     val indicator = rememberSlidingPillState()
@@ -49,14 +51,14 @@ internal fun <T : Any> SelectionTabs(
         if (vertical) {
             Column(Modifier.fillMaxWidth()) {
                 tabs.forEach { tab ->
-                    TabLabel(tab, indicator, selected == tab.key, compact, Modifier.fillMaxWidth()) { onSelect(tab.key) }
+                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, Modifier.fillMaxWidth()) { onSelect(tab.key) }
                 }
             }
         } else {
             Row(if (equalWidth) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEach { tab ->
                     val cell = if (equalWidth) Modifier.weight(1f) else Modifier.padding(horizontal = 4.dp)
-                    TabLabel(tab, indicator, selected == tab.key, compact, cell) { onSelect(tab.key) }
+                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, cell) { onSelect(tab.key) }
                 }
             }
         }
@@ -69,6 +71,7 @@ private fun TabLabel(
     indicator: SlidingPillState,
     active: Boolean,
     compact: Boolean,
+    labelStyle: TextStyle,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
@@ -100,7 +103,7 @@ private fun TabLabel(
         ) {
             Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tab.label, color = tint,
-                    style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+                    style = labelStyle,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 tab.count?.let {

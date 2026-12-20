@@ -17,8 +17,7 @@ import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
 import container.ContainerManager
-import ui.video.parseFpsLimit
-import ui.video.videoOptions
+import ui.video.Scaling
 import graphics.DXVKConfig
 import graphics.GPUInformation
 import graphics.GpuTurbo
@@ -73,7 +72,7 @@ internal class ContainerEditorState(
         AudioOutputSettings.LATENCY to (editing?.getExtra(AudioOutputSettings.LATENCY, "") ?: "")
     ))
     var directAudioMic by mutableStateOf(DirectAudioDriver.isMicEnabled(editing?.getExtra(DirectAudioDriver.EXTRA_MIC, "0")))
-    val video = containerVideo(editing)
+    var scaling by mutableStateOf(Scaling.read(editing?.rendererFilterMode ?: 0, { editing?.getExtra(it).orEmpty() }))
 
     var locale by mutableStateOf(
         editing?.lcAll.orEmpty().ifBlank {
@@ -210,12 +209,6 @@ internal class ContainerEditorState(
 
 
 }
-
-private fun containerVideo(container: Container?) = videoOptions(
-    container?.rendererFilterMode ?: 0,
-    parseFpsLimit(container?.getExtra("nativeFpsLimit").orEmpty(),
-        container?.getExtra("graphicsFpsPreset").orEmpty(), container?.getExtra("nativeFpsLimiterEnabled").orEmpty())
-) { container?.getExtra(it).orEmpty() }
 
 private fun parseContainerComponents(raw: String): Map<String, Int> {
     val result = mutableMapOf<String, Int>()

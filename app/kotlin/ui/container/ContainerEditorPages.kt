@@ -82,10 +82,7 @@ internal fun ContainerCategory(
     installRuntime: (String, String, (String) -> Unit) -> Unit
 ) {
     when (category) {
-        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ContainerEnvironmentPage(s, runtimes, localeEntries, installing, installWine)
-            ContainerAudioPage(s, audioEntries, soundFonts)
-        }
+        "General" -> ContainerGeneralPage(s, runtimes, localeEntries, audioEntries, soundFonts, installing, installWine)
 
         "Video" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
 
@@ -111,10 +108,12 @@ internal fun ContainerCategory(
 }
 
 @Composable
-private fun ContainerEnvironmentPage(
+private fun ContainerGeneralPage(
     s: ContainerEditorState,
     runtimes: List<WineRuntimeOption>,
     localeEntries: List<String>,
+    audioEntries: List<String>,
+    soundFonts: List<String>,
     installing: Set<String>,
     installWine: (WineRuntimeOption) -> Unit
 ) {
@@ -147,6 +146,7 @@ private fun ContainerEnvironmentPage(
                 s.audio = Container.DEFAULT_AUDIO_DRIVER
             }
         }
+        ContainerAudioPage(s, audioEntries, soundFonts)
         SettingsCard {
             SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
                 s.locale = normalizeLocaleValue(it)

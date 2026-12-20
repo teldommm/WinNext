@@ -18,7 +18,7 @@ import app.resources.R
 import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
-import ui.video.videoOptions
+import ui.video.Scaling
 import container.Container
 import container.SaveProfiles
 import container.Shortcut
@@ -105,22 +105,22 @@ internal class ShortcutEditorState(
     var presentMode by mutableStateOf(shortcut.getRendererPresentMode())
     var rendererSwapRB by mutableStateOf(shortcut.getRendererSwapRB())
     var rendererDriver by mutableStateOf(shortcut.getRendererDriverId())
-    private val inheritedVideo = videoOptions(container.rendererFilterMode, 0, readExtra = container::getExtra)
-    val video = videoOptions(shortcut.getRendererFilterMode(), 0, inheritedVideo.scaling) { key ->
+    private val inheritedScaling = Scaling.read(container.rendererFilterMode, container::getExtra)
+    var scaling by mutableStateOf(Scaling.read(shortcut.getRendererFilterMode(), { key ->
         shortcut.getExtra(key).ifEmpty { container.getExtra(key) }
-    }
+    }, inheritedScaling))
+        private set
 
-    fun saveScaling() = saveRenderer {
-        val parent = inheritedVideo.scaling.options()
-        video.scaling.options().forEach { (key, value) -> putExtra(key, value.takeUnless { it == parent[key] }) }
-    }
-
-    fun saveSharpness(percent: Int) {
-        video.sharpnessPercent = percent
+    fun saveBaseFilter(base: Int) {
+        scaling = scaling.copy(base = base)
         saveRenderer {
-            putExtra("graphicsSharpness", percent.takeUnless { it == inheritedVideo.sharpnessPercent }?.toString())
+            putExtra("graphicsBaseFilter", base.takeUnless { it == inheritedScaling.base }?.toString())
+            if (!scaling.enabled) {
+                putExtra("rendererFilterMode", base.takeUnless { it == inheritedScaling.filter }?.toString())
+            }
         }
     }
+
     var surfaceFormat by mutableStateOf(shortcut.getSurfaceFormat())
     var surfaceUbwc by mutableStateOf(shortcut.isSurfaceUbwc())
     var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(graphics.driver))

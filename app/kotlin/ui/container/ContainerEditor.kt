@@ -41,7 +41,6 @@ import app.resources.R
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
-import ui.video.containerOptions
 import container.ContainerManager
 import graphics.GpuTurbo
 import graphics.OpenGLDriverDefaults
@@ -257,7 +256,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("rendererPresentMode", state.rendererPresentMode)
                 if (state.rendererSwapRB) put("rendererSwapRB", true)
                 if (state.rendererDriver.isNotBlank()) put("rendererDriverId", state.rendererDriver)
-                if (state.video.filter != 0) put("rendererFilterMode", state.video.filter)
+                if (state.scaling.base != 0) put("rendererFilterMode", state.scaling.base)
                 put("dxwrapper", state.wrapper)
                 put("dxwrapperConfig", state.wrapperConfig)
                 put("audioDriver", state.audio)
@@ -283,7 +282,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("extraData", JSONObject()
                     .apply { state.launchOptions.forEach { (key, value) -> put(key, value) } }
                     .put(Container.EXTRA_EMULATOR64, if (arm64) state.emulator64 else Container.DEFAULT_EMULATOR)
-                    .apply { state.video.containerOptions().forEach { (key, value) -> put(key, value) } }
                     .put("surfaceFormat", state.surfaceFormat.id)
                     .put("surfaceUbwc", if (state.surfaceUbwc) "1" else "0")
                     .put("perfHint", if (state.perfHint) "1" else "0")

@@ -2,9 +2,6 @@
 
 package ui.shortcut
 
-import ui.container.VideoPercent
-import ui.video.ScalingControls
-
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +29,7 @@ import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
 import ui.theme.RevealSection
+import ui.video.ScalingFilterChoice
 import ui.uiStr
 
 @Composable
@@ -66,53 +64,7 @@ internal fun ShortcutVideoPage(
                     s.extra("screenSize", value)
                 }
             }
-        }
-        SettingsCard {
-            SettingChoice("Graphics Driver", graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
-                s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
-            }
-            catalog?.let { c ->
-                SettingsDivider()
-                SettingDriverChoice("Driver Version", s.driverVersion, c.drivers, s.installing, installDriver) {
-                    s.driverVersion = it; s.graphics("version", it)
-                }
-            }
             SettingsDivider()
-            VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
-                s.blacklistedExtensions = it; s.graphics("blacklistedExtensions", it)
-            }
-            RevealSection(visible = OpenGLDriverDefaults.isTurnipDriver(s.driverVersion)) {
-                SettingsDivider()
-                SettingChoice("Rendering Mode", s.renderingMode, listOf("None", "Sysmem", "Gmem", "Autotuner Profiled")) { s.applyRenderingMode(it) }
-            }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_vulkan_version), s.vulkanVersion, listOf("1.1", "1.2", "1.3", "1.4")) { s.vulkanVersion = it; s.graphics("vulkanVersion", it) }
-            SettingsDivider()
-            GpuSpoofSettingRow(s.graphicsConfig) { s.replaceGraphicsConfig(it) }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_max_device_memory), s.maxMemory, listOf("0", "512", "1024", "2048", "4096", "8192", "12288", "16384")) {
-                s.maxMemory = it; s.graphics("maxDeviceMemory", it)
-            }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_memory_budget_mode), s.memoryBudgetMode, listOf("off", "proportional", "emulated")) {
-                s.memoryBudgetMode = it; s.graphics("memoryBudgetMode", it)
-            }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_driver_present_mode), s.graphicsPresentMode, listOf("mailbox", "fifo", "immediate", "relaxed")) {
-                s.graphicsPresentMode = it; s.graphics("presentMode", it)
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_bcn_emulation), s.bcn, listOf("none", "partial", "full", "auto")) { s.bcn = it; s.graphics("bcnEmulation", it) }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_bcn_emulation_type), s.bcnType, listOf("software", "compute")) { s.bcnType = it; s.graphics("bcnEmulationType", it) }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) { s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0") }
-        }
-        SettingsCard {
             SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint, onChanged = s::savePerfHint)
@@ -156,10 +108,51 @@ internal fun ShortcutVideoPage(
                 }
             }
             SettingsDivider()
-            ScalingControls(s.video, s::saveScaling)
-            if (s.video.scaling.enabled) {
+            ScalingFilterChoice(s.scaling.base) { s.saveBaseFilter(it) }
+        }
+        SettingsCard {
+            SettingChoice("Graphics Driver", graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
+                s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
+            }
+            catalog?.let { c ->
                 SettingsDivider()
-                VideoPercent("Sharpness", s.video.sharpnessPercent, s::saveSharpness)
+                SettingDriverChoice("Driver Version", s.driverVersion, c.drivers, s.installing, installDriver) {
+                    s.driverVersion = it; s.graphics("version", it)
+                }
+            }
+            SettingsDivider()
+            VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
+                s.blacklistedExtensions = it; s.graphics("blacklistedExtensions", it)
+            }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_vulkan_version), s.vulkanVersion, listOf("1.1", "1.2", "1.3", "1.4")) { s.vulkanVersion = it; s.graphics("vulkanVersion", it) }
+            SettingsDivider()
+            GpuSpoofSettingRow(s.graphicsConfig) { s.replaceGraphicsConfig(it) }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_max_device_memory), s.maxMemory, listOf("0", "512", "1024", "2048", "4096", "8192", "12288", "16384")) {
+                s.maxMemory = it; s.graphics("maxDeviceMemory", it)
+            }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_memory_budget_mode), s.memoryBudgetMode, listOf("off", "proportional", "emulated")) {
+                s.memoryBudgetMode = it; s.graphics("memoryBudgetMode", it)
+            }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_driver_present_mode), s.graphicsPresentMode, listOf("mailbox", "fifo", "immediate", "relaxed")) {
+                s.graphicsPresentMode = it; s.graphics("presentMode", it)
+            }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_bcn_emulation), s.bcn, listOf("none", "partial", "full", "auto")) { s.bcn = it; s.graphics("bcnEmulation", it) }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_bcn_emulation_type), s.bcnType, listOf("software", "compute")) { s.bcnType = it; s.graphics("bcnEmulationType", it) }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) { s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0") }
+            RevealSection(visible = OpenGLDriverDefaults.isTurnipDriver(s.driverVersion)) {
+                SettingsDivider()
+                SettingChoice("Rendering Mode", s.renderingMode, listOf("None", "Sysmem", "Gmem", "Autotuner Profiled")) { s.applyRenderingMode(it) }
             }
         }
     }

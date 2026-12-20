@@ -25,9 +25,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.resources.R
+import ui.settings.SettingChoice
 import ui.theme.RevealSection
 import ui.uiStr
 import kotlin.math.roundToInt
+
+@Composable
+internal fun ScalingFilterChoice(base: Int, onSelect: (Int) -> Unit) {
+    val filters = listOf(uiStr(R.string.ui_bilinear), uiStr(R.string.ui_nearest_neighbor))
+    SettingChoice("Scaling Filter", filters[base], filters) { onSelect(filters.indexOf(it)) }
+}
 
 @Composable
 internal fun ScalingControls(state: GraphicsPanelState, changed: () -> Unit = {}) {

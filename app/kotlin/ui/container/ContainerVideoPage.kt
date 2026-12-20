@@ -26,13 +26,8 @@ import ui.settings.SettingsCatalog
 import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
-import ui.video.ScalingControls
-import ui.video.FpsLimiterCard
-import ui.video.LsfgCard
-import ui.video.POST_EFFECTS
-import ui.theme.PreferencePercent
 import ui.theme.RevealSection
-import kotlin.math.roundToInt
+import ui.video.ScalingFilterChoice
 import ui.uiStr
 
 @Composable
@@ -64,17 +59,38 @@ internal fun ContainerVideoPage(
                 SettingsDivider()
                 ResolutionField(s.screen) { s.screen = it }
             }
-        }
-        SettingsCard {
-            SettingChoice("Post effect", POST_EFFECTS[s.video.postEffect], POST_EFFECTS) {
-                s.video.postEffect = POST_EFFECTS.indexOf(it)
-            }
-            if (s.video.postEffect != 0) {
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_vulkan_pacer), s.vulkanPacer) { s.vulkanPacer = it }
+            SettingsDivider()
+            SettingChoice(
+                uiStr(R.string.ui_surface_format),
+                s.surfaceFormat.label,
+                SurfaceFormat.values().map { it.label }
+            ) { s.surfaceFormat = SurfaceFormat.fromLabel(it) }
+            // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
+            RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
                 SettingsDivider()
-                VideoPercent("Effect strength", s.video.effectStrengthPercent) { s.video.effectStrengthPercent = it }
+                SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) { s.surfaceUbwc = it }
             }
+            SettingsDivider()
+            SettingChoice(uiStr(R.string.ui_present_mode), s.rendererPresentMode, listOf("fifo", "mailbox")) {
+                s.rendererPresentMode = it
+            }
+            SettingsDivider()
+            SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) { s.rendererSwapRB = it }
+            catalog?.let { c ->
+                SettingsDivider()
+                SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
+                    s.rendererDriver = it
+                }
+            }
+            SettingsDivider()
+            ScalingFilterChoice(s.scaling.base) { s.scaling = s.scaling.copy(base = it) }
         }
-        LsfgCard(s.video.lsfg)
         SettingsCard {
             SettingChoice(
                 "Graphics Driver",
@@ -87,12 +103,12 @@ internal fun ContainerVideoPage(
                     s.driverVersion = it
                     s.graphics("version", it)
                 }
-                SettingsDivider()
-                VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
-                    s.graphics("blacklistedExtensions", it)
-                }
-                SettingsDivider()
             }
+            SettingsDivider()
+            VulkanExtensionsSetting(context, s.driverVersion, s.blacklistedExtensions) {
+                s.graphics("blacklistedExtensions", it)
+            }
+            SettingsDivider()
             SettingChoice(uiStr(R.string.ui_vulkan_version), s.vulkanVersion, listOf("1.1", "1.2", "1.3", "1.4")) {
                 s.vulkanVersion = it; s.graphics("vulkanVersion", it)
             }
@@ -131,48 +147,5 @@ internal fun ContainerVideoPage(
                 s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0")
             }
         }
-        SettingsCard {
-            SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_vulkan_pacer), s.vulkanPacer) { s.vulkanPacer = it }
-            SettingsDivider()
-            SettingChoice(
-                uiStr(R.string.ui_surface_format),
-                s.surfaceFormat.label,
-                SurfaceFormat.values().map { it.label }
-            ) { s.surfaceFormat = SurfaceFormat.fromLabel(it) }
-            // UBWC compression only works with RGBA buffers (and only on proprietary Adreno).
-            RevealSection(visible = s.surfaceFormat == SurfaceFormat.RGBA) {
-                SettingsDivider()
-                SettingToggle(uiStr(R.string.ui_surface_ubwc), s.surfaceUbwc) { s.surfaceUbwc = it }
-            }
-            SettingsDivider()
-            SettingChoice(uiStr(R.string.ui_present_mode), s.rendererPresentMode, listOf("fifo", "mailbox")) {
-                s.rendererPresentMode = it
-            }
-            SettingsDivider()
-            SettingToggle(uiStr(R.string.ui_swap_red_blue_channels), s.rendererSwapRB) { s.rendererSwapRB = it }
-            catalog?.let { c ->
-                SettingsDivider()
-                SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
-                    s.rendererDriver = it
-                }
-            }
-            SettingsDivider()
-            ScalingControls(s.video)
-            if (s.video.filter in 2..4) {
-                SettingsDivider()
-                VideoPercent("Sharpness", s.video.sharpnessPercent) { s.video.sharpnessPercent = it }
-            }
-        }
-        FpsLimiterCard(s.video.fpsLimit) { s.video.fpsLimit = it }
     }
-}
-
-@Composable
-internal fun VideoPercent(label: String, value: Int, save: (Int) -> Unit) {
-    var draft by remember(value) { mutableStateOf(value.toFloat()) }
-    PreferencePercent(label, draft, 0f..100f, { draft = it }, { save(draft.roundToInt()) })
 }
