@@ -18,7 +18,6 @@ object NativeMetrics {
     const val TEMPERATURE = 4
     const val GPU = 8
     const val POWER = 16
-    const val FREQUENCY = 32
 
     const val USAGE = 0
     const val TOTAL_KIB = 1
@@ -28,7 +27,7 @@ object NativeMetrics {
     const val CURRENT = 5
     const val VOLTAGE = 6
     const val WATTS = 7
-    const val MHZ = 8
+    const val FREQUENCY_PERCENT = 8
     const val COUNT = 9
 
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

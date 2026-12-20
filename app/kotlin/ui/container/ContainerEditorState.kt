@@ -78,7 +78,8 @@ internal class ContainerEditorState(
     fun applyVideoChanges(target: Container) {
         val previous = containerVideo(target).containerOptions()
         for ((key, value) in video.containerOptions()) {
-            if (previous[key] == value) continue
+            // The outgoing active ID can be the only record of a base filter or SGSR mode.
+            if (previous[key] == value && key != "graphicsBaseFilter" && key != "graphicsUpscalerMode") continue
             target.putExtra(key, value)
             if (key == "nativeFpsLimit") {
                 target.putExtra("nativeFpsLimiterEnabled", null)

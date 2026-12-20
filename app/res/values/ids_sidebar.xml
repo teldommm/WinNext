@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="LLSubQuick" type="id" />
     <item name="LLSubGraphics" type="id" />
     <item name="LLSubScreen" type="id" />
     <item name="LLSubInput" type="id" />

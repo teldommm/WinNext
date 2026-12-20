@@ -26,6 +26,7 @@ import ui.settings.SettingsCatalog
 import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
+import ui.session.sidebar.ScalingControls
 import ui.session.sidebar.FpsLimiterCard
 import ui.session.sidebar.LsfgCard
 import ui.session.sidebar.POST_EFFECTS
@@ -93,16 +94,7 @@ internal fun ContainerVideoPage(
                 }
             }
             SettingsDivider()
-            val filters = listOf(
-                uiStr(R.string.ui_bilinear),
-                uiStr(R.string.ui_nearest_neighbor),
-                uiStr(R.string.ui_snapdragon_super_resolution),
-                uiStr(R.string.ui_snapdragon_super_resolution_plus),
-                uiStr(R.string.ui_snapdragon_super_resolution_hq)
-            )
-            SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.video.filter) { filters.first() }, filters) {
-                s.video.filter = filters.indexOf(it)
-            }
+            ScalingControls(s.video)
             if (s.video.filter in 2..4) {
                 SettingsDivider()
                 VideoPercent("Sharpness", s.video.sharpnessPercent) { s.video.sharpnessPercent = it }
@@ -179,7 +171,7 @@ internal fun ContainerVideoPage(
 }
 
 @Composable
-private fun VideoPercent(label: String, value: Int, save: (Int) -> Unit) {
+internal fun VideoPercent(label: String, value: Int, save: (Int) -> Unit) {
     var draft by remember(value) { mutableStateOf(value.toFloat()) }
     PreferencePercent(label, draft, 0f..100f, { draft = it }, { save(draft.roundToInt()) })
 }

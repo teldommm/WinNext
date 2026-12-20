@@ -22,11 +22,14 @@ internal class SessionGraphicsSettings(
     private val container: Container,
     private val shortcut: Shortcut?
 ) {
-    private val inherited by lazy {
+    private val parentVideo by lazy {
         val fps = parseFpsLimit(container.getExtra("nativeFpsLimit"), container.getExtra("graphicsFpsPreset"),
             container.getExtra("nativeFpsLimiterEnabled"))
-        videoOptions(container.rendererFilterMode, fps, container::getExtra).containerOptions() +
-            ("rendererFilterMode" to container.rendererFilterMode.toString())
+        videoOptions(container.rendererFilterMode, fps, readExtra = container::getExtra)
+    }
+    private val inherited by lazy {
+        parentVideo.containerOptions() + parentVideo.scaling.options() +
+            ("displayMode" to container.displayMode.toString())
     }
 
     private lateinit var state: GraphicsPanelState
@@ -35,7 +38,7 @@ internal class SessionGraphicsSettings(
     fun initializeRenderer(renderer: NativeX11View) {
         renderer.setPerfHintEnabled(shortcut?.isPerfHintEnabled() ?: container.isPerfHintEnabled())
 
-        state = videoOptions(configuredFilter(), loadFpsLimit(), ::readExtra)
+        state = videoOptions(configuredFilter(), loadFpsLimit(), parentVideo.scaling, ::readExtra)
         val settings = state.lsfg
         renderer.setFpsLimit(state.fpsLimit)
         applyGraphicsOptions(renderer)
@@ -54,15 +57,14 @@ internal class SessionGraphicsSettings(
         val callbacks = object : GraphicsPanelCallbacks {
             override fun onFpsLimitChanged(fps: Int) {
                 val limit = fps.coerceIn(0, 1000)
-                shortcut.saveGameOptions(context, "nativeFpsLimit" to limit.toString().takeUnless { it == inherited["nativeFpsLimit"] },
-                    "graphicsFpsPreset" to null,
-                    "nativeFpsLimiterEnabled" to null)
+                save(mapOf("nativeFpsLimit" to limit.toString(),
+                    "graphicsFpsPreset" to null, "nativeFpsLimiterEnabled" to null))
                 renderer.setFpsLimit(limit)
             }
 
             override fun onFilterChanged() {
                 applyGraphicsOptions(renderer)
-                saveSetting("rendererFilterMode", state.filter)
+                save(state.scaling.options())
             }
 
             override fun onSharpnessChanged() = applyGraphicsOptions(renderer)
@@ -82,8 +84,7 @@ internal class SessionGraphicsSettings(
                 applyLsfg(renderer, settings)
                 val current = settings.options()
                 val changes = current.filter { (key, value) -> previousLsfg[key] != value }
-                    .mapValues { (key, value) -> value.takeUnless { it == inherited[key] } }
-                if (changes.isNotEmpty()) shortcut.saveGameOptions(context, *changes.toList().toTypedArray())
+                if (changes.isNotEmpty()) save(changes)
                 previousLsfg = current
             }
         }
@@ -96,7 +97,7 @@ internal class SessionGraphicsSettings(
         shortcut?.getExtra(key)?.takeIf(String::isNotEmpty) ?: container.getExtra(key)
 
     private fun configuredFilter(): Int =
-        (shortcut?.getRendererFilterMode() ?: container.rendererFilterMode).coerceIn(0, 4)
+        (shortcut?.getRendererFilterMode() ?: container.rendererFilterMode).takeIf { it in 0..4 } ?: 0
 
     private fun isUpscalerMode(mode: Int): Boolean = mode in 2..4
 
@@ -130,6 +131,35 @@ internal class SessionGraphicsSettings(
     }
 
     private fun saveSetting(key: String, value: Int) {
-        shortcut.saveGameOptions(context, key to value.toString().takeUnless { it == inherited[key] })
+        save(mapOf(key to value.toString()))
+    }
+
+    fun saveDisplayMode(mode: Int) = saveSetting("displayMode", mode)
+
+    private fun save(values: Map<String, String?>) {
+        if (shortcut != null) {
+            val changes = values.map { (key, value) -> key to value?.takeUnless { it == inherited[key] } }
+            shortcut.saveGameOptions(context, *changes.toTypedArray())
+            return
+        }
+        // The running session owns the container. Restore the in-memory values on failure.
+        fun read(key: String) = when (key) {
+            "rendererFilterMode" -> container.rendererFilterMode.toString()
+            "displayMode" -> container.displayMode.toString()
+            else -> container.getExtra(key, null)
+        }
+        fun write(key: String, value: String?) {
+            when (key) {
+                "rendererFilterMode" -> container.rendererFilterMode = requireNotNull(value).toInt()
+                "displayMode" -> container.displayMode = requireNotNull(value).toInt()
+                else -> container.putExtra(key, value)
+            }
+        }
+        val before = values.keys.associateWith(::read)
+        values.forEach { (key, value) -> write(key, value) }
+        if (!container.saveSessionData()) {
+            before.forEach { (key, value) -> write(key, value) }
+            WinToast.show(context, R.string.ui_container_save_failed)
+        }
     }
 }

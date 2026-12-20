@@ -95,7 +95,7 @@ import ui.session.sidebar.ScreenPanelCallbacks
 import ui.session.sidebar.ScreenSidebarPanelHost
 import ui.session.sidebar.ScreenSidebarState
 import ui.session.sidebar.PanelActions
-import ui.session.sidebar.QuickStats
+import ui.session.sidebar.PanelStats
 import ui.session.sidebar.PanelPreferences
 import ui.session.sidebar.SidebarTextInputFocus
 import ui.session.sidebar.TaskManagerCallbacks
@@ -879,7 +879,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         ingameSidebar?.let { sidebar ->
             val enableLogs = preferences.getBoolean("enable_wine_debug", false) ||
                 preferences.getBoolean("enable_box64_logs", false)
-            sidebar.statsSource = { QuickStats(renderer) }
+            sidebar.statsSource = { PanelStats(renderer) }
             hud.attachSidebar(sidebar, enableLogs) {
                 debugDialog?.show()
                 drawerLayout?.closeDrawers()
@@ -942,7 +942,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
-        val panel = PanelPreferences(this, shortcut)
+        val panel = PanelPreferences(this, shortcut, container)
         val sidebar = IngameSidebarHost.attach(sidebarView, shortcut?.name ?: "Desktop", panel, object : PanelActions {
             override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
             override fun onClose() = drawer.closeDrawers()
@@ -1001,7 +1001,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             override fun onDisplayModeChanged(mode: Int) {
                 if (mode == screenSidebarState.displayMode) return
                 applyDisplayMode(mode)
-                shortcut.saveGameOptions(this@XServerDisplayActivity, "displayMode" to mode.takeUnless { it == container?.displayMode }?.toString())
+                sessionGraphics.saveDisplayMode(mode)
             }
 
             override fun onMagnifier() {
@@ -1078,7 +1078,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         ingameSidebar?.let {
             it.visible = false
             it.configuring = false
-            if (!it.preferences.rememberTab) it.selected = R.id.LLSubQuick
+            if (!it.preferences.rememberTab) it.selected = R.id.LLSubInput
             drawerLayout?.let { drawer -> applyPanelPreferences(drawer, it.preferences) }
         }
         clearSidebarTextInputFocus()

@@ -2,6 +2,9 @@
 
 package ui.shortcut
 
+import ui.container.VideoPercent
+import ui.session.sidebar.ScalingControls
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,10 +110,10 @@ internal fun ShortcutVideoPage(
                 }
             }
             SettingsDivider()
-            val filters = listOf("Bilinear", "Nearest neighbor", "Snapdragon Super Resolution", "Snapdragon Super Resolution+", "Snapdragon Super Resolution HQ")
-            SettingChoice(uiStr(R.string.ui_texture_filter), filters.getOrElse(s.filterMode) { filters.first() }, filters) {
-                s.filterMode = filters.indexOf(it)
-                s.saveRenderer { setRendererFilterMode(s.filterMode) }
+            ScalingControls(s.video, s::saveScaling)
+            if (s.video.scaling.enabled) {
+                SettingsDivider()
+                VideoPercent("Sharpness", s.video.sharpnessPercent, s::saveSharpness)
             }
         }
         SettingsCard {

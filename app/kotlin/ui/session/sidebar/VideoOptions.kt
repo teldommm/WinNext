@@ -1,6 +1,6 @@
 package ui.session.sidebar
 
-internal fun videoOptions(filter: Int, fps: Int, readExtra: (String) -> String): GraphicsPanelState {
+internal fun videoOptions(filter: Int, fps: Int, parent: Scaling? = null, readExtra: (String) -> String): GraphicsPanelState {
     fun readPercent(key: String, fallback: Int): Int {
         val value = readExtra(key).toFloatOrNull() ?: return fallback
         return if (value.isFinite()) Math.round(value.coerceIn(0f, 100f)) else fallback
@@ -20,13 +20,13 @@ internal fun videoOptions(filter: Int, fps: Int, readExtra: (String) -> String):
         }
     )
     return GraphicsPanelState(
-        fps.coerceIn(0, 1000), filter.coerceIn(0, 4), readPercent("graphicsSharpness", 50),
+        fps.coerceIn(0, 1000), Scaling.read(filter, readExtra, parent), readPercent("graphicsSharpness", 50),
         readExtra("graphicsPostFXMode").toIntOrNull()?.takeIf { it in POST_EFFECTS.indices } ?: 0,
         readPercent("graphicsEffectStrength", 65), settings
     )
 }
 
-internal fun GraphicsPanelState.containerOptions() = lsfg.options() + mapOf(
+internal fun GraphicsPanelState.containerOptions() = lsfg.options() + (scaling.options() - "rendererFilterMode") + mapOf(
     "nativeFpsLimit" to fpsLimit.toString(),
     "graphicsSharpness" to sharpnessPercent.toString(),
     "graphicsPostFXMode" to postEffect.toString(),

@@ -37,7 +37,7 @@ internal val gameSettingKeys = setOf(
     "graphicsPostFXMode", "graphicsEffectStrength", "lsfgEnabled", "lsfgMultiplier",
     "lsfgTargetRate", "lsfgCustomTargetFps", "lsfgFlowScale",
     "screenSize", "perfHint", VulkanPacer.EXTRA_ENABLED, "surfaceFormat", "surfaceUbwc",
-    "rendererPresentMode", "rendererSwapRB", "rendererDriverId", "rendererFilterMode",
+    "rendererPresentMode", "rendererSwapRB", "rendererDriverId", "rendererFilterMode", "graphicsBaseFilter", "graphicsUpscalerMode",
     "graphicsDriver", "dxwrapper", "displayMode", "hudMode", "lc_all", "midiSoundFont",
     "audioDriver", DirectAudioDriver.EXTRA_MIC, AudioOutputSettings.API, AudioOutputSettings.BUFFER,
     AudioOutputSettings.LATENCY, "exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED,

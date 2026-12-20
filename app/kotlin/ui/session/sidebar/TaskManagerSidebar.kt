@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import kotlinx.coroutines.Job
 import platform.metrics.NativeMetrics
 import platform.util.StringUtils
-import runtime.cpu.CPUStatus
 import runtime.guest.OnGetProcessInfoListener
 import runtime.guest.ProcessInfo
 import runtime.process.ProcessIcons
@@ -53,14 +52,12 @@ class TaskManagerSidebar(
         private var icons = HashMap<LongBuffer, Bitmap>()
         private var rows = HashMap<Int, CachedRow>()
         private var previous: List<ProcessRowData>? = null
-        private var lastCpu: String? = null
-        private var lastMemory: String? = null
+        private var lastMemory: Pair<String, Float>? = null
 
         fun tick() {
             if (active !== this) return
             activity.winHandler?.listProcesses(this)
-            NativeMetrics.read(NativeMetrics.CPU or NativeMetrics.MEMORY or NativeMetrics.FREQUENCY, metrics)
-            val cpu = CPUStatus.panelLabel(metrics)
+            NativeMetrics.read(NativeMetrics.MEMORY, metrics)
             val total = metrics[NativeMetrics.TOTAL_KIB]
             val available = metrics[NativeMetrics.AVAILABLE_KIB]
             val memory = if (total > 0 && available >= 0) {
@@ -68,13 +65,12 @@ class TaskManagerSidebar(
             } else {
                 androidMemory()
             }
-            if (cpu == lastCpu && memory == lastMemory) return
-            lastCpu = cpu
+            if (memory == lastMemory) return
             lastMemory = memory
             activity.runOnUiThread {
                 if (active !== this) return@runOnUiThread
-                state.cpuLabel = cpu
-                state.memoryLabel = memory
+                state.memoryLabel = memory.first
+                state.memoryFraction = memory.second
             }
         }
 
@@ -127,16 +123,18 @@ class TaskManagerSidebar(
         }
     }
 
-    private fun formatMemoryPair(usedBytes: Long, totalBytes: Long): String {
+    private fun formatMemoryPair(usedBytes: Long, totalBytes: Long): Pair<String, Float> {
+        if (totalBytes <= 0L) return "—" to 0f
+        val fraction = (usedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
         val gib = 1024.0 * 1024.0 * 1024.0
         if (totalBytes >= gib) {
-            return String.format(Locale.US, "%.1f / %.1f GB", usedBytes / gib, totalBytes / gib)
+            return String.format(Locale.US, "%.1f / %.1f GB", usedBytes / gib, totalBytes / gib) to fraction
         }
         val mib = 1024.0 * 1024.0
-        return String.format(Locale.US, "%.0f / %.0f MB", usedBytes / mib, totalBytes / mib)
+        return String.format(Locale.US, "%.0f / %.0f MB", usedBytes / mib, totalBytes / mib) to fraction
     }
 
-    private fun androidMemory(): String {
+    private fun androidMemory(): Pair<String, Float> {
         val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memory = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(memory)

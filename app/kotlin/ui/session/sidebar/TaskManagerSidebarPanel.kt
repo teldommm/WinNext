@@ -71,7 +71,7 @@ interface TaskManagerCallbacks {
 
 // The task manager updates these properties after a metrics sample or a complete process snapshot.
 class TaskManagerPanelState {
-    var cpuLabel: String by mutableStateOf("--%")
+    var memoryFraction by mutableStateOf(0f)
     var memoryLabel: String by mutableStateOf("-- / --")
     var processes: List<ProcessRowData>? by mutableStateOf(null)
 }
@@ -132,10 +132,18 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
     ) {
         SidebarPanelTitle(uiStr(R.string.ui_task_manager))
 
-        Row(Modifier.fillMaxWidth().height(66.dp)) {
-            MetricCard(modifier = Modifier.weight(0.7f), title = "CPU", value = state.cpuLabel)
-            Spacer(Modifier.width(10.dp))
-            MetricCard(modifier = Modifier.weight(1.3f), title = uiStr(R.string.memory), value = state.memoryLabel)
+        SidebarCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(uiStr(R.string.memory), Modifier.weight(1f), style = SidebarText.small(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(state.memoryLabel, style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1, color = controlAccentColor())
+            }
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .14f))) {
+                Box(Modifier.fillMaxWidth(state.memoryFraction).fillMaxHeight().background(controlAccentColor()))
+            }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -168,33 +176,6 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
         }
 
         SidebarActionRow(label = uiStr(R.string.ui_new_task), accent = true, onClick = callbacks::onNewTask)
-    }
-}
-
-@Composable
-private fun MetricCard(modifier: Modifier, title: String, value: String) {
-    val shape = sidebarCardShape()
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(shape)
-            .background(sidebarCardFillColor())
-            .border(BorderStroke(1.dp, hairlineColor()), shape)
-            .padding(horizontal = 12.dp, vertical = 9.dp)
-    ) {
-        Text(
-            text = title,
-            style = SidebarText.small().copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = value,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleMedium,
-            color = controlAccentColor()
-        )
     }
 }
 

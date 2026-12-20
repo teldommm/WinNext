@@ -102,14 +102,14 @@ internal class HudPanel(density: Float) {
             if (mask and Options.SHOW_GPU_USAGE != 0) {
                 add(Row(gpuLabel, listOf(Text(numbers.gpu, value, percent)), gpuLabel.measuredWidth + widePercent))
             }
-            val cpu = mask and Options.SHOW_CPU_USAGE != 0
-            val thermal = mask and Options.SHOW_CPU_TEMP != 0
+            val cpu = mask and Options.SHOW_CPU_USAGE != 0 && numbers.cpu.isNotEmpty()
+            val thermal = mask and Options.SHOW_CPU_TEMP != 0 && numbers.cpuTemp.isNotEmpty()
             if (cpu || thermal) {
                 val parts = buildList {
-                    if (cpu) add(Text(numbers.cpu, value, percent))
+                    if (cpu) add(Text(numbers.cpu, value, maxOf(percent, value.measureText(numbers.cpu))))
                     if (thermal) add(Text(numbers.cpuTemp, value, temp, if (cpu) pairGap else 0f))
                 }
-                val budget = (if (cpu) widePercent else 0f) + (if (thermal) wideTemp else 0f) +
+                val budget = (if (cpu) value.measureText("~100%") else 0f) + (if (thermal) wideTemp else 0f) +
                     (if (cpu && thermal) pairGap else 0f)
                 add(Row(cpuLabel, parts, cpuLabel.measuredWidth + budget))
             }

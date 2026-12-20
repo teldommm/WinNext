@@ -354,11 +354,8 @@ class Shortcut internal constructor(
 
     fun getRendererFilterMode(): Int {
         val value = getExtra("rendererFilterMode")
-        return if (value.isEmpty()) container.rendererFilterMode else value.toIntOrNull() ?: 0
+        return value.toIntOrNull()?.takeIf { it in 0..4 } ?: container.rendererFilterMode
     }
-
-    fun setRendererFilterMode(value: Int) =
-        putOverride("rendererFilterMode", value.toString(), container.rendererFilterMode.toString())
 
     companion object {
         private const val TAG = "Shortcut"

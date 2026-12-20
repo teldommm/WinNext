@@ -33,6 +33,8 @@ import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.SliderColors
@@ -493,7 +495,7 @@ fun WinZOverlayTheme(content: @Composable () -> Unit) {
     val theme = ThemeManager.currentTheme()
     val colors = winLiteColorScheme(theme)
     MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
-        content()
+        CompositionLocalProvider(LocalContentColor provides colors.onSurface) { content() }
     }
 }
 

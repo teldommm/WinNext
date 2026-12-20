@@ -184,20 +184,24 @@ void Sampler::power() {
     data[Voltage] = first(VOLTAGE_CHANNELS);
     data[Watts] = first(POWER_CHANNELS);
 }
-void Sampler::frequency() {
-    // Only the task panel asks for a separately labelled frequency when
-    // Android hides aggregate CPU time. Ignore offline/unreadable cores.
-    int64_t total = 0, count = 0;
+// A clock ratio is a separate estimate. Never overwrite measured busy time.
+void Sampler::estimateFrequency() {
+    int64_t current = 0, maximum = 0;
     const auto dir = root+"/sys/devices/system/cpu/";
     children(dir,[&](const std::string& name) {
         if (!name.starts_with("cpu") || name.size() < 4 ||
                 name.find_first_not_of("0123456789",3) != std::string::npos) return;
+        const auto path = dir + name + "/cpufreq/";
         char buf[64];
-        if (!readText(dir+name+"/cpufreq/scaling_cur_freq",buf)) return;
-        auto khz = number(buf,-1);
-        if (khz > 0 && khz < 100000000) { total += khz; ++count; }
+        if (!readText(path+"scaling_cur_freq",buf)) return;
+        const auto khz = number(buf,-1);
+        if (!readText(path+"cpuinfo_max_freq",buf) && !readText(path+"scaling_max_freq",buf)) return;
+        const auto maxKhz = number(buf,-1);
+        if (khz <= 0 || maxKhz <= 0 || khz >= 100000000 || maxKhz >= 100000000) return;
+        current += khz;
+        maximum += maxKhz;
     });
-    data[MHz] = count ? total / (count*1000) : -1;
+    data[FrequencyPercent] = maximum ? std::min<int64_t>(100, current*100/maximum) : -1;
 }
 
 const Snapshot& Sampler::sample(int mask, int64_t now) {
@@ -206,8 +210,11 @@ const Snapshot& Sampler::sample(int mask, int64_t now) {
     if ((mask & Temperature) && now >= due[2]) { temperature(now); due[2] = now+1200; }
     if ((mask & Gpu) && now >= due[3]) { graphics(now); due[3] = now+1200; }
     if ((mask & Power) && now >= due[4]) { power(); due[4] = now+1200; }
-    if ((mask & Frequency) && data[Usage] < 0 && now >= due[5]) {
-        frequency();
+    if (data[Usage] >= 0) {
+        data[FrequencyPercent] = -1;
+        due[5] = 0;
+    } else if ((mask & Cpu) && now >= due[5]) {
+        estimateFrequency();
         due[5] = now+900;
     }
     return data;

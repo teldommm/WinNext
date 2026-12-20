@@ -28,17 +28,17 @@ import kotlin.math.roundToInt
 
 // ---------- Graphics panel ----------
 
-class GraphicsPanelState(
+internal class GraphicsPanelState(
     fpsLimit: Int,
-    filter: Int,
+    scaling: Scaling,
     sharpnessPercent: Int,
     postEffect: Int,
     effectStrengthPercent: Int,
     val lsfg: LsfgPanelState
 ) {
     var fpsLimit by mutableStateOf(fpsLimit)
-    var filter by mutableStateOf(filter)
-    var lastLimit = fpsLimit.takeIf { it > 0 } ?: 60
+    var scaling by mutableStateOf(scaling)
+    val filter get() = scaling.filter
     var sharpnessPercent by mutableStateOf(sharpnessPercent)
     var postEffect by mutableStateOf(postEffect)
     var effectStrengthPercent by mutableStateOf(effectStrengthPercent)
@@ -89,7 +89,7 @@ interface GraphicsPanelCallbacks {
     fun onLsfgChanged()
 }
 
-object GraphicsSidebarPanelHost {
+internal object GraphicsSidebarPanelHost {
     @JvmStatic
     fun attach(
         sidebar: IngameSidebarController,
@@ -97,25 +97,37 @@ object GraphicsSidebarPanelHost {
         state: GraphicsPanelState,
         callbacks: GraphicsPanelCallbacks
     ) {
-        sidebar.setPanel(panelId) { quick ->
+        sidebar.setPanel(panelId) {
             fun changeLimit(fps: Int) {
                 if (state.fpsLimit == fps) return
-                if (fps > 0) state.lastLimit = fps
                 state.fpsLimit = fps
                 callbacks.onFpsLimitChanged(fps)
             }
-            if (quick) {
-                SidebarToggleRow("Frame limit", state.fpsLimit > 0) {
-                    changeLimit(if (it) state.lastLimit else 0)
-                }
-            }
-            if (!quick || state.fpsLimit > 0) FpsLimiterCard(state.fpsLimit, inGame = true, onFpsChanged = ::changeLimit)
-            if (!quick) GraphicsSidebarPanel(state, callbacks)
+            FpsLimiterCard(state.fpsLimit, inGame = true, onFpsChanged = ::changeLimit)
+            GraphicsSidebarPanel(state, callbacks)
         }
     }
 }
 
-private val FILTERS = listOf("Bilinear", "Nearest neighbor", "SGSR", "SGSR+", "SGSR HQ")
+@Composable
+internal fun ScalingControls(state: GraphicsPanelState, changed: () -> Unit = {}) {
+    val scaling = state.scaling
+    SidebarInlineToggle(uiStr(R.string.ui_super_resolution), scaling.enabled, {
+        state.scaling = scaling.copy(enabled = it)
+        changed()
+    })
+    Spacer(Modifier.height(6.dp))
+    SidebarDropdownField(
+        caption = if (scaling.enabled) uiStr(R.string.ui_upscaler_mode) else "Scaling Filter",
+        options = if (scaling.enabled) listOf("SGSR", "SGSR+", "SGSR HQ")
+            else listOf(uiStr(R.string.ui_bilinear), uiStr(R.string.ui_nearest_neighbor)),
+        selectedIndex = if (scaling.enabled) scaling.mode - 2 else scaling.base,
+        onSelect = {
+            state.scaling = scaling.select(it)
+            changed()
+        }
+    )
+}
 // The list index is the effect ID sent to the Vulkan shaders.
 internal val POST_EFFECTS = listOf(
     "Off", "DLS", "HDR", "Natural", "Game Clarity", "Cinematic", "Vivid", "Competitive",
@@ -134,15 +146,7 @@ private fun GraphicsSidebarPanel(
 ) {
     Column(Modifier.fillMaxWidth()) {
         SidebarCard {
-            SidebarDropdownField(
-                caption = uiStr(R.string.ui_texture_filter),
-                options = FILTERS,
-                selectedIndex = state.filter,
-                onSelect = {
-                    state.filter = it
-                    callbacks.onFilterChanged()
-                }
-            )
+            ScalingControls(state, callbacks::onFilterChanged)
             RevealSection(visible = state.filter in 2..4) {
                 Spacer(Modifier.height(12.dp))
                 SidebarSlider(

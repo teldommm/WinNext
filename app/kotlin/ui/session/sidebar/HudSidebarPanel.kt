@@ -59,12 +59,7 @@ interface HudPanelCallbacks {
 object HudSidebarPanelHost {
     @JvmStatic
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: HudPanelState, callbacks: HudPanelCallbacks) {
-        sidebar.setPanel(panelId) { quick ->
-            if (quick) SidebarToggleRow("Show HUD", state.hudOn, onCheckedChange = {
-                state.hudOn = it
-                callbacks.onHudMasterToggled(it, state.isModernStyle)
-            }) else HudSidebarPanel(state, callbacks)
-        }
+        sidebar.setPanel(panelId) { HudSidebarPanel(state, callbacks) }
     }
 }
 
@@ -115,6 +110,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                 SidebarSectionTitle(uiStr(R.string.ui_hud_metrics))
                 Spacer(Modifier.height(4.dp))
                 HudMetricsGrid(prefs)
+                SidebarCaption("~ indicates relative CPU frequency when usage is unavailable.")
             }
         }
 

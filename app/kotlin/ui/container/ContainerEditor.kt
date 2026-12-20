@@ -249,7 +249,6 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.setRendererPresentMode(state.rendererPresentMode)
         container.rendererSwapRB = state.rendererSwapRB
         container.setRendererDriverId(state.rendererDriver)
-        container.rendererFilterMode = state.video.filter
         container.setSurfaceFormat(state.surfaceFormat)
         container.setSurfaceUbwc(state.surfaceUbwc)
         container.putExtra("perfHint", if (state.perfHint) "1" else "0")
@@ -279,6 +278,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         container.lcAll = state.locale
         if (arm64) container.putExtra(Container.EXTRA_EMULATOR64, state.emulator64)
         state.applyVideoChanges(container)
+        container.rendererFilterMode = state.video.filter
         container.putExtra("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
         container.putExtra(LaunchEnvironment.AUTOMATIC_MESA_OVERRIDE, null)
         if (!container.saveData()) throw java.io.IOException("Cannot save container configuration")

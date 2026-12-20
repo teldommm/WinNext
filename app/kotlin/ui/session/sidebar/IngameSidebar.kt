@@ -21,15 +21,15 @@ import ui.theme.ThemeType
 import ui.theme.WinZOverlayTheme
 
 class IngameSidebarController internal constructor(internal val preferences: PanelPreferences) {
-    var selected by mutableIntStateOf(R.id.LLSubQuick)
+    var selected by mutableIntStateOf(R.id.LLSubInput)
     var paused by mutableStateOf(false)
     var capture by mutableStateOf(false)
     var visible by mutableStateOf(false)
     var configuring by mutableStateOf(false)
     internal var statsSource by mutableStateOf<(@Composable () -> Unit)?>(null)
-    internal val panels = mutableStateMapOf<Int, @Composable (Boolean) -> Unit>()
+    internal val panels = mutableStateMapOf<Int, @Composable () -> Unit>()
 
-    internal fun setPanel(panelId: Int, content: @Composable (Boolean) -> Unit) {
+    internal fun setPanel(panelId: Int, content: @Composable () -> Unit) {
         panels[panelId] = content
     }
 }
@@ -74,18 +74,7 @@ private fun IngameSidebar(controller: IngameSidebarController, title: String, ac
             ) {
                 when (selected) {
                     0 -> settings.Controls()
-                    R.id.LLSubQuick -> {
-                        if (settings.stats && controller.visible) controller.statsSource?.invoke()
-                        controller.panels[R.id.LLSubInput]?.invoke(true)
-                        controller.panels[R.id.LLSubGraphics]?.invoke(true)
-                        controller.panels[R.id.LLSubScreen]?.invoke(true)
-                        controller.panels[R.id.LLSubFPS]?.invoke(true)
-                    }
-                    R.id.LLSubGraphics -> {
-                        controller.panels[R.id.LLSubScreen]?.invoke(false)
-                        controller.panels[selected]?.invoke(false)
-                    }
-                    else -> controller.panels[selected]?.invoke(false)
+                    else -> controller.panels[selected]?.invoke()
                 }
             }
         }

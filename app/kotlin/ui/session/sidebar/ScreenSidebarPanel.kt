@@ -31,7 +31,7 @@ class ScreenSidebarState {
 object ScreenSidebarPanelHost {
     @JvmStatic
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: ScreenSidebarState, callbacks: ScreenPanelCallbacks) {
-        sidebar.setPanel(panelId) { quick -> ScreenSidebarPanel(state, callbacks, quick) }
+        sidebar.setPanel(panelId) { ScreenSidebarPanel(state, callbacks) }
     }
 }
 
@@ -44,20 +44,18 @@ internal fun displayModeLabels(): List<String> = listOf(
 )
 
 @Composable
-private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanelCallbacks, quick: Boolean) {
+private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanelCallbacks) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        if (!quick) SidebarPanelTitle(uiStr(R.string.ui_display_and_effects))
         SidebarDropdownCard(
             caption = uiStr(R.string.ui_display_mode),
             options = displayModeLabels(),
             selectedIndex = state.displayMode,
             onSelect = callbacks::onDisplayModeChanged
         )
-        if (quick) return@Column
         SidebarGap()
         SidebarActionRow(label = uiStr(R.string.ui_picture_in_picture), onClick = callbacks::onPipMode)
         SidebarGap()

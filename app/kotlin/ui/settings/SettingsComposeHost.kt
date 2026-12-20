@@ -45,6 +45,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -263,7 +265,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                 PreferencePage.InGame -> {
                     item("panel-title") { SectionTitle("Game Panel") }
                     item("panel") {
-                        val panel = remember(context) { PanelPreferences(context, defaults = true) }
+                        val panel = remember(context) { PanelPreferences(context) }
                         GroupCard { panel.Controls() }
                     }
                     item("hud-title") { SectionTitle("HUD") }
@@ -408,23 +410,25 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) LandscapeScreenHeader()
-        AnimatedContent(
-            targetState = page,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            transitionSpec = {
-                val direction = if (targetState == null) -1 else 1
-                val enter = fadeIn(WinZMotion.enter()) +
-                    slideInHorizontally(WinZMotion.enter()) { direction * it / 10 }
-                val exit = fadeOut(WinZMotion.exit()) +
-                    slideOutHorizontally(WinZMotion.exit()) { -direction * it / 10 }
-                (enter togetherWith exit) using null
-            },
-            label = "SettingsPage"
-        ) { currentPage ->
-            Column(Modifier.fillMaxSize()) {
-                SettingsPage(currentPage)
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            if (landscape) LandscapeScreenHeader()
+            AnimatedContent(
+                targetState = page,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                transitionSpec = {
+                    val direction = if (targetState == null) -1 else 1
+                    val enter = fadeIn(WinZMotion.enter()) +
+                        slideInHorizontally(WinZMotion.enter()) { direction * it / 10 }
+                    val exit = fadeOut(WinZMotion.exit()) +
+                        slideOutHorizontally(WinZMotion.exit()) { -direction * it / 10 }
+                    (enter togetherWith exit) using null
+                },
+                label = "SettingsPage"
+            ) { currentPage ->
+                Column(Modifier.fillMaxSize()) {
+                    SettingsPage(currentPage)
+                }
             }
         }
     }

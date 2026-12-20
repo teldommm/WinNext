@@ -33,8 +33,9 @@ internal interface PanelActions {
 }
 
 private val tabs = listOf(
-    R.id.LLSubQuick to "Quick", R.id.LLSubInput to "Input",
-    R.id.LLSubGraphics to "Video", R.id.LLSubFPS to "HUD", R.id.LLSubTaskManager to "Tasks"
+    R.id.LLSubInput to "Input",
+    R.id.LLSubGraphics to "Graphics", R.id.LLSubScreen to "Screen",
+    R.id.LLSubFPS to "HUD", R.id.LLSubTaskManager to "Tasks"
 )
 
 @Composable
@@ -68,6 +69,7 @@ internal fun PanelHeader(state: IngameSidebarController, title: String, actions:
             if (state.paused) "Resume" else "Pause", if (state.paused) accent else colors.onSurface, actions::onPauseToggle)
         Action(TablerIcons.Logout, "End game", destructiveColor(), actions::onExit)
     }
+    if (state.visible && state.selected != R.id.LLSubTaskManager && state.preferences.stats) state.statsSource?.invoke()
     SelectionTabs(tabs.map { (id, label) -> SelectionTab(id, label) }, state.selected,
         equalWidth = true, compact = true, onSelect = actions::onSelect)
 }

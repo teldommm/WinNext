@@ -19,6 +19,7 @@ import app.resources.R
 import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
+import ui.session.sidebar.videoOptions
 import container.Container
 import container.SaveProfiles
 import container.Shortcut
@@ -104,7 +105,22 @@ internal class ShortcutEditorState(
     var presentMode by mutableStateOf(shortcut.getRendererPresentMode())
     var rendererSwapRB by mutableStateOf(shortcut.getRendererSwapRB())
     var rendererDriver by mutableStateOf(shortcut.getRendererDriverId())
-    var filterMode by mutableIntStateOf(shortcut.getRendererFilterMode())
+    private val inheritedVideo = videoOptions(container.rendererFilterMode, 0, readExtra = container::getExtra)
+    val video = videoOptions(shortcut.getRendererFilterMode(), 0, inheritedVideo.scaling) { key ->
+        shortcut.getExtra(key).ifEmpty { container.getExtra(key) }
+    }
+
+    fun saveScaling() = saveRenderer {
+        val parent = inheritedVideo.scaling.options()
+        video.scaling.options().forEach { (key, value) -> putExtra(key, value.takeUnless { it == parent[key] }) }
+    }
+
+    fun saveSharpness(percent: Int) {
+        video.sharpnessPercent = percent
+        saveRenderer {
+            putExtra("graphicsSharpness", percent.takeUnless { it == inheritedVideo.sharpnessPercent }?.toString())
+        }
+    }
     var surfaceFormat by mutableStateOf(shortcut.getSurfaceFormat())
     var surfaceUbwc by mutableStateOf(shortcut.isSurfaceUbwc())
     var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(graphics.driver))

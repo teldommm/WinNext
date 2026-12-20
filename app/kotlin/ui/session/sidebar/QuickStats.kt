@@ -15,7 +15,7 @@ import ui.hud.HudView
 import ui.theme.controlAccentColor
 
 @Composable
-internal fun QuickStats(renderer: NativeX11View) {
+internal fun PanelStats(renderer: NativeX11View) {
     var reading by remember { mutableStateOf(HudSensors.Reading()) }
     var fps by remember { mutableStateOf<Int?>(null) }
     DisposableEffect(renderer) {
@@ -38,8 +38,8 @@ internal fun QuickStats(renderer: NativeX11View) {
     }
     val values = listOf("FPS" to fps?.toString(), "CPU" to reading.cpu, "GPU" to reading.gpu)
         .filter { it.second != null && it.second != "N/A" && !it.second.isNullOrBlank() }
-    if (values.isNotEmpty()) SidebarCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+    if (values.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             for ((label, value) in values) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(value.orEmpty(), color = controlAccentColor(), style = MaterialTheme.typography.titleSmall)

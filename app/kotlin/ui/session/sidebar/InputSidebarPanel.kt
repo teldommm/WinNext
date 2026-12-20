@@ -75,14 +75,14 @@ interface InputPanelCallbacks {
 object InputSidebarPanelHost {
     @JvmStatic
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: InputPanelState, callbacks: InputPanelCallbacks) {
-        sidebar.setPanel(panelId) { quick ->
-            key(state) { InputSidebarPanel(state, callbacks, quick) }
+        sidebar.setPanel(panelId) {
+            key(state) { InputSidebarPanel(state, callbacks) }
         }
     }
 }
 
 @Composable
-private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallbacks, quick: Boolean) {
+private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallbacks) {
     fun choose(id: Int) {
         if (state.selectedProfileId == id) return
         state.selectedProfileId = id
@@ -91,19 +91,6 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
     fun touch(enabled: Boolean) {
         state.showTouchscreenControls = enabled
         callbacks.onTouchControls(enabled)
-    }
-    if (quick) {
-        SidebarCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SidebarCaption("Profile")
-                Spacer(Modifier.width(10.dp))
-                SidebarDropdownField(null, listOf("Off") + state.profiles.map { it.name },
-                    state.profiles.indexOfFirst { it.id == state.selectedProfileId } + 1,
-                    { choose(state.profiles.getOrNull(it - 1)?.id ?: -1) }, Modifier.weight(1f), outlined = false)
-            }
-            SidebarInlineToggle("Touch controls", state.showTouchscreenControls, ::touch)
-        }
-        return
     }
     Column(
         modifier = Modifier

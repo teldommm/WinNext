@@ -19,7 +19,7 @@ internal class HudSensors(
 ) {
     data class Reading(
         val gpu: String = UNAVAILABLE,
-        val cpu: String = UNAVAILABLE,
+        val cpu: String = "",
         val cpuTemp: String = "",
         val ram: String = UNAVAILABLE,
         val power: String = UNAVAILABLE,
@@ -55,10 +55,10 @@ internal class HudSensors(
             }
         }
         if (fields and NativeMetrics.CPU != 0) {
-            current = current.copy(cpu = CPUStatus.label(metrics[NativeMetrics.USAGE].toInt()))
+            current = current.copy(cpu = CPUStatus.label(metrics))
         }
         if (fields and NativeMetrics.TEMPERATURE != 0) {
-            current = current.copy(cpuTemp = temperature(metrics[NativeMetrics.CELSIUS].toInt()))
+            current = current.copy(cpuTemp = temperature(metrics[NativeMetrics.CELSIUS].toInt()).takeUnless { it == UNAVAILABLE }.orEmpty())
         }
         if (fields and NativeMetrics.MEMORY != 0) {
             val total = metrics[NativeMetrics.TOTAL_KIB]

@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace metrics {
-enum Mask { Cpu=1, Memory=2, Temperature=4, Gpu=8, Power=16, Frequency=32 };
-enum Field { Usage, TotalKiB, AvailableKiB, Celsius, Busy, Current, Voltage, Watts, MHz, Count };
+enum Mask { Cpu=1, Memory=2, Temperature=4, Gpu=8, Power=16 };
+enum Field { Usage, TotalKiB, AvailableKiB, Celsius, Busy, Current, Voltage, Watts, FrequencyPercent, Count };
 using Snapshot = std::array<int64_t, Count>;
 struct CpuTime { uint64_t total{}, idle{}; };
 bool cpuTime(const char*, CpuTime&);
@@ -32,7 +32,7 @@ class Sampler {
     void temperature(int64_t now);
     void graphics(int64_t now);
     void power();
-    void frequency();
+    void estimateFrequency();
 public:
     explicit Sampler(std::string prefix = "") : root(std::move(prefix)) { data.fill(-1); }
     void stopGpu() { kgsl.stop(); due[3] = 0; data[Busy] = -1; }
