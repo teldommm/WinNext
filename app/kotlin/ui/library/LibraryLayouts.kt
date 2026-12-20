@@ -121,6 +121,8 @@ import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
+import ui.theme.TabStyle
+import ui.theme.drawSelectionMarker
 import androidx.compose.runtime.saveable.rememberSaveable
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
@@ -170,6 +172,7 @@ internal fun LibraryRoot(
                 SelectionTab(LibraryFilter.Recent, stringResource(R.string.ui_filter_recent))
             ),
             selected = filter,
+            style = if (landscape) TabStyle.Pill else TabStyle.Underline,
             modifier = Modifier.padding(bottom = 8.dp)
         ) { next ->
             if (next != filter) {
@@ -512,8 +515,8 @@ private fun CompactArtworkCard(
     val outline = colors.onSurface.copy(alpha = .055f)
     val selectionDecoration = if (selectionPosition != null) {
         Modifier.libraryRowSelection(
-            index, hasNextRow, selectionPosition, colors.surface, colors.primaryContainer,
-            outline, colors.primary.copy(alpha = .34f)
+            index, hasNextRow, selectionPosition, colors.surface, colors.surfaceVariant,
+            outline, controlAccentColor()
         )
     } else Modifier
     Surface(
@@ -533,7 +536,7 @@ private fun CompactArtworkCard(
     ) {
         Row(
             Modifier.fillMaxWidth().height(LibraryRowHeight)
-                .padding(start = 14.dp, end = 12.dp),
+                .padding(start = if (showPlay) 14.dp else 16.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LibraryAvatar(
@@ -556,7 +559,7 @@ private fun Modifier.libraryRowSelection(
     cardFill: Color,
     selectedFill: Color,
     outline: Color,
-    selectedOutline: Color
+    markerColor: Color
 ): Modifier = drawBehind {
     val radius = WinZShapes.Medium.topStart.toPx(size, this)
     val stroke = .5.dp.toPx().coerceAtLeast(1f)
@@ -573,7 +576,7 @@ private fun Modifier.libraryRowSelection(
         clipRect(bottom = sliceBottom) {
             val offset = Offset(0f, top)
             drawRoundRect(selectedFill, offset, size, CornerRadius(radius))
-            drawRoundRect(selectedOutline, offset + inset, borderSize, borderRadius, style = Stroke(stroke))
+            drawSelectionMarker(offset, size, markerColor)
         }
     }
 }

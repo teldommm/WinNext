@@ -21,6 +21,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -126,6 +129,18 @@ fun Modifier.keepInViewWhen(selected: Boolean): Modifier {
     return this.bringIntoViewRequester(requester)
 }
 
+// Shared by the scrolling game list and the landscape editor sidebar.
+internal fun DrawScope.drawSelectionMarker(origin: Offset, bounds: Size, color: Color) {
+    val width = 3.dp.toPx()
+    val height = bounds.height * .34f
+    val inset = 6.dp.toPx()
+    val start = if (layoutDirection == LayoutDirection.Ltr) inset else bounds.width - inset - width
+    drawRoundRect(
+        color, origin + Offset(start, (bounds.height - height) / 2f),
+        Size(width, height), CornerRadius(width / 2f)
+    )
+}
+
 @Composable
 fun SlidingPillHost(
     state: SlidingPillState,
@@ -137,6 +152,7 @@ fun SlidingPillHost(
     // ring of the selected navigation item. Unspecified = fill only.
     borderColor: Color = Color.Unspecified,
     borderWidth: Dp = 1.dp,
+    markerColor: Color = Color.Unspecified,
     content: @Composable BoxScope.() -> Unit
 ) {
     val rect = state.rect
@@ -194,6 +210,9 @@ fun SlidingPillHost(
                         size = r.size,
                         cornerRadius = CornerRadius(cornerRadius.toPx())
                     )
+                    if (markerColor != Color.Unspecified) {
+                        drawSelectionMarker(r.topLeft, r.size, markerColor.copy(alpha = markerColor.alpha * a))
+                    }
                     if (borderColor != Color.Unspecified) {
                         // Stroke is centred on its path: inset by half the width so the ring stays
                         // inside the pill's bounds like the fill.

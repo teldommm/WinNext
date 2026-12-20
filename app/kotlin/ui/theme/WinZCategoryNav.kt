@@ -22,7 +22,7 @@ fun CategoryNavColumn(
 ) {
     SelectionTabs(entries.map { it.asTab() }, selected, modifier,
         labelStyle = MaterialTheme.typography.titleMedium,
-        vertical = true, onSelect = onSelect)
+        style = TabStyle.Sidebar, onSelect = onSelect)
 }
 
 @Composable

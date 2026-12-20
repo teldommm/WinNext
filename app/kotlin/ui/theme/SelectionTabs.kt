@@ -15,12 +15,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+internal enum class TabStyle { Underline, Pill, Sidebar }
 
 internal data class SelectionTab<T : Any>(
     val key: T,
@@ -36,29 +39,36 @@ internal fun <T : Any> SelectionTabs(
     selected: T,
     modifier: Modifier = Modifier,
     equalWidth: Boolean = false,
-    vertical: Boolean = false,
+    style: TabStyle = TabStyle.Underline,
     compact: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     labelStyle: TextStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
     onSelect: (T) -> Unit
 ) {
     val indicator = rememberSlidingPillState()
-    // Measure the dash inside the scrolling content so scrolling moves it with its label.
+    val vertical = style == TabStyle.Sidebar
+    val underline = style == TabStyle.Underline
+    val accent = controlAccentColor()
     val group = if (vertical || equalWidth) modifier.fillMaxWidth()
         else modifier.horizontalScroll(rememberScrollState())
-    SlidingPillHost(indicator, selected, controlAccentColor(), 2.dp,
-        group.padding(contentPadding).selectableGroup()) {
+    SlidingPillHost(
+        indicator, selected,
+        color = if (underline) accent else MaterialTheme.colorScheme.surfaceVariant,
+        cornerRadius = if (underline) 2.dp else 14.dp,
+        modifier = group.padding(contentPadding).selectableGroup(),
+        markerColor = if (vertical) accent else Color.Unspecified
+    ) {
         if (vertical) {
             Column(Modifier.fillMaxWidth()) {
                 tabs.forEach { tab ->
-                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, Modifier.fillMaxWidth()) { onSelect(tab.key) }
+                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, style, Modifier.fillMaxWidth()) { onSelect(tab.key) }
                 }
             }
         } else {
             Row(if (equalWidth) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEach { tab ->
                     val cell = if (equalWidth) Modifier.weight(1f) else Modifier.padding(horizontal = 4.dp)
-                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, cell) { onSelect(tab.key) }
+                    TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, style, cell) { onSelect(tab.key) }
                 }
             }
         }
@@ -72,6 +82,7 @@ private fun TabLabel(
     active: Boolean,
     compact: Boolean,
     labelStyle: TextStyle,
+    style: TabStyle,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
@@ -84,12 +95,19 @@ private fun TabLabel(
         },
         tween(WinZMotion.DurationSelectionTint), label = "tabLabel"
     )
+    val target = if (style == TabStyle.Underline) modifier else modifier.slidingPillTarget(indicator, tab.key)
+    val padding = when {
+        style == TabStyle.Sidebar -> 18.dp
+        style == TabStyle.Pill -> 14.dp
+        compact -> 1.dp
+        else -> 8.dp
+    }
     Row(
-        modifier.keepInViewWhen(active)
+        target.keepInViewWhen(active)
             .clip(WinZShapes.Medium)
             .selectable(active, enabled = tab.enabled, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = if (compact) 1.dp else 8.dp),
-        horizontalArrangement = Arrangement.Center,
+            .padding(horizontal = padding),
+        horizontalArrangement = if (style == TabStyle.Sidebar) Arrangement.Start else Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         tab.icon?.let {
@@ -111,8 +129,10 @@ private fun TabLabel(
                         style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }
-            Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
-                .size(20.dp, 3.dp).slidingPillTarget(indicator, tab.key))
+            if (style == TabStyle.Underline) {
+                Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+                    .size(20.dp, 3.dp).slidingPillTarget(indicator, tab.key))
+            }
         }
     }
 }
