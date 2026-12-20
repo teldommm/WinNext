@@ -92,13 +92,19 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         }
         item("transfer") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = callbacks::onImportProfile, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                val transferBorder = panelEdge()
+                val transferColors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = controlAccentColor()
+                )
+                Button(colors = transferColors, border = transferBorder, onClick = callbacks::onImportProfile,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Download, null)
                     Spacer(Modifier.width(6.dp))
                     Text("Import")
                 }
-                OutlinedButton(onClick = callbacks::onExportProfile, enabled = selected != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Button(colors = transferColors, border = transferBorder, onClick = callbacks::onExportProfile,
+                    enabled = selected != null, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Upload, null)
                     Spacer(Modifier.width(6.dp))
                     Text("Export")
