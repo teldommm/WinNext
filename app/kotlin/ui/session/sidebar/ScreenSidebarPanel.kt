@@ -1,5 +1,9 @@
 package ui.session.sidebar
 
+import ui.video.displayModeLabels
+import ui.components.SidebarDropdownCard
+import ui.components.SidebarActionRow
+import ui.components.SidebarGap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,14 +38,6 @@ object ScreenSidebarPanelHost {
         sidebar.setPanel(panelId) { ScreenSidebarPanel(state, callbacks) }
     }
 }
-
-@Composable
-internal fun displayModeLabels(): List<String> = listOf(
-    uiStr(R.string.ui_aspect_fit),
-    uiStr(R.string.ui_fullscreen_stretched),
-    uiStr(R.string.ui_soft_stretch),
-    uiStr(R.string.ui_integer_scaling)
-)
 
 @Composable
 private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanelCallbacks) {

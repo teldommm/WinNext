@@ -7,15 +7,15 @@ import container.Shortcut
 import graphics.LosslessScaling
 import runtime.x11.NativeX11View
 import ui.session.sidebar.GraphicsPanelCallbacks
-import ui.session.sidebar.GraphicsPanelState
+import ui.video.GraphicsPanelState
 import ui.session.sidebar.GraphicsSidebarPanelHost
 import ui.session.sidebar.IngameSidebarController
-import ui.session.sidebar.LsfgPanelState
-import ui.session.sidebar.containerOptions
-import ui.session.sidebar.options
+import ui.video.LsfgPanelState
+import ui.video.containerOptions
+import ui.video.options
 import runtime.LaunchOverrides
-import ui.session.sidebar.parseFpsLimit
-import ui.session.sidebar.videoOptions
+import ui.video.parseFpsLimit
+import ui.video.videoOptions
 import ui.toast.WinToast
 
 internal class SessionGraphicsSettings(

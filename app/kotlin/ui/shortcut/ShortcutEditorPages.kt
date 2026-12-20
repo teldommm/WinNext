@@ -45,7 +45,7 @@ import graphics.GpuTurbo
 import input.xinput.DirectXInput
 import runtime.cpu.GameThreadHints
 import ui.components.EditorStartupChoice
-import ui.session.sidebar.displayModeLabels
+import ui.video.displayModeLabels
 import ui.settings.AudioDriverOptions
 import ui.settings.CpuSelectorRow
 import ui.settings.DriverOption

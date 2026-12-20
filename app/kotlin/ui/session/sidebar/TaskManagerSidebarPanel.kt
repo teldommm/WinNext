@@ -1,5 +1,14 @@
 package ui.session.sidebar
 
+import ui.components.SidebarActionItem
+import ui.components.SidebarMenu
+import ui.components.SidebarActionRow
+import ui.components.SidebarCard
+import ui.components.SidebarGap
+import ui.components.SidebarSectionTitle
+import ui.components.SidebarPanelTitle
+import ui.components.SidebarText
+import ui.components.sidebarCardShape
 import android.graphics.Bitmap
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke

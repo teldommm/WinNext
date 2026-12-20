@@ -52,8 +52,8 @@ import androidx.compose.ui.unit.sp
 import app.resources.R
 import input.controls.ControlAppearance.Layer
 import input.controls.ControlElement
-import ui.session.sidebar.SidebarChoiceItem
-import ui.session.sidebar.SidebarMenu
+import ui.components.SidebarChoiceItem
+import ui.components.SidebarMenu
 import ui.session.sidebar.sidebarPanelColor
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion

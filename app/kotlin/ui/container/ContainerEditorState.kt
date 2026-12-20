@@ -17,8 +17,8 @@ import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
 import container.ContainerManager
-import ui.session.sidebar.parseFpsLimit
-import ui.session.sidebar.videoOptions
+import ui.video.parseFpsLimit
+import ui.video.videoOptions
 import graphics.DXVKConfig
 import graphics.GPUInformation
 import graphics.GpuTurbo

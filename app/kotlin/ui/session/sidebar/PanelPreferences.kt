@@ -1,6 +1,5 @@
 package ui.session.sidebar
 
-import ui.hud.OverlayOptions
 import androidx.preference.PreferenceManager
 import android.content.Context
 import androidx.compose.runtime.*
@@ -11,7 +10,7 @@ import kotlin.math.roundToInt
 
 internal class PanelPreferences(context: Context) {
     private val store = PreferenceManager.getDefaultSharedPreferences(context)
-    private fun read(key: String) = OverlayOptions.resolve(key, store.getString(key, null), null).toInt()
+    private fun read(key: String) = PanelOptions.resolve(key, store.getString(key, null))
     private fun save(key: String, value: Int) {
         store.edit().putString(key, value.toString()).apply()
     }

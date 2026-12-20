@@ -15,7 +15,7 @@ import runtime.cpu.GameThreadHints
 import runtime.guest.GuestProcesses
 import runtime.guest.WinHandler
 import storage.FileUtils
-import ui.session.sidebar.containerOptions
+import ui.video.containerOptions
 import ui.settings.normalizeResolution
 import ui.toast.WinToast
 

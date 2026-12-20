@@ -9,19 +9,16 @@ internal object OverlayOptions {
     const val DEFAULT_ALPHA = 50
     private val defaults = mapOf(
         SCALE to "1.0", CLASSIC_SCALE to "1.0", ALPHA to DEFAULT_ALPHA.toString(),
-        CLASSIC_ALPHA to DEFAULT_ALPHA.toString(), "hudMode" to "0", "panelLeft" to "1",
-        "panelOpacity" to "96", "panelStats" to "1", "panelEdge" to "0", "panelRememberTab" to "1"
+        CLASSIC_ALPHA to DEFAULT_ALPHA.toString(), "hudMode" to "0"
     )
-    val panelKeys = defaults.keys.filterTo(mutableSetOf()) { it.startsWith("panel") }
-    val keys = defaults.keys - panelKeys
+    val keys = defaults.keys
 
     fun resolve(key: String, local: String?, parent: String?): String {
         fun parse(raw: String?): String? = when (key) {
             SCALE, CLASSIC_SCALE -> raw?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 2f)?.toString()
             ALPHA, CLASSIC_ALPHA -> raw?.toIntOrNull()?.coerceIn(0, 100)?.toString()
-            "panelOpacity" -> raw?.toIntOrNull()?.coerceIn(65, 100)?.toString()
             "hudMode" -> raw?.takeIf { it == "0" || it == "1" || it == "2" }
-            else -> raw?.takeIf { it == "0" || it == "1" }
+            else -> error("Unknown HUD option $key")
         }
         return parse(local) ?: parse(parent) ?: defaults.getValue(key)
     }

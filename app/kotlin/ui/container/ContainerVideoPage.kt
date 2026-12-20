@@ -26,10 +26,10 @@ import ui.settings.SettingsCatalog
 import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
-import ui.session.sidebar.ScalingControls
-import ui.session.sidebar.FpsLimiterCard
-import ui.session.sidebar.LsfgCard
-import ui.session.sidebar.POST_EFFECTS
+import ui.video.ScalingControls
+import ui.video.FpsLimiterCard
+import ui.video.LsfgCard
+import ui.video.POST_EFFECTS
 import ui.theme.PreferencePercent
 import ui.theme.RevealSection
 import kotlin.math.roundToInt

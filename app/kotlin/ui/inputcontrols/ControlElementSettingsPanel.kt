@@ -61,8 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.resources.R
-import ui.session.sidebar.SidebarCaption
-import ui.session.sidebar.SidebarDropdownField
+import ui.components.SidebarCaption
+import ui.components.SidebarDropdownField
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion

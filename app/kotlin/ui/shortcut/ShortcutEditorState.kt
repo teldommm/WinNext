@@ -1,7 +1,7 @@
 package ui.shortcut
 
 import ui.session.launchKeys
-import ui.session.launchValue
+import ui.session.launchValues
 import runtime.EnvVars
 import runtime.LaunchOverrides
 import ui.session.flag
@@ -18,7 +18,7 @@ import app.resources.R
 import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
-import ui.session.sidebar.videoOptions
+import ui.video.videoOptions
 import container.Container
 import container.SaveProfiles
 import container.Shortcut
@@ -189,8 +189,7 @@ internal class ShortcutEditorState(
         saveRenderer { setDisplayMode(mode) }
     }
 
-    val parentOptions = (launchKeys + setOf("exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED))
-        .associateWith { container.launchValue(context, it) }
+    val parentOptions = container.launchValues(context, launchKeys + setOf("exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED))
     val launchOverrides = mutableStateMapOf<String, String>().apply {
         for (key in parentOptions.keys) shortcut.getExtra(key, null)?.let { put(key, it) }
     }

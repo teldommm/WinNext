@@ -4,18 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 import runtime.LaunchOverrides
 import ui.hud.OverlayOptions
-import ui.session.sidebar.Scaling
+import ui.session.sidebar.PanelOptions
+import ui.video.Scaling
 
 class ControlPreferencesTest {
     @Test fun panelHasGlobalKeysOnly() {
         assertEquals(setOf("panelLeft", "panelEdge", "panelOpacity", "panelStats", "panelRememberTab"),
-            OverlayOptions.panelKeys)
-        assertTrue(OverlayOptions.keys.none { it in OverlayOptions.panelKeys })
+            PanelOptions.keys)
+        assertTrue(OverlayOptions.keys.none { it in PanelOptions.keys })
         assertTrue("hudMode" in OverlayOptions.keys)
-        assertEquals("1", OverlayOptions.resolve("panelLeft", null, null))
-        assertEquals("0", OverlayOptions.resolve("panelEdge", null, null))
-        assertEquals("0", OverlayOptions.resolve("panelLeft", "0", null))
-        assertEquals("1", OverlayOptions.resolve("panelEdge", "1", null))
+        assertEquals(1, PanelOptions.resolve("panelLeft", null))
+        assertEquals(0, PanelOptions.resolve("panelEdge", null))
+        assertEquals(0, PanelOptions.resolve("panelLeft", "0"))
+        assertEquals(1, PanelOptions.resolve("panelEdge", "1"))
     }
 
     @Test fun globalDefaultsCanBeOverriddenIndependently() {

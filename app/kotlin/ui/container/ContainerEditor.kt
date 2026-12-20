@@ -41,7 +41,7 @@ import app.resources.R
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
 import container.Container
-import ui.session.sidebar.containerOptions
+import ui.video.containerOptions
 import container.ContainerManager
 import graphics.GpuTurbo
 import graphics.OpenGLDriverDefaults

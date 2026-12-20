@@ -3,7 +3,7 @@
 package ui.shortcut
 
 import ui.container.VideoPercent
-import ui.session.sidebar.ScalingControls
+import ui.video.ScalingControls
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement

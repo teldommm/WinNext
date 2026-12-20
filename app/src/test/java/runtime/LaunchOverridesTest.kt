@@ -4,6 +4,7 @@ import input.InputDefaults
 import org.junit.Assert.*
 import org.junit.Test
 import ui.hud.OverlayOptions
+import ui.session.sidebar.PanelOptions
 
 class LaunchOverridesTest {
     @Test fun matchingFieldRestoresInheritanceWithoutChangingNeighbours() {
@@ -69,7 +70,7 @@ class LaunchOverridesTest {
         assertEquals(input.speed.toString(), input.options()[InputDefaults.SPEED])
         assertEquals("1.5", OverlayOptions.resolve(OverlayOptions.SCALE, "NaN", "1.5"))
         assertEquals("2", OverlayOptions.resolve("hudMode", "9", "2"))
-        assertEquals("0", OverlayOptions.resolve("panelStats", "0", "1"))
+        assertEquals(0, PanelOptions.resolve("panelStats", "0"))
     }
 
     @Test fun defaultsAndRangesAreStableAfterRoundTrip() {
@@ -77,7 +78,7 @@ class LaunchOverridesTest {
             val value = OverlayOptions.resolve(key, null, null)
             assertEquals(value, OverlayOptions.resolve(key, value, null))
         }
-        assertEquals("65", OverlayOptions.resolve("panelOpacity", "-1", null))
+        assertEquals(65, PanelOptions.resolve("panelOpacity", "-1"))
         assertEquals("100", OverlayOptions.resolve(OverlayOptions.ALPHA, "110", null))
         val input = InputDefaults.resolve({ "0" }, { if (it == InputDefaults.SPEED) "130" else "" })
         val stored = input.options()

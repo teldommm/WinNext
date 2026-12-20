@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.resources.R
-import ui.session.sidebar.SidebarChoiceItem
+import ui.components.SidebarChoiceItem
 import ui.theme.DialogSystemBarsPolicy
 import ui.theme.TablerIcons
 import ui.theme.ThemedDialog

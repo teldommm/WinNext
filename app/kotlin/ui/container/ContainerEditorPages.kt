@@ -40,7 +40,7 @@ import storage.ImageUtils
 import ui.components.EditorStartupChoice
 import ui.components.WindowsComponentsRow
 import ui.filemanager.FilePickerDialog
-import ui.session.sidebar.displayModeLabels
+import ui.video.displayModeLabels
 import ui.settings.AudioDriverOptions
 import ui.settings.CpuSelectorRow
 import ui.settings.DriverOption
