@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal enum class TabStyle { Underline, Pill, Sidebar }
+internal enum class TabStyle { Underline, Sidebar }
 
 internal data class SelectionTab<T : Any>(
     val key: T,
@@ -98,7 +98,6 @@ private fun TabLabel(
     val target = if (style == TabStyle.Underline) modifier else modifier.slidingPillTarget(indicator, tab.key)
     val padding = when {
         style == TabStyle.Sidebar -> 18.dp
-        style == TabStyle.Pill -> 14.dp
         compact -> 1.dp
         else -> 8.dp
     }

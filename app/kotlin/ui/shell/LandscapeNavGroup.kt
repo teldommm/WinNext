@@ -96,7 +96,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
         transitionSpec = { WinZMotion.standard(WinZMotion.DurationPill) },
         label = "landscapePillVisibility"
     ) { destination -> if (landscapeDestinations.any { it.id == destination }) 1f else 0f }
-    val selectionFill = MaterialTheme.colorScheme.surfaceVariant
+    val primary = MaterialTheme.colorScheme.primary
 
     Surface(
         modifier = modifier,
@@ -114,7 +114,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
                 val height = cellHeight.toPx()
                 val radius = 14.dp.toPx()
                 drawRoundRect(
-                    selectionFill.copy(alpha = pillAlpha),
+                    primary.copy(alpha = .15f * pillAlpha),
                     Offset(left, 0f), Size(width, height), CornerRadius(radius)
                 )
             },
@@ -158,7 +158,7 @@ private fun NavCell(
     onClick: () -> Unit
 ) {
     val tint by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSurface
+        if (selected) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onBackground.copy(alpha = .68f),
         animationSpec = tween(WinZMotion.DurationSelectionTint),
         label = "landscapeNavTint"
