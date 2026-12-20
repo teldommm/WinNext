@@ -345,6 +345,7 @@ private fun TabContent(controller: MainShellController, tab: Int) {
             shownSerial = serial
         )
         R.id.main_menu_settings -> SettingsRoute(
+            active = controller.selectedTab == tab && !controller.detailActive,
             shownSerial = serial
         )
         R.id.main_menu_file_manager -> FileManagerRoute(shownSerial = serial)

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import graphics.LosslessScaling
 import input.InputPreferences
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,7 +58,7 @@ import java.io.FileNotFoundException
 //    core/AppDefaults.java.
 
 @Composable
-fun SettingsRoute(shownSerial: Int) {
+fun SettingsRoute(shownSerial: Int, active: Boolean) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val scope = rememberCoroutineScope()
     val state = remember { SettingsScreenState(activity, scope) }
@@ -72,7 +73,7 @@ fun SettingsRoute(shownSerial: Int) {
 
     val model = state.model
     if (model != null) {
-        SettingsScreen(model, state)
+        SettingsScreen(model, state, active, state.importingLossless, state.losslessReady)
     } else {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     }
@@ -228,6 +229,37 @@ internal class SettingsScreenState(
     override fun onFexPresetSelected(id: String) {
         selectedFex = id
         rebuild()
+    }
+
+    var importingLossless by mutableStateOf(false)
+        private set
+    var losslessReady by mutableStateOf(LosslessScaling.resolveCacheFile(activity, true) != null)
+        private set
+
+    override fun onImportLossless() {
+        if (importingLossless) return
+        FilePickerDialog.show(activity, uiStr(R.string.ui_lsfg_import), listOf("dll"), null) { file ->
+            importingLossless = true
+            scope.launch {
+                try {
+                    val status = withContext(Dispatchers.IO) { LosslessScaling.installFrom(activity, file) }
+                    if (status == LosslessScaling.STATUS_OK) losslessReady = true
+                    val message = when (status) {
+                        LosslessScaling.STATUS_OK -> R.string.ui_lsfg_import_ready
+                        LosslessScaling.STATUS_NOT_INSTALLED,
+                        LosslessScaling.STATUS_UNREADABLE_FILE -> R.string.ui_lsfg_import_unreadable
+                        LosslessScaling.STATUS_NOT_PORTABLE_EXECUTABLE -> R.string.ui_lsfg_import_invalid_dll
+                        LosslessScaling.STATUS_MISSING_SHADERS -> R.string.ui_lsfg_import_missing_shaders
+                        LosslessScaling.STATUS_INVALID_SHADERS -> R.string.ui_lsfg_import_invalid_shaders
+                        LosslessScaling.STATUS_TRANSLATION_FAILED -> R.string.ui_lsfg_import_translation_failed
+                        else -> R.string.ui_lsfg_import_cache_error
+                    }
+                    WinToast.show(activity, uiStr(message))
+                } finally {
+                    importingLossless = false
+                }
+            }
+        }
     }
 
     override fun onInstallSoundFont() {

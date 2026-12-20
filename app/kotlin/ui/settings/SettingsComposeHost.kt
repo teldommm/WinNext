@@ -1,5 +1,16 @@
 package ui.settings
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.text.font.FontWeight
+import ui.theme.WinZMotion
 import ui.theme.ThemeChoices
 import ui.theme.PreferenceToggle
 import ui.theme.findActivity
@@ -19,8 +30,6 @@ import ui.theme.DialogSystemBarsPolicy
 import ui.theme.PreferencePercent
 import input.InputPreferences
 import kotlin.math.roundToInt
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +61,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,10 +72,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
-import graphics.LosslessScaling
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import steam.SteamActivity
 import ui.LandscapeScreenHeader
 import ui.PortraitMainHeader
@@ -85,7 +89,6 @@ import ui.theme.PreferenceDivider
 import ui.theme.PreferenceIcon
 import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
-import ui.toast.WinToast
 import ui.uiStr
 
 @Immutable
@@ -125,6 +128,7 @@ data class SettingsModel(
 
 @Stable
 interface SettingsCallbacks {
+    fun onImportLossless()
     fun onOpenContainers()
     fun onCursorSpeedChanged(percent: Int)
     fun onOpenComponents()
@@ -145,40 +149,17 @@ interface SettingsCallbacks {
 // The Settings screen. Hosted directly by MainShell through SettingsRoute (SettingsRoute.kt),
 // which owns the state and actions SettingsFragment used to.
 @Composable
-internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, active: Boolean, importing: Boolean, ready: Boolean) {
     var appearance by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
     val activity = context.findActivity() as? MainActivity
     var confirmReinstallImageFs by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    var importing by remember { mutableStateOf(false) }
-    var ready by remember { mutableStateOf(LosslessScaling.resolveCacheFile(context, true) != null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !importing) {
-            importing = true
-            scope.launch {
-                try {
-                    val status = withContext(Dispatchers.IO) { LosslessScaling.installFrom(context, uri) }
-                    if (status == LosslessScaling.STATUS_OK) ready = true
-                    val message = when (status) {
-                        LosslessScaling.STATUS_OK -> R.string.ui_lsfg_import_ready
-                        LosslessScaling.STATUS_NOT_INSTALLED,
-                        LosslessScaling.STATUS_UNREADABLE_FILE -> R.string.ui_lsfg_import_unreadable
-                        LosslessScaling.STATUS_NOT_PORTABLE_EXECUTABLE -> R.string.ui_lsfg_import_invalid_dll
-                        LosslessScaling.STATUS_MISSING_SHADERS -> R.string.ui_lsfg_import_missing_shaders
-                        LosslessScaling.STATUS_INVALID_SHADERS -> R.string.ui_lsfg_import_invalid_shaders
-                        LosslessScaling.STATUS_TRANSLATION_FAILED -> R.string.ui_lsfg_import_translation_failed
-                        else -> R.string.ui_lsfg_import_cache_error
-                    }
-                    WinToast.show(context, uiStr(message))
-                } finally {
-                    importing = false
-                }
-            }
-        }
-    }
+
+    var page by remember { mutableStateOf<PreferencePage?>(null) }
+    val rootScroll = rememberLazyListState()
+    BackHandler(enabled = active && !appearance && page != null) { page = null }
 
     val losslessSubtitle = when {
         importing -> R.string.ui_lsfg_importing
@@ -186,169 +167,225 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
         else -> R.string.ui_lsfg_import_desc
     }
 
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (landscape) {
-                LandscapeScreenHeader()
-            } else {
-                PortraitMainHeader(uiStr(R.string.settings))
+    fun open(target: PreferencePage) {
+        if (target == PreferencePage.Appearance) {
+            appearance = true
+            return
+        }
+        if (target == PreferencePage.Steam) {
+            context.startActivity(android.content.Intent(context, SteamActivity::class.java))
+            return
+        }
+        if (target == PreferencePage.About) {
+            activity?.showAboutDialog()
+            return
+        }
+        page = target
+    }
+
+    @Composable
+    fun ColumnScope.SettingsPage(currentPage: PreferencePage?) {
+        if (!landscape && currentPage == null) {
+            PortraitMainHeader(uiStr(R.string.settings))
+        }
+        currentPage?.let { current ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 0.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { page = null }) {
+                    Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
+                }
+                Text(current.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp, top = 10.dp,
-                    // Portrait: BottomNavigation now floats over this list (64dp + 12dp margin)
-                    // instead of sitting in its own row, so the list needs room to scroll its last
-                    // item clear of the nav. Landscape's own nav sits in the flow above, not overlapping.
-                    bottom = if (landscape) 30.dp else 30.dp + 88.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                item("appearance-title") { SectionTitle("APPEARANCE") }
-                item("theme") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.Palette, uiStr(R.string.ui_theme), ThemeManager.currentTheme().displayName) {
-                            appearance = true
+        }
+        LazyColumn(
+            state = if (currentPage == null) rootScroll else rememberLazyListState(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 10.dp,
+                // Portrait: BottomNavigation now floats over this list (64dp + 12dp margin)
+                // instead of sitting in its own row, so the list needs room to scroll its last
+                // item clear of the nav. Landscape's own nav sits in the flow above, not overlapping.
+                bottom = if (landscape) 30.dp else 30.dp + 88.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            when (currentPage) {
+                null -> {
+                    item("personalization") { SectionTitle("Personalization") }
+                    item("appearance") {
+                        GroupCard {
+                            PageRow(PreferencePage.Appearance, ThemeManager.currentTheme().displayName, ::open)
+                        }
+                    }
+                    item("environment-title") { SectionTitle("Environment") }
+                    item("components") {
+                        GroupCard {
+                            NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers),
+                                uiStr(R.string.ui_create_and_manage_windows_environments), onClick = callbacks::onOpenContainers)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components),
+                                uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Presets, navigate = ::open)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.LosslessScalingDuck, uiStr(R.string.ui_lsfg_import),
+                                uiStr(losslessSubtitle), enabled = !importing, onClick = callbacks::onImportLossless)
+                        }
+                    }
+                    item("application-title") { SectionTitle("Application") }
+                    item("application-pages") {
+                        GroupCard {
+                            PageRow(PreferencePage.Storage, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Steam, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Sound, navigate = ::open)
+                        }
+                    }
+                    item("advanced") { SectionTitle("Advanced") }
+                    item("advanced-pages") {
+                        GroupCard {
+                            PageRow(PreferencePage.System, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.Diagnostics, navigate = ::open)
+                            PreferenceDivider()
+                            PageRow(PreferencePage.About, navigate = ::open)
                         }
                     }
                 }
-
-                item("steam") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.BrandSteam, "Steam", uiStr(R.string.steam_ui_account_downloads)) {
-                            context.startActivity(android.content.Intent(context, SteamActivity::class.java))
-                        }
+                PreferencePage.Appearance, PreferencePage.Steam, PreferencePage.About -> Unit
+                PreferencePage.Sound -> {
+                    item("sound-title") { SectionTitle("Soundfonts") }
+                    item("soundfonts") {
+                        SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
                     }
                 }
-
-                item("environment-title") { SectionTitle("ENVIRONMENTS") }
-                item("environments") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers), uiStr(R.string.ui_create_and_manage_windows_environments), onClick = callbacks::onOpenContainers)
-                        PreferenceDivider()
-                        NavigationRow(TablerIcons.Apps, uiStr(R.string.ui_components), uiStr(R.string.ui_wine_proton_dxvk_vkd3d_and_runtimes), onClick = callbacks::onOpenComponents)
-                        PreferenceDivider()
-                        NavigationRow(TablerIcons.LosslessScalingDuck, uiStr(R.string.ui_lsfg_import),
-                            uiStr(losslessSubtitle), enabled = !importing) { picker.launch(arrayOf("*/*")) }
-                        PreferenceDivider()
-                        NavigationRow(TablerIcons.Folder, uiStr(R.string.ui_file_manager), uiStr(R.string.ui_file_manager_desc), onClick = callbacks::onOpenFileManager)
-                    }
-                }
-                item("presets-title") { SectionTitle("PRESETS") }
-                item("presets") {
-                    GroupCard {
-                        PresetChoiceRow(
-                            icon = TablerIcons.Cpu,
-                            title = stringResource(R.string.box64_preset),
-                            choices = model.box64Presets,
-                            selectedId = model.selectedBox64Preset,
-                            kind = "box64",
-                            onSelected = callbacks::onBox64PresetSelected,
-                            onAction = callbacks::onPresetAction
-                        )
-                        GroupDivider()
-                        PresetChoiceRow(
-                            icon = TablerIcons.Gauge,
-                            title = stringResource(R.string.fexcore_preset),
-                            choices = model.fexPresets,
-                            selectedId = model.selectedFexPreset,
-                            kind = "fexcore",
-                            onSelected = callbacks::onFexPresetSelected,
-                            onAction = callbacks::onPresetAction
-                        )
-                    }
-                }
-
-                item("sound-title") { SectionTitle(stringResource(R.string.sound)) }
-                item("soundfonts") {
-                    SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
-                }
-
-                item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
-                item("paths") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.Database, uiStr(R.string.ui_app_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath)
-                        PreferenceDivider()
-                        NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath)
-                    }
-                }
-                item("cover-art-title") { SectionTitle(uiStr(R.string.ui_cover_art)) }
-                item("cover-art") {
-                    // One card, like LOGS: the key toggle (with its field while on), then the two switches.
-                    GroupCard {
-                        ToggleRow(uiStr(R.string.ui_custom_artwork_sources), model.customArtworkSources) { callbacks.onBooleanChanged("enable_custom_api_key", it) }
-                        RevealSection(visible = model.customArtworkSources) {
-                            GroupDivider()
-                            ArtworkSourcesEditor(model, callbacks)
-                        }
-                        GroupDivider()
-                        ToggleRow(uiStr(R.string.ui_auto_download_artwork_from_the_internet), model.autoDownloadArtwork) { callbacks.onBooleanChanged("auto_download_artwork", it) }
-                        GroupDivider()
-                        ToggleRow(uiStr(R.string.ui_animated_artwork), model.animatedArtwork) { callbacks.onBooleanChanged("animated_artwork", it) }
-                    }
-                }
-
-                item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
-                item("xserver") {
-                    GroupCard {
-                        var speed by remember(model.cursorSpeedPercent) { mutableFloatStateOf(model.cursorSpeedPercent.toFloat()) }
-                        PreferencePercent(uiStr(R.string.ui_cursor_speed), speed, 10f..200f, { speed = it },
-                            { callbacks.onCursorSpeedChanged(speed.roundToInt()) })
-                        GroupDivider()
-                        ToggleRow(uiStr(R.string.ui_capture_external_pointer), model.cursorLock) { callbacks.onBooleanChanged(InputPreferences.CAPTURE, it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
-                    }
-                }
-
-                item("logs-title") { SectionTitle(stringResource(R.string.logs)) }
-                item("logs") {
-                    GroupCard {
-                        ToggleRow(stringResource(R.string.enable_wine_debug), model.wineDebug) { callbacks.onBooleanChanged("enable_wine_debug", it) }
-                        RevealSection(visible = model.wineDebug) {
-                            GroupDivider()
-                            WineDebugChannelsRow(
-                                selectedValue = model.wineDebugChannels,
-                                options = model.wineDebugOptions,
-                                onSave = callbacks::onWineDebugChannelsChanged
+                PreferencePage.Presets -> {
+                    item("presets") {
+                        GroupCard {
+                            PresetChoiceRow(
+                                icon = TablerIcons.Cpu,
+                                title = stringResource(R.string.box64_preset),
+                                choices = model.box64Presets,
+                                selectedId = model.selectedBox64Preset,
+                                kind = "box64",
+                                onSelected = callbacks::onBox64PresetSelected,
+                                onAction = callbacks::onPresetAction
+                            )
+                            PreferenceDivider()
+                            PresetChoiceRow(
+                                icon = TablerIcons.Gauge,
+                                title = stringResource(R.string.fexcore_preset),
+                                choices = model.fexPresets,
+                                selectedId = model.selectedFexPreset,
+                                kind = "fexcore",
+                                onSelected = callbacks::onFexPresetSelected,
+                                onAction = callbacks::onPresetAction
                             )
                         }
-                        GroupDivider()
-                        ToggleRow(uiStr(R.string.ui_enable_app_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.enable_box64_logs), model.box64Logs) { callbacks.onBooleanChanged("enable_box64_logs", it) }
                     }
                 }
-
-                item("experimental-title") { SectionTitle(stringResource(R.string.experimental)) }
-                item("experimental") {
-                    GroupCard {
-                        ToggleRow(stringResource(R.string.enable_file_provider), model.fileProvider) { callbacks.onBooleanChanged("enable_file_provider", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.open_with_android_browser), model.openInBrowser) { callbacks.onBooleanChanged("open_with_android_browser", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.share_android_clipboard), model.shareClipboard) { callbacks.onBooleanChanged("share_android_clipboard", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.pause_resume_wine), model.pauseWine) { callbacks.onBooleanChanged("pause_resume_wine", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.high_refresh_rate), model.highRefreshRate) { callbacks.onBooleanChanged("high_refresh_rate_mode", it) }
-                        GroupDivider()
-                        ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
+                PreferencePage.Storage -> {
+                    item("file-manager") {
+                        PreferenceGroup { NavigationRow(TablerIcons.Folder, uiStr(R.string.ui_file_manager), uiStr(R.string.ui_file_manager_desc), onClick = callbacks::onOpenFileManager) }
+                    }
+                    item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
+                    item("paths") {
+                        PreferenceGroup {
+                            NavigationRow(TablerIcons.Database, uiStr(R.string.ui_app_path), model.userDataPath, onClick = callbacks::onChooseUserDataPath)
+                            PreferenceDivider()
+                            NavigationRow(TablerIcons.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, onClick = callbacks::onChooseShortcutPath)
+                        }
+                    }
+                    item("cover-art-title") { SectionTitle(uiStr(R.string.ui_cover_art)) }
+                    item("cover-art") {
+                        // One card, like LOGS: the key toggle (with its field while on), then the two switches.
+                        GroupCard {
+                            ToggleRow(uiStr(R.string.ui_custom_artwork_sources), model.customArtworkSources) { callbacks.onBooleanChanged("enable_custom_api_key", it) }
+                            RevealSection(visible = model.customArtworkSources) {
+                                GroupDivider()
+                                ArtworkSourcesEditor(model, callbacks)
+                            }
+                            GroupDivider()
+                            ToggleRow(uiStr(R.string.ui_auto_download_artwork_from_the_internet), model.autoDownloadArtwork) { callbacks.onBooleanChanged("auto_download_artwork", it) }
+                            GroupDivider()
+                            ToggleRow(uiStr(R.string.ui_animated_artwork), model.animatedArtwork) { callbacks.onBooleanChanged("animated_artwork", it) }
+                        }
                     }
                 }
-
-                item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
-                item("imagefs") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.Refresh, stringResource(R.string.reinstall_imagefs), null) { confirmReinstallImageFs = true }
+                PreferencePage.System -> {
+                    item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
+                    item("xserver") {
+                        GroupCard {
+                            var speed by remember(model.cursorSpeedPercent) { mutableFloatStateOf(model.cursorSpeedPercent.toFloat()) }
+                            PreferencePercent(uiStr(R.string.ui_cursor_speed), speed, 10f..200f, { speed = it },
+                                { callbacks.onCursorSpeedChanged(speed.roundToInt()) })
+                            GroupDivider()
+                            ToggleRow(uiStr(R.string.ui_capture_external_pointer), model.cursorLock) { callbacks.onBooleanChanged(InputPreferences.CAPTURE, it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
+                        }
+                    }
+                    item("experimental-title") { SectionTitle(stringResource(R.string.experimental)) }
+                    item("experimental") {
+                        GroupCard {
+                            ToggleRow(stringResource(R.string.enable_file_provider), model.fileProvider) { callbacks.onBooleanChanged("enable_file_provider", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.open_with_android_browser), model.openInBrowser) { callbacks.onBooleanChanged("open_with_android_browser", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.share_android_clipboard), model.shareClipboard) { callbacks.onBooleanChanged("share_android_clipboard", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.pause_resume_wine), model.pauseWine) { callbacks.onBooleanChanged("pause_resume_wine", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.high_refresh_rate), model.highRefreshRate) { callbacks.onBooleanChanged("high_refresh_rate_mode", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
+                        }
                     }
                 }
-
-                item("about-title") { SectionTitle("ABOUT") }
-                item("about") {
-                    GroupCard {
-                        NavigationRow(TablerIcons.InfoCircle, uiStr(R.string.ui_about), null) { activity?.showAboutDialog() }
+                PreferencePage.Diagnostics -> {
+                    item("logs-title") { SectionTitle(stringResource(R.string.logs)) }
+                    item("logs") {
+                        GroupCard {
+                            ToggleRow(stringResource(R.string.enable_wine_debug), model.wineDebug) { callbacks.onBooleanChanged("enable_wine_debug", it) }
+                            RevealSection(visible = model.wineDebug) {
+                                GroupDivider()
+                                WineDebugChannelsRow(
+                                    selectedValue = model.wineDebugChannels,
+                                    options = model.wineDebugOptions,
+                                    onSave = callbacks::onWineDebugChannelsChanged
+                                )
+                            }
+                            GroupDivider()
+                            ToggleRow(uiStr(R.string.ui_enable_app_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
+                            GroupDivider()
+                            ToggleRow(stringResource(R.string.enable_box64_logs), model.box64Logs) { callbacks.onBooleanChanged("enable_box64_logs", it) }
+                        }
                     }
+                    item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
+                    item("imagefs") { PreferenceGroup { NavigationRow(TablerIcons.Refresh, stringResource(R.string.reinstall_imagefs), null) { confirmReinstallImageFs = true } } }
+                }
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            if (landscape) LandscapeScreenHeader()
+            AnimatedContent(
+                targetState = page,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                transitionSpec = {
+                    val direction = if (targetState == null) -1 else 1
+                    val enter = fadeIn(WinZMotion.enter()) +
+                        slideInHorizontally(WinZMotion.enter()) { direction * it / 10 }
+                    val exit = fadeOut(WinZMotion.exit()) +
+                        slideOutHorizontally(WinZMotion.exit()) { -direction * it / 10 }
+                    (enter togetherWith exit) using null
+                },
+                label = "SettingsPage"
+            ) { currentPage ->
+                Column(Modifier.fillMaxSize()) {
+                    SettingsPage(currentPage)
                 }
             }
         }
@@ -398,6 +435,33 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) 
                     colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) { Text(stringResource(R.string.ok)) }
             }
+        }
+    }
+}
+
+private enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
+    Appearance("Appearance", "Theme, accent color and motion", TablerIcons.Palette),
+    Presets("Emulation presets", "Manage Box64 and FEXCore presets", TablerIcons.Cpu),
+    Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
+    Steam("Steam", "Integration, account and downloads", TablerIcons.BrandSteam),
+    Sound("Sound", "SoundFonts and MIDI", TablerIcons.Music),
+    System("System", "XServer, input and experimental features", TablerIcons.Cpu),
+    Diagnostics("Diagnostics", "Logs, Wine debug and ImageFS", TablerIcons.Bug),
+    About("About", "App information and credits", TablerIcons.InfoCircle)
+}
+
+@Composable
+private fun PageRow(page: PreferencePage, value: String? = null, navigate: (PreferencePage) -> Unit) {
+    Surface(onClick = { navigate(page) }, color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 8.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SettingsRowIcon(page.icon)
+            Column(Modifier.weight(1f)) {
+                Text(page.title, style = MaterialTheme.typography.bodyLarge)
+                Text(page.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

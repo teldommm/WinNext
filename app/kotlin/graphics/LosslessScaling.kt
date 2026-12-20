@@ -1,8 +1,6 @@
 package graphics
 
 import android.content.Context
-import android.net.Uri
-import storage.FileUtils
 import java.io.File
 
 object LosslessScaling {
@@ -18,7 +16,6 @@ object LosslessScaling {
     private const val STORE_DIR = "lsfg"
     private const val CACHE_FP32 = "shaders-fp32.cache"
     private const val CACHE_FP16 = "shaders-fp16.cache"
-    private const val STAGED_DLL = "Lossless.staged"
 
     init {
         System.loadLibrary("x11_server")
@@ -51,21 +48,6 @@ object LosslessScaling {
         val store = getStoreDir(context)
         if (!store.isDirectory && !store.mkdirs()) return STATUS_CACHE_UNUSABLE
         return nativeInstall(path(dll), path(store))
-    }
-
-    @JvmStatic
-    @Synchronized
-    fun installFrom(context: Context, uri: Uri?): Int {
-        if (uri == null) return STATUS_NOT_INSTALLED
-        val staged = File(context.cacheDir, "$STORE_DIR${File.separator}$STAGED_DLL")
-        val parent = staged.parentFile
-        if (parent != null && !parent.isDirectory && !parent.mkdirs()) return STATUS_CACHE_UNUSABLE
-
-        return try {
-            if (FileUtils.copy(context, uri, staged)) installFrom(context, staged) else STATUS_UNREADABLE_FILE
-        } finally {
-            staged.delete()
-        }
     }
 
     private fun path(file: File): ByteArray = file.absolutePath.toByteArray()
