@@ -55,8 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,32 +84,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-enum class FileManagerIcon {
-    FOLDER, FILE, WINE
-}
-
-@Composable
-private fun FileManagerIcon.painter(): Painter = when (this) {
-    FileManagerIcon.FOLDER -> rememberVectorPainter(TablerIcons.Folder)
-    FileManagerIcon.FILE -> rememberVectorPainter(TablerIcons.FileDescription)
-    FileManagerIcon.WINE -> painterResource(R.drawable.icon_wine)
-}
-
-// One row in the file listing — a file or a folder in the current directory.
-data class FileEntryUiModel(
-    val path: String,
-    val name: String,
-    val isDirectory: Boolean,
-    val isExecutable: Boolean,
-    val sizeBytes: Long,
-    val lastModified: Long,
-    val icon: FileManagerIcon,
-    // Absolute path to the cached extracted-icon PNG; only set for executables. FileIcon()
-    // below extracts and decodes it lazily — only for rows Compose actually renders — so
-    // opening a big folder doesn't kick off extraction for every .exe in it at once.
-    val iconCachePath: String? = null
-)
 
 // One choice in the drive-selector sheet: Drive D:/C:/Z:, a discovered external volume, or the
 // "Add External Storage" scan action (id == DRIVE_OPTION_SCAN_ID).
@@ -164,9 +138,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = callbacks::onUpDir) {
-                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), Modifier.rotate(90f), tint = MaterialTheme.colorScheme.onSurface)
-            }
+            UpDirectoryButton(model.crumbs.size > 1, callbacks::onUpDir)
             Surface(
                 onClick = { driveSheetOpen = true },
                 modifier = Modifier.weight(1f),
@@ -197,30 +169,17 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 contentKey = { it.currentPath },
                 label = "folderListing"
             ) { shown ->
-            if (shown.entries.isEmpty()) {
-                FadeInOnShow {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(uiStr(if (shown.readFailed) R.string.ui_folder_is_not_accessible else R.string.ui_this_folder_is_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 92.dp)
-                ) {
-                    items(shown.entries, key = { it.path }) { entry ->
-                        // Rows slide into place when one is deleted, renamed or pasted.
-                        Column(if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem()) {
-                            FileRow(entry = entry, callbacks = callbacks)
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 58.dp, end = 14.dp),
-                                thickness = .5.dp,
-                                color = dividerColor()
-                            )
+                if (shown.entries.isEmpty()) {
+                    FadeInOnShow {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(uiStr(if (shown.readFailed) R.string.ui_folder_is_not_accessible else R.string.ui_this_folder_is_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                } else {
+                    FileBrowserList(shown.entries, Modifier.fillMaxSize(), callbacks) {
+                        callbacks.onOpenDirectory(it.path)
+                    }
                 }
-            }
             }
 
             PasteFab(
@@ -246,25 +205,38 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
 }
 
 @Composable
-private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) {
+internal fun UpDirectoryButton(enabled: Boolean, onUp: () -> Unit) {
+    IconButton(onClick = onUp, enabled = enabled) {
+        Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory), Modifier.rotate(90f))
+    }
+}
+
+@Composable
+internal fun DirectoryPath(crumbs: List<File>, path: String, modifier: Modifier, onOpen: (File) -> Unit) {
     val scroll = rememberScrollState()
-    LaunchedEffect(model.currentPath, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    val accent = controlAccentColor()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-            model.crumbs.forEachIndexed { index, dir ->
-                val current = index == model.crumbs.lastIndex
-                if (index > 0) Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(
-                    Modifier.clickable(enabled = !current) { callbacks.onOpenDirectory(dir.path) }
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
-                ) {
-                    if (index == 0) Icon(TablerIcons.FolderOpen, "Drive root", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    else Text(dir.name, style = MaterialTheme.typography.labelLarge,
-                        color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
+    LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Row(modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+        if (crumbs.isEmpty()) Text(path, style = MaterialTheme.typography.labelLarge)
+        crumbs.forEachIndexed { index, dir ->
+            val current = index == crumbs.lastIndex
+            if (index > 0) Icon(TablerIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                Modifier.clip(WinZShapes.Small).clickable(enabled = !current) { onOpen(dir) }
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
+            ) {
+                if (index == 0) Icon(TablerIcons.FolderOpen, dir.path, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Text(dir.name, style = MaterialTheme.typography.labelLarge,
+                    color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
+    }
+}
+
+@Composable
+private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) {
+    val accent = controlAccentColor()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        DirectoryPath(model.crumbs, model.currentPath, Modifier.fillMaxWidth()) { callbacks.onOpenDirectory(it.path) }
         if (model.storageUsedText.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 WinZProgressBar(model.storagePercent / 100f, Modifier.weight(1f).height(4.dp))
@@ -277,25 +249,41 @@ private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) 
     }
 }
 
-// The file's action menu, anchored right on its row (same DropdownMenu/DropdownMenuItem
-// technique as SettingChoice's audio-driver picker) rather than a full-screen dialog: tapping a
-// file, or long-pressing any row, opens a small list right where it was tapped.
+@Composable
+internal fun FileBrowserList(
+    entries: List<FileEntryUiModel>,
+    modifier: Modifier,
+    actions: FileManagerCallbacks? = null,
+    onOpen: (FileEntryUiModel) -> Unit
+) {
+    val inset = if (actions == null) 4.dp else 14.dp
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
+        items(entries, key = { it.path }) { entry ->
+            Column(if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem()) {
+                FileRow(entry, actions, onOpen, Modifier.padding(horizontal = inset, vertical = if (ThemeManager.compact) 4.dp else 10.dp))
+                HorizontalDivider(Modifier.padding(start = inset + 44.dp, end = inset), thickness = .5.dp, color = dividerColor())
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
+private fun FileRow(
+    entry: FileEntryUiModel,
+    callbacks: FileManagerCallbacks?,
+    onOpen: (FileEntryUiModel) -> Unit,
+    padding: Modifier
+) {
     var menuExpanded by remember { mutableStateOf(false) }
-
+    val interaction = if (callbacks == null) Modifier.clickable { onOpen(entry) }
+    else Modifier.combinedClickable(
+        onClick = { if (entry.isDirectory) onOpen(entry) else menuExpanded = true },
+        onLongClick = { menuExpanded = true }
+    )
     Box(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = {
-                        if (entry.isDirectory) callbacks.onOpenDirectory(entry.path) else menuExpanded = true
-                    },
-                    onLongClick = { menuExpanded = true }
-                )
-                .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 10.dp),
+            modifier = Modifier.fillMaxWidth().then(interaction).then(padding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), WinZShapes.Small), contentAlignment = Alignment.Center) {
@@ -318,12 +306,12 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = { menuExpanded = true }) {
+            if (callbacks != null) IconButton(onClick = { menuExpanded = true }) {
                 Icon(TablerIcons.DotsVertical, "Actions for ${entry.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        DropdownMenu(
+        if (callbacks != null) DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             modifier = Modifier.widthIn(min = 200.dp, max = 320.dp),
@@ -368,10 +356,6 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
     }
 }
 
-// Mirrors FileManagerController's (formerly FileManagerFragment's) folderDetails()/fileDetails()/modifiedLabel() text
-// formatting. Kept here rather than pushed from Java so it stays lazy: a folder's child count
-// (directory entry count) is only read for rows Compose actually composes, matching the RecyclerView's
-// original per-visible-item binding cost instead of paying it for the whole directory upfront.
 @Composable
 private fun entryDetails(entry: FileEntryUiModel): String {
     val dateText = remember(entry.lastModified) {
@@ -409,7 +393,11 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
         }
     }
     Icon(
-        entry.icon.painter(),
+        when {
+            entry.isDirectory -> rememberVectorPainter(TablerIcons.Folder)
+            entry.isExecutable -> painterResource(R.drawable.icon_wine)
+            else -> rememberVectorPainter(TablerIcons.FileDescription)
+        },
         null,
         modifier = modifier,
         tint = MaterialTheme.colorScheme.onSurfaceVariant

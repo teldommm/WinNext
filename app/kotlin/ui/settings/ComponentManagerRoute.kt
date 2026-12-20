@@ -1,7 +1,6 @@
 package ui.settings
 
 import android.content.Context
-import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -9,14 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import app.resources.R
 import runtime.wine.WineInfo
 import runtime.wine.WineRuntimeGuard
-import ui.filemanager.FilePickerDialog
 import ui.onboarding.ComponentManagerContent
 import ui.onboarding.OnboardingComposeHost
 import ui.theme.findActivity
-import ui.uiStr
 
 // Components (catalog/install/remove) as a MainShell detail entry. The logic is
 // ComponentCatalogController, shared with OnboardingActivity's first-run flow; this route is its
@@ -48,11 +44,7 @@ fun ComponentManagerRoute(onClose: () -> Unit) {
             WineRuntimeGuard.isInUse(activity, WineInfo.MAIN_WINE_VERSION.identifier())
         ).also { catalog.attachComposeController(it) }
     }
-    val callbacks = remember {
-        catalog.createCallbacks(object : ComponentCatalogController.ExtraCallbacks {
-            override fun onBrowseLocal() = browseLocalPackage(activity, catalog)
-        })
-    }
+    val callbacks = remember(catalog) { catalog.createCallbacks() }
 
     DisposableEffect(catalog) {
         catalog.start()
@@ -63,15 +55,4 @@ fun ComponentManagerRoute(onClose: () -> Unit) {
     }
 
     ComponentManagerContent(ui, callbacks)
-}
-
-// Component (.wcp) and driver (.zip) packages. ComponentCatalogController decides what a picked
-// file is from its first bytes, not its name, so "Show all files" in the picker covers a package
-// that was saved under some other extension.
-private val LOCAL_PACKAGE_EXTENSIONS = listOf("wcp", "zip", "xz", "zst", "tzst", "tar")
-
-private fun browseLocalPackage(activity: AppCompatActivity, catalog: ComponentCatalogController) {
-    FilePickerDialog.show(activity, uiStr(R.string.ui_select_component_package), LOCAL_PACKAGE_EXTENSIONS, null) { file ->
-        catalog.handleLocalPackagePicked(Uri.fromFile(file))
-    }
 }

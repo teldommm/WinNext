@@ -35,7 +35,6 @@ import runtime.TranslatorPresets
 import runtime.wine.WineInfo
 import runtime.wine.WineRuntimeGuard
 import ui.UiStrings
-import ui.filemanager.FilePickerDialog
 import ui.settings.ComponentCatalogController
 import ui.shell.MainActivity
 import ui.toast.WinToast
@@ -70,15 +69,6 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
             WineRuntimeGuard.isInUse(this, WineInfo.MAIN_WINE_VERSION.identifier()),
             componentManagerMode,
             controller.createCallbacks(object : ComponentCatalogController.ExtraCallbacks {
-                override fun onBrowseLocal() {
-                    FilePickerDialog.show(
-                        this@OnboardingActivity,
-                        UiStrings.get(R.string.ui_select_component_package),
-                        listOf("wcp", "zip", "xz", "zst", "tzst", "tar"),
-                        null,
-                    ) { file -> controller.handleLocalPackagePicked(Uri.fromFile(file)) }
-                }
-
                 override fun onRuntimeSelected(runtimeIdentifier: String?) {
                     selectedInitialWine = runtimeIdentifier
                     preferences.edit().putString(PREF_INITIAL_WINE, runtimeIdentifier).apply()

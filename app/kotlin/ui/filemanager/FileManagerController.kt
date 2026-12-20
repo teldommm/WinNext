@@ -1,11 +1,8 @@
 package ui.filemanager
 
-import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Environment
 import android.os.StatFs
-import android.os.storage.StorageManager
 import android.text.format.Formatter
 import android.view.View
 import android.widget.Toast
@@ -29,7 +26,6 @@ import runtime.wine.WineUtils
 import steam.artwork.ArtworkRepository
 import storage.FileTransfer
 import storage.FileUtils
-import storage.NativeFileIndex
 import storage.windows.ExeIconExtractor
 import ui.ThemedAlertHost
 import ui.ThemedProgressHost
@@ -129,36 +125,12 @@ class FileManagerController(
             }
         }
 
-        val entries = if (insideDrive(currentDir, currentDriveRoot)) buildEntries(currentDir) else null
-        val crumbs = generateSequence(currentDir.absoluteFile) { dir ->
-            if (dir == currentDriveRoot.absoluteFile) null else dir.parentFile
-        }.toList().asReversed().dropWhile { it != currentDriveRoot.absoluteFile }
+        val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = ::fileIconCachePath) else null
+        val crumbs = directoryCrumbs(currentDir, currentDriveRoot)
         return FileManagerModel(
             path, crumbs, entries.orEmpty(), entries == null, driveTitle, buildDriveOptions(owner?.name),
             storageUsedText, storagePercent, clipboard != null && entries != null,
         )
-    }
-
-    private fun buildEntries(dir: File): List<FileEntryUiModel>? {
-        val entries = mutableListOf<FileEntryUiModel>()
-        val readable = NativeFileIndex.list(dir, false, false) { name, isDirectory, size, modified ->
-            val file = File(dir, name)
-            val executable = !isDirectory && isExecutable(file)
-            val icon = when {
-                isDirectory -> FileManagerIcon.FOLDER
-                executable -> FileManagerIcon.WINE
-                else -> FileManagerIcon.FILE
-            }
-            val iconCachePath = if (executable) fileIconCachePath(file, size, modified) else null
-            entries.add(FileEntryUiModel(file.absolutePath, name, isDirectory, executable, size, modified, icon, iconCachePath))
-        }
-        if (!readable) return null
-        entries.sortWith(
-            compareByDescending<FileEntryUiModel> { it.isDirectory }
-                .thenByDescending { it.isExecutable }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-        )
-        return entries
     }
 
     private fun buildDriveOptions(owner: String?): List<DriveOptionUiModel> = buildList {
@@ -182,7 +154,7 @@ class FileManagerController(
                 if (root.exists()) openDrive(root, root) else toast(R.string.ui_rootfs_not_found)
             }
             DRIVE_OPTION_SCAN_ID -> {
-                val roots = getExternalStorageRoots()
+                val roots = externalStorageRoots(activity)
                 discoveredExternalStorageRoots = roots
                 pushState()
                 if (roots.isEmpty()) toast(R.string.ui_no_external_storage_found)
@@ -192,35 +164,6 @@ class FileManagerController(
     }
 
     private val imageFsDir: File get() = File(activity.filesDir, "imagefs")
-
-    private fun getExternalStorageRoots(): List<File> {
-        val roots = linkedMapOf<String, File>()
-        val primaryPath = canonicalPath(Environment.getExternalStorageDirectory())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val storageManager = activity.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-            storageManager?.storageVolumes?.forEach { volume ->
-                val directory = volume.directory
-                if (!volume.isPrimary && directory != null && directory.exists()) {
-                    roots[canonicalPath(directory)] = directory
-                }
-            }
-        }
-
-        for (appDir in activity.getExternalFilesDirs(null).orEmpty().filterNotNull()) {
-            val volume = generateSequence(appDir) { it.parentFile }
-                .firstOrNull { it.parentFile?.absolutePath == "/storage" } ?: continue
-            val path = canonicalPath(volume)
-            if (path != primaryPath) roots[path] = volume
-        }
-
-        for (entry in NativeFileIndex.entries(File("/storage")).orEmpty()) {
-            if (!entry.isDirectory || entry.name == "emulated" || entry.name == "self") continue
-            val path = canonicalPath(entry)
-            if (path != primaryPath) roots[path] = entry
-        }
-
-        return roots.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-    }
 
     private fun openDrive(directory: File, driveRoot: File) {
         if (!insideDrive(directory, driveRoot) || !directory.isDirectory || !directory.canRead()) {
@@ -279,12 +222,6 @@ class FileManagerController(
         } else {
             toast(R.string.ui_drive_root_reached)
         }
-    }
-
-    private fun insideDrive(dir: File, root: File): Boolean = try {
-        dir.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())
-    } catch (_: java.io.IOException) {
-        false
     }
 
     private fun loadDirectory(dir: File) {
@@ -626,12 +563,6 @@ class FileManagerController(
             return true
         }
 
-        private fun canonicalPath(file: File): String = try {
-            file.canonicalPath
-        } catch (_: IOException) {
-            file.absolutePath
-        }
-
         private fun samePath(first: File, second: File): Boolean = canonicalPath(first) == canonicalPath(second)
 
         private fun isWithin(path: String, root: String): Boolean = path == root || path.startsWith(root + File.separator)
@@ -645,11 +576,6 @@ class FileManagerController(
         private fun downloadsOrPrimary(): File =
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 .takeIf(File::exists) ?: Environment.getExternalStorageDirectory()
-
-        private fun isExecutable(file: File): Boolean {
-            val name = file.name.lowercase(Locale.ENGLISH)
-            return name.endsWith(".exe") || name.endsWith(".msi") || name.endsWith(".bat")
-        }
 
         private fun smartDisplayName(file: File): String {
             val filename = cleanGameName(file.name)

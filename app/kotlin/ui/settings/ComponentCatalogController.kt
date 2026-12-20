@@ -24,6 +24,7 @@ import runtime.wine.WineRuntimeGuard
 import storage.network.VersionOrder
 import ui.ThemedAlertHost
 import ui.UiStrings
+import ui.filemanager.FilePickerDialog
 import ui.onboarding.OnboardingCallbacks
 import ui.onboarding.OnboardingComponent
 import ui.onboarding.OnboardingComposeController
@@ -41,7 +42,6 @@ class ComponentCatalogController(private val host: Host) {
     }
 
     interface ExtraCallbacks {
-        fun onBrowseLocal()
         fun onRuntimeSelected(runtimeIdentifier: String?) = Unit
         fun onRequestPermissions() = Unit
     }
@@ -104,7 +104,7 @@ class ComponentCatalogController(private val host: Host) {
         rowTasks.cancel()
     }
 
-    fun createCallbacks(extra: ExtraCallbacks): OnboardingCallbacks = object : OnboardingCallbacks {
+    fun createCallbacks(extra: ExtraCallbacks = object : ExtraCallbacks {}): OnboardingCallbacks = object : OnboardingCallbacks {
         override fun onInstall(componentId: String) {
             findComponent(componentId)?.let(::installComponent)
         }
@@ -112,7 +112,13 @@ class ComponentCatalogController(private val host: Host) {
         override fun onRemove(componentId: String) = requestRemoveComponent(componentId)
         override fun onInstallBundledRuntime() = installBundledRuntime()
         override fun onRemoveBundledRuntime() = requestRemoveBundledRuntime()
-        override fun onBrowseLocal() = extra.onBrowseLocal()
+        override fun onBrowseLocal() {
+            FilePickerDialog.show(
+                host.hostActivity(), UiStrings.get(R.string.ui_select_component_package),
+                listOf("wcp", "zip", "xz", "zst", "tzst", "tar"), null
+            ) { file -> handleLocalPackagePicked(Uri.fromFile(file)) }
+        }
+
         override fun onRuntimeSelected(runtimeIdentifier: String) = extra.onRuntimeSelected(runtimeIdentifier)
         override fun onRequestPermissions() = extra.onRequestPermissions()
         override fun onCloseComponents() = host.close()
@@ -400,7 +406,7 @@ class ComponentCatalogController(private val host: Host) {
         if (!entry.installed) installComponent(entry)
     }
 
-    fun handleLocalPackagePicked(uri: Uri) {
+    private fun handleLocalPackagePicked(uri: Uri) {
         if (installBusy) return
         beginInstall("local")
         io.launch {

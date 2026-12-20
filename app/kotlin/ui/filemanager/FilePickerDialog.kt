@@ -3,14 +3,12 @@ package ui.filemanager
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.PreferenceToggle
-import ui.theme.PreferenceIcon
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.storage.StorageManager
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -40,14 +38,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,14 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.resources.R
-import storage.NativeFileIndex
 import ui.theme.DialogButtonTone
 import ui.theme.DialogScrimColor
-import ui.theme.TablerIcons
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogButton
 import ui.theme.ThemedDialogSurface
@@ -82,18 +72,13 @@ import ui.theme.dividerColor
 import ui.theme.findActivity
 import ui.uiStr
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
-// Receives the file or folder the person picked. A fun interface so Kotlin callers pass a lambda
-// and Java callers (OnboardingActivity, ControlsEditorActivity) pass a plain lambda too.
 fun interface FilePickedListener {
     fun onPicked(file: File)
 }
 
 // The app's own file / folder / image picker, used everywhere instead of the system Storage Access
-// Framework. It browses with plain java.io.File — the same storage access the File Manager tab
+// Framework. It browses with plain java.io.File — the same storage access File Manager
 // uses (the app holds all-files access) — so there is no activity-result plumbing and no URI
 // permission to persist: the caller just gets a File in a callback.
 //
@@ -267,7 +252,7 @@ object FilePickerDialog {
         )
         for (candidate in candidates) {
             if (candidate != null && candidate.isDirectory && candidate.canRead() &&
-                roots.any { isInside(candidate, it.dir) }) return candidate
+                roots.any { insideDrive(candidate, it.dir) }) return candidate
         }
         return roots.first().dir
     }
@@ -297,46 +282,11 @@ private fun openStorageAccessSettings(context: Context) {
     }
 }
 
-// Internal storage first, then any removable volume (SD card / USB), found the same ways the File
-// Manager finds them: StorageManager volumes on R+, and the /storage/<volume> entries as a fallback.
-private fun storageRoots(context: Context): List<PickerRoot> {
-    val internal = Environment.getExternalStorageDirectory()
-    val result = ArrayList<PickerRoot>()
-    result.add(PickerRoot(context.getString(R.string.ui_internal_storage), internal))
-
-    val seen = HashSet<String>()
-    seen.add(canonical(internal))
-
-    fun addExternal(dir: File?) {
-        if (dir == null || !dir.isDirectory || !dir.canRead()) return
-        if (!seen.add(canonical(dir))) return
-        result.add(PickerRoot(context.getString(R.string.ui_external_storage_named, dir.name), dir))
+private fun storageRoots(context: Context): List<PickerRoot> = buildList {
+    add(PickerRoot(context.getString(R.string.ui_internal_storage), Environment.getExternalStorageDirectory()))
+    for (dir in externalStorageRoots(context)) {
+        if (dir.canRead()) add(PickerRoot(context.getString(R.string.ui_external_storage_named, dir.name), dir))
     }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-        storageManager?.storageVolumes?.forEach { volume ->
-            if (!volume.isPrimary) addExternal(volume.directory)
-        }
-    }
-
-    NativeFileIndex.entries(File("/storage"))?.sortedBy { it.name.lowercase(Locale.ROOT) }?.forEach { entry ->
-        if (entry.name != "emulated" && entry.name != "self") addExternal(entry)
-    }
-    return result
-}
-
-private fun canonical(file: File): String =
-    try {
-        file.canonicalPath
-    } catch (e: Exception) {
-        file.absolutePath
-    }
-
-private fun isInside(file: File, root: File): Boolean {
-    val path = canonical(file)
-    val rootPath = canonical(root)
-    return path == rootPath || path.startsWith(rootPath + File.separator)
 }
 
 private class FilePickerState(val roots: List<PickerRoot>, start: File) {
@@ -348,19 +298,19 @@ private class FilePickerState(val roots: List<PickerRoot>, start: File) {
 
     private fun rootFor(file: File): PickerRoot =
         // The longest matching root wins, so a volume nested under another one is still picked.
-        roots.filter { isInside(file, it.dir) }.maxByOrNull { canonical(it.dir).length } ?: roots.first()
+        roots.filter { insideDrive(file, it.dir) }.maxByOrNull { canonicalPath(it.dir).length } ?: roots.first()
 
-    fun canGoUp(): Boolean = canonical(dir) != canonical(root.dir)
+    fun canGoUp(): Boolean = canonicalPath(dir) != canonicalPath(root.dir)
 
     fun up() {
         if (!canGoUp()) return
         val parent = dir.parentFile ?: return
-        if (parent.canRead() && isInside(parent, root.dir)) dir = parent
+        if (parent.canRead() && insideDrive(parent, root.dir)) dir = parent
     }
 
     fun open(directory: File) {
         if (directory.isDirectory && directory.canRead() &&
-            (root.requiresStorageAccess || isInside(directory, root.dir))) dir = directory
+            insideDrive(directory, root.dir)) dir = directory
     }
 
     fun openRoot(target: PickerRoot) {
@@ -370,27 +320,6 @@ private class FilePickerState(val roots: List<PickerRoot>, start: File) {
 }
 
 private data class ListKey(val path: String, val showAll: Boolean, val root: PickerRoot)
-
-private class PickerEntry(val file: File, val isDirectory: Boolean, val size: Long, val modified: Long)
-
-private fun listEntries(
-    dir: File,
-    extensions: List<String>,
-    showAll: Boolean,
-    foldersOnly: Boolean
-): List<PickerEntry> {
-    val result = ArrayList<PickerEntry>()
-    NativeFileIndex.list(dir, true, foldersOnly) { name, folder, size, modified ->
-        if (folder || showAll || extensions.isEmpty() ||
-            name.substringAfterLast('.', "").lowercase(Locale.ROOT) in extensions
-        ) result.add(PickerEntry(File(dir, name), folder, size, modified))
-    }
-    result.sortWith(
-        compareByDescending<PickerEntry> { it.isDirectory }
-            .thenComparator { a, b -> a.file.name.compareTo(b.file.name, ignoreCase = true) }
-    )
-    return result
-}
 
 @Composable
 private fun ColumnScope.FilePickerPanel(
@@ -424,18 +353,9 @@ private fun ColumnScope.FilePickerPanel(
     }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = state::up, enabled = state.canGoUp()) {
-            Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_up_directory))
-        }
-        Text(
-            state.dir.absolutePath,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            // Keeps both the storage root and the current folder visible on long paths.
-            overflow = TextOverflow.MiddleEllipsis
-        )
+        UpDirectoryButton(state.canGoUp(), state::up)
+        val crumbs = remember(state.dir, state.root) { directoryCrumbs(state.dir, state.root.dir) }
+        DirectoryPath(crumbs, state.dir.absolutePath, Modifier.weight(1f), state::open)
     }
     HorizontalDivider(color = dividerColor())
 
@@ -463,12 +383,16 @@ private fun ColumnScope.FilePickerPanel(
         label = "pickerList"
     ) { key ->
         // Built from the key this slot belongs to, so the outgoing list keeps its own entries.
-        val entries = remember(key, extensions, folderMode, refreshTick) {
-            listEntries(File(key.path), extensions, key.showAll, folderMode)
-                .filter { key.root.requiresStorageAccess || isInside(it.file, key.root.dir) }
+        val allowed = !key.root.requiresStorageAccess || externalStorageAccess
+        val entries = remember(key, extensions, folderMode, refreshTick, allowed) {
+            if (!allowed) null else readFileEntries(
+                File(key.path), hideDots = true, foldersOnly = folderMode,
+                extensions = if (key.showAll) emptyList() else extensions,
+                allowedRoot = key.root.dir.takeUnless { key.root.requiresStorageAccess }
+            )
         }
         Box(Modifier.heightIn(min = 160.dp)) {
-            if (key.root.requiresStorageAccess && !externalStorageAccess) {
+            if (!allowed) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -487,11 +411,12 @@ private fun ColumnScope.FilePickerPanel(
                         Text(uiStr(R.string.ui_grant_access))
                     }
                 }
-            } else if (entries.isEmpty()) {
+            } else if (entries.isNullOrEmpty()) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
                     Text(
                         uiStr(
                             when {
+                                entries == null -> R.string.ui_folder_is_not_accessible
                                 folderMode -> R.string.ui_no_subfolders
                                 key.showAll -> R.string.ui_this_folder_is_empty
                                 else -> R.string.ui_no_matching_files
@@ -501,13 +426,8 @@ private fun ColumnScope.FilePickerPanel(
                     )
                 }
             } else {
-                LazyColumn(Modifier.fillMaxWidth()) {
-                    items(entries, key = { it.file.absolutePath }) { entry ->
-                        PickerRow(entry) {
-                            if (entry.isDirectory) state.open(entry.file) else onPick(entry.file)
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(start = 48.dp), thickness = .5.dp, color = dividerColor())
-                    }
+                FileBrowserList(entries, Modifier.fillMaxWidth()) { entry ->
+                    if (entry.isDirectory) state.open(entry.file) else onPick(entry.file)
                 }
             }
         }
@@ -533,51 +453,4 @@ private fun ColumnScope.FilePickerPanel(
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onClose)
         }
     }
-}
-
-@Composable
-private fun PickerRow(entry: PickerEntry, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PreferenceIcon(if (entry.isDirectory) TablerIcons.Folder else TablerIcons.FileDescription)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                entry.file.name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis
-            )
-            val details = remember(entry.file.absolutePath) { entryDetails(entry) }
-            if (details.isNotEmpty()) {
-                Text(
-                    details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-private fun entryDetails(entry: PickerEntry): String {
-    val modified = entry.modified
-    val date = if (modified <= 0) "" else
-        SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(modified))
-    if (entry.isDirectory) return date
-    val size = formatPickerSize(entry.size)
-    return if (date.isEmpty()) size else "$size  •  $date"
-}
-
-private fun formatPickerSize(size: Long): String {
-    if (size < 1024) return "$size B"
-    val z = (63 - java.lang.Long.numberOfLeadingZeros(size)) / 10
-    return String.format(Locale.getDefault(), "%.1f %sB", size / (1L shl (z * 10)).toDouble(), " KMGTPE"[z])
 }
