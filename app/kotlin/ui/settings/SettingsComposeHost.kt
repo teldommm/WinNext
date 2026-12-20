@@ -19,6 +19,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +85,7 @@ import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogMessage
 import ui.theme.ThemedDialogScrollBody
 import ui.theme.ThemedDialogTitle
+import ui.theme.WinZMotion
 import ui.theme.WinZSectionTitle
 import ui.theme.PreferenceGroup
 import ui.theme.PreferenceDivider
@@ -145,7 +153,6 @@ interface SettingsCallbacks {
 internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, active: Boolean) {
     var page by rememberSaveable { mutableStateOf<PreferencePage?>(null) }
     val rootScroll = rememberLazyListState()
-    val childScroll = rememberLazyListState()
     BackHandler(enabled = active && page != null) { page = null }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -195,17 +202,15 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
             activity?.showAboutDialog()
             return
         }
-        childScroll.requestScrollToItem(0)
         page = target
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) {
-            LandscapeScreenHeader()
-        } else if (page == null) {
+    @Composable
+    fun ColumnScope.SettingsPage(currentPage: PreferencePage?) {
+        if (!landscape && currentPage == null) {
             PortraitMainHeader(uiStr(R.string.settings))
         }
-        page?.let { current ->
+        currentPage?.let { current ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 0.dp else 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { page = null }) {
                     Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground)
@@ -214,7 +219,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
             }
         }
         LazyColumn(
-            state = if (page == null) rootScroll else childScroll,
+            state = if (currentPage == null) rootScroll else rememberLazyListState(),
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = 10.dp,
@@ -225,7 +230,7 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
             ),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            when (page) {
+            when (currentPage) {
                 null -> {
                     item("personalization") { SectionTitle("Personalization") }
                     item("appearance") {
@@ -400,6 +405,27 @@ internal fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks, 
                     item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
                     item("imagefs") { PreferenceGroup { NavigationRow(TablerIcons.Refresh, stringResource(R.string.reinstall_imagefs), null) { confirmReinstallImageFs = true } } }
                 }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (landscape) LandscapeScreenHeader()
+        AnimatedContent(
+            targetState = page,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            transitionSpec = {
+                val direction = if (targetState == null) -1 else 1
+                val enter = fadeIn(WinZMotion.enter()) +
+                    slideInHorizontally(WinZMotion.enter()) { direction * it / 10 }
+                val exit = fadeOut(WinZMotion.exit()) +
+                    slideOutHorizontally(WinZMotion.exit()) { -direction * it / 10 }
+                (enter togetherWith exit) using null
+            },
+            label = "SettingsPage"
+        ) { currentPage ->
+            Column(Modifier.fillMaxSize()) {
+                SettingsPage(currentPage)
             }
         }
     }
