@@ -2,6 +2,7 @@ package ui.shell
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -48,6 +49,7 @@ import ui.settings.PreferencePage
 import ui.settings.SettingsScreen
 import ui.settings.SettingsScreenState
 import ui.theme.TablerIcons
+import ui.theme.ThemeManager
 import ui.uiStr
 
 // Detail screens — everything that used to be pushed as a Fragment onto FLFragmentContainer's
@@ -93,9 +95,11 @@ internal fun DetailLayer(controller: MainShellController) {
     entries.forEachIndexed { index, entry ->
         key(entry.id) {
             val isTop = index == topActiveIndex
-            val enter = fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) +
-                slideInHorizontally(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) { it / 10 }
-            val exit: ExitTransition = if (landscape && entry.detail is ShellDetail.GameDetail)
+            val enter = if (ThemeManager.reducedMotion) EnterTransition.None else
+                fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) +
+                    slideInHorizontally(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) { it / 10 }
+            val exit = if (ThemeManager.reducedMotion) ExitTransition.None
+            else if (landscape && entry.detail is ShellDetail.GameDetail)
                 fadeOut(tween(LANDSCAPE_GAME_EXIT_MS, easing = FastOutSlowInEasing))
             else
                 fadeOut(tween(DETAIL_EXIT_MS, easing = FastOutLinearInEasing)) +

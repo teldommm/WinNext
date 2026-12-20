@@ -226,8 +226,8 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
                 .align(Alignment.BottomCenter)
                 .zIndex(2f)
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            enter = fadeIn(tween(ENTER_MS)) + slideInVertically(tween(ENTER_MS)) { it / 2 },
-            exit = fadeOut(tween(EXIT_MS)) + slideOutVertically(tween(EXIT_MS)) { it / 2 }
+            enter = fadeIn(WinZMotion.enter(ENTER_MS)) + slideInVertically(WinZMotion.enter(ENTER_MS)) { it / 2 },
+            exit = fadeOut(WinZMotion.exit(EXIT_MS)) + slideOutVertically(WinZMotion.exit(EXIT_MS)) { it / 2 }
         ) {
             PortraitBottomNavigation(
                 selected = controller.selectedTab,
@@ -238,8 +238,8 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
         AnimatedVisibility(
             visible = landscape && !controller.detailActive,
             modifier = Modifier.align(Alignment.TopCenter).zIndex(2f),
-            enter = fadeIn(tween(ENTER_MS)),
-            exit = fadeOut(tween(EXIT_MS))
+            enter = fadeIn(WinZMotion.enter(ENTER_MS)),
+            exit = fadeOut(WinZMotion.exit(EXIT_MS))
         ) {
             Box(Modifier.fillMaxWidth().height(ShellChrome.LandscapeHeaderHeight)) {
                 LandscapeNavGroup(

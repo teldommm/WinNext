@@ -1,10 +1,5 @@
 package ui.onboarding
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.resources.R
 import components.ProtonPackageManager
 import ui.theme.TablerIcons
+import ui.theme.RevealSection
 import ui.theme.WinZProgressBar
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
@@ -95,7 +91,7 @@ internal fun OnboardingRuntimeSelectionScreen(
         ) {
             item {
                 Text(uiStr(R.string.ui_choose_environment), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                AnimatedVisibility(preparing, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                RevealSection(visible = preparing) {
                   Column {
                     Spacer(Modifier.height(18.dp))
                     Surface(

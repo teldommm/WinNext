@@ -4,8 +4,8 @@ import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +65,7 @@ import components.ProtonPackageManager
 import kotlinx.coroutines.delay
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
+import ui.theme.ThemeManager
 import ui.theme.WinZMotion
 import ui.theme.WinZProgressBar
 import ui.theme.WinZShapes
@@ -240,7 +242,7 @@ internal fun OnboardingComponentsScreen(
                 contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 12.dp)
             ) {
                 if (showBundled) item(key = "bundled-runtime") {
-                    Box(Modifier.animateItem()) { CoreComponentCard(
+                    Box(catalogItem()) { CoreComponentCard(
                         ready = ready,
                         progress = progress,
                         installed = bundledInstalled.value,
@@ -256,13 +258,13 @@ internal fun OnboardingComponentsScreen(
                     Text(
                         if (!ready.value) uiStr(R.string.ui_wait_for_to_finish_installing_or_install, bundledRuntimeName)
                         else uiStr(R.string.ui_install_at_least_one_wine_or_proton_versi),
-                        Modifier.animateItem().padding(horizontal = 4.dp),
+                        catalogItem().padding(horizontal = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (showLocalInstallProgress) item(key = "local-progress") {
-                    Box(Modifier.animateItem()) { InstallProgressCard(installingLabel, installingProgress) }
+                    Box(catalogItem()) { InstallProgressCard(installingLabel, installingProgress) }
                 }
             }
         } else {
@@ -322,7 +324,7 @@ internal fun OnboardingComponentsScreen(
                         Text(
                             if (!ready.value) uiStr(R.string.ui_continue_unlocks_when_finishes_installing, bundledRuntimeName)
                             else uiStr(R.string.ui_install_at_least_one_wine_or_proton_versi),
-                            modifier = Modifier.animateItem(),
+                            modifier = catalogItem(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -362,7 +364,7 @@ private fun ComponentList(
         } else if (list.isEmpty()) {
             item(key = "empty") {
                 Surface(
-                    Modifier.fillMaxWidth().animateItem(fadeOutSpec = null),
+                    catalogItem(fadeOut = false).fillMaxWidth(),
                     shape = WinZShapes.Medium,
                     color = MaterialTheme.colorScheme.surface
                 ) {
@@ -379,9 +381,16 @@ private fun ComponentList(
     }
 }
 
+private fun LazyItemScope.catalogItem(fadeOut: Boolean = true): Modifier =
+    if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem(
+        fadeInSpec = WinZMotion.enter(WinZMotion.DurationS),
+        placementSpec = WinZMotion.standard(),
+        fadeOutSpec = if (fadeOut) WinZMotion.exit() else null
+    )
+
 private fun LazyListScope.catalogLoadingRow() {
     item(key = "loading") {
-        Box(Modifier.animateItem(fadeOutSpec = null)) { CatalogLoadingIndicator() }
+        Box(catalogItem(fadeOut = false)) { CatalogLoadingIndicator() }
     }
 }
 
@@ -394,13 +403,7 @@ private fun LazyListScope.componentRows(
 ) {
     items(list, key = { it.id }) { component ->
         // Each source can add rows after the first catalog update.
-        Box(
-            Modifier.animateItem(
-                fadeInSpec = WinZMotion.enter(WinZMotion.DurationS),
-                placementSpec = WinZMotion.standard(),
-                fadeOutSpec = WinZMotion.exit()
-            )
-        ) {
+        Box(catalogItem()) {
             ComponentCard(
                 component,
                 installing == component.id,
@@ -733,7 +736,7 @@ private fun CatalogLoadingIndicator() {
         delay(300)
         visible = true
     }
-    AnimatedVisibility(visible, enter = fadeIn(tween(250))) {
+    AnimatedVisibility(visible, enter = fadeIn(WinZMotion.enter()), exit = fadeOut(WinZMotion.exit())) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.Center,

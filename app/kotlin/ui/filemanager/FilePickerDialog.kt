@@ -15,15 +15,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -367,18 +359,7 @@ private fun ColumnScope.FilePickerPanel(
         targetState = listKey,
         modifier = Modifier.weight(1f, fill = false),
         transitionSpec = {
-            val deeper = targetState.path.startsWith(initialState.path + File.separator)
-            val higher = initialState.path.startsWith(targetState.path + File.separator)
-            val enter = fadeIn(tween(WinZMotion.DurationM, easing = FastOutSlowInEasing))
-            val exit = fadeOut(tween(WinZMotion.DurationS, easing = FastOutSlowInEasing))
-            val spec = when {
-                deeper -> (enter + slideInHorizontally(tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing)) { it / 8 }) togetherWith
-                    (exit + slideOutHorizontally(tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing)) { -it / 8 })
-                higher -> (enter + slideInHorizontally(tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing)) { -it / 8 }) togetherWith
-                    (exit + slideOutHorizontally(tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing)) { it / 8 })
-                else -> enter togetherWith exit
-            }
-            spec.using(SizeTransform(clip = true) { _, _ -> tween(WinZMotion.DurationPill, easing = FastOutSlowInEasing) })
+            directoryTransition(initialState.path, targetState.path, initialState.root == targetState.root)
         },
         label = "pickerList"
     ) { key ->
@@ -411,22 +392,13 @@ private fun ColumnScope.FilePickerPanel(
                         Text(uiStr(R.string.ui_grant_access))
                     }
                 }
-            } else if (entries.isNullOrEmpty()) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        uiStr(
-                            when {
-                                entries == null -> R.string.ui_folder_is_not_accessible
-                                folderMode -> R.string.ui_no_subfolders
-                                key.showAll -> R.string.ui_this_folder_is_empty
-                                else -> R.string.ui_no_matching_files
-                            }
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             } else {
-                FileBrowserList(entries, Modifier.fillMaxWidth()) { entry ->
+                val emptyMessage = when {
+                    folderMode -> R.string.ui_no_subfolders
+                    !key.showAll && extensions.isNotEmpty() -> R.string.ui_no_matching_files
+                    else -> R.string.ui_this_folder_is_empty
+                }
+                FileBrowserList(entries, Modifier.fillMaxWidth(), emptyMessage = emptyMessage) { entry ->
                     if (entry.isDirectory) state.open(entry.file) else onPick(entry.file)
                 }
             }

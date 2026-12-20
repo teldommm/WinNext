@@ -1,8 +1,6 @@
 package ui.theme
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,7 +30,7 @@ fun WinZProgressBar(
     } else {
         val shown by animateFloatAsState(
             progress.coerceIn(0f, 1f),
-            tween(WinZMotion.DurationM, easing = FastOutSlowInEasing),
+            WinZMotion.standard(),
             label = "winzProgress",
         )
         LinearProgressIndicator(progress = { shown }, modifier = modifier, color = color, trackColor = trackColor)
@@ -50,7 +48,7 @@ fun WinZProgressRing(
 ) {
     val shown by animateFloatAsState(
         progress.coerceIn(0f, 1f),
-        tween(WinZMotion.DurationM, easing = FastOutSlowInEasing),
+        WinZMotion.standard(),
         label = "winzProgressRing",
     )
     CircularProgressIndicator(

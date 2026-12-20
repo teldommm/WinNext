@@ -6,8 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -314,11 +312,11 @@ private fun OnboardingFlow(
         transitionSpec = {
             val forward = targetState.ordinal >= initialState.ordinal
             val dir = if (forward) 1 else -1
-            (fadeIn(tween(300, delayMillis = 70, easing = FastOutSlowInEasing)) +
-                slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { dir * it / 9 }) togetherWith
-                (fadeOut(tween(WinZMotion.DurationS)) +
-                    slideOutHorizontally(tween(380, easing = FastOutSlowInEasing)) { -dir * it / 9 }) using
-                SizeTransform(clip = false)
+            (fadeIn(WinZMotion.enter(300, delayMillis = 70)) +
+                slideInHorizontally(WinZMotion.standard(380)) { dir * it / 9 }) togetherWith
+                (fadeOut(WinZMotion.exit()) +
+                    slideOutHorizontally(WinZMotion.standard(380)) { -dir * it / 9 }) using
+                SizeTransform(clip = false) { _, _ -> WinZMotion.standard() }
         },
         label = "onboardingPage"
     ) { shownPage ->

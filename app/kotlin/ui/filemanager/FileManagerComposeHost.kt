@@ -3,6 +3,11 @@ package ui.filemanager
 import androidx.compose.foundation.layout.Arrangement
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,7 +77,6 @@ import ui.shell.DetailHeader
 import ui.formatBinarySize
 import ui.library.LibraryImageCache
 import ui.theme.DialogSystemBarsPolicy
-import ui.theme.FadeInOnShow
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZProgressBar
@@ -97,8 +102,7 @@ data class DriveOptionUiModel(
 data class FileManagerModel(
     val currentPath: String,
     val crumbs: List<File>,
-    val entries: List<FileEntryUiModel>,
-    val readFailed: Boolean,
+    val entries: List<FileEntryUiModel>?,
     val driveTitle: String,
     val driveOptions: List<DriveOptionUiModel>,
     val storageUsedText: String,
@@ -160,25 +164,21 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
         HorizontalDivider(color = dividerColor())
 
         Box(Modifier.weight(1f)) {
-            // Entering another folder cross-fades the listing instead of swapping it. The key is the
-            // path, so refreshes of the same folder (paste, delete, rename) update in place.
+            // Keep the list in place when only the contents of the current folder change.
             AnimatedContent(
                 targetState = model,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = { fadeIn(WinZMotion.enter()) togetherWith fadeOut(WinZMotion.exit()) },
+                transitionSpec = {
+                    directoryTransition(
+                        initialState.currentPath, targetState.currentPath,
+                        initialState.crumbs.firstOrNull() == targetState.crumbs.firstOrNull()
+                    )
+                },
                 contentKey = { it.currentPath },
                 label = "folderListing"
             ) { shown ->
-                if (shown.entries.isEmpty()) {
-                    FadeInOnShow {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(uiStr(if (shown.readFailed) R.string.ui_folder_is_not_accessible else R.string.ui_this_folder_is_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                } else {
-                    FileBrowserList(shown.entries, Modifier.fillMaxSize(), callbacks) {
-                        callbacks.onOpenDirectory(it.path)
-                    }
+                FileBrowserList(shown.entries, Modifier.fillMaxSize(), callbacks) {
+                    callbacks.onOpenDirectory(it.path)
                 }
             }
 
@@ -249,13 +249,43 @@ private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) 
     }
 }
 
+// Switching volumes or changing a filter has no direction.
+internal fun AnimatedContentTransitionScope<*>.directoryTransition(
+    from: String, to: String, sameRoot: Boolean
+): ContentTransform {
+    val direction = when {
+        !sameRoot || from == to -> 0
+        to.startsWith(from.trimEnd('/') + "/") -> 1
+        from.startsWith(to.trimEnd('/') + "/") -> -1
+        else -> 0
+    }
+    val duration = WinZMotion.DurationPill
+    val enter = fadeIn(WinZMotion.enter())
+    val exit = fadeOut(WinZMotion.exit())
+    val transition = if (direction == 0) enter togetherWith exit else {
+        (enter + slideInHorizontally(WinZMotion.standard(duration)) { direction * it / 8 }) togetherWith
+            (exit + slideOutHorizontally(WinZMotion.standard(duration)) { -direction * it / 8 })
+    }
+    return transition.using(SizeTransform(clip = true) { _, _ -> WinZMotion.standard(duration) })
+}
+
 @Composable
 internal fun FileBrowserList(
-    entries: List<FileEntryUiModel>,
+    entries: List<FileEntryUiModel>?,
     modifier: Modifier,
     actions: FileManagerCallbacks? = null,
+    emptyMessage: Int = R.string.ui_this_folder_is_empty,
     onOpen: (FileEntryUiModel) -> Unit
 ) {
+    if (entries.isNullOrEmpty()) {
+        Box(modifier.heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
+            Text(
+                uiStr(if (entries == null) R.string.ui_folder_is_not_accessible else emptyMessage),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
     val inset = if (actions == null) 4.dp else 14.dp
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->

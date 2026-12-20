@@ -128,7 +128,7 @@ class FileManagerController(
         val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = ::fileIconCachePath) else null
         val crumbs = directoryCrumbs(currentDir, currentDriveRoot)
         return FileManagerModel(
-            path, crumbs, entries.orEmpty(), entries == null, driveTitle, buildDriveOptions(owner?.name),
+            path, crumbs, entries, driveTitle, buildDriveOptions(owner?.name),
             storageUsedText, storagePercent, clipboard != null && entries != null,
         )
     }
