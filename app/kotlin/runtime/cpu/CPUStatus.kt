@@ -8,7 +8,7 @@ internal object CPUStatus {
         val estimate = values[NativeMetrics.FREQUENCY_PERCENT]
         return when {
             usage in 0L..100L -> "$usage%"
-            estimate in 0L..100L -> "~$estimate%"
+            estimate in 0L..100L -> "$estimate%"
             else -> ""
         }
     }

@@ -149,6 +149,7 @@ object SteamSession {
     }
     @Volatile private var forceFullLibrary = false
     private var libraryPublished = false
+    private var partialSnapshot: String? = null
     private var libraryPublishedAt = 0L
     private fun libraryCacheUsable(context: Context, fingerprint: String): Boolean {
         if (forceFullLibrary) { forceFullLibrary = false; return false }
@@ -208,19 +209,14 @@ object SteamSession {
                         val snapshot = active.getLibrarySnapshotJson()
                         // A cached pass never overwrites the snapshot with the live, intentionally empty PICS store.
                         val finished = !librarySync.loading && librarySync.error.isEmpty()
-                        // A PICS update after publication may change the live snapshot. Do not
-                        // replace a complete cached library with a partial native store.
-                        if (finished && libraryPublished && !librarySync.fromCache && library !== snapshot &&
-                            !SteamLibrarySync.complete(JSONObject(snapshot), librarySync.fingerprint)) {
-                            refreshLibrary()
-                            return@work
-                        }
-                        if (finished && (!libraryPublished || (!librarySync.fromCache && library !== snapshot))) {
+                        if (finished && snapshot !== partialSnapshot &&
+                            (!libraryPublished || (!librarySync.fromCache && library !== snapshot))) {
                             val context = app ?: return@work
                             val account = active.steamId()
                             val matchingAccount = account > 0 && SteamCredentials.load(context)?.optLong("id") == account
                             if (closing || session !== active) return@work
-                            if (SteamLibrarySync.licenseFingerprint(JSONObject(snapshot)) != librarySync.fingerprint) {
+                            val live = JSONObject(snapshot)
+                            if (SteamLibrarySync.licenseFingerprint(live) != librarySync.fingerprint) {
                                 refreshLibrary()
                                 return@work
                             }
@@ -232,29 +228,42 @@ object SteamSession {
                                 if (!downloading) status = libraryError
                                 return@work
                             }
-                            // Later metadata changes update the same completed pass without extending its TTL.
-                            val completedAt = if (libraryPublished) libraryPublishedAt else System.currentTimeMillis()
-                            if (!librarySync.fromCache && !SteamLibraryCache.publish(
-                                    File(context.filesDir, SteamLibraryCache.FILE_NAME), account,
-                                    librarySync.fingerprint, snapshot, completedAt)) {
-                                entitlementLibrary = "{}"
-                                libraryProgress = 99
-                                libraryError = "Could not save complete Steam library. Reload to try again."
-                                libraryLoading = false
-                                if (!downloading) status = libraryError
-                                return@work
+                            val missing = if (librarySync.fromCache) null else
+                                librarySync.batchFailure ?: SteamLibrarySync.incompleteReason(live)
+                            if (missing != null) {
+                                // Keep a complete library for these licenses if one is already on screen.
+                                partialSnapshot = snapshot
+                                val previous = JSONObject(library)
+                                if (!SteamLibrarySync.complete(previous, librarySync.fingerprint)) library = snapshot
+                                android.util.Log.w("SteamSession", missing)
+                            } else {
+                                partialSnapshot = null
+                                // Later metadata changes update the same completed pass without extending its TTL.
+                                val completedAt = if (libraryPublished) libraryPublishedAt else System.currentTimeMillis()
+                                if (!librarySync.fromCache && !SteamLibraryCache.publish(
+                                        File(context.filesDir, SteamLibraryCache.FILE_NAME), account,
+                                        librarySync.fingerprint, snapshot, completedAt)) {
+                                    entitlementLibrary = "{}"
+                                    libraryProgress = 99
+                                    libraryError = "Could not save complete Steam library. Reload to try again."
+                                    libraryLoading = false
+                                    if (!downloading) status = libraryError
+                                    return@work
+                                }
+                                if (!librarySync.fromCache) {
+                                    library = snapshot
+                                    libraryPublishedAt = completedAt
+                                }
+                                libraryPublished = true
                             }
-                            if (!librarySync.fromCache) {
-                                library = snapshot
-                                libraryPublishedAt = completedAt
-                            }
-                            libraryPublished = true
                         }
                         entitlementLibrary = validatedEntitlements(snapshot)
                         libraryProgress = librarySync.progress
-                        libraryError = librarySync.error
+                        libraryError = if (partialSnapshot != null)
+                            "Some Steam metadata is unavailable. Showing available games. Refresh to retry."
+                        else librarySync.error
                         libraryLoading = librarySync.loading
-                        if (!downloading) status = librarySync.message
+                        if (!downloading) status = libraryError.ifEmpty { librarySync.message }
                     }
                 } finally { polling.set(false) }
             }
@@ -296,7 +305,7 @@ object SteamSession {
         previous?.let { it.cancelDownload(); it.cancelLogin(); it.disconnect(); it.close() }
         if (downloading) status = "Pausing download after session loss…"
         entitlementLibrary = "{}"
-        librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""; libraryPublished = false
+        partialSnapshot = null; librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""; libraryPublished = false
         restoreStage = "Finding a Steam server"
         library = saved?.optLong("id")?.let { account ->
             SteamLibraryCache.read(File(context.filesDir, SteamLibraryCache.FILE_NAME), account)?.snapshot
@@ -443,7 +452,7 @@ object SteamSession {
     private fun refreshLibrary() {
         entitlementLibrary = "{}"
         forceFullLibrary = true; libraryPublished = false
-        librarySync.reset(); libraryLoading = true; libraryProgress = 0; libraryError = ""
+        partialSnapshot = null; librarySync.reset(); libraryLoading = true; libraryProgress = 0; libraryError = ""
         status = "Reloading Steam library…"
     }
     fun reconnect() = work {
@@ -701,7 +710,7 @@ object SteamSession {
         work {
             session?.let { it.cancelDownload(); it.cancelLogin(); it.logOffAndDisconnect(); it.close() }
             session = null
-            librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""
+            partialSnapshot = null; librarySync.reset(); licensesReceived = false; libraryLoading = true; libraryProgress = 0; libraryError = ""
             library = "{}"; entitlementLibrary = "{}"; qrUrl = ""
             activeDownload = null; downloading = false; downloadFinalizing = false; status = "Disconnected"
         }
