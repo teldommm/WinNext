@@ -2,6 +2,7 @@
 
 package ui.components
 
+import ui.theme.WinZTextField
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,8 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -59,7 +56,6 @@ import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogDismissAction
 import ui.theme.ThemedDialogTitle
 import ui.theme.WinZProgressBar
-import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
 import ui.toast.WinToast
@@ -150,7 +146,6 @@ private fun ColumnScope.WindowsComponentsContent(
 ) {
     val context = LocalContext.current
     val accent = controlAccentColor()
-    val focusManager = LocalFocusManager.current
     val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     var components by remember { mutableStateOf<List<LocalComponent>>(emptyList()) }
@@ -216,7 +211,7 @@ private fun ColumnScope.WindowsComponentsContent(
     }
 
     ThemedDialogTitle(uiStr(R.string.ui_windows_components))
-    OutlinedTextField(
+    WinZTextField(
         value = query,
         onValueChange = { query = it },
         modifier = Modifier.fillMaxWidth(),
@@ -227,11 +222,7 @@ private fun ColumnScope.WindowsComponentsContent(
                 IconButton(onClick = { query = "" }) { Icon(TablerIcons.X, uiStr(R.string.ui_clear_search)) }
             }
         },
-        singleLine = true,
-        shape = WinZShapes.Small,
-        colors = OutlinedTextFieldDefaults.colors(cursorColor = controlAccentColor()),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
     )
     val shown = remember(components, installed, query) {
         components.filter { matchesComponentQuery(it, query) }

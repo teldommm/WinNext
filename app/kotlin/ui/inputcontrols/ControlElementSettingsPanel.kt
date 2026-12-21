@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
@@ -28,15 +29,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -264,7 +262,7 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
 
         RevealSection(visible = model.showTextAndIcon) {
             Spacer(Modifier.height(10.dp))
-            ThemedTextField(uiStr(R.string.ui_custom_text), model.text, cb::onTextChanged)
+            WinZTextField(model.text, cb::onTextChanged, Modifier.fillMaxWidth(), label = { Text(uiStr(R.string.ui_custom_text)) })
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { SidebarCaption(uiStr(R.string.ui_icon)) }
@@ -397,37 +395,6 @@ private fun SettingSwitchRow(
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 8.dp))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = accentSwitchColors())
     }
-}
-
-@Composable
-internal fun ThemedTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    prefix: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
-) {
-    val accent = controlAccentColor()
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        label = { Text(label) },
-        prefix = prefix,
-        trailingIcon = trailingIcon,
-        keyboardOptions = keyboardOptions,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = accent,
-            unfocusedBorderColor = Color.Transparent,
-            focusedLabelColor = accent,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f)
-        )
-    )
 }
 
 // One horizontally scrolling row, like WinLite's icon strip (was a vertical grid capped at

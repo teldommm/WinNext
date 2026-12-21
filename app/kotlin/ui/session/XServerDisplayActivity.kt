@@ -20,7 +20,6 @@ import android.util.Rational
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,7 +95,6 @@ import ui.session.sidebar.ScreenSidebarPanelHost
 import ui.session.sidebar.ScreenSidebarState
 import ui.session.sidebar.PanelActions
 import ui.session.sidebar.PanelPreferences
-import ui.session.sidebar.SidebarTextInputFocus
 import ui.session.sidebar.TaskManagerCallbacks
 import ui.session.sidebar.TaskManagerPanelHost
 import ui.session.sidebar.TaskManagerSidebar
@@ -710,7 +708,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         if (environment != null) {
             drawerLayout?.let { drawer ->
                 when {
-                    SidebarTextInputFocus.active -> clearSidebarTextInputFocus()
+                    ingameSidebar?.videoInput?.active == true -> clearSidebarTextInputFocus()
                     ingameSidebar?.configuring == true -> {
                         ingameSidebar?.configuring = false
                         syncTaskManagerPolling()
@@ -1014,7 +1012,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val taskManagerState = TaskManagerPanelHost.attach(sidebar, R.id.LLSubTaskManager, object : TaskManagerCallbacks {
             override fun onNewTask() {
                 ThemedAlertHost.prompt(
-                    this@XServerDisplayActivity, getString(R.string.new_task), "taskmgr.exe", getString(R.string.ok)
+                    this@XServerDisplayActivity, getString(R.string.new_task), "taskmgr.exe", getString(R.string.ok), fieldLabel = "Command"
                 ) { command -> winHandler?.exec(command) }
             }
 
@@ -1088,12 +1086,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun clearSidebarTextInputFocus() {
-        if (!SidebarTextInputFocus.active) return
-        currentFocus?.let { focus ->
-            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(focus.windowToken, 0)
-            focus.clearFocus()
-        }
-        SidebarTextInputFocus.active = false
+        ingameSidebar?.videoInput?.clear()
     }
 
     private fun isSidebarOpen(): Boolean = drawerLayout?.isDrawerOpen(panelGravity) == true
@@ -1369,6 +1362,9 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            ingameSidebar?.videoInput?.clearOutside(event.x, event.y)
+        }
         // Paused game views reject local input. Let DrawerLayout receive the full edge gesture.
         if (isPaused && controlsEditor == null && !ThemedAlertHost.isShowing() && !panelOwnsInput &&
             event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 4) {

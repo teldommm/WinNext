@@ -1,13 +1,12 @@
 package ui.settings
 
+import ui.theme.WinZTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,7 +17,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -77,16 +75,13 @@ private fun ArtworkField(
     error: String? = null
 ) {
     var hadFocus by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
+    WinZTextField(
         value = value,
         onValueChange = onValueChange,
-        singleLine = true,
         isError = error != null,
         label = { Text(label) },
         supportingText = if (error != null) ({ Text(error) }) else null,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = Modifier
             .fillMaxWidth()
             .onFocusChanged { state ->

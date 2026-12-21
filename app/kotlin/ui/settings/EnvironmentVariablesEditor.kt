@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
@@ -33,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -421,23 +421,21 @@ private fun AddEnvironmentVariableDialog(
                     if (presetSpec != null) EnvValueEditor(presetSpec, presetValue) { presetValue = it }
                 }
                 AddMode.CUSTOM -> {
-                    OutlinedTextField(
+                    WinZTextField(
                         value = customName,
                         onValueChange = { customName = it },
                         label = { Text(uiStr(R.string.ui_name)) },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         maxLines = 4,
-                        shape = WinZShapes.Small,
                         supportingText = if (bulk) { { Text(uiStr(R.string.ui_pasted_list_variable_s, custom.size)) } } else null
                     )
                     if (!bulk) {
-                        OutlinedTextField(
+                        WinZTextField(
                             value = customValue,
                             onValueChange = { customValue = it },
                             label = { Text(uiStr(R.string.ui_value)) },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                             maxLines = 4,
-                            shape = WinZShapes.Small
                         )
                     } else if (custom.isNotEmpty()) {
                         SettingsCard {

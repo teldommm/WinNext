@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import androidx.compose.foundation.layout.heightIn
@@ -282,8 +283,9 @@ private fun Palette(initial: Int, resetLabel: String, canReset: Boolean, onChang
             hue = it * 359.999f
             updateColor()
         }
-        ThemedTextField(
-            label = "HEX",
+        WinZTextField(
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("HEX") },
             value = hex,
             onValueChange = { input ->
                 hex = input.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(6)

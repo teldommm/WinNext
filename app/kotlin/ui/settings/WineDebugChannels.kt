@@ -1,5 +1,8 @@
 package ui.settings
 
+import ui.theme.WinZTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +22,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,13 +112,12 @@ private fun WineDebugChannelsDialog(
         ThemedDialogTitle(uiStr(R.string.ui_wine_debug_channels))
         val accent = controlAccentColor()
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
+            WinZTextField(
                 value = query,
                 onValueChange = { query = it },
                 label = { Text(uiStr(R.string.ui_search_channels)) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(cursorColor = controlAccentColor()),
-                singleLine = true
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
             )
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 420.dp)) {
                 items(filtered, key = { it }) { channel ->

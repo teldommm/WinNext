@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import ui.video.VideoInputFocus
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,6 +26,7 @@ import ui.theme.ThemeType
 import ui.theme.WinZOverlayTheme
 
 class IngameSidebarController internal constructor(internal val preferences: PanelPreferences) {
+    internal val videoInput = VideoInputFocus()
     var selected by mutableIntStateOf(R.id.LLSubFPS)
     var paused by mutableStateOf(false)
     var openFromLeft by mutableStateOf(preferences.left)

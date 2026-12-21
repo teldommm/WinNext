@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import ui.theme.WinZTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -202,14 +202,12 @@ private fun ShortcutDriveLetterRow(
             }
         }
 
-        OutlinedTextField(
+        WinZTextField(
             value = entry.path,
             onValueChange = onPath,
             modifier = Modifier.weight(1f),
-            singleLine = true,
             label = { Text(uiStr(R.string.ui_path)) },
             placeholder = { Text("/storage/emulated/0/...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            shape = WinZShapes.Small
         )
         IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }

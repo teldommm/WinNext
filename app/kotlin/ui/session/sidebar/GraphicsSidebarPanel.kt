@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import ui.video.VideoInputFocus
 import ui.video.POST_EFFECTS
 import ui.video.LsfgCard
 import ui.video.FpsLimiterCard
@@ -47,8 +48,8 @@ internal object GraphicsSidebarPanelHost {
                 state.fpsLimit = fps
                 callbacks.onFpsLimitChanged(fps)
             }
-            FpsLimiterCard(state.fpsLimit, onFieldFocus = { SidebarTextInputFocus.active = it }, onFpsChanged = ::changeLimit)
-            GraphicsSidebarPanel(state, callbacks)
+            FpsLimiterCard(state.fpsLimit, input = sidebar.videoInput, onFpsChanged = ::changeLimit)
+            GraphicsSidebarPanel(state, callbacks, sidebar.videoInput)
         }
     }
 }
@@ -56,7 +57,8 @@ internal object GraphicsSidebarPanelHost {
 @Composable
 private fun GraphicsSidebarPanel(
     state: GraphicsPanelState,
-    callbacks: GraphicsPanelCallbacks
+    callbacks: GraphicsPanelCallbacks,
+    input: VideoInputFocus
 ) {
     Column(Modifier.fillMaxWidth()) {
         SidebarCard {
@@ -107,14 +109,7 @@ private fun GraphicsSidebarPanel(
         }
 
         SidebarGap()
-        LsfgCard(state.lsfg, onFieldFocus = { SidebarTextInputFocus.active = it }, onChanged = callbacks::onLsfgChanged)
+        LsfgCard(state.lsfg, input = input, onChanged = callbacks::onLsfgChanged)
 
     }
-}
-
-// Clear numeric field focus and dismiss the IME when the panel closes.
-object SidebarTextInputFocus {
-    @JvmField
-    @Volatile
-    var active: Boolean = false
 }

@@ -2,6 +2,7 @@
 
 package ui.shortcut
 
+import ui.theme.WinZTextField
 import ui.settings.LaunchInputFields
 import ui.settings.gamepadApis
 import ui.settings.HudDefaults
@@ -25,7 +26,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -408,13 +408,11 @@ private fun ExecArgumentsEditor(value: String, onChanged: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
+            WinZTextField(
                 value = value,
                 onValueChange = onChanged,
                 label = { Text(uiStr(R.string.ui_exec_arguments)) },
                 modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = WinZShapes.Small
             )
             Box {
                 IconButton(onClick = { open = true }) { Icon(TablerIcons.DotsVertical, null) }

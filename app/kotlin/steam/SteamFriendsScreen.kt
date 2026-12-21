@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.WinZTextField
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -82,7 +83,7 @@ class SteamFriendsActivity : ImmersiveSteamActivity() {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(draft, { draft = it.take(2048) }, Modifier.weight(1f), label = { Text(uiStr(R.string.steam_chat_message)) }, maxLines = 3, shape = WinZShapes.Medium)
+                    WinZTextField(draft, { draft = it.take(2048) }, Modifier.weight(1f), label = { Text(uiStr(R.string.steam_chat_message)) }, maxLines = 3)
                     val accent = controlAccentColor()
                     val canSend = draft.isNotBlank()
                     Surface(

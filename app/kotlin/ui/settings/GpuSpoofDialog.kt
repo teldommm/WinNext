@@ -2,6 +2,7 @@
 
 package ui.settings
 
+import ui.theme.WinZTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,13 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,7 +37,6 @@ import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogScrollBody
 import ui.theme.ThemedDialogTitle
-import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
 import ui.uiStr
@@ -210,16 +207,12 @@ private fun SpoofField(
     imeAction: ImeAction = ImeAction.Next,
     onValueChange: (String) -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
+    WinZTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.padding(top = 4.dp),
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         isError = isError,
-        singleLine = true,
-        shape = WinZShapes.Small,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = keyboardType, imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
     )
 }

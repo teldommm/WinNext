@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.WinZSearchField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -22,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -193,35 +193,11 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
 /** Choice-list item of WinLite's menus: selected = accent semibold text with a trailing accent check. */
 @Composable internal fun SteamChoiceItem(label: String, selected: Boolean, onClick: () -> Unit) = SidebarChoiceItem(label, selected, onClick)
 
-/** Compact search field of WinLite's Library header (44dp, surface fill, hairline outline, clear button). */
+/** Compact search field of WinLite's Library header (44dp, clear button). */
 @Composable internal fun SteamSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    val shape = WinZShapes.Medium
-    androidx.compose.foundation.text.BasicTextField(
-        value = query, onValueChange = onQueryChange, singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(controlAccentColor()),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-        modifier = modifier.focusRequester(focusRequester),
-        decorationBox = { inner ->
-            Row(
-                Modifier.fillMaxWidth().height(44.dp).clip(shape).background(MaterialTheme.colorScheme.surface)
-                    .border(BorderStroke(1.dp, hairlineColor()), shape).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(TablerIcons.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    if (query.isEmpty()) Text(uiStr(R.string.steam_ui_search_games), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    inner()
-                }
-                if (query.isNotEmpty()) Box(
-                    Modifier.offset(x = 8.dp).size(width = 36.dp, height = 44.dp).clip(WinZShapes.Small).clickable { onQueryChange("") },
-                    contentAlignment = Alignment.Center
-                ) { Icon(TablerIcons.X, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
-    )
+    WinZSearchField(query, onQueryChange, uiStr(R.string.steam_ui_search_games), modifier.focusRequester(focusRequester))
 }
 
 /**

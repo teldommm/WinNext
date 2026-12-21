@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.WinZTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,18 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,8 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -42,7 +37,6 @@ import ui.theme.TablerIcons
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogTitle
-import ui.theme.WinZShapes
 import ui.theme.accentCheckboxColors
 import ui.theme.controlAccentColor
 import ui.theme.hairlineColor
@@ -74,7 +68,6 @@ internal fun VulkanExtensionsDialog(
     onDone: (String) -> Unit
 ) {
     val accent = controlAccentColor()
-    val focusManager = LocalFocusManager.current
     val initiallyDisabled = remember(blacklisted) { parseExtensionBlacklist(blacklisted) }
     // Keyed by name, so ticks survive filtering (indices change while searching).
     val enabled = remember(extensions, blacklisted) {
@@ -85,7 +78,7 @@ internal fun VulkanExtensionsDialog(
 
     ThemedDialog(onDismissRequest = onDismiss) {
         ThemedDialogTitle(uiStr(R.string.ui_vulkan_extensions))
-        OutlinedTextField(
+        WinZTextField(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
@@ -96,11 +89,7 @@ internal fun VulkanExtensionsDialog(
                     IconButton(onClick = { query = "" }) { Icon(TablerIcons.X, uiStr(R.string.ui_clear_search)) }
                 }
             },
-            singleLine = true,
-            shape = WinZShapes.Small,
-            colors = OutlinedTextFieldDefaults.colors(cursorColor = controlAccentColor()),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
         )
         Text(
             if (query.isBlank()) uiStr(R.string.ui_of_enabled, enabled.count { it.value }, extensions.size)

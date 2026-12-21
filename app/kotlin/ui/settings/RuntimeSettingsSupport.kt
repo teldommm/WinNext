@@ -1,6 +1,7 @@
 package ui.settings
 
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import ui.theme.WinZTextField
+import ui.theme.WinZNumberField
 import ui.theme.preferenceEdge
 import ui.theme.PreferenceToggle
 import ui.theme.PreferenceValue
@@ -22,13 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,13 +42,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -736,31 +733,20 @@ internal fun VulkanExtensionsSetting(
 }
 
 @Composable
-private fun editorFieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedBorderColor = Color.Transparent,
-    unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f),
-    focusedBorderColor = controlAccentColor()
-)
-
-@Composable
 internal fun SettingText(
     label: String,
     value: String,
     minLines: Int = 1,
     onChanged: (String) -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        colors = editorFieldColors(),
+    WinZTextField(
         value = value,
         onValueChange = onChanged,
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         minLines = minLines,
         maxLines = if (minLines > 1) 5 else 1,
-        shape = WinZShapes.Small,
         keyboardOptions = KeyboardOptions(imeAction = if (minLines > 1) ImeAction.Default else ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
     )
 }
 
@@ -783,7 +769,6 @@ internal fun ResolutionField(
     value: String,
     onValid: (String) -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
     var width by remember(value) { mutableStateOf(resolutionPart(value, 0)) }
     var height by remember(value) { mutableStateOf(resolutionPart(value, 1)) }
 
@@ -795,33 +780,25 @@ internal fun ResolutionField(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        OutlinedTextField(
-            colors = editorFieldColors(),
+        WinZNumberField(
             value = width,
-            onValueChange = { width = it.filter(Char::isDigit).take(4); push() },
+            onValueChange = { width = it; push() },
             label = { Text(uiStr(R.string.ui_width)) },
             modifier = Modifier.weight(1f),
-            singleLine = true,
             isError = !isValidResolutionPart(width),
-            shape = WinZShapes.Small,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+            imeAction = ImeAction.Next
         )
         Text(
             "×",
             modifier = Modifier.padding(horizontal = 10.dp),
             style = MaterialTheme.typography.titleMedium
         )
-        OutlinedTextField(
-            colors = editorFieldColors(),
+        WinZNumberField(
             value = height,
-            onValueChange = { height = it.filter(Char::isDigit).take(4); push() },
+            onValueChange = { height = it; push() },
             label = { Text(uiStr(R.string.ui_height)) },
             modifier = Modifier.weight(1f),
-            singleLine = true,
             isError = !isValidResolutionPart(height),
-            shape = WinZShapes.Small,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
         )
     }
 }

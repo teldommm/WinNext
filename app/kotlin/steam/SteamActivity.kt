@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import android.content.Intent
@@ -116,17 +117,17 @@ class SteamActivity : ImmersiveSteamActivity() {
                         }
                     } else if (mode == 2) {
                         Text(steamStatusText(state.guard), style = MaterialTheme.typography.titleSmall)
-                        OutlinedTextField(code, { code = it }, singleLine = true, label = { Text(uiStr(R.string.steam_ui_guard_code)) }, shape = WinZShapes.Medium, modifier = Modifier.fillMaxWidth())
+                        WinZTextField(code, { code = it }, label = { Text(uiStr(R.string.steam_ui_guard_code)) }, modifier = Modifier.fillMaxWidth())
                         Button(onClick = { SteamSession.guard.submit(code); code = "" }, enabled = code.isNotBlank(), shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth()) { Text(uiStr(R.string.steam_ui_confirm_code)) }
                     } else {
-                        OutlinedTextField(username, { username = it }, placeholder = { Text(uiStr(R.string.steam_ui_account_name)) },
-                            leadingIcon = { Icon(TablerIcons.User, null) }, singleLine = true, enabled = !state.busy,
-                            shape = WinZShapes.Medium, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(password, { password = it }, placeholder = { Text(uiStr(R.string.steam_ui_password)) },
+                        WinZTextField(username, { username = it }, label = { Text(uiStr(R.string.steam_ui_account_name)) },
+                            leadingIcon = { Icon(TablerIcons.User, null) }, enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth())
+                        WinZTextField(password, { password = it }, label = { Text(uiStr(R.string.steam_ui_password)) },
                             leadingIcon = { Icon(TablerIcons.Lock, null) },
                             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) TablerIcons.EyeOff else TablerIcons.Eye, uiStr(R.string.steam_ui_show_password)) } },
-                            singleLine = true, enabled = !state.busy, shape = WinZShapes.Medium, modifier = Modifier.fillMaxWidth())
+                            enabled = !state.busy, modifier = Modifier.fillMaxWidth())
                         Button(onClick = { SteamSession.login(username, password); password = ""; visible = false },
                             enabled = state.ready && !state.busy && username.isNotBlank() && password.isNotEmpty(),
                             shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth().height(50.dp)) {

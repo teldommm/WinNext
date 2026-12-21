@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.theme.WinZSearchField
 import ui.theme.PreferenceDivider
 import ui.theme.preferenceEdge
 import ui.theme.panelEdge
@@ -10,15 +11,12 @@ import androidx.activity.compose.BackHandler
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -53,8 +51,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -87,7 +83,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -102,7 +97,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -966,69 +960,6 @@ private fun LibrarySearchField(
             keyboard?.show()
         }
     }
-    val shape = WinZShapes.Medium
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        enabled = active,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(controlAccentColor()),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        modifier = modifier.focusRequester(focusRequester),
-        decorationBox = { innerTextField ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(preferenceEdge(), shape)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    TablerIcons.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    if (query.isEmpty()) {
-                        Text(
-                            stringResource(R.string.ui_search_games),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                    innerTextField()
-                }
-                AnimatedVisibility(
-                    visible = query.isNotEmpty(),
-                    enter = fadeIn(tween(130)) + scaleIn(tween(130), initialScale = 0.8f),
-                    exit = fadeOut(tween(100)) + scaleOut(tween(100), targetScale = 0.8f)
-                ) {
-                    // The touch area is the field's full height and 36dp wide (it used to be just
-                    // the 20dp glyph). Shifted 8dp into the end padding so the cross stays exactly
-                    // where it was drawn before.
-                    Box(
-                        modifier = Modifier
-                            .offset(x = 8.dp)
-                            .size(width = 36.dp, height = 44.dp)
-                            .clip(WinZShapes.Small)
-                            .clickable(onClickLabel = stringResource(R.string.ui_clear_search)) { onQueryChange("") },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            TablerIcons.X,
-                            contentDescription = stringResource(R.string.ui_clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-    )
+    WinZSearchField(query, onQueryChange, stringResource(R.string.ui_search_games),
+        modifier.focusRequester(focusRequester), active)
 }

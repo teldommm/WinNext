@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.WinZTextField
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -27,8 +28,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +63,6 @@ import ui.theme.WinZMotion
 import ui.theme.WinZOverlayTheme
 import ui.theme.WinZShapes
 import ui.theme.accentCheckboxColors
-import ui.theme.controlAccentColor
 import ui.theme.dividerColor
 import java.util.function.Consumer
 
@@ -146,9 +144,10 @@ object ThemedAlertHost {
         title: String,
         initialValue: String,
         confirmLabel: String,
+        fieldLabel: String = activity.getString(R.string.ui_name),
         onConfirm: Consumer<String>
     ) {
-        showPrompt(activity, title, null, initialValue, confirmLabel, onConfirm)
+        showPrompt(activity, title, null, initialValue, confirmLabel, onConfirm, fieldLabel)
     }
 
     @JvmStatic
@@ -160,7 +159,7 @@ object ThemedAlertHost {
         confirmLabel: String,
         onConfirm: Consumer<String>
     ) {
-        showPrompt(activity, title, message, initialValue, confirmLabel, onConfirm, search = true)
+        showPrompt(activity, title, message, initialValue, confirmLabel, onConfirm, activity.getString(R.string.ui_search))
     }
 
     private fun showPrompt(
@@ -170,7 +169,7 @@ object ThemedAlertHost {
         initialValue: String,
         confirmLabel: String,
         onConfirm: Consumer<String>,
-        search: Boolean = false
+        fieldLabel: String
     ) {
         showOverlay(activity, 340.dp) { dismiss ->
             var value by remember { mutableStateOf(initialValue) }
@@ -180,16 +179,11 @@ object ThemedAlertHost {
                     ThemedDialogMessage(message)
                     Spacer(Modifier.height(12.dp))
                 }
-                OutlinedTextField(
+                WinZTextField(
                     value = value,
                     onValueChange = { value = it },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .055f),
-                        unfocusedBorderColor = Color.Transparent,
-                        cursorColor = if (search) controlAccentColor() else Color.Unspecified
-                    )
+                    label = { Text(fieldLabel) }
                 )
             }
             Spacer(Modifier.height(16.dp))

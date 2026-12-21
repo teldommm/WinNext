@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.WinZTextField
 import ui.theme.panelEdge
 import android.app.Activity
 import android.view.View
@@ -22,14 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -184,7 +182,7 @@ private fun DebugLogContent(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = if (searchOpen) 8.dp else 16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (searchOpen) {
-                OutlinedTextField(
+                WinZTextField(
                     value = query,
                     onValueChange = onQueryChange,
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
@@ -196,11 +194,7 @@ private fun DebugLogContent(
                             }
                         }
                     } else null,
-                    shape = WinZShapes.Small,
-                    colors = OutlinedTextFieldDefaults.colors(cursorColor = controlAccentColor()),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
                 )
             } else {
                 Icon(

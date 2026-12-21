@@ -1,5 +1,11 @@
 package ui.video
 
+import ui.theme.WinZNumberField
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
 import ui.components.SidebarDropdownField
 import ui.components.SidebarSlider
 import ui.components.SidebarInlineToggle
@@ -8,9 +14,6 @@ import ui.components.SidebarSectionTitle
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import ui.settings.SettingChoice
@@ -62,7 +63,7 @@ private const val FPS_CUSTOM_DEFAULT = 120
 private const val FPS_CUSTOM_MAX = 1000
 
 @Composable
-internal fun LsfgCard(state: LsfgPanelState, onFieldFocus: (Boolean) -> Unit = {}, onChanged: () -> Unit = {}) {
+internal fun LsfgCard(state: LsfgPanelState, input: VideoInputFocus, onChanged: () -> Unit = {}) {
     val focusManager = LocalFocusManager.current
     val targetIndex = LSFG_MULTIPLIER_LABELS.size
     var targetText by remember(state) { mutableStateOf(state.targetFps.toString()) }
@@ -122,8 +123,10 @@ internal fun LsfgCard(state: LsfgPanelState, onFieldFocus: (Boolean) -> Unit = {
             )
             RevealSection(visible = state.targetMode) {
                 Spacer(Modifier.height(10.dp))
-                LsfgTargetField(
-                    onFieldFocus = onFieldFocus,
+                FpsField(
+                    input = input,
+                    label = uiStr(R.string.ui_lsfg_target_fps),
+                    hint = uiStr(R.string.ui_lsfg_target_fps_hint),
                     text = targetText,
                     onTextChange = { targetText = it },
                     onCommit = { if (commitTarget()) onChanged() }
@@ -133,41 +136,76 @@ internal fun LsfgCard(state: LsfgPanelState, onFieldFocus: (Boolean) -> Unit = {
     }
 }
 
-@Composable
-private fun LsfgTargetField(onFieldFocus: (Boolean) -> Unit, text: String, onTextChange: (String) -> Unit, onCommit: () -> Unit) {
-    val focusManager = LocalFocusManager.current
-    var focused by remember { mutableStateOf(false) }
-
-    DisposableEffect(Unit) {
-        onDispose { if (focused) onFieldFocus(false) }
+// Scoped to one game session. The Activity can dismiss the current Compose field
+// even when the sidebar keeps its page composed but stops placing it.
+internal class VideoInputFocus {
+    internal class Field(val clear: () -> Unit, val commit: () -> Unit) {
+        var coordinates: LayoutCoordinates? = null
     }
 
-    OutlinedTextField(
+    private var current: Field? = null
+    val active: Boolean get() = current != null
+
+    fun clear() {
+        current?.clear?.invoke()
+    }
+
+    fun focus(field: Field) {
+        if (current === field) return
+        current?.let { release(it) }
+        current = field
+    }
+
+    fun release(field: Field) {
+        if (current !== field) return
+        current = null
+        field.commit()
+    }
+
+    fun clearOutside(x: Float, y: Float) {
+        val field = current ?: return
+        val bounds = field.coordinates?.takeIf { it.isAttached }?.boundsInWindow()
+        if (bounds == null || !bounds.contains(Offset(x, y))) field.clear()
+    }
+}
+
+@Composable
+private fun FpsField(
+    input: VideoInputFocus,
+    label: String,
+    text: String,
+    onTextChange: (String) -> Unit,
+    hint: String? = null,
+    onCommit: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val commit by rememberUpdatedState(onCommit)
+    val field = remember(focusManager, input) {
+        VideoInputFocus.Field(clear = { focusManager.clearFocus() }, commit = { commit() })
+    }
+
+    DisposableEffect(field) {
+        onDispose { input.release(field) }
+    }
+
+    WinZNumberField(
         value = text,
-        onValueChange = { onTextChange(it.filter(Char::isDigit).take(4)) },
-        singleLine = true,
-        label = { Text(uiStr(R.string.ui_lsfg_target_fps)) },
+        onValueChange = onTextChange,
+        label = { Text(label) },
         suffix = { Text("FPS") },
-        supportingText = { Text(uiStr(R.string.ui_lsfg_target_fps_hint)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = {
-            onCommit()
-            focusManager.clearFocus()
-        }),
-        modifier = Modifier.fillMaxWidth().onFocusChanged { focus ->
-            if (focus.isFocused != focused) {
-                focused = focus.isFocused
-                onFieldFocus(focused)
-                if (!focused) onCommit()
+        supportingText = if (hint == null) null else ({ Text(hint) }),
+        modifier = Modifier.fillMaxWidth()
+            .onGloballyPositioned { field.coordinates = it }
+            .onFocusChanged {
+                if (it.isFocused) input.focus(field) else input.release(field)
             }
-        }
     )
 }
 
 @Composable
 internal fun FpsLimiterCard(
     initialFps: Int,
-    onFieldFocus: (Boolean) -> Unit = {},
+    input: VideoInputFocus,
     onFpsChanged: (Int) -> Unit
 ) {
     val customPosition = FPS_SLIDER_MAX / FPS_STEP + 1
@@ -183,7 +221,6 @@ internal fun FpsLimiterCard(
     // Last value handed to onFpsChanged, so the same limit isn't re-saved (shortcut.saveData()
     // writes to disk) on every slider release or keystroke that doesn't change it.
     var applied by remember { mutableStateOf(initialFps.coerceAtLeast(0)) }
-    val focusManager = LocalFocusManager.current
 
     fun presetLimit() = position * FPS_STEP
 
@@ -201,13 +238,6 @@ internal fun FpsLimiterCard(
             applied = limit
             onFpsChanged(limit)
         }
-    }
-
-    // While the field has focus the Activity must hand key events to the IME/text field instead
-    // of the X server keyboard; reset on dispose so a torn-down panel can't leave it stuck.
-    var focused by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) {
-        onDispose { if (focused) onFieldFocus(false) }
     }
 
     SidebarCard {
@@ -229,24 +259,12 @@ internal fun FpsLimiterCard(
         )
         RevealSection(visible = position == customPosition) {
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = customText,
-                // Only edit the text here. Applying per keystroke would briefly cap the game at
-                // 1 FPS, then 12, ... while typing "120", and save to disk each time.
-                onValueChange = { text -> customText = text.filter(Char::isDigit).take(4) },
-                singleLine = true,
-                label = { Text(uiStr(R.string.ui_max_fps)) },
-                suffix = { Text("FPS") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focus ->
-                        val wasActive = focused
-                        focused = focus.isFocused
-                        onFieldFocus(focused)
-                        if (wasActive && !focus.isFocused && position == customPosition) apply()
-                    }
+            FpsField(
+                input = input,
+                label = uiStr(R.string.ui_max_fps),
+                text = customText,
+                onTextChange = { customText = it },
+                onCommit = { if (position == customPosition) apply() }
             )
         }
     }

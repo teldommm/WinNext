@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.WinZTextField
 import android.app.Activity
 import android.content.Context
 import android.view.View
@@ -11,8 +12,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
@@ -341,20 +338,18 @@ private fun AddRepoOverlay(
                     uiStr(R.string.ui_a_github_repository_that_publishes_adreno),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
+                WinZTextField(
                     value = input,
                     onValueChange = { input = it },
-                    singleLine = true,
                     isError = duplicate,
                     label = { Text(uiStr(R.string.ui_owner_repo_or_github_releases_api_url)) },
                     supportingText = if (duplicate) ({ Text(uiStr(R.string.ui_already_in_the_list)) }) else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                WinZTextField(
                     value = name,
                     onValueChange = { name = it },
-                    singleLine = true,
                     label = { Text(uiStr(R.string.ui_name_optional)) },
                     placeholder = if (api.isNotEmpty()) ({ Text(RemoteSources.suggestRepoName(api)) }) else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -401,10 +396,9 @@ private fun ServiceField(
     onChange: (String) -> Unit
 ) {
     val differs = value.trim() != default
-    OutlinedTextField(
+    WinZTextField(
         value = value,
         onValueChange = onChange,
-        singleLine = true,
         isError = error != null,
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth(),

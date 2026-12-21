@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.WinZTextField
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -21,7 +22,6 @@ import ui.theme.TablerIcons
 import ui.theme.ThemedDialogDismissAction
 import ui.theme.ThemedDialogMessage
 import ui.theme.ThemedDialogScrollBody
-import ui.theme.WinZShapes
 import ui.uiStr
 import java.io.File
 
@@ -129,13 +129,11 @@ class StoreSettingsActivity : ImmersiveSteamActivity() {
                 SteamDialog(onDismissRequest = { rateLimitOpen = false }, cardWidth = 340.dp) {
                     ThemedDialogScrollBody {
                         ThemedDialogMessage(uiStr(R.string.steam_download_limit_hint))
-                        OutlinedTextField(
+                        WinZTextField(
                             value = input,
                             onValueChange = { if (it.length <= 8) input = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text(uiStr(R.string.steam_download_limit)) },
-                            singleLine = true,
-                            shape = WinZShapes.Medium,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                         )
                     }

@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.WinZTextField
 import android.app.Activity
 import android.content.Context
 import android.view.View
@@ -7,11 +8,6 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.Role
@@ -261,11 +255,10 @@ private fun ColumnScope.PresetEditorScreen(
     }
     // Same title divider as every other dialog (see ThemedDialogTitle), under the subtitle here.
     HorizontalDivider(Modifier.padding(vertical = if (compact) 8.dp else 12.dp), color = dividerColor())
-    OutlinedTextField(
+    WinZTextField(
         value = name,
         onValueChange = { name = it },
         enabled = !readOnly,
-        singleLine = true,
         label = { Text(uiStr(R.string.preset)) },
         modifier = Modifier.fillMaxWidth()
     )
@@ -390,11 +383,11 @@ private fun PresetVariableRow(
         if (!variable.toggle) {
             Spacer(Modifier.size(6.dp))
             if (variable.editable) {
-                OutlinedTextField(
+                WinZTextField(
                     value = value,
+                    label = { Text(uiStr(R.string.ui_value)) },
                     onValueChange = onValueChange,
                     enabled = !readOnly,
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {

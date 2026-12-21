@@ -445,7 +445,6 @@ fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
-        ClearFocusWhenKeyboardHides(focusManager)
         Surface(
             modifier = Modifier.pointerInput(Unit) {
                 detectTapGestures(onTap = {
@@ -473,7 +472,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 // clearing focus the moment it goes away closes that gap everywhere at once.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClearFocusWhenKeyboardHides(focusManager: FocusManager) {
+internal fun ClearFocusWhenKeyboardHides(focusManager: FocusManager) {
     val imeVisible = WindowInsets.isImeVisible
     var wasVisible by remember { mutableStateOf(imeVisible) }
     LaunchedEffect(imeVisible) {
