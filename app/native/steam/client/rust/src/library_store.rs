@@ -66,6 +66,7 @@ pub struct OwnedApp {
     pub source_package_ids: Vec<u32>,
     pub pics_fetched: bool,
     pub missing_token: bool,
+    pub token_denied: bool,
     pub access_token: u64,
     pub artwork: AppArtwork,
 }
@@ -171,9 +172,10 @@ impl LibraryStore {
                 let slot = packages.entry(package.packageid).or_default();
                 slot.package_id = package.packageid;
                 slot.change_number = package.change_number as i32;
-                slot.pics_fetched = true;
+                slot.pics_fetched = package.buffer.is_empty() && package.sha.is_empty();
                 if !package.buffer.is_empty() {
                     if let Some((_prefix, root)) = vdf::parse_binary_package(&package.buffer) {
+                        slot.pics_fetched = true;
                         let mut app_ids = Vec::new();
                         extract_uint32_array(root.child("appids"), &mut app_ids);
                         let retained: std::collections::HashSet<_> = app_ids.iter().copied().collect();
@@ -226,18 +228,23 @@ impl LibraryStore {
                 app.app_id = app_resp.appid;
                 app.change_number = app_resp.change_number;
                 app.pics_fetched = true;
-                if app_resp.missing_token {
-                    app.missing_token = true;
-                    app.pics_fetched = false;
+                if app_resp.missing_token && (!app.token_denied || app_resp.buffer.is_empty()) {
+                    // We still request public metadata after an explicit denial. A
+                    // token-only entry has no further metadata available in this case.
+                    app.missing_token = !app.token_denied;
+                    app.pics_fetched = app.token_denied;
                     changed |= before.as_ref() != Some(app);
                     continue;
                 }
                 app.missing_token = false;
                 if app_resp.buffer.is_empty() {
+                    // A SHA without the promised buffer means CDN hydration failed.
+                    app.pics_fetched = app_resp.sha.is_empty();
                     changed |= before.as_ref() != Some(app);
                     continue;
                 }
                 let Some(root) = vdf::parse_auto(&app_resp.buffer) else {
+                    app.pics_fetched = false;
                     changed |= before.as_ref() != Some(app);
                     continue;
                 };
@@ -307,13 +314,22 @@ impl LibraryStore {
                 let before = apps.get(&token.appid).cloned();
                 let app = apps.entry(token.appid).or_default();
                 app.app_id = token.appid;
+                if app.token_denied {
+                    app.pics_fetched = false;
+                }
+                app.token_denied = false;
                 app.access_token = token.access_token;
                 app.missing_token = false;
                 changed |= before.as_ref() != Some(app);
             }
             for app_id in &resp.app_denied_tokens {
                 if let Some(app) = apps.get_mut(app_id) {
-                    changed |= !app.pics_fetched || app.missing_token;
+                    changed |= !app.pics_fetched
+                        || app.missing_token
+                        || !app.token_denied
+                        || app.access_token != 0;
+                    app.token_denied = true;
+                    app.access_token = 0;
                     app.pics_fetched = true;
                     app.missing_token = false;
                 }
@@ -960,6 +976,65 @@ mod tests {
         assert_eq!(app.parent_app_id, 480);
         assert_eq!(app.build_id, 99);
         assert!(store.find_app(480).unwrap().dlc_app_ids.contains(&481));
+    }
+
+    #[test]
+    fn missing_cdn_data_requires_retry_but_unknown_id_is_terminal() {
+        let store = LibraryStore::default();
+        store.ingest_app_pics_response(&CMsgClientPICSProductInfoResponse {
+            apps: vec![PicsAppInfoResp {
+                appid: 481,
+                sha: vec![1; 20],
+                ..Default::default()
+            }],
+            ..Default::default()
+        });
+        assert!(!store.find_app(481).unwrap().pics_fetched);
+        store.ingest_app_pics_response(&CMsgClientPICSProductInfoResponse {
+            unknown_appids: vec![481],
+            ..Default::default()
+        });
+        assert!(store.find_app(481).unwrap().pics_fetched);
+    }
+
+    #[test]
+    fn missing_token_is_terminal_only_after_explicit_denial() {
+        let store = LibraryStore::default();
+        let missing = CMsgClientPICSProductInfoResponse {
+            apps: vec![PicsAppInfoResp {
+                appid: 481,
+                missing_token: true,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        store.ingest_app_pics_response(&missing);
+        assert!(!store.find_app(481).unwrap().pics_fetched);
+        store.ingest_app_access_tokens(&CMsgClientPICSAccessTokenResponse {
+            app_denied_tokens: vec![481],
+            ..Default::default()
+        });
+        store.ingest_app_pics_response(&missing);
+        assert!(store.find_app(481).unwrap().pics_fetched);
+        store.ingest_app_pics_response(&CMsgClientPICSProductInfoResponse {
+            apps: vec![PicsAppInfoResp {
+                appid: 481,
+                missing_token: true,
+                buffer: br#""appinfo" { "common" { "name" "Public title" } }"#.to_vec(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        });
+        assert_eq!(store.find_app(481).unwrap().name, "Public title");
+        store.ingest_app_access_tokens(&CMsgClientPICSAccessTokenResponse {
+            app_access_tokens: vec![crate::pb::cmsg_client_pics::PicsAppToken {
+                appid: 481,
+                access_token: 42,
+            }],
+            ..Default::default()
+        });
+        store.ingest_app_pics_response(&missing);
+        assert!(!store.find_app(481).unwrap().pics_fetched);
     }
 
     #[test]

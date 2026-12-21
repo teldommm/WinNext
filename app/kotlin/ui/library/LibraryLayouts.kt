@@ -173,6 +173,25 @@ internal fun LibraryRoot(
                 gridState.requestScrollToItem(0)
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.ui_my_games),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                stringResource(
+                    if (visible.size == 1) R.string.ui_one_game else R.string.ui_games_count,
+                    visible.size
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (visible.isEmpty()) {
             if (query.isNotBlank() || items.isNotEmpty()) {
                 FadeInOnShow {

@@ -26,7 +26,9 @@
     <string name="ui_search_games">Search games</string>
     <string name="ui_clear_search">Clear search</string>
     <string name="ui_clear">Clear</string>
-    <string name="ui_my_games">My Games</string>
+    <string name="ui_my_games">My games</string>
+    <string name="ui_one_game">%1$d game</string>
+    <string name="ui_games_count">%1$d games</string>
     <string name="ui_no_games_yet">No games yet</string>
     <string name="ui_add_first_game">Add your first game to get started.</string>
     <string name="ui_view_details">Details</string>

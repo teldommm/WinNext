@@ -4248,6 +4248,8 @@ pub extern "system" fn Java_steam_client_ClientSession_nativeGetPicsAccessTokens
     else {
         return ptr::null_mut();
     };
+    // Keep explicit denials distinct from missing replies during library sync.
+    handle.core.library().ingest_app_access_tokens(&response);
     let app_tokens = response
         .app_access_tokens
         .iter()

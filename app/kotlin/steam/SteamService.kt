@@ -192,13 +192,15 @@ object SteamSession {
                         val active = s
                         librarySync.step(object : SteamLibrarySync.Gateway {
                             override fun snapshot() = active.getLibrarySnapshotJson()
+                            // JNI returns only decoded products. Unknown IDs can yield [] while
+                            // the native snapshot records a complete response for every ID.
                             override fun packages(ids: List<Int>, tokens: List<Long>): Boolean {
                                 if (!downloading) status = librarySync.message
-                                return active.getPicsPackageInfo(ids, tokens)?.let { org.json.JSONArray(it).length() > 0 } ?: false
+                                return active.getPicsPackageInfo(ids, tokens) != null
                             }
                             override fun apps(ids: List<Int>, tokens: List<Long>): Boolean {
                                 if (!downloading) status = librarySync.message
-                                return active.getPicsAppProductInfo(ids, tokens)?.let { org.json.JSONArray(it).length() > 0 } ?: false
+                                return active.getPicsAppProductInfo(ids, tokens) != null
                             }
                             override fun tokens(ids: List<Int>): Map<Int, Long> {
                                 val json = active.getPicsAccessTokens(ids, emptyList()) ?: error("Steam access-token request timed out. Try again.")

@@ -89,7 +89,7 @@ class SteamLibrarySync {
 
     private fun record(attempts: MutableMap<Int, Attempt>, ids: List<Int>, received: Boolean, kind: String) {
         val retry = ids.first() in attempts
-        if (retry && !received) batchFailure = "Empty or failed PICS $kind batch starting at ID ${ids.first()}"
+        if (retry && !received) batchFailure = "Failed PICS $kind batch starting at ID ${ids.first()}"
         val outcome = when {
             retry -> Attempt.RETRIED
             received -> Attempt.SENT
