@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +63,7 @@ import ui.settings.localeDisplayValue
 import ui.settings.normalizeLocaleValue
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
+import ui.theme.ThemeManager
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
@@ -186,7 +190,22 @@ private fun ShortcutLaunchPage(
                 else s.reportSaveFailure()
             }
             SettingsDivider()
-            PreferenceValue(uiStr(R.string.ui_enter_container), indicator = TablerIcons.ChevronRight, onClick = enterContainer)
+            Button(
+                onClick = enterContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ThemeManager.accent.dark,
+                    contentColor = Color(0xFF071727)
+                )
+            ) {
+                Icon(TablerIcons.PlayerPlay, contentDescription = null, modifier = Modifier.size(22.dp))
+                Text(
+                    uiStr(R.string.ui_enter_container),
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
