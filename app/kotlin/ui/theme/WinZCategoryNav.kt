@@ -1,6 +1,27 @@
 package ui.theme
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -11,7 +32,17 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class CategoryNavEntry(val key: String, val label: String)
 
-private fun CategoryNavEntry.asTab() = SelectionTab(key, label)
+private val CategoryNavEntry.icon: ImageVector
+    get() = when (key) {
+        "General" -> TablerIcons.AdjustmentsHorizontal
+        "Video" -> TablerIcons.DeviceDesktop
+        "Compatibility" -> TablerIcons.Puzzle
+        "Input" -> TablerIcons.DeviceGamepad2
+        "Storage" -> TablerIcons.HardDrive
+        "Environment" -> TablerIcons.Terminal
+        "Advanced" -> TablerIcons.Settings
+        else -> TablerIcons.Adjustments
+    }
 
 @Composable
 fun CategoryNavColumn(
@@ -20,7 +51,7 @@ fun CategoryNavColumn(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    SelectionTabs(entries.map { it.asTab() }, selected, modifier,
+    SelectionTabs(entries.map { SelectionTab(it.key, it.label, icon = it.icon) }, selected, modifier,
         labelStyle = MaterialTheme.typography.titleMedium,
         style = TabStyle.Sidebar, onSelect = onSelect)
 }
@@ -32,9 +63,42 @@ fun CategoryNavRow(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    SelectionTabs(entries.map { it.asTab() }, selected, modifier,
-        labelStyle = MaterialTheme.typography.titleMedium,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp), onSelect = onSelect)
+    val indicator = rememberSlidingPillState()
+    val accent = controlAccentColor()
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+        val viewport = maxWidth
+        SlidingPillHost(
+            indicator, selected, color = accent, cornerRadius = 2.dp,
+            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup()
+        ) {
+            // Share spare space between labels, but let long labels scroll at their natural width.
+            Row(Modifier.widthIn(min = viewport), horizontalArrangement = Arrangement.SpaceBetween) {
+                entries.forEach { entry ->
+                    val active = entry.key == selected
+                    val tint by animateColorAsState(
+                        if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tween(WinZMotion.DurationSelectionTint), label = "categoryTint"
+                    )
+                    Column(
+                        modifier = Modifier.widthIn(min = 48.dp).keepInViewWhen(active)
+                            .clip(WinZShapes.Medium)
+                            .selectable(active, role = Role.Tab) { onSelect(entry.key) }
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                        Text(
+                            entry.label, modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
+                            color = tint, style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.size(20.dp, 3.dp).slidingPillTarget(indicator, entry.key))
+                    }
+                }
+            }
+        }
+    }
 }
 
 // The page that belongs to the selected category. The old page fades out quickly, the new one

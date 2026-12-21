@@ -144,6 +144,25 @@ object TablerIcons {
             "M9 12 a3 3 0 1 0 6 0 a3 3 0 0 0 -6 0")
     }
 
+    val AdjustmentsHorizontal: ImageVector by lazy {
+        icon("AdjustmentsHorizontal",
+            "M3 5 H6 M10 5 H21 M6 5 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0",
+            "M3 12 H14 M18 12 H21 M14 12 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0",
+            "M3 19 H8 M12 19 H21 M8 19 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0")
+    }
+
+    val Puzzle: ImageVector by lazy {
+        icon("Puzzle",
+            "M5 6 H9 V5 a2.5 2.5 0 0 1 5 0 V6 H16 a2 2 0 0 1 2 2 V10 H19 a2.5 2.5 0 0 1 0 5 H18 V19 a2 2 0 0 1 -2 2 H14 V20 a2.5 2.5 0 0 0 -5 0 V21 H5 a2 2 0 0 1 -2 -2 V15 H4 a2.5 2.5 0 0 0 0 -5 H3 V8 a2 2 0 0 1 2 -2 Z")
+    }
+
+    val HardDrive: ImageVector by lazy {
+        icon("HardDrive",
+            "M2 14 L5.5 5.3 Q6 4 7.5 4 H16.5 Q18 4 18.5 5.3 L22 14",
+            "M4 13 H20 a2 2 0 0 1 2 2 V18 a2 2 0 0 1 -2 2 H4 a2 2 0 0 1 -2 -2 V15 a2 2 0 0 1 2 -2 Z",
+            "M6 16.5 h0.01 M10 16.5 h0.01")
+    }
+
     val Adjustments: ImageVector by lazy {
         icon("Adjustments",
             "M4 10 a2 2 0 1 0 4 0 a2 2 0 0 0 -4 0",

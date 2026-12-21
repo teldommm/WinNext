@@ -110,7 +110,7 @@ private fun TabLabel(
         verticalAlignment = Alignment.CenterVertically
     ) {
         tab.icon?.let {
-            Icon(it, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
+            Icon(it, contentDescription = null, modifier = Modifier.size(if (style == TabStyle.Sidebar) 20.dp else 16.dp), tint = tint)
             Spacer(Modifier.width(8.dp))
         }
         // Measure the indicator in the label box, excluding the leading icon and its gap.
