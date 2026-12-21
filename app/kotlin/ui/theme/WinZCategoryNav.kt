@@ -3,30 +3,31 @@ package ui.theme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -66,13 +67,20 @@ fun CategoryNavRow(
     val indicator = rememberSlidingPillState()
     val accent = controlAccentColor()
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-        val viewport = maxWidth
+        // Measure the selected weight so switching categories never moves the touch targets.
+        val labelStyle = MaterialTheme.typography.titleSmall
+        val boldStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
+        val measurer = rememberTextMeasurer()
+        val widest = entries.maxOfOrNull {
+            measurer.measure(it.label, style = boldStyle, softWrap = false, maxLines = 1).size.width
+        } ?: 0
+        val minCell = maxOf(80.dp, with(LocalDensity.current) { widest.toDp() } + 4.dp)
+        val rowWidth = maxOf(maxWidth, minCell * entries.size)
         SlidingPillHost(
             indicator, selected, color = accent, cornerRadius = 2.dp,
             modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup()
         ) {
-            // Share spare space between labels, but let long labels scroll at their natural width.
-            Row(Modifier.widthIn(min = viewport), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.width(rowWidth)) {
                 entries.forEach { entry ->
                     val active = entry.key == selected
                     val tint by animateColorAsState(
@@ -80,16 +88,16 @@ fun CategoryNavRow(
                         tween(WinZMotion.DurationSelectionTint), label = "categoryTint"
                     )
                     Column(
-                        modifier = Modifier.widthIn(min = 48.dp).keepInViewWhen(active)
+                        modifier = Modifier.weight(1f).keepInViewWhen(active)
                             .clip(WinZShapes.Medium)
                             .selectable(active, role = Role.Tab) { onSelect(entry.key) }
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                            .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
                         Text(
                             entry.label, modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
-                            color = tint, style = MaterialTheme.typography.titleSmall,
+                            color = tint, style = labelStyle,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1
                         )
