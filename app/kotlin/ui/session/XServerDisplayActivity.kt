@@ -330,7 +330,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             isRelativeMouseMovement = input.relative
             isTapToClickEnabled = input.tap
             cursorLock = input.capture
-            ingameSidebar?.capture = cursorLock
             hideCursor = input.hideCursor
             globalCursorSpeed = input.speed / 100f
 
@@ -943,7 +942,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
         val panel = PanelPreferences(this)
-        val sidebar = IngameSidebarHost.attach(sidebarView, shortcut?.name ?: "Desktop", panel, object : PanelActions {
+        val sidebar = IngameSidebarHost.attach(sidebarView, panel, object : PanelActions {
             override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
             override fun onClose() = drawer.closeDrawers()
 
@@ -951,18 +950,6 @@ class XServerDisplayActivity : AppCompatActivity() {
                 clearSidebarTextInputFocus()
                 ingameSidebar?.let { it.configuring = !it.configuring }
                 syncTaskManagerPolling()
-            }
-
-            override fun onKeyboard() {
-                clearSidebarTextInputFocus()
-                drawer.closeDrawers()
-                AppUtils.showKeyboard(this@XServerDisplayActivity)
-            }
-
-            override fun onCapture() {
-                if (!saveInput("cursorLock", (!cursorLock).flag())) return
-                cursorLock = !cursorLock
-                ingameSidebar?.capture = cursorLock
             }
 
             override fun onPauseToggle() {
@@ -1197,6 +1184,12 @@ class XServerDisplayActivity : AppCompatActivity() {
                 }
                 controls.overlayOpacity = opacity
                 controls.invalidate()
+            }
+
+            override fun onShowKeyboard() {
+                clearSidebarTextInputFocus()
+                drawerLayout?.closeDrawers()
+                AppUtils.showKeyboard(this@XServerDisplayActivity)
             }
 
             override fun onVibration() {

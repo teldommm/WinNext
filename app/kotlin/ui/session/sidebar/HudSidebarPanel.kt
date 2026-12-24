@@ -7,7 +7,6 @@ import ui.components.SidebarInlineToggle
 import ui.components.SidebarActionRow
 import ui.components.SidebarCard
 import ui.components.SidebarGap
-import ui.components.SidebarCaption
 import ui.components.SidebarSectionTitle
 import ui.components.SidebarPanelTitle
 import ui.components.SidebarText
@@ -121,7 +120,6 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                 SidebarSectionTitle(uiStr(R.string.ui_hud_metrics))
                 Spacer(Modifier.height(4.dp))
                 HudMetricsGrid(prefs)
-                SidebarCaption("~ indicates relative CPU frequency when usage is unavailable.")
             }
         }
 

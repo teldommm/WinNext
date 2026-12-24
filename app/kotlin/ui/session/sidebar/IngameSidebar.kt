@@ -30,7 +30,6 @@ class IngameSidebarController internal constructor(internal val preferences: Pan
     var selected by mutableIntStateOf(R.id.LLSubFPS)
     var paused by mutableStateOf(false)
     var openFromLeft by mutableStateOf(preferences.left)
-    var capture by mutableStateOf(false)
     var configuring by mutableStateOf(false)
     internal val panels = mutableStateMapOf<Int, @Composable () -> Unit>()
 
@@ -40,11 +39,11 @@ class IngameSidebarController internal constructor(internal val preferences: Pan
 }
 
 internal object IngameSidebarHost {
-    fun attach(view: ComposeView, title: String, preferences: PanelPreferences, actions: PanelActions): IngameSidebarController {
+    fun attach(view: ComposeView, preferences: PanelPreferences, actions: PanelActions): IngameSidebarController {
         val controller = IngameSidebarController(preferences)
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
-            WinZOverlayTheme { IngameSidebar(controller, title, actions) }
+            WinZOverlayTheme { IngameSidebar(controller, actions) }
         }
         return controller
     }
@@ -56,7 +55,7 @@ internal fun sidebarPanelColor(): Color =
     else MaterialTheme.colorScheme.surface
 
 @Composable
-private fun IngameSidebar(controller: IngameSidebarController, title: String, actions: PanelActions) {
+private fun IngameSidebar(controller: IngameSidebarController, actions: PanelActions) {
     val shape = RoundedCornerShape(18.dp)
     val selected = if (controller.configuring) 0 else controller.selected
     val settings = controller.preferences
@@ -66,11 +65,10 @@ private fun IngameSidebar(controller: IngameSidebarController, title: String, ac
             // Blank areas must also consume touches above the game.
             .pointerInput(Unit) { }
             .background(sidebarPanelColor().copy(alpha = settings.opacity / 100f))
-            .padding(horizontal = 10.dp)
     ) {
-        PanelHeader(controller, title, actions)
+        PanelHeader(controller, actions)
         // Keep drafts and scroll positions, but only measure and place the current page.
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp)) {
             controller.panels.forEach { (id, panel) ->
                 key(id) {
                     PanelPage(selected == id) { key(panel) { panel() } }
@@ -78,6 +76,7 @@ private fun IngameSidebar(controller: IngameSidebarController, title: String, ac
             }
             PanelPage(controller.configuring) { settings.Controls() }
         }
+        PanelFooter(controller.paused, actions)
     }
 }
 

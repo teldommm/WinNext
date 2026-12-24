@@ -25,7 +25,6 @@ internal data class InputDefaults(
             speed = extra(SPEED).toIntOrNull()?.coerceIn(10, 200) ?: speed,
             mode = extra(MODE).toIntOrNull()?.takeIf { it in 0..2 } ?: mode,
             relative = flag(RELATIVE, relative),
-            capture = flag("cursorLock", capture),
             tap = flag("tapToClick", tap),
             hideCursor = flag("hideCursor", hideCursor),
             showControls = flag("showControls", showControls),
@@ -40,7 +39,7 @@ internal data class InputDefaults(
         fun Boolean.flag() = if (this) "1" else "0"
         return mapOf(
             PROFILE to profile.toString(), SPEED to speed.toString(), MODE to mode.toString(),
-            RELATIVE to relative.flag(), WARP to warp, "cursorLock" to capture.flag(),
+            RELATIVE to relative.flag(), WARP to warp,
             "tapToClick" to tap.flag(), "hideCursor" to hideCursor.flag(), "showControls" to showControls.flag(),
             "touchFeedback" to feedback.flag(), "autoHide" to autoHide.flag(), "controlsOpacity" to opacity.toString()
         )

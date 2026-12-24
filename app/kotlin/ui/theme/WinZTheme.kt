@@ -190,14 +190,7 @@ internal fun destructiveListColor(): Color =
 
 // These cards sit on top of the sidebar backdrop and use each theme's neutral tint.
 @Composable
-fun sidebarCardFillColor(): Color {
-    val colors = MaterialTheme.colorScheme
-    return when (ThemeManager.currentTheme()) {
-        ThemeType.WHITE -> colors.surface.copy(alpha = 0.45f)
-        ThemeType.BLACK -> colors.surfaceVariant.copy(alpha = 0.45f)
-        ThemeType.AMOLED -> colors.surface.copy(alpha = 0.30f)
-    }
-}
+fun sidebarCardFillColor(): Color = MaterialTheme.colorScheme.surface.copy(alpha = .88f)
 
 // One border and one divider color for the whole app (borders used to be drawn at nine
 // different outlineVariant alphas, list dividers at six). Card/field/dialog outlines use

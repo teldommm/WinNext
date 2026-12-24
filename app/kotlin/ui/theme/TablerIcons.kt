@@ -369,6 +369,17 @@ object TablerIcons {
             "M3 6 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 h-14 a2 2 0 0 1 -2 -2 l0 -12")
     }
 
+    val Activity: ImageVector by lazy {
+        icon("Activity", "M2 12 h5 l3 -8 l4 16 l3 -8 h5")
+    }
+
+    val ListDetails: ImageVector by lazy {
+        icon("ListDetails",
+            "M4 5 h1 M9 5 h11",
+            "M4 12 h1 M9 12 h11",
+            "M4 19 h1 M9 19 h11")
+    }
+
     val Gauge: ImageVector by lazy {
         icon("Gauge",
             "M3 12 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0",

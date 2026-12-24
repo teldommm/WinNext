@@ -74,6 +74,7 @@ interface InputPanelCallbacks {
     fun onEditProfiles(selectedProfileId: Int)
     /** commit = false while dragging (live preview only), true once on release (persist). */
     fun onControlsOpacity(percent: Int, commit: Boolean)
+    fun onShowKeyboard()
     fun onVibration()
     /** TouchpadView.MODE_TRACKPAD / MODE_TOUCHSCREEN / MODE_OFF (touch surface off). */
     fun onTouchMode(mode: Int)
@@ -202,6 +203,8 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             )
         }
 
+        SidebarGap()
+        SidebarActionRow(label = uiStr(R.string.ui_show_keyboard), onClick = callbacks::onShowKeyboard)
         SidebarGap()
         SidebarToggleRow(
             label = uiStr(R.string.ui_relative_mouse),
