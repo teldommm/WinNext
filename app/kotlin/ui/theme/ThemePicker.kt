@@ -2,6 +2,7 @@ package ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,12 +68,30 @@ private fun AccentPicker() {
         Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = 10.dp)) {
             Accent.entries.forEach { option ->
                 val selected = option == accent
-                Box(Modifier.weight(1f).heightIn(min = 48.dp)
-                    .semantics { contentDescription = option.name }
-                    .selectable(selected, role = Role.RadioButton) { ThemeManager.setAccent(context, option) },
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(34.dp).background(option.color(theme), CircleShape), contentAlignment = Alignment.Center) {
-                        if (selected) Icon(TablerIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+                val color = option.color(theme)
+                val progress by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = if (selected) WinZMotion.enter() else WinZMotion.exit(),
+                    label = "accentSelection"
+                )
+                Canvas(
+                    Modifier.weight(1f).heightIn(min = 48.dp)
+                        .semantics { contentDescription = option.name }
+                        .selectable(selected, role = Role.RadioButton) {
+                            if (!selected) ThemeManager.setAccent(context, option)
+                        }
+                ) {
+                    // Keep the touch target fixed while the fill contracts and the ring opens.
+                    val unit = minOf(1.dp.toPx(), size.minDimension / 48f)
+                    val t = progress
+                    drawCircle(color, radius = (17f - 3f * t) * unit)
+                    if (t > 0f) {
+                        drawCircle(
+                            color = color,
+                            radius = (16f + 3f * t) * unit,
+                            alpha = t,
+                            style = Stroke(width = 2f * unit)
+                        )
                     }
                 }
             }
