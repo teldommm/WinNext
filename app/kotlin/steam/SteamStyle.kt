@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import ui.theme.WinZSearchField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
@@ -91,7 +92,7 @@ import ui.uiStr
 ) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SteamIconTile(icon)
@@ -108,7 +109,7 @@ import ui.uiStr
 @Composable internal fun SteamToggleRow(icon: ImageVector, title: String, subtitle: String? = null, checked: Boolean, enabled: Boolean = true, onChecked: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChecked)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = rowDp(10, 5)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SteamIconTile(icon)

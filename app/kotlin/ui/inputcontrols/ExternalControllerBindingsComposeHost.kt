@@ -1,5 +1,7 @@
 package ui.inputcontrols
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -178,7 +180,7 @@ private fun ExternalControllerBindingsScreen(
                     // Same card as every other list in the app; the "button pressed" flash is the
                     // shared accent instead of the (near-white) primary.
                     Surface(
-                        modifier = Modifier.fillMaxWidth().animateItem(),
+                        modifier = Modifier.fillMaxWidth().then(rowMotion()),
                         shape = WinZShapes.Medium,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, hairlineColor())
@@ -186,7 +188,7 @@ private fun ExternalControllerBindingsScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .background(accent.copy(alpha = flash.value))
-                                .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                                .padding(start = 14.dp, end = 4.dp, top = rowDp(12, 6), bottom = rowDp(12, 6)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,7 +258,7 @@ private fun ExternalControllerBindingsScreen(
                                 callbacks.onBindingSelected(editingItem.keyCode, editingItem.type, index)
                                 editingKey = null
                             }
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                            .padding(horizontal = 12.dp, vertical = rowDp(11, 5)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(

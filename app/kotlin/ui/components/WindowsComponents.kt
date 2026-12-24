@@ -2,6 +2,8 @@
 
 package ui.components
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -84,7 +86,7 @@ fun WindowsComponentsRow(container: Container?) {
         color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(11, 6))) {
             Text(
                 uiStr(R.string.ui_windows_components),
                 style = MaterialTheme.typography.labelLarge,
@@ -266,9 +268,9 @@ private fun ColumnScope.WindowsComponentsContent(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 tonalElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth().animateItem()
+                modifier = Modifier.fillMaxWidth().then(rowMotion())
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6))) {
                     Text(component.title, style = MaterialTheme.typography.titleSmall)
                     Text(
                         component.description,

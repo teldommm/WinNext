@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.ThemeManager
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -55,6 +56,7 @@ class ControlsEditorActivity : AppCompatActivity() {
         val result = Intent().putExtra("profile_id", controller?.getProfileId() ?: -1)
         setResult(Activity.RESULT_OK, result)
         super.finish()
-        overridePendingTransition(R.anim.shared_axis_pop_enter, R.anim.shared_axis_pop_exit)
+        if (ThemeManager.reducedMotion) overridePendingTransition(0, 0)
+        else overridePendingTransition(R.anim.shared_axis_pop_enter, R.anim.shared_axis_pop_exit)
     }
 }

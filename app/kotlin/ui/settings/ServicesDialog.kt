@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.app.Activity
 import android.content.Context
@@ -431,7 +432,7 @@ private fun RepoRow(repo: DriverRepo, onRemove: () -> Unit) {
         border = BorderStroke(1.dp, hairlineColor())
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = rowDp(4, 1), bottom = rowDp(4, 1), end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {

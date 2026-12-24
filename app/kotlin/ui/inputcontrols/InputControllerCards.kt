@@ -1,5 +1,7 @@
 package ui.inputcontrols
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,11 +36,11 @@ internal fun LazyListScope.controllerItems(
 ) {
     if (controllers.isEmpty()) {
         item(key = "no-controllers") {
-            Box(Modifier.animateItem(fadeInSpec = null)) { EmptyControllers() }
+            Box(rowMotion(fadeIn = false)) { EmptyControllers() }
         }
     } else {
         items(controllers, key = { controller -> "controller-${controller.index}-${controller.name}" }) { controller ->
-            Box(Modifier.animateItem(fadeInSpec = null)) { ControllerCard(controller, callbacks) }
+            Box(rowMotion(fadeIn = false)) { ControllerCard(controller, callbacks) }
         }
     }
 }
@@ -66,7 +68,7 @@ private fun ControllerCard(controller: InputControllerItem, callbacks: InputCont
         color = MaterialTheme.colorScheme.surface,
         border = panelEdge()
     ) {
-        Row(modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(start = 14.dp, top = rowDp(10, 4), bottom = rowDp(10, 4), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(modifier = Modifier.size(42.dp), shape = WinZShapes.Large, color = MaterialTheme.colorScheme.surfaceVariant) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(TablerIcons.DeviceGamepad, null, tint = if (controller.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.app.Activity
 import android.content.Context
@@ -349,7 +350,7 @@ private fun PresetVariableRow(
                     onValueChange = { onValueChange(if (it) "1" else "0") }
                 ) else Modifier
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = rowDp(10, 5))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -401,7 +402,7 @@ private fun PresetVariableRow(
                         border = BorderStroke(1.dp, hairlineColor())
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = rowDp(11, 6)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

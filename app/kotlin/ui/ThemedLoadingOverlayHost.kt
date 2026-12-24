@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.ThemeManager
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
@@ -76,7 +77,7 @@ object ThemedLoadingOverlayHost {
         }
         // Play the exit, then detach.
         overlay.visible.targetState = false
-        view.postDelayed({ (view.parent as? ViewGroup)?.removeView(view) }, EXIT_MILLIS)
+        view.postDelayed({ (view.parent as? ViewGroup)?.removeView(view) }, if (ThemeManager.reducedMotion) 0L else EXIT_MILLIS)
     }
 
     private const val EXIT_MILLIS = 220L

@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.theme.rowDp
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
@@ -357,7 +358,7 @@ private fun ComponentList(
     contentPadding: PaddingValues = PaddingValues(bottom = 8.dp),
     header: LazyListScope.() -> Unit = {}
 ) {
-    LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(rowDp(8, 4))) {
         header()
         if (loading) {
             catalogLoadingRow()
@@ -556,7 +557,7 @@ private fun CoreComponentCard(
         color = MaterialTheme.colorScheme.surface,
         border = preferenceEdge()
     ) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 13.dp, vertical = rowDp(13, 7)), verticalAlignment = Alignment.CenterVertically) {
             Icon(TablerIcons.File, null, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -644,7 +645,7 @@ private fun ComponentCard(
         color = MaterialTheme.colorScheme.surface,
         border = preferenceEdge()
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = rowDp(12, 6))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(TablerIcons.File, null, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
@@ -706,7 +707,7 @@ private fun InstallProgressCard(label: String?, progress: Int) {
         color = MaterialTheme.colorScheme.surface,
         border = preferenceEdge()
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = rowDp(14, 8))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(TablerIcons.File, null, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
@@ -732,8 +733,8 @@ private fun InstallProgressCard(label: String?, progress: Int) {
 private fun CatalogLoadingIndicator() {
     // Keep fast loads from briefly flashing the status.
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(300)
+    LaunchedEffect(ThemeManager.reducedMotion) {
+        if (!ThemeManager.reducedMotion) delay(300)
         visible = true
     }
     AnimatedVisibility(visible, enter = fadeIn(WinZMotion.enter()), exit = fadeOut(WinZMotion.exit())) {

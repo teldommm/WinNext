@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.ThemeManager
 import ui.theme.panelEdge
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
@@ -388,7 +389,7 @@ class ControlsEditorOverlay(
 
     private fun fade(view: View, target: Float): ObjectAnimator =
         ObjectAnimator.ofFloat(view, View.ALPHA, view.alpha, target).apply {
-            duration = 120
+            duration = if (ThemeManager.reducedMotion) 0L else 120L
             start()
         }
 
@@ -505,7 +506,7 @@ class ControlsEditorOverlay(
         }
 
         panelView.animate().cancel()
-        if (animate) {
+        if (animate && !ThemeManager.reducedMotion) {
             panelView.animate().x(px).y(py).setDuration(160).start()
         } else {
             panelView.x = px

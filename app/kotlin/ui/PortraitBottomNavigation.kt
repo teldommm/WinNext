@@ -126,7 +126,7 @@ private fun RowScope.PortraitNavItem(
     )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(if (ThemeManager.reducedMotion) 0 else 100), label = "navPress")
+    val pressScale by animateFloatAsState(if (pressed && !ThemeManager.reducedMotion) 0.92f else 1f, tween(if (ThemeManager.reducedMotion) 0 else 100), label = "navPress")
 
     Column(
         modifier = Modifier

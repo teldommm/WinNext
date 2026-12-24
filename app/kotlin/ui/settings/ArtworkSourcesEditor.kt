@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ internal fun ArtworkSourcesEditor(model: SettingsModel, callbacks: SettingsCallb
     // Leaving the screen with a field still focused (back, another tab) must not drop the edit.
     DisposableEffect(Unit) { onDispose { commitLatest.value() } }
 
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ArtworkField(uiStr(R.string.ui_steamgriddb_api_key), apiKey, { apiKey = it }, ImeAction.Next, ::commit)
         ArtworkField(uiStr(R.string.ui_steamgriddb_api_url), steamGridUrl, { steamGridUrl = it }, ImeAction.Next, ::commit)
         ArtworkField(

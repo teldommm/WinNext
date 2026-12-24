@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +36,7 @@ internal fun ClassicCoreStatusCard(readyState: State<Boolean>, progressState: St
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, hairlineColor())
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = rowDp(12, 6)), verticalAlignment = Alignment.CenterVertically) {
             if (ready) {
                 Icon(TablerIcons.Check, null, Modifier.size(32.dp))
             } else {

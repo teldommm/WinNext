@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,7 +116,7 @@ private fun AudioOutputDialog(
                     apiSelected = true
                 }
                 SettingsDivider()
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(10, 5))) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(amountLabel, modifier = Modifier.weight(1f))
                         Text(amountText, color = MaterialTheme.colorScheme.primary)

@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +55,7 @@ internal fun SteamGameInfoPanel(
 
 @Composable
 private fun SteamDetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 34.dp).padding(vertical = 6.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = rowDp(34, 28)).padding(vertical = rowDp(6, 3)),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))

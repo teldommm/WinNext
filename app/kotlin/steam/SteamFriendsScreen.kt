@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -54,7 +55,7 @@ class SteamFriendsActivity : ImmersiveSteamActivity() {
                 if (friends.isEmpty()) item { Text(uiStr(R.string.steam_friends_empty), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(friends, key = { it.id }) { friend ->
                     SteamCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.5.dp), onClick = { selected = friend.id }) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(10, 5)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             SteamFriendAvatar(friend)
                             Column(Modifier.weight(1f)) {
                                 Text(friend.name, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -77,7 +78,7 @@ class SteamFriendsActivity : ImmersiveSteamActivity() {
                                 shape = WinZShapes.Medium,
                                 border = BorderStroke(1.dp, if (message.self) accent.copy(alpha = .45f) else hairlineColor())
                             ) {
-                                Text((if (message.self) uiStr(R.string.steam_chat_you) + ": " else "") + message.text, Modifier.padding(horizontal = 12.dp, vertical = 9.dp), style = MaterialTheme.typography.bodyMedium)
+                                Text((if (message.self) uiStr(R.string.steam_chat_you) + ": " else "") + message.text, Modifier.padding(horizontal = 12.dp, vertical = rowDp(9, 5)), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }

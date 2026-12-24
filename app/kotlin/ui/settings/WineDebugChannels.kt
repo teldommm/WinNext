@@ -1,5 +1,7 @@
 package ui.settings
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -62,7 +64,7 @@ internal fun WineDebugChannelsRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { dialogOpen = true }
-            .padding(horizontal = 15.dp, vertical = 12.dp),
+            .padding(horizontal = 15.dp, vertical = rowDp(12, 6)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -124,13 +126,13 @@ private fun WineDebugChannelsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .animateItem()
+                            .then(rowMotion())
                             .clickable {
                                 selected = selected.toMutableSet().apply {
                                     if (!add(channel)) remove(channel)
                                 }
                             }
-                            .padding(vertical = 3.dp),
+                            .padding(vertical = rowDp(3, 1)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(

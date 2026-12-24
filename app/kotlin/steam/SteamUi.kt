@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,8 +39,8 @@ data class SteamUiSnapshot(val signedIn: Boolean, val gameActive: Boolean, val s
 
 @Composable fun SteamDownloadPanel(state: SteamUiSnapshot) {
     if (!state.downloading) return
-    SteamCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    SteamCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = rowDp(8, 4))) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = rowDp(12, 6)), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             androidx.compose.ui.viewinterop.AndroidView(factory = { android.widget.ImageView(it).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP } },
                 update = { com.bumptech.glide.Glide.with(it).load("https://shared.steamstatic.com/store_item_assets/steam/apps/${state.id}/library_600x900_2x.jpg").into(it) },
                 modifier = Modifier.size(44.dp, 66.dp))

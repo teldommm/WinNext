@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,7 @@ internal fun ClassicWelcomeCard(icon: ImageVector, title: String, description: S
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, hairlineColor())
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = rowDp(13, 7)), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 modifier = Modifier.size(54.dp),
                 shape = WinZShapes.Medium,

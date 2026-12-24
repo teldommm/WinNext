@@ -2,6 +2,7 @@
 
 package ui.container
 
+import ui.theme.rowDp
 import ui.settings.LaunchInputFields
 import ui.settings.SettingMappedChoice
 import ui.settings.gamepadApis
@@ -168,7 +169,7 @@ private fun ContainerGeneralPage(
             RevealSection(visible = s.desktopBackground == "Image") {
                 SettingsDivider()
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = rowDp(5, 2), bottom = rowDp(5, 2)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {

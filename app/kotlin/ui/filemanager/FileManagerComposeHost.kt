@@ -1,5 +1,7 @@
 package ui.filemanager
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.Arrangement
 
 import androidx.compose.animation.AnimatedContent
@@ -149,7 +151,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                 shape = WinZShapes.Medium,
                 color = MaterialTheme.colorScheme.surface
             ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                     Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
@@ -289,7 +291,7 @@ internal fun FileBrowserList(
     val inset = if (actions == null) 4.dp else 14.dp
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->
-            Column(if (ThemeManager.reducedMotion) Modifier else Modifier.animateItem()) {
+            Column(rowMotion()) {
                 FileRow(entry, actions, onOpen, Modifier.padding(horizontal = inset, vertical = if (ThemeManager.compact) 4.dp else 10.dp))
                 HorizontalDivider(Modifier.padding(start = inset + 44.dp, end = inset), thickness = .5.dp, color = dividerColor())
             }
@@ -469,7 +471,7 @@ private fun DriveSelectorSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 13.dp),
+                            .padding(horizontal = 12.dp, vertical = rowDp(13, 7)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isScan) {

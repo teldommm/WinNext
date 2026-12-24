@@ -1,5 +1,7 @@
 package ui.settings
 
+import ui.theme.rowMotion
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -105,7 +107,7 @@ internal fun VulkanExtensionsDialog(
                 item(key = "no-match") {
                     Text(
                         uiStr(R.string.ui_no_extensions_match, query.trim()),
-                        modifier = Modifier.animateItem().padding(vertical = 16.dp),
+                        modifier = rowMotion().padding(vertical = 16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -115,12 +117,12 @@ internal fun VulkanExtensionsDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem()
+                        .then(rowMotion())
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() }
                         ) { enabled[name] = !checked }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = rowDp(10, 4)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(

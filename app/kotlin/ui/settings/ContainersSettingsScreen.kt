@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.PreferenceIcon
 import ui.theme.preferenceEdge
 import android.content.Intent
@@ -270,7 +271,7 @@ private fun ContainersSettingsScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = if (onBack == null) PaddingValues(top = 8.dp, bottom = bottomPadding)
                     else PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))
             ) {
                 items(containers, key = { it.id }) { container ->
                     SettingsContainerCard(container, onEdit, onProperties, onRun, onDuplicate, onRemove)
@@ -300,7 +301,7 @@ private fun SettingsContainerCard(
         border = preferenceEdge()
     ) {
         Column {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(14, 7)), verticalAlignment = Alignment.CenterVertically) {
                 PreferenceIcon(TablerIcons.Server)
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {

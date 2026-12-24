@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,7 +117,7 @@ internal fun DriveLettersEditor(
         RevealSection(visible = entries.isEmpty()) {
             Text(
                 uiStr(R.string.ui_no_custom_drives),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -155,7 +156,7 @@ private fun ShortcutDriveLetterRow(
     var letterMenuOpen by remember(entry.letter) { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = rowDp(8, 4)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
@@ -167,7 +168,7 @@ private fun ShortcutDriveLetterRow(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = rowDp(15, 8)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {

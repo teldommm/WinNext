@@ -1,5 +1,7 @@
 package ui.theme
 
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.ui.Modifier
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -60,4 +62,11 @@ object WinZMotion {
         fadeIn(enter(DurationM)) + scaleIn(enter(DurationM), initialScale = initialScale)
     fun dialogCardExit(targetScale: Float = 0.9f): ExitTransition =
         fadeOut(exit(DurationS)) + scaleOut(exit(DurationS), targetScale = targetScale)
+}
+
+// Skip item placement and fading entirely, including the initial frame of a new row.
+internal fun LazyItemScope.rowMotion(fadeIn: Boolean = true): Modifier = when {
+    ThemeManager.reducedMotion -> Modifier
+    fadeIn -> Modifier.animateItem()
+    else -> Modifier.animateItem(fadeInSpec = null)
 }

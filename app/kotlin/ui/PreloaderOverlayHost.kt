@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.ThemeManager
 import android.app.Activity
 import android.graphics.Bitmap
 import android.view.View
@@ -108,7 +109,7 @@ object PreloaderOverlayHost {
         // Fade out first: removing it in one frame flashed the game's first frame in.
         state.exiting = true
         state.visible.targetState = false
-        view.postDelayed({ (view.parent as? ViewGroup)?.removeView(view) }, EXIT_MILLIS)
+        view.postDelayed({ (view.parent as? ViewGroup)?.removeView(view) }, if (ThemeManager.reducedMotion) 0L else EXIT_MILLIS)
     }
 
     private const val EXIT_MILLIS = 420L
@@ -154,8 +155,10 @@ private fun LaunchScreen(state: PreloaderOverlayState) {
     val scrimAlpha by animateFloatAsState(if (overArtwork) 1f else 0f, tween(400), label = "launchScrim")
 
     // The picture and its scrim fade in over the opaque themed background.
-    val intro = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { intro.animateTo(1f, tween(520)) }
+    val intro = remember { Animatable(if (ThemeManager.reducedMotion) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (intro.value < 1f) intro.animateTo(1f, tween(520))
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Cross-fades when the picture changes or shows up late.

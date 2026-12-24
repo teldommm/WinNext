@@ -2,6 +2,7 @@
 
 package ui.shortcut
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.settings.LaunchInputFields
 import ui.settings.gamepadApis
@@ -143,7 +144,7 @@ private fun ShortcutLaunchPage(
                 SettingsDivider()
                 Row(
                     Modifier.fillMaxWidth().clickable { changeExecutable(false) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = rowDp(10, 5)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -192,7 +193,7 @@ private fun ShortcutLaunchPage(
             SettingsDivider()
             Button(
                 onClick = enterContainer,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(10, 5)),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ThemeManager.accent.dark,
                     contentColor = Color(0xFF071727)
@@ -376,7 +377,7 @@ private fun CompanionExecutableRow(path: String, onBrowse: () -> Unit, onClear: 
         Modifier.fillMaxWidth().clickable(onClick = onBrowse).padding(start = 14.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = rowDp(10, 5))) {
             Text(uiStr(R.string.ui_companion_executable), style = MaterialTheme.typography.bodyLarge)
             Crossfade(
                 targetState = path,
@@ -423,7 +424,7 @@ private fun ExecArgumentsEditor(value: String, onChanged: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     SettingsCard {
         Row(
-            Modifier.fillMaxWidth().padding(12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

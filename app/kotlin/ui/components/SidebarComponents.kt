@@ -1,5 +1,6 @@
 package ui.components
 
+import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,10 +50,10 @@ import ui.theme.hairlineColor
 import ui.theme.sidebarCardFillColor
 
 internal object SidebarDimens {
-    val CardGap = 7.dp          // vertical gap between cards/rows in a panel
+    val CardGap get() = rowDp(7, 3)          // vertical gap between cards/rows in a panel
     val TitleGap = 14.dp         // gap under the panel title
     val CardPaddingH = 14.dp
-    val CardPaddingV = 7.dp
+    val CardPaddingV get() = rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
     val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
     val FieldHeight = 44.dp

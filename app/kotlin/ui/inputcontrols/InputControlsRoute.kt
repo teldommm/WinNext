@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.ThemeManager
 import android.content.Intent
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -289,7 +290,8 @@ internal class InputControlsScreenState(
         intent.putExtra("profile_id", profile.id)
         openEditor(intent)
         @Suppress("DEPRECATION")
-        activity.overridePendingTransition(R.anim.shared_axis_enter, R.anim.shared_axis_exit)
+        if (ThemeManager.reducedMotion) activity.overridePendingTransition(0, 0)
+        else activity.overridePendingTransition(R.anim.shared_axis_enter, R.anim.shared_axis_exit)
     }
 
     override fun onOpenController(index: Int) {
@@ -301,7 +303,8 @@ internal class InputControlsScreenState(
         intent.putExtra("controller_id", controller.id)
         activity.startActivity(intent)
         @Suppress("DEPRECATION")
-        activity.overridePendingTransition(R.anim.shared_axis_enter, R.anim.shared_axis_exit)
+        if (ThemeManager.reducedMotion) activity.overridePendingTransition(0, 0)
+        else activity.overridePendingTransition(R.anim.shared_axis_enter, R.anim.shared_axis_exit)
     }
 
     override fun onToggleControllerBlocked(index: Int) {

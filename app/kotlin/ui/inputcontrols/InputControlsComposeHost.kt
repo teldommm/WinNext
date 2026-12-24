@@ -113,7 +113,7 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         }
         item("editor") {
             Button(onClick = callbacks::onOpenEditor, enabled = selected != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = WinZShapes.Medium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = rowDp(52, 48)), shape = WinZShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor())) {
                 Icon(TablerIcons.DeviceGamepad2, null)
                 Spacer(Modifier.width(10.dp))
@@ -201,8 +201,8 @@ private fun ProfileActionsSheet(
 @Composable
 private fun ProfileMenuItem(icon: ImageVector, label: String, danger: Boolean = false, onClick: () -> Unit) {
     val tint = if (danger) destructiveColor() else MaterialTheme.colorScheme.onSurface
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = 20.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = rowDp(52, 48)).clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 20.dp, vertical = rowDp(10, 5)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint)
         Text(label, color = tint, style = MaterialTheme.typography.bodyLarge)
@@ -216,7 +216,7 @@ private fun ProfileChoice(selected: Int, options: Map<Int, String>, select: (Int
         Row(
             Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 56.dp)
                 .clickable(role = Role.DropdownList) { expanded = true }
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = rowDp(8, 4)),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             PreferenceIcon(TablerIcons.DeviceGamepad2)

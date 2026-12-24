@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.theme.rowDp
 import ui.theme.WinZSearchField
 import ui.theme.PreferenceDivider
 import ui.theme.preferenceEdge
@@ -506,8 +507,8 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
     }
 }
 
-private val LibraryRowHeight = 92.dp
-private val LibraryRowSpacing = 6.dp
+private val LibraryRowHeight get() = rowDp(92, 76)
+private val LibraryRowSpacing get() = rowDp(6, 3)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -552,7 +553,7 @@ private fun CompactArtworkCard(
         ) {
             LibraryAvatar(
                 item, cb,
-                Modifier.size(68.dp).clip(WinZShapes.Small)
+                Modifier.size(rowDp(68, 56)).clip(WinZShapes.Small)
             )
             Spacer(Modifier.width(13.dp))
             LibraryGameLabels(item, Modifier.weight(1f), listRow = true)

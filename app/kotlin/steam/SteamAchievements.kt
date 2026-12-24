@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import android.content.Context
 import android.view.Gravity
 import android.view.ViewGroup
@@ -108,7 +109,7 @@ object SteamAchievements {
                     overlay = view
                     view.setContent { WinZTheme {
                         Surface(shape = WinZShapes.Medium, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, hairlineColor()), modifier = Modifier.padding(12.dp)) {
-                            Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.padding(horizontal = 14.dp, vertical = rowDp(14, 7)), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 TablerIcons.Trophy.let { Icon(it, null, Modifier.size(20.dp), tint = controlAccentColor()) }
                                 Text(message, style = MaterialTheme.typography.titleSmall)
                             }

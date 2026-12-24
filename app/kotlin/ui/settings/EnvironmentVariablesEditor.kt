@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -250,7 +251,7 @@ private fun EnvironmentVariableRow(
 ) {
     val known = specFor(row.name)
     val spec = known ?: EnvVariableSpec(row.name, EnvValueKind.TEXT)
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = rowDp(5, 2))) {
         Row(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -425,7 +426,7 @@ private fun AddEnvironmentVariableDialog(
                         value = customName,
                         onValueChange = { customName = it },
                         label = { Text(uiStr(R.string.ui_name)) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(6, 3)),
                         maxLines = 4,
                         supportingText = if (bulk) { { Text(uiStr(R.string.ui_pasted_list_variable_s, custom.size)) } } else null
                     )
@@ -434,13 +435,13 @@ private fun AddEnvironmentVariableDialog(
                             value = customValue,
                             onValueChange = { customValue = it },
                             label = { Text(uiStr(R.string.ui_value)) },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(6, 3)),
                             maxLines = 4,
                         )
                     } else if (custom.isNotEmpty()) {
                         SettingsCard {
                             custom.forEachIndexed { i, e ->
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(7, 4))) {
                                     Text(e.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false))
                                     Text(" = ${e.value}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,

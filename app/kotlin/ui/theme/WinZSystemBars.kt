@@ -73,4 +73,12 @@ fun DialogSystemBarsPolicy() {
     val view = LocalView.current
     val window = ((view as? DialogWindowProvider) ?: (view.parent as? DialogWindowProvider))?.window
     ApplySystemBarsPolicy(window)
+    val reduced = ThemeManager.reducedMotion
+    DisposableEffect(window, reduced) {
+        val style = window?.attributes?.windowAnimations
+        if (reduced) window?.setWindowAnimations(0)
+        onDispose {
+            if (reduced && style != null) window?.setWindowAnimations(style)
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package platform
 
+import ui.theme.WindowMotion
 import android.app.Application
 import android.content.Intent
 import input.gamepad.ExternalController
@@ -23,6 +24,7 @@ class App : Application(), NotificationHost {
 
     override fun onCreate() {
         super.onCreate()
+        WindowMotion.install(this)
         ExternalController.initializeDevicePreferences(this)
         UiStrings.install(this)
         ForegroundActivityTracker.install(this)

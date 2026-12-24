@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.theme.WinZNumberField
 import ui.theme.preferenceEdge
@@ -431,7 +432,7 @@ private fun WallpaperPreview() {
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(8, 4)),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = preferenceEdge()
@@ -743,7 +744,7 @@ internal fun SettingText(
         value = value,
         onValueChange = onChanged,
         label = { Text(label) },
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)),
         minLines = minLines,
         maxLines = if (minLines > 1) 5 else 1,
         keyboardOptions = KeyboardOptions(imeAction = if (minLines > 1) ImeAction.Default else ImeAction.Done),
@@ -777,7 +778,7 @@ internal fun ResolutionField(
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         WinZNumberField(

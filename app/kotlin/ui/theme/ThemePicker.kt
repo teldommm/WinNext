@@ -61,11 +61,11 @@ private fun AccentPicker() {
     val theme = ThemeManager.currentTheme()
     val accent = ThemeManager.accent
     PreferenceGroup {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = rowDp(14, 8))) {
             Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
-        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = 10.dp)) {
+        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = rowDp(10, 4))) {
             Accent.entries.forEach { option ->
                 val selected = option == accent
                 val color = option.color(theme)
@@ -131,7 +131,7 @@ private fun ThemeChoices(
             }
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(rowDp(9, 5))) {
             for (theme in themes) {
                 ThemeChoiceRow(
                     theme = theme,
@@ -168,7 +168,7 @@ private fun ThemeChoiceRow(
         tonalElevation = 0.dp
     ) {
         Row(
-            modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ThemePreview(preview)

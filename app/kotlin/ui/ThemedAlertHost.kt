@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
@@ -266,7 +267,7 @@ object ThemedAlertHost {
                         contentColor = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = rowDp(12, 6)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (item.iconRes != 0) {
@@ -346,7 +347,7 @@ object ThemedAlertHost {
                                     onValueChange = { checked[index] = it }
                                 )
                                 .heightIn(min = 48.dp)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = rowDp(8, 4)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(entries[index], Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)

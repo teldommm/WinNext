@@ -1,5 +1,7 @@
 package ui
 
+import ui.theme.rowDp
+import ui.theme.ThemeManager
 import ui.theme.WinZTextField
 import ui.theme.panelEdge
 import android.app.Activity
@@ -175,7 +177,8 @@ private fun DebugLogContent(
     }
     LaunchedEffect(searchOpen, lines.size, state.paused) {
         if (!searchOpen && !state.paused && lines.isNotEmpty()) {
-            liveListState.animateScrollToItem(lines.lastIndex)
+            if (ThemeManager.reducedMotion) liveListState.scrollToItem(lines.lastIndex)
+            else liveListState.animateScrollToItem(lines.lastIndex)
         }
     }
 
@@ -257,7 +260,7 @@ private fun DebugLogContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(if (index % 2 != 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f) else Color.Transparent)
-                            .padding(vertical = 3.dp, horizontal = 4.dp)
+                            .padding(vertical = rowDp(3, 1), horizontal = 4.dp)
                     )
                 }
             }

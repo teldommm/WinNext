@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -102,7 +103,7 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
 
     ThemedDialog(onDismissRequest = onDismiss) {
         ThemedDialogTitle(uiStr(R.string.ui_container_properties), leading = { Icon(TablerIcons.Database, null) })
-        ThemedDialogScrollBody(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ThemedDialogScrollBody(verticalArrangement = Arrangement.spacedBy(rowDp(14, 7))) {
             Text(
                 container.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -131,7 +132,7 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))) {
                         StorageValue(uiStr(R.string.ui_drive_c), driveSize)
                         StorageValue(uiStr(R.string.ui_cache), cacheSize)
                         StorageValue(uiStr(R.string.ui_total), totalSize, emphasize = true)

@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.rowDp
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import android.widget.ImageView
@@ -307,7 +308,7 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
 
 @Composable private fun SteamAccountCard(profile: JSONObject, connected: Boolean, games: Int, installed: Int) {
     SteamCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val hash = profile.optString("avatarHash")
             if (hash.matches(Regex("[a-fA-F0-9]{40}")) && hash.any { it != '0' }) SteamArt("https://avatars.akamai.steamstatic.com/${hash}_medium.jpg", Modifier.size(40.dp).clip(WinZShapes.Small))
             else SteamIconTile(TablerIcons.BrandSteam)

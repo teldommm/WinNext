@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +64,7 @@ internal fun PresetChoiceRow(
             color = androidx.compose.ui.graphics.Color.Transparent
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, top = 11.dp, bottom = 11.dp),
+                Modifier.fillMaxWidth().padding(start = 14.dp, top = rowDp(11, 6), bottom = rowDp(11, 6)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsRowIcon(icon)
@@ -161,7 +162,7 @@ internal fun PresetChoiceRow(
                             color = if (isSelected) accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(13, 7)),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(

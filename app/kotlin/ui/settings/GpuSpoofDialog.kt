@@ -2,6 +2,7 @@
 
 package ui.settings
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,7 @@ internal fun GpuSpoofSettingRow(
         color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(11, 6))) {
             Text(uiStr(R.string.ui_gpu_spoof), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 summary,

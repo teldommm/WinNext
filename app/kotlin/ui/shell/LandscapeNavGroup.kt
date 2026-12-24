@@ -1,5 +1,6 @@
 package ui.shell
 
+import ui.theme.ThemeManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
@@ -165,7 +166,7 @@ private fun NavCell(
     )
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(100), label = "landscapeNavPress")
+    val scale by animateFloatAsState(if (pressed && !ThemeManager.reducedMotion) 0.92f else 1f, tween(100), label = "landscapeNavPress")
 
     Row(
         modifier = Modifier

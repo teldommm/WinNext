@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.theme.rowDp
 import ui.theme.preferenceEdge
 import ui.theme.PreferenceDivider
 import ui.theme.PreferenceGroup
@@ -597,7 +598,7 @@ private fun DetailStats(entries: List<StatEntry>, columns: Int, onArtwork: Boole
                             color = MaterialTheme.colorScheme.surface,
                             border = preferenceEdge()
                         ) {
-                            Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 7.dp)) {
+                            Box(Modifier.heightIn(min = rowDp(52, 48)).padding(horizontal = 10.dp, vertical = rowDp(7, 4))) {
                                 DetailStatContent(entry, labelColor, valueColor, 16.sp)
                             }
                         }
@@ -639,7 +640,7 @@ internal fun DetailAction(item: DetailActionItem, modifier: Modifier) {
         contentColor = tint
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = rowDp(54, 48)).padding(horizontal = 14.dp, vertical = rowDp(8, 4)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(item.icon, null, Modifier.size(21.dp),

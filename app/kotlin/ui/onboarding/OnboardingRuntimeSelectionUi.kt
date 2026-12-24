@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,7 @@ internal fun OnboardingRuntimeSelectionScreen(
                     contentColor = if (selected == id) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     border = BorderStroke(1.dp, if (selected == id) accent else MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = rowDp(14, 7)), verticalAlignment = Alignment.CenterVertically) {
                         Icon(TablerIcons.DeviceLaptop, null, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.size(12.dp))
                         Column(Modifier.weight(1f)) {

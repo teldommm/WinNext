@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.theme.WindowMotion
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.util.LruCache
@@ -90,7 +91,7 @@ internal fun Modifier.kenBurns(
     phase: Float = 0f,
     strength: Float = 1f
 ): Modifier {
-    if (!LocalArtworkMotion.current || strength <= 0f) return this
+    if (WindowMotion.scaleFactor == 0f || !LocalArtworkMotion.current || strength <= 0f) return this
     val paused = LocalArtworkMotionPaused.current
     val clock = remember { Animatable(0f) }
     LaunchedEffect(paused, periodMs) {

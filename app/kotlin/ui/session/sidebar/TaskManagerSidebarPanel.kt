@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import ui.theme.rowDp
 import ui.components.SidebarActionItem
 import ui.components.SidebarMenu
 import ui.components.SidebarActionRow
@@ -198,7 +199,7 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 62.dp)
+            .heightIn(min = rowDp(62, 52))
             .clip(shape)
             .background(sidebarCardFillColor())
             .border(BorderStroke(1.dp, hairlineColor()), shape)
@@ -225,7 +226,7 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
 
         // Memory moved from its own 72dp column onto the PID line, so the name gets the full
         // width; long names wrap to a second line instead of ending in "…".
-        Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(vertical = rowDp(8, 4))) {
             Text(
                 text = row.displayName,
                 maxLines = 2,

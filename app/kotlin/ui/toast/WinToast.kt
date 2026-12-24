@@ -1,5 +1,6 @@
 package ui.toast
 
+import ui.theme.ThemeManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -206,7 +207,7 @@ object WinToast {
             mainHandler.postDelayed({
                 runCatching { if (popup.isShowing) popup.dismiss() }
                 if (activeRef?.get() === popup) activeRef = null
-            }, EXIT_ANIM_MS)
+            }, if (ThemeManager.reducedMotion) 0L else EXIT_ANIM_MS)
         }
         dismissRunnable = dismiss
         mainHandler.postDelayed(dismiss, durationMs)

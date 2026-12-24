@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -235,7 +236,7 @@ internal fun AppearanceRow(
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = rowDp(10, 5)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

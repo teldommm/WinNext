@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.ThemeManager
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -881,13 +882,15 @@ class InputControlsView(context: Context) : View(context), SessionInput {
         if (!isAutoHideActive() || concealed || elementHeld) return
         concealed = true
         animate().cancel()
-        animate().alpha(0f).setDuration(AUTO_HIDE_FADE_OUT_MS).start()
+        if (ThemeManager.reducedMotion) alpha = 0f
+        else animate().alpha(0f).setDuration(AUTO_HIDE_FADE_OUT_MS).start()
     }
 
     private fun reveal() {
         concealed = false
         animate().cancel()
-        animate().alpha(1f).setDuration(AUTO_HIDE_FADE_IN_MS).start()
+        if (ThemeManager.reducedMotion) alpha = 1f
+        else animate().alpha(1f).setDuration(AUTO_HIDE_FADE_IN_MS).start()
     }
 
     private fun resetAutoHide() {
@@ -1324,7 +1327,7 @@ class InputControlsView(context: Context) : View(context), SessionInput {
         val startY = dragStartY
 
         elementSettleAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = SETTLE_DURATION_MS
+            duration = if (ThemeManager.reducedMotion) 0L else SETTLE_DURATION_MS
             interpolator = DecelerateInterpolator()
             addUpdateListener { animation ->
                 val t = animation.animatedValue as Float
@@ -1369,7 +1372,7 @@ class InputControlsView(context: Context) : View(context), SessionInput {
         val fromX = cursorX
         val fromY = cursorY
         cursorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = SETTLE_DURATION_MS
+            duration = if (ThemeManager.reducedMotion) 0L else SETTLE_DURATION_MS
             interpolator = DecelerateInterpolator()
             addUpdateListener { animation ->
                 val t = animation.animatedValue as Float

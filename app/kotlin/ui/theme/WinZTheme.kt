@@ -1,5 +1,6 @@
 package ui.theme
 
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.ui.graphics.compositeOver
 import android.app.Activity
 import android.content.Context
@@ -108,6 +109,10 @@ internal enum class Accent(val dark: Color, val light: Color) {
 
     fun color(theme: ThemeType) = if (theme == ThemeType.WHITE) light else dark
 }
+
+// Read during composition so open sheets and retained tabs respond without being recreated.
+internal fun rowDp(regular: Int, compact: Int): Dp =
+    (if (ThemeManager.compact) compact else regular).dp
 
 object ThemeManager {
     private val accentState = mutableStateOf(Accent.Azure)
@@ -239,6 +244,7 @@ fun ThemedDialog(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
+        DialogSystemBarsPolicy()
         ThemedDialogSurface(modifier, cardWidth, content)
     }
 }
@@ -429,13 +435,22 @@ private val AppShapes = Shapes(
 )
 
 @Composable
+private fun ThemedContent(colors: ColorScheme, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
+        // Android ripples are drawn outside the Compose animation clock.
+        val ripple = if (ThemeManager.reducedMotion) null else LocalRippleConfiguration.current
+        CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
+    }
+}
+
+@Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val theme = ThemeManager.currentTheme()
     val colors = winLiteColorScheme(theme)
     ConfigureComposeHostFocus()
     HideSystemBars(theme)
     ApplyWindowBackground(colors)
-    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
+    ThemedContent(colors) {
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
         Surface(
@@ -486,7 +501,7 @@ fun WinZTheme(content: @Composable () -> Unit) = AppTheme(content)
 fun WinZOverlayTheme(content: @Composable () -> Unit) {
     val theme = ThemeManager.currentTheme()
     val colors = winLiteColorScheme(theme)
-    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
+    ThemedContent(colors) {
         CompositionLocalProvider(LocalContentColor provides colors.onSurface) { content() }
     }
 }

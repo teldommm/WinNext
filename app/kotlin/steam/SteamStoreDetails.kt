@@ -1,5 +1,7 @@
 package steam
 
+import ui.theme.rowDp
+import ui.theme.ThemeManager
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import android.content.Intent
@@ -166,7 +168,12 @@ internal fun SteamStoreDetails(
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         SelectionTabs(tabs.mapIndexed { index, title -> SelectionTab(index, title) }, tab, contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
         val scroll = rememberScrollState()
-        LaunchedEffect(tab) { if (scroll.value > 0) scroll.animateScrollTo(0, tween(200)) }
+        LaunchedEffect(tab) {
+            if (scroll.value > 0) {
+                if (ThemeManager.reducedMotion) scroll.scrollTo(0)
+                else scroll.animateScrollTo(0, tween(200))
+            }
+        }
         // The tab body is cross-faded; the box around it follows the new height smoothly instead of jumping.
         Box(Modifier.fillMaxWidth().animateContentSize(tween(240, easing = FastOutSlowInEasing)).heightIn(min = 96.dp, max = 270.dp).verticalScroll(scroll)) {
           AnimatedContent(
@@ -176,7 +183,7 @@ internal fun SteamStoreDetails(
           ) { page ->
            Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = if (page == 0) Arrangement.Top else Arrangement.spacedBy(10.dp)
+            verticalArrangement = if (page == 0) Arrangement.Top else Arrangement.spacedBy(rowDp(10, 5))
            ) {
             when (page) {
                 0 -> {

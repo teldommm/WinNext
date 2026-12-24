@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -454,7 +455,7 @@ private fun ToggleRow(title: String, checked: Boolean, subtitle: String? = null,
 private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, onRemove: (String) -> Unit) {
     GroupCard {
         choices.forEachIndexed { index, choice ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(9, 4)), verticalAlignment = Alignment.CenterVertically) {
                 Icon(TablerIcons.Music, null)
                 Spacer(Modifier.width(10.dp))
                 Text(choice.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -464,7 +465,7 @@ private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, o
         }
         Button(
             onClick = onInstall,
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(12, 6)),
             colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) {
             Icon(TablerIcons.Plus, null)
