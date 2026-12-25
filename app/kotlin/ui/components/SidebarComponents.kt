@@ -34,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -172,12 +174,20 @@ internal fun SidebarInlineToggle(
     onCheckedChange: (Boolean) -> Unit,
     labelStyle: TextStyle = SidebarText.row()
 ) {
+    val rippleInset = SidebarDimens.CardPaddingH / 2
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = SidebarDimens.InlineRowHeight)
+            // Extend the ripple into the card padding while keeping the label and switch aligned.
+            .layout { measurable, constraints ->
+                val extra = rippleInset.roundToPx()
+                val row = measurable.measure(constraints.offset(horizontal = 2 * extra))
+                layout(row.width - 2 * extra, row.height) { row.placeRelative(-extra, 0) }
+            }
             .clip(sidebarFieldShape())
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = rippleInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
