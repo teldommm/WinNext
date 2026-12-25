@@ -204,8 +204,6 @@ internal fun SettingsScreen(
                                 PageRow(TablerIcons.BrandSteam, "Steam", "Integration, account and downloads") {
                                     context.startActivity(android.content.Intent(context, SteamActivity::class.java))
                                 }
-                                PreferenceDivider()
-                                PageRow(PreferencePage.Sound, navigate = onOpenPage)
                             }
                         }
                         item("advanced") { SectionTitle("Advanced") }
@@ -217,12 +215,6 @@ internal fun SettingsScreen(
                                 PreferenceDivider()
                                 PageRow(TablerIcons.InfoCircle, "About", "App information and credits") { activity?.showAboutDialog() }
                             }
-                        }
-                    }
-                    PreferencePage.Sound -> {
-                        item("sound-title") { SectionTitle("Soundfonts") }
-                        item("soundfonts") {
-                            SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
                         }
                     }
                     PreferencePage.Presets -> {
@@ -307,6 +299,10 @@ internal fun SettingsScreen(
                                 ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
                             }
                         }
+                        item("sound-title") { SectionTitle("MIDI SoundFonts") }
+                        item("soundfonts") {
+                            SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
+                        }
                     }
                     PreferencePage.Diagnostics -> {
                         item("logs-title") { SectionTitle(stringResource(R.string.logs)) }
@@ -380,8 +376,7 @@ internal fun SettingsScreen(
 internal enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
     Presets("Emulation presets", "Manage Box64 and FEXCore presets", TablerIcons.Cpu),
     Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
-    Sound("Sound", "SoundFonts and MIDI", TablerIcons.Music),
-    System("System", "XServer, input and experimental features", TablerIcons.Cpu),
+    System("System", "XServer, input, MIDI and experimental features", TablerIcons.Cpu),
     Diagnostics("Diagnostics", "Logs, Wine debug and ImageFS", TablerIcons.Bug),
 }
 
