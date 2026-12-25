@@ -283,6 +283,10 @@ internal fun SettingsScreen(
                                 ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
                             }
                         }
+                        item("sound-title") { SectionTitle("MIDI SoundFonts") }
+                        item("soundfonts") {
+                            SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
+                        }
                         item("experimental-title") { SectionTitle(stringResource(R.string.experimental)) }
                         item("experimental") {
                             GroupCard {
@@ -298,10 +302,6 @@ internal fun SettingsScreen(
                                 GroupDivider()
                                 ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
                             }
-                        }
-                        item("sound-title") { SectionTitle("MIDI SoundFonts") }
-                        item("soundfonts") {
-                            SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
                         }
                     }
                     PreferencePage.Diagnostics -> {
