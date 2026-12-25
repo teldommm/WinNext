@@ -3,11 +3,13 @@ package ui.theme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,19 +33,22 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 
 @Immutable
-data class CategoryNavEntry(val key: String, val label: String)
+data class CategoryNavEntry(
+    val key: String,
+    val label: String = key,
+    val icon: ImageVector = editorCategoryIcon(key)
+)
 
-private val CategoryNavEntry.icon: ImageVector
-    get() = when (key) {
-        "General" -> TablerIcons.AdjustmentsHorizontal
-        "Video" -> TablerIcons.DeviceDesktop
-        "Compatibility" -> TablerIcons.Puzzle
-        "Input" -> TablerIcons.DeviceGamepad2
-        "Storage" -> TablerIcons.HardDrive
-        "Environment" -> TablerIcons.Terminal
-        "Advanced" -> TablerIcons.Settings
-        else -> TablerIcons.Adjustments
-    }
+private fun editorCategoryIcon(key: String): ImageVector = when (key) {
+    "General" -> TablerIcons.AdjustmentsHorizontal
+    "Video" -> TablerIcons.DeviceDesktop
+    "Compatibility" -> TablerIcons.Puzzle
+    "Input" -> TablerIcons.DeviceGamepad2
+    "Storage" -> TablerIcons.HardDrive
+    "Environment" -> TablerIcons.Terminal
+    "Advanced" -> TablerIcons.Settings
+    else -> TablerIcons.Adjustments
+}
 
 @Composable
 fun CategoryNavColumn(
@@ -64,6 +69,7 @@ fun CategoryNavRow(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (entries.isEmpty()) return
     val indicator = rememberSlidingPillState()
     val accent = controlAccentColor()
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -74,7 +80,7 @@ fun CategoryNavRow(
         val widest = entries.maxOfOrNull {
             measurer.measure(it.label, style = boldStyle, softWrap = false, maxLines = 1).size.width
         } ?: 0
-        val minCell = maxOf(80.dp, with(LocalDensity.current) { widest.toDp() } + 4.dp)
+        val minCell = maxOf(80.dp, with(LocalDensity.current) { widest.toDp() } + 12.dp)
         val rowWidth = maxOf(maxWidth, minCell * entries.size)
         SlidingPillHost(
             indicator, selected, color = accent, cornerRadius = 2.dp,
@@ -91,7 +97,9 @@ fun CategoryNavRow(
                         modifier = Modifier.weight(1f).keepInViewWhen(active)
                             .clip(WinZShapes.Medium)
                             .selectable(active, role = Role.Tab) { onSelect(entry.key) }
+                            .heightIn(min = 68.dp)
                             .padding(vertical = 6.dp),
+                        verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
@@ -99,7 +107,7 @@ fun CategoryNavRow(
                             entry.label, modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
                             color = tint, style = labelStyle,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1
+                            softWrap = false, maxLines = 1
                         )
                         Spacer(Modifier.size(20.dp, 3.dp).slidingPillTarget(indicator, entry.key))
                     }

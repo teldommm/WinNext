@@ -1,8 +1,8 @@
 package ui.onboarding
 
 import ui.theme.rowDp
-import ui.theme.SelectionTab
-import ui.theme.SelectionTabs
+import ui.theme.CategoryNavEntry
+import ui.theme.CategoryNavRow
 import ui.theme.preferenceEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -80,7 +80,14 @@ private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIE
 private val bundledRuntimeName = ProtonPackageManager.TITLE
 
 private val componentCategories = listOf(
-    "Recommended", "Wine & Proton", "DXVK", "VKD3D", "FEXCore", "Box64", "WOWBox64", "AdrenoTools"
+    CategoryNavEntry("Recommended", icon = TablerIcons.Star),
+    CategoryNavEntry("Wine & Proton", icon = TablerIcons.WineGlass),
+    CategoryNavEntry("DXVK", icon = TablerIcons.Cube),
+    CategoryNavEntry("VKD3D", icon = TablerIcons.Layers),
+    CategoryNavEntry("FEXCore", icon = TablerIcons.Cpu),
+    CategoryNavEntry("Box64", icon = TablerIcons.Terminal),
+    CategoryNavEntry("WOWBox64", icon = TablerIcons.StackFront),
+    CategoryNavEntry("AdrenoTools", icon = TablerIcons.DeviceDesktop)
 )
 
 private val latestRecommendedTypes = setOf("DXVK", "VKD3D", "FEXCore", "Box64", "WOWBox64")
@@ -188,7 +195,7 @@ internal fun OnboardingComponentsScreen(
     LaunchedEffect(revealType) {
         val type = revealType ?: return@LaunchedEffect
         val target = if (type == "Wine" || type == "Proton") "Wine & Proton" else type
-        if (target in componentCategories) category = target
+        if (componentCategories.any { it.key == target }) category = target
         onRevealHandled()
     }
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
@@ -216,7 +223,7 @@ internal fun OnboardingComponentsScreen(
         if (landscape) {
             // Landscape: height is the scarce axis, so the list owns the whole width and everything
             // else is packed above it — title/subtitle and the source card share one header row,
-            // category chips get a full-width row (all 8 visible on most phones), and the bundled
+            // categories share one scrollable row, and the bundled
             // runtime and local-install progress ride at the top of the list
             // instead of a fixed side column (which used to clip at the bottom on phones).
             LandscapeComponentsHeader(
@@ -230,7 +237,7 @@ internal fun OnboardingComponentsScreen(
             )
             // 12dp under the 64dp header, like the Containers list: first content row at 76dp.
             Spacer(Modifier.height(12.dp))
-            CategorySelector(category, contentPadding = PaddingValues(horizontal = 22.dp)) { category = it }
+            CategoryNavRow(componentCategories, category, { category = it }, Modifier.padding(horizontal = 14.dp))
             Spacer(Modifier.height(10.dp))
             ComponentList(
                 visible,
@@ -300,7 +307,7 @@ internal fun OnboardingComponentsScreen(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    CategorySelector(category) { category = it }
+                    CategoryNavRow(componentCategories, category, { category = it })
                     if (showBundled) {
                         Spacer(Modifier.height(10.dp))
                         CoreComponentCard(
@@ -529,16 +536,6 @@ private fun LandscapeComponentsHeader(
     }
 }
 
-
-@Composable
-private fun CategorySelector(
-    selected: String,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    select: (String) -> Unit
-) {
-    SelectionTabs(componentCategories.map { SelectionTab(it, it) }, selected,
-        contentPadding = contentPadding, onSelect = select)
-}
 
 @Composable
 private fun CoreComponentCard(

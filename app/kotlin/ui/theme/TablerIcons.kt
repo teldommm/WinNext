@@ -459,6 +459,24 @@ object TablerIcons {
             "M8 10 l-4 2 l8 4 l8 -4 l-4 -2")
     }
 
+    val WineGlass: ImageVector by lazy {
+        icon("WineGlass",
+            "M7 3 h10 l1 6 a6 6 0 0 1 -12 0 Z",
+            "M6 9 h12 M12 15 v6 M8 21 h8")
+    }
+
+    val Cube: ImageVector by lazy {
+        icon("Cube",
+            "M12 2 l9 5 v10 l-9 5 l-9 -5 v-10 Z",
+            "M3 7 l9 5 l9 -5 M12 12 v10")
+    }
+
+    val Layers: ImageVector by lazy {
+        icon("Layers",
+            "M12 3 l10 5 l-10 5 l-10 -5 Z",
+            "M2 12 l10 5 l10 -5 M2 16 l10 5 l10 -5")
+    }
+
     val Star: ImageVector by lazy {
         icon("Star",
             "M12 17.75 l-6.172 3.245 l1.179 -6.873 l-5 -4.867 l6.9 -1 l3.086 -6.253 l3.086 6.253 l6.9 1 l-5 4.867 l1.179 6.873 l-6.158 -3.245")
