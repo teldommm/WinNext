@@ -305,9 +305,10 @@ internal class GameLaunchPreparation(
         @JvmStatic
         fun saveProgress(context: Context, shortcut: Shortcut?, backup: Boolean) {
             if (!SaveRegistry.finishSession(context)) return
-            if (!backup || shortcut == null || !GameSaveManager.shouldAutoBackup(shortcut)) return
+            if (!backup || shortcut == null || !GameSaveManager.isAutoBackupEnabled(shortcut)) return
             val result = GameSaveManager.backup(shortcut, true)
-            if (result.ok) Log.i(TAG, "Auto backup completed: ${result.fileCount} files")
+            if (result.ok && result.path == null) Log.i(TAG, "Auto backup unchanged")
+            else if (result.ok) Log.i(TAG, "Auto backup completed: ${result.fileCount} files")
             else Log.w(TAG, "Auto backup skipped/failed: ${result.error}")
         }
     }

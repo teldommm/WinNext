@@ -16,11 +16,11 @@ namespace files::zip {
 // same behavior as the JNI wrappers and let WinLite Core own save management.
 SAVE_ARCHIVE_API int backupSave(std::string_view profile,
                                        const std::vector<std::string>& roots,
-                                       std::string_view output, bool skipUnchanged, bool rememberFingerprint);
+                                       std::string_view output, std::string_view cache, bool skipUnchanged, bool rememberFingerprint);
 
 SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
-                                        std::string_view input, std::string_view game, bool restrictRoots = false);
+                                        std::string_view input, std::string_view game, std::string_view cache, bool restrictRoots);
 
 SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,

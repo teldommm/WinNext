@@ -81,9 +81,6 @@ object GameSaveManager {
         else shortcut.saveOptions(EXTRA_AUTO_BACKUP to "0")
 
     @JvmStatic
-    fun shouldAutoBackup(shortcut: Shortcut): Boolean = isAutoBackupEnabled(shortcut)
-
-    @JvmStatic
     fun listBackups(shortcut: Shortcut): List<File> = getGameDir(shortcut)?.let { listBackups(it) }.orEmpty()
 
     // File paths cross JNI as standard UTF-8, including supplementary characters.

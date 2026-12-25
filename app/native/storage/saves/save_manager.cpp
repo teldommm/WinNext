@@ -1,6 +1,7 @@
 #include "save_manager.h"
 
 #include <algorithm>
+#include <sys/file.h>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <system_error>
 #include <utility>
 
+#include "storage/files/native_io.h"
 #include "storage/files/save_archive.h"
 #include "save_rules.h"
 
@@ -320,17 +322,21 @@ std::vector<std::string> liveRoots(std::string_view profile, const std::vector<s
     return live;
 }
 
-void prune(std::string_view directory, BackupKind kind, int keep, std::string_view protect) {
+void prune(std::string_view directory, BackupKind kind, int keep, const fs::path& created,
+           std::string_view protect) {
     const auto kindName = kind == BackupKind::Automatic ? "auto"
             : kind == BackupKind::BeforeRestore ? "before-restore" : "manual";
     const auto names = listBackups(directory);
     const fs::path protectedPath = protect.empty()
             ? fs::path{} : fs::path(std::string(protect)).lexically_normal();
-    int kept = 0;
+    // A FAT timestamp tie or clock rollback must not evict the ZIP we just committed.
+    int kept = 1;
+    if (!protect.empty() && backupKind(protectedPath.filename().string()) == kindName &&
+        std::find(names.begin(), names.end(), protectedPath.filename().string()) != names.end()) ++kept;
     for (const auto& name : names) {
         if (backupKind(name) != kindName) continue;
         const fs::path candidate = fs::path(std::string(directory)) / name;
-        if (!protect.empty() && candidate.lexically_normal() == protectedPath) continue;
+        if (candidate == created || candidate.lexically_normal() == protectedPath) continue;
         if (kept++ < keep) continue;
         std::error_code error;
         fs::remove(candidate, error);
@@ -389,43 +395,53 @@ std::vector<std::string> rediscoverSaveRoots(std::string_view directory, std::st
     return liveRoots(profile, known);
 }
 
-BackupResult backupImpl(const BackupRequest& request) {
+// The app-private directory is stable across renames and container clones.
+// Kotlin serializes UI calls. This lock also covers independent native callers.
+static files::Fd lockHistory(const std::string& path) {
+    fs::create_directories(path);
+    files::Fd dir(open(path.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+    if (!dir || flock(dir.Get(), LOCK_EX | LOCK_NB) != 0)
+        throw std::runtime_error("Backup history unavailable or busy");
+    return dir;
+}
+
+BackupResult backup(const BackupRequest& request) {
     BackupResult result;
-    if (request.profile.empty()) {
-        result.error = "No save folder yet: start the game once";
-        return result;
-    }
-    std::error_code error;
-    if (!fs::is_directory(fs::path(request.profile), error)) {
-        result.error = "Wine profile not found";
-        return result;
-    }
-    std::vector<std::string> roots;
-    if (!request.ownProfile) {
-        roots = getSaveRoots(request.mapDirectory, request.profile, request.game,
-                             request.executable, request.wmClass);
-        if (roots.empty()) {
-            result.noData = true;
-            result.error = "No exact game save location detected";
+    try {
+        auto lock = lockHistory(request.mapDirectory);
+        if (request.profile.empty()) {
+            result.error = "No save folder yet: start the game once";
             return result;
         }
-    }
-    const fs::path directory{std::string(request.backupDirectory)};
-    std::error_code directoryError;
-    if (!fs::exists(directory, directoryError) && !fs::create_directories(directory, directoryError)) {
-        result.error = "Could not create backup folder";
-        return result;
-    }
-    const std::string prefix = request.kind == BackupKind::Automatic ? "auto_"
-            : request.kind == BackupKind::BeforeRestore ? "before-restore_" : "";
-    const auto output = directory / uniqueBackupFileName(request.backupDirectory, prefix, request.timestamp);
-    try {
-        const bool skipUnchanged = request.kind == BackupKind::Automatic &&
-                                   !listBackups(request.backupDirectory).empty();
-        const int count = archive::backupSave(request.profile, roots, output.string(), skipUnchanged,
+        std::error_code error;
+        if (!fs::is_directory(fs::path(request.profile), error)) {
+            result.error = "Wine profile not found";
+            return result;
+        }
+        std::vector<std::string> roots;
+        if (!request.ownProfile) {
+            roots = getSaveRoots(request.mapDirectory, request.profile, request.game,
+                                 request.executable, request.wmClass);
+            if (roots.empty()) {
+                result.noData = true;
+                result.error = "No exact game save location detected";
+                return result;
+            }
+        }
+        const fs::path directory{std::string(request.backupDirectory)};
+        std::error_code directoryError;
+        if (!fs::exists(directory, directoryError) && !fs::create_directories(directory, directoryError)) {
+            result.error = "Could not create backup folder";
+            return result;
+        }
+        const std::string prefix = request.kind == BackupKind::Automatic ? "auto_"
+                : request.kind == BackupKind::BeforeRestore ? "before-restore_" : "";
+        const auto output = directory / uniqueBackupFileName(request.backupDirectory, prefix, request.timestamp);
+        const int count = archive::backupSave(request.profile, roots, output.string(), request.mapDirectory,
+                                              request.kind == BackupKind::Automatic,
                                               request.kind != BackupKind::BeforeRestore);
         if (count < 0) {
-            result.error = "No changes since the last backup";
+            result.ok = true; // An unchanged automatic backup is a successful no-op.
             return result;
         }
         if (count == 0) {
@@ -434,25 +450,15 @@ BackupResult backupImpl(const BackupRequest& request) {
             return result;
         }
         if (request.kind == BackupKind::Automatic) {
-            prune(request.backupDirectory, request.kind, 5, request.protectedArchive);
+            prune(request.backupDirectory, request.kind, 5, output, request.protectedArchive);
         } else if (request.kind == BackupKind::BeforeRestore) {
-            prune(request.backupDirectory, request.kind, 3, request.protectedArchive);
+            prune(request.backupDirectory, request.kind, 3, output, request.protectedArchive);
         }
         result.ok = true;
         result.path = output.string();
         result.fileCount = count;
         return result;
     } catch (const std::exception& exception) {
-        result.error = exception.what();
-        return result;
-    }
-}
-
-BackupResult backup(const BackupRequest& request) {
-    try {
-        return backupImpl(request);
-    } catch (const std::exception& exception) {
-        BackupResult result;
         result.error = exception.what();
         return result;
     }
@@ -466,6 +472,7 @@ RestoreResult restore(const RestoreRequest& request) {
         return result;
     }
     try {
+        auto lock = lockHistory(request.mapDirectory);
         std::vector<std::string> roots;
         const fs::path directory(request.backupDirectory);
         if (fs::path(request.archive).parent_path() != directory)
@@ -475,7 +482,7 @@ RestoreResult restore(const RestoreRequest& request) {
             if (roots.empty()) throw std::runtime_error("No trusted game save locations");
         }
         result.fileCount = archive::restoreSave(request.profile, roots, request.archive,
-                                                request.backupDirectory, !request.ownProfile);
+                                                request.backupDirectory, request.mapDirectory, !request.ownProfile);
         result.ok = true;
         return result;
     } catch (const std::exception& exception) {

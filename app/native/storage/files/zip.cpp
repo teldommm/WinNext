@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <memory>
 #include <set>
+#include <map>
 #include <unordered_set>
 #include <locale.h>
 
@@ -18,9 +19,9 @@ namespace fs=std::filesystem;
 constexpr int Regular=O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC;
 constexpr size_t MaxFiles=100000;
 constexpr uint64_t GiB=uint64_t{1}<<30;
-constexpr auto Fingerprint=".fingerprint.json";
+constexpr auto Fingerprint="last.snapshot";
 constexpr auto Meta=".profile.json";
-constexpr auto Owner=".winnext-backup";
+constexpr auto Manifest=".backup.json";
 
 using Strings=std::vector<string>;
 using Set=std::set<string>;
@@ -67,7 +68,7 @@ bool noise(string_view name) {
     return false;
 }
 bool excludedSaveFile(string_view key) {
-    return key==Meta || key==Owner || key.ends_with(".log") ||
+    return key==Meta || key==Manifest || key.ends_with(".log") ||
            (key.starts_with("desktop/") && (key.ends_with(".lnk") || key.ends_with(".url") ||
                                             key.ends_with(".desktop")));
 }
@@ -82,9 +83,52 @@ bool excludedSavePath(const string& path) {
     }
     return false;
 }
+// Canonical, ordered payload description. Restore rebuilds it from staged bytes.
+struct Inventory {
+    string files;
+    uint64_t bytes{};
+    size_t count{};
+    bool registry{};
+
+    void add(string_view path,uint64_t size,uLong crc) {
+        if (count++) files+=',';
+        bytes+=size;
+        registry|=path=="registry.reg";
+        files+="{\"path\":\"";
+        for (unsigned char c:path) {
+            if (c=='"' || c=='\\') files+='\\';
+            if (c<32) {
+                constexpr char hex[]="0123456789abcdef";
+                files+="\\u00"; files+=hex[c>>4]; files+=hex[c&15];
+            } else files+=char(c);
+        }
+        files+="\",\"size\":"+std::to_string(size)+",\"crc32\":"+std::to_string(crc)+"}";
+    }
+    string json(string_view owner) const {
+        auto split=owner.rfind('-');
+        check(split!=owner.npos && split>0 && owner.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-")==owner.npos,
+              "Invalid backup identity");
+        auto mode=owner.substr(split+1);
+        auto id=string(owner.substr(0,split));
+        check(mode=="own" || mode=="shared" || mode=="off","Invalid profile mode");
+        string profile=mode=="own" ? id : mode=="shared" ? "common" : "local";
+        return "{\"version\":1,\"gameId\":\""+id+"\",\"profileId\":\""+profile+
+               "\",\"profileMode\":\""+string(mode)+"\",\"fileCount\":"+std::to_string(count)+
+               ",\"totalSize\":"+std::to_string(bytes)+",\"registry\":"+(registry?"true":"false")+
+               ",\"files\":["+files+"]}";
+    }
+};
+
+string stamp(const struct stat& st) {
+    return std::to_string(st.st_dev)+":"+std::to_string(st.st_ino)+":"+std::to_string(st.st_size)+
+           ":"+std::to_string(st.st_mtim.tv_sec)+":"+std::to_string(st.st_mtim.tv_nsec)+
+           ":"+std::to_string(st.st_ctim.tv_sec)+":"+std::to_string(st.st_ctim.tv_nsec);
+}
+
 struct Saves {
     Fd root;
-    Set files;
+    std::map<string,string> files;
+    bool preciseTimes=true;
     std::vector<char> buffer=std::vector<char>(Block);
     explicit Saves(const string& path):root(open(path.c_str(),directory)) {
         check(bool(root),"Missing save profile");
@@ -96,14 +140,16 @@ struct Saves {
         check(!fstatat(dir,name,&st,AT_SYMLINK_NOFOLLOW),"Cannot inspect save");
         auto key=lower(rel);
         if (S_ISDIR(st.st_mode)) {
-            if (noise(key) || key==Meta || key==Owner) return;
+            if (noise(key) || key==Meta || key==Manifest) return;
             children(dir,name,[&](int childDir,const char* child) {
                 visit(childDir,child,rel.empty()?string(child):rel+"/"+child,depth+1);
                 return true;
             });
         } else if (S_ISREG(st.st_mode)) {
             if (excludedSaveFile(key)) return;
-            files.insert(rel);
+            // Coarse timestamps alone cannot distinguish same-size rewrites.
+            if (st.st_ctim.tv_nsec==0) preciseTimes=false;
+            files.emplace(rel,stamp(st));
             check(files.size()<=MaxFiles,"Too many save files");
         }
     }
@@ -115,14 +161,22 @@ struct Saves {
             visit(dir.Get(),leaf.c_str(),rel,0);
         }
     }
-    // A deterministic content index. Rewriting the same data does not trigger a backup.
-    string scan(archive* writer) {
-        string index="{\"version\":2,\"files\":[";
-        std::unique_ptr<archive_entry,decltype(&archive_entry_free)> entry(
-            writer ? archive_entry_new() : nullptr,archive_entry_free);
-        check(!writer || entry,"Cannot allocate ZIP entry");
+    string signature() const {
+        string result;
+        for (const auto& [path,state]:files) {
+            result+=path;
+            result+='\0';
+            result+=state;
+            result+='\0';
+        }
+        return result;
+    }
+    Inventory write(archive* writer) {
+        Inventory inventory;
+        std::unique_ptr<archive_entry,decltype(&archive_entry_free)> entry(archive_entry_new(),archive_entry_free);
+        check(bool(entry),"Cannot allocate ZIP entry");
         uint64_t total=0;
-        for (const auto& rel:files) {
+        for (const auto& [rel,state]:files) {
             string leaf=rel;
             auto dir=parent(root.Get(),leaf,false);
             Fd file(openat(dir.Get(),leaf.c_str(),Regular));
@@ -130,7 +184,8 @@ struct Saves {
             check(file && !fstat(file.Get(),&st) && S_ISREG(st.st_mode),"Cannot read save");
             check(st.st_size>=0 && uint64_t(st.st_size)<=8*GiB &&
                   (total+=st.st_size)<=32*GiB,"Save exceeds ZIP limit");
-            if (writer) {
+            check(stamp(st)==state,"Save changed before backup");
+            {
                 auto p=archive_entry_clear(entry.get());
                 archive_entry_set_pathname(p,rel.c_str());
                 archive_entry_set_filetype(p,AE_IFREG);
@@ -144,57 +199,71 @@ struct Saves {
                 auto n=readBlock(file.Get(),buffer.data(),std::min<off_t>(left,Block));
                 check(n>0,"Save truncated during backup");
                 crc=crc32(crc,reinterpret_cast<Bytef*>(buffer.data()),n);
-                if (writer) check(archive_write_data(writer,buffer.data(),n)==la_ssize_t(n),"Incomplete ZIP write");
+                check(archive_write_data(writer,buffer.data(),n)==la_ssize_t(n),"Incomplete ZIP write");
                 left-=n;
             }
             check(!fstatat(dir.Get(),leaf.c_str(),&after,AT_SYMLINK_NOFOLLOW) &&
-                  st.st_dev==after.st_dev && st.st_ino==after.st_ino && st.st_size==after.st_size &&
-                  st.st_mtime==after.st_mtime && st.st_mtim.tv_nsec==after.st_mtim.tv_nsec &&
-                  st.st_ctime==after.st_ctime && st.st_ctim.tv_nsec==after.st_ctim.tv_nsec,
-                  "Save changed during backup");
-            if (writer) check(archive_write_finish_entry(writer)==ARCHIVE_OK,"Cannot finish ZIP entry");
-            if (index.back()==']') index+=',';
-            index+="[\"";
-            for (unsigned char c:rel) {
-                if (c=='"' || c=='\\') index+='\\';
-                if (c<32) {
-                    constexpr char hex[]="0123456789abcdef";
-                    index+="\\u00"; index+=hex[c>>4]; index+=hex[c&15];
-                } else index+=char(c);
-            }
-            index+="\","+std::to_string(st.st_size)+","+std::to_string(crc)+"]";
+                  stamp(after)==state,"Save changed during backup");
+            check(archive_write_finish_entry(writer)==ARCHIVE_OK,"Cannot finish ZIP entry");
+            inventory.add(rel,st.st_size,crc);
         }
-        return index+"]}";
+        return inventory;
     }
 };
-bool matches(int dir,const string& value) {
-    Fd fd(openat(dir,Fingerprint,Regular));
-    struct stat st{};
-    if (!fd || fstat(fd.Get(),&st) || !S_ISREG(st.st_mode) || uint64_t(st.st_size)!=value.size()) return false;
-    char data[8192];
-    for (size_t pos=0;pos<value.size();) {
-        auto n=readBlock(fd.Get(),data,sizeof(data));
-        if (!n || value.compare(pos,n,data,n)) return false;
-        pos+=n;
+
+// A cache hit is valid only while this particular ZIP is still present and unchanged.
+// Cache errors must never prevent a new backup.
+struct Snapshot {
+    Fd dir;
+    string name,identity,manifest,signature;
+    explicit Snapshot(string_view path) {
+        std::error_code error;
+        fs::create_directories(fs::path(path),error);
+        if (!error) dir.Reset(open(string(path).c_str(),directory));
     }
-    return true;
-}
-void remember(int dir,const string& index) {
-    try {
-        Output file(dir);
-        writeAll(file.get(),index.data(),index.size());
-        file.commit(Fingerprint,0600,false);
-    } catch (const std::exception&) {
-        // A missing hint only costs another automatic backup.
-        unlinkat(dir,Fingerprint,0);
+    bool valid(int archives) const {
+        struct stat st{};
+        return !name.empty() && name.find('/')==name.npos && name.ends_with(".zip") &&
+               !fstatat(archives,name.c_str(),&st,AT_SYMLINK_NOFOLLOW) &&
+               S_ISREG(st.st_mode) && st.st_size>0 && identity==stamp(st);
     }
-}
-// This record identifies the shortcut and profile mode. It never grants access to a path.
-void writeOwner(archive* writer,const fs::path& directory,size_t count) {
-    string record=directory.filename().string()+"\n"+std::to_string(count);
+    void load() {
+        if (!dir) return;
+        try {
+            Fd fd(openat(dir.Get(),Fingerprint,Regular));
+            struct stat st{};
+            if (!fd || fstat(fd.Get(),&st) || !S_ISREG(st.st_mode) ||
+                st.st_size<=0 || st.st_size>32*1024*1024) return;
+            string data(st.st_size,'\0');
+            exact(fd.Get(),data.data(),data.size());
+            size_t pos=0;
+            for (auto field:{&name,&identity,&manifest}) {
+                auto end=data.find('\n',pos);
+                if (end==data.npos) { name.clear(); return; }
+                field->assign(data,pos,end-pos);
+                pos=end+1;
+            }
+            signature=data.substr(pos);
+        } catch (const std::exception&) { name.clear(); }
+    }
+    void remember(const string& filename,const string& state,const string& index,const string& files) const {
+        if (!dir) return;
+        try {
+            Output out(dir.Get());
+            for (auto field:{&filename,&state,&index}) {
+                writeAll(out.get(),field->data(),field->size());
+                writeAll(out.get(),"\n",1);
+            }
+            writeAll(out.get(),files.data(),files.size());
+            out.commit(Fingerprint,0600,false);
+        } catch (const std::exception&) { unlinkat(dir.Get(),Fingerprint,0); }
+    }
+};
+
+void writeManifest(archive* writer,const string& record) {
     std::unique_ptr<archive_entry,decltype(&archive_entry_free)> entry(archive_entry_new(),archive_entry_free);
     check(bool(entry),"Cannot allocate backup metadata");
-    archive_entry_set_pathname(entry.get(),Owner);
+    archive_entry_set_pathname(entry.get(),Manifest);
     archive_entry_set_filetype(entry.get(),AE_IFREG);
     archive_entry_set_perm(entry.get(),0600);
     archive_entry_set_size(entry.get(),record.size());
@@ -203,12 +272,16 @@ void writeOwner(archive* writer,const fs::path& directory,size_t count) {
           archive_write_finish_entry(writer)==ARCHIVE_OK,"Cannot write backup metadata");
 }
 
-int backup(Saves& saves,const fs::path& target,bool automatic,bool rememberFingerprint) {
+int backup(Saves& saves,const fs::path& target,string_view cache,bool automatic,bool rememberFingerprint) {
     if (saves.files.empty()) return 0;
     Fd dir(open(target.parent_path().c_str(),directory));
     check(bool(dir),"Cannot open backup directory");
-    if (automatic && !faccessat(dir.Get(),Fingerprint,R_OK,0) &&
-        matches(dir.Get(),saves.scan(nullptr))) return -1;
+    Snapshot last(cache);
+    auto signature=rememberFingerprint && saves.preciseTimes ? saves.signature() : string{};
+    if (automatic) {
+        last.load();
+        if (!signature.empty() && last.signature==signature && last.valid(dir.Get())) return -1;
+    }
     Output output(dir.Get());
     std::unique_ptr<archive,decltype(&archive_write_free)> writer(archive_write_new(),archive_write_free);
     auto a=writer.get();
@@ -217,11 +290,22 @@ int backup(Saves& saves,const fs::path& target,bool automatic,bool rememberFinge
     archive_write_set_bytes_per_block(a,Block);
     archive_write_set_bytes_in_last_block(a,1);
     check(archive_write_open_fd(a,output.get())==ARCHIVE_OK,"Cannot open backup");
-    writeOwner(a,target.parent_path(),saves.files.size());
-    auto index=saves.scan(a);
-    check(archive_write_close(a)==ARCHIVE_OK && !fsync(output.get()),"Cannot finish backup");
-    output.commit(target.filename().native(),0600,false);
-    if (rememberFingerprint) remember(dir.Get(),index);
+    auto index=saves.write(a).json(target.parent_path().filename().string());
+    writeManifest(a,index);
+    check(archive_write_close(a)==ARCHIVE_OK,"Cannot finish backup");
+    // Timestamps can change while the actual save data remains identical.
+    if (automatic && last.manifest==index && last.valid(dir.Get())) {
+        last.remember(last.name,last.identity,index,signature);
+        return -1;
+    }
+    auto name=target.filename().string();
+    check(!fsync(output.get()),"Cannot sync backup");
+    output.commit(name,0600,false);
+    if (rememberFingerprint) {
+        struct stat st{};
+        if (!fstatat(dir.Get(),name.c_str(),&st,AT_SYMLINK_NOFOLLOW))
+            last.remember(name,stamp(st),index,signature);
+    }
     return int(saves.files.size());
 }
 
@@ -335,18 +419,11 @@ struct Batch {
     }
 };
 int extract(int input,int root,bool saves,const Strings& required,const Strings* allowed=nullptr,
-            string_view owner={}) {
+            string_view owner={},string* verified=nullptr) {
     Reader reader;
     check(archive_read_open_fd(reader.a,input,Block)==ARCHIVE_OK,"Cannot open ZIP directory");
-    string record;
-    if (saves) {
-        auto header=reader.next();
-        check(!owner.empty() && header && archive_entry_filetype(header)==AE_IFREG &&
-              archive_entry_pathname(header) && string_view(archive_entry_pathname(header))==Owner &&
-              archive_entry_size(header)<=128,"Missing backup identity");
-        reader.read(archive_entry_size(header),[&](const char* data,size_t n){ record.append(data,n); });
-        check(record.starts_with(string(owner)+"\n"),"Backup belongs to another game or profile");
-    }
+    Inventory inventory;
+    bool complete=false;
     Batch batch(root);
     std::unordered_set<string> seen;
     Set wanted(required.begin(),required.end());
@@ -354,9 +431,23 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
     size_t entries=0;
     uint64_t total=0;
     while (auto entry=reader.next()) {
-        check(++entries<=(saves ? MaxFiles : 4096),"Too many ZIP entries");
         auto raw=archive_entry_pathname(entry);
         check(raw && *raw,"Missing ZIP name");
+        if (saves && string_view(raw)==Manifest) {
+            auto expected=inventory.json(owner);
+            check(archive_entry_filetype(entry)==AE_IFREG && archive_entry_size(entry)==la_int64_t(expected.size()),
+                  "Backup identity or inventory mismatch");
+            size_t offset=0;
+            reader.read(expected.size(),[&](const char* data,size_t n){
+                check(expected.compare(offset,n,data,n)==0,"Backup identity or inventory mismatch");
+                offset+=n;
+            });
+            check(!reader.next(),"Unexpected entries after backup metadata");
+            if (verified) *verified=std::move(expected);
+            complete=true;
+            break;
+        }
+        check(++entries<=(saves ? MaxFiles : 4096),"Too many ZIP entries");
         string path(raw);
         if (saves) std::replace(path.begin(),path.end(),'\\','/');
         check(path.find('\\')==path.npos && path.find(':')==path.npos,"Invalid ZIP name");
@@ -382,7 +473,12 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
         if (audio && !wanted.erase(path)) continue;
         Fd fd(batch.create(path));
         check(bool(fd),"Cannot stage ZIP file");
-        reader.read(size,[&](const char* data,size_t n){ writeAll(fd.Get(),data,n); });
+        uLong crc=crc32(0,nullptr,0);
+        reader.read(size,[&](const char* data,size_t n){
+            if (saves) crc=crc32(crc,reinterpret_cast<const Bytef*>(data),n);
+            writeAll(fd.Get(),data,n);
+        });
+        if (saves) inventory.add(path,size,crc);
         if (audio) check(!fchmod(fd.Get(),0755),"Cannot set audio driver permissions");
         if (saves && archive_entry_mtime(entry)>0) {
             timespec times[]={{0,UTIME_OMIT},{archive_entry_mtime(entry),archive_entry_mtime_nsec(entry)}};
@@ -392,7 +488,7 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
     }
     reader.close();
     check(!batch.items.empty() && wanted.empty(),"ZIP is empty or missing required files");
-    if (saves) check(record==string(owner)+"\n"+std::to_string(batch.items.size()),"Incomplete save backup");
+    if (saves) check(complete,"Missing backup inventory");
     return batch.apply(saves,audio);
 }
 }
@@ -446,31 +542,29 @@ namespace files::zip {
 
 SAVE_ARCHIVE_API int backupSave(std::string_view profile,
                                        const std::vector<std::string>& roots,
-                                       std::string_view output, bool skipUnchanged, bool rememberFingerprint) {
+                                       std::string_view output, std::string_view cache, bool skipUnchanged, bool rememberFingerprint) {
     Locale locale;
     Saves saves{fs::canonical(fs::path(profile)).string()};
     saves.collect(roots);
-    return backup(saves, fs::path(std::string(output)), skipUnchanged, rememberFingerprint);
+    return backup(saves, fs::path(std::string(output)), cache, skipUnchanged, rememberFingerprint);
 }
 
 SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
-                                        std::string_view input, std::string_view game, bool restrictRoots) {
+                                        std::string_view input, std::string_view game, std::string_view cache, bool restrictRoots) {
     Locale locale;
     Saves saves{fs::canonical(fs::path(profile)).string()};
     Fd file(open(std::string(input).c_str(), Regular));
     struct stat st{};
     check(file && !fstat(file.Get(), &st) && S_ISREG(st.st_mode), "Cannot open save ZIP");
-    Fd dir(open(std::string(game).c_str(), directory));
+    string verified;
     int count = extract(file.Get(), saves.root.Get(), true, {}, restrictRoots ? &roots : nullptr,
-                        fs::path(game).filename().string());
-    if (dir) {
-        try {
-            saves.collect(roots);
-            remember(dir.Get(), saves.scan(nullptr));
-        } catch (const std::exception&) {
-            unlinkat(dir.Get(), Fingerprint, 0);
-        }
+                        fs::path(game).filename().string(), &verified);
+    // Restore merges files. Do not assume unrelated files already on disk were archived.
+    try {
+        Snapshot(cache).remember(fs::path(input).filename().string(),stamp(st),verified,{});
+    } catch (const std::exception&) {
+        // Files are already installed. An unavailable cache cannot undo the restore.
     }
     return count;
 }

@@ -199,7 +199,7 @@ private fun ColumnScope.GameSavesPanel(
     var roots by remember(shortcut.file.path) { mutableStateOf<List<String>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var autoBackup by remember { mutableStateOf(GameSaveManager.isAutoBackupEnabled(shortcut)) }
-    var latest by remember { mutableStateOf(GameSaveManager.getLatestBackup(shortcut)) }
+    var latest by remember { mutableStateOf<File?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val profilesEnabled = remember(shortcut.file.path) { SaveProfiles.isEnabled(shortcut) }
     val profileShared = remember(shortcut.file.path) { SaveProfiles.isShared(shortcut) }
@@ -232,7 +232,7 @@ private fun ColumnScope.GameSavesPanel(
         message = activity.getString(R.string.ui_backing_up)
         scope.launch {
             val result = withContext(Dispatchers.IO) { GameSaveManager.backup(shortcut, false) }
-            latest = GameSaveManager.getLatestBackup(shortcut)
+            latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
             message = when {
                 result.ok -> activity.getString(R.string.ui_backup_complete, result.fileCount)
                 else -> activity.getString(R.string.ui_backup_failed, result.error ?: activity.getString(R.string.ui_unknown_error))
@@ -247,7 +247,7 @@ private fun ColumnScope.GameSavesPanel(
             message = activity.getString(R.string.ui_restoring)
             scope.launch {
                 val result = withContext(Dispatchers.IO) { GameSaveManager.restore(shortcut, archive) }
-                latest = GameSaveManager.getLatestBackup(shortcut)
+                latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
                 message = if (result.ok) {
                     activity.getString(R.string.ui_restored, result.fileCount)
                 } else {
@@ -283,7 +283,7 @@ private fun ColumnScope.GameSavesPanel(
     LaunchedEffect(shortcut.file.path) {
         if (profilesEnabled) profileDir = withContext(Dispatchers.IO) { SaveProfiles.findProfileDir(shortcut) }
         roots = withContext(Dispatchers.IO) { GameSaveManager.getSaveRoots(shortcut) }
-        latest = GameSaveManager.getLatestBackup(shortcut)
+        latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
         loading = false
     }
 
