@@ -384,6 +384,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun configureDrawer(drawer: DrawerLayout) {
         drawer.setOnApplyWindowInsetsListener { _, insets -> insets.replaceSystemWindowInsets(0, 0, 0, 0) }
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+        drawer.setDrawerElevation(0f)
         drawer.setScrimColor(0x52000000)
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
@@ -942,7 +943,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun wireSidebarListeners(drawer: DrawerLayout) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
         val panel = PanelPreferences(this)
-        val sidebar = IngameSidebarHost.attach(sidebarView, panel, object : PanelActions {
+        val panelActions = object : PanelActions {
             override fun onSelect(itemId: Int) = openSidebarPanel(itemId)
             override fun onClose() = drawer.closeDrawers()
 
@@ -975,7 +976,8 @@ class XServerDisplayActivity : AppCompatActivity() {
                     getString(R.string.do_you_want_to_exit_game), getString(R.string.exit), ::exit, true
                 )
             }
-        })
+        }
+        val sidebar = IngameSidebarHost.attach(sidebarView, panel, panelActions)
         ingameSidebar = sidebar
         applyPanelPreferences(drawer, panel)
 
@@ -989,6 +991,8 @@ class XServerDisplayActivity : AppCompatActivity() {
                 if (mode == screenSidebarState.displayMode) return
                 if (sessionGraphics.saveDisplayMode(mode)) applyDisplayMode(mode)
             }
+
+            override fun onGamePanel() = panelActions.onSettings()
 
             override fun onMagnifier() {
                 showMagnifier()

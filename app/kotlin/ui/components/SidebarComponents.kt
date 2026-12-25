@@ -135,7 +135,12 @@ internal fun SidebarCard(content: @Composable ColumnScope.() -> Unit) {
 // accent = the panel's primary action (Save Preset, + New Task) — bold accent label.
 // Everything else (Reset HUD, Show Keyboard, PiP…) is a plain onSurface label.
 @Composable
-internal fun SidebarActionRow(label: String, accent: Boolean = false, onClick: () -> Unit) {
+internal fun SidebarActionRow(
+    label: String,
+    accent: Boolean = false,
+    showChevron: Boolean = false,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,8 +155,12 @@ internal fun SidebarActionRow(label: String, accent: Boolean = false, onClick: (
             style = if (accent) SidebarText.row().copy(fontWeight = FontWeight.SemiBold) else SidebarText.row(),
             color = if (accent) controlAccentColor() else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (showChevron) Modifier.weight(1f) else Modifier
         )
+        if (showChevron) {
+            Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

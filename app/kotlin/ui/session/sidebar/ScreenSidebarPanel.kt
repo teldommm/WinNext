@@ -23,7 +23,7 @@ interface ScreenPanelCallbacks {
     fun onPipMode()
     fun onDisplayModeChanged(mode: Int)
     fun onMagnifier()
-
+    fun onGamePanel()
 }
 
 class ScreenSidebarState {
@@ -56,5 +56,7 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
         SidebarActionRow(label = uiStr(R.string.ui_picture_in_picture), onClick = callbacks::onPipMode)
         SidebarGap()
         SidebarActionRow(label = uiStr(R.string.ui_magnifier), onClick = callbacks::onMagnifier)
+        SidebarGap()
+        SidebarActionRow(label = "Game Panel", showChevron = true, onClick = callbacks::onGamePanel)
     }
 }

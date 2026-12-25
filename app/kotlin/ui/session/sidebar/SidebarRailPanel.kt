@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -19,7 +21,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
+import ui.theme.SlidingPillHost
 import ui.theme.TablerIcons
+import ui.theme.WinZMotion
+import ui.theme.rememberSlidingPillState
+import ui.theme.slidingPillTarget
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.dividerColor
@@ -67,12 +73,9 @@ internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) 
             IconButton(onClick = actions::onSettings) {
                 Icon(TablerIcons.ArrowLeft, "Back")
             }
-            Text("Game panel", style = MaterialTheme.typography.titleMedium)
+            Text("Game Panel", style = MaterialTheme.typography.titleMedium)
         } else {
             PanelTabs(state.selected, actions, Modifier.weight(1f))
-            IconButton(onClick = actions::onSettings) {
-                Icon(TablerIcons.Settings, "Panel settings", Modifier.size(20.dp))
-            }
         }
     }
 }
@@ -87,23 +90,29 @@ private fun PanelTabs(selected: Int, actions: PanelActions, modifier: Modifier) 
             maxWidth - 16.dp, maxWidth, 18.dp
         )
         val weights = labels.cellWeights(maxWidth, 0.dp)
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            tabs.forEachIndexed { index, tab ->
-                val active = tab.id == selected
-                val tint = if (active) accent else muted
-                Box(
-                    Modifier.weight(weights[index]).height(64.dp)
-                        .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(tab.icon, null, Modifier.size(21.dp), tint = tint)
-                        Spacer(Modifier.height(4.dp))
-                        Text(tab.label, color = tint, style = labels.style, maxLines = 1, softWrap = false)
-                    }
-                    if (active) {
-                        Spacer(Modifier.align(Alignment.BottomCenter).size(26.dp, 3.dp)
-                            .background(accent, RoundedCornerShape(2.dp)))
+        val indicator = rememberSlidingPillState()
+        SlidingPillHost(indicator, selected, accent, 2.dp, Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                tabs.forEachIndexed { index, tab ->
+                    val active = tab.id == selected
+                    val tint = animateColorAsState(
+                        if (active) accent else muted,
+                        tween(WinZMotion.DurationSelectionTint), label = "panelTabTint"
+                    ).value
+                    Box(
+                        Modifier.weight(weights[index]).height(64.dp)
+                            .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(tab.icon, null, Modifier.size(21.dp), tint = tint)
+                            Spacer(Modifier.height(4.dp))
+                            Text(tab.label, color = tint, style = labels.style, maxLines = 1, softWrap = false)
+                        }
+                        Spacer(
+                            Modifier.align(Alignment.BottomCenter).size(26.dp, 3.dp)
+                                .slidingPillTarget(indicator, tab.id)
+                        )
                     }
                 }
             }

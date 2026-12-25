@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -61,7 +60,7 @@ private fun IngameSidebar(controller: IngameSidebarController, actions: PanelAct
     val settings = controller.preferences
     Column(
         Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 4.dp)
-            .shadow(8.dp, shape).clip(shape)
+            .clip(shape)
             // Blank areas must also consume touches above the game.
             .pointerInput(Unit) { }
             .background(sidebarPanelColor().copy(alpha = settings.opacity / 100f))
