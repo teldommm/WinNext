@@ -76,12 +76,13 @@ Java_storage_saves_GameSaveManager_nativeBackup(
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_storage_saves_GameSaveManager_nativeRestore(
         JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jboolean ownProfile,
-        jbyteArray archive, jbyteArray game, jbyteArray executable, jbyteArray wmClass) {
+        jboolean sharedProfile, jbyteArray archive, jbyteArray game, jbyteArray executable, jbyteArray wmClass) {
     try {
         save::RestoreRequest request;
         request.profile = text(env, profile);
         request.backupDirectory = text(env, backupDirectory);
         request.ownProfile = ownProfile;
+        request.sharedProfile = sharedProfile;
         request.archive = text(env, archive);
         request.game = text(env, game);
         request.executable = text(env, executable);

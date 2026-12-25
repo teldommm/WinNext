@@ -462,14 +462,21 @@ RestoreResult restore(const RestoreRequest& request) {
     }
     try {
         std::vector<std::string> roots;
-        if (!request.ownProfile) {
+        if (request.sharedProfile) {
+            // Cached maps and fuzzy name matches are hints, not authority to replace shared files.
+            roots = archive::discoverSave(request.profile, request.game, request.executable, request.wmClass, true);
+            if (roots.empty()) {
+                result.error = "No exact game folder found in the shared profile";
+                return result;
+            }
+        } else if (!request.ownProfile) {
             const auto discovered = getSaveRoots(request.backupDirectory, request.profile,
                                                  request.game, request.executable, request.wmClass);
             const auto scoped = scopeRoots(false, discovered, request.profile);
             if (scoped) roots = *scoped;
         }
         result.fileCount = archive::restoreSave(request.profile, roots, request.archive,
-                                                request.backupDirectory);
+                                                request.backupDirectory, request.sharedProfile);
         result.ok = true;
         return result;
     } catch (const std::exception& exception) {

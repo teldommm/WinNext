@@ -290,32 +290,44 @@ public:
         verify(source.Get(),identity);
         parse(e,data,profile);
     }
-    // Import and export use the same raw section storage and atomic commit as edits.
-    static int syncProfile(JNIEnv* e,const string& from,const string& to,bool exporting,int64_t started) {
+    static bool profileKey(View path) {
+        if (!path.starts_with(u"software\\")) return false;
+        path.remove_prefix(9);
+        if (path.starts_with(u"wow6432node\\")) path.remove_prefix(12);
+        auto first=path.substr(0,path.find(u'\\'));
+        return !first.empty() && first!=u"wine" && first!=u"microsoft" && first!=u"classes" &&
+               first!=u"policies" && first!=u"valve" && first!=u"khronos" && first!=u"winlator";
+    }
+    // Overlay on launch. Export only changes relative to the post-import snapshot.
+    // On rollback remove new game keys, preserving Wine and system changes.
+    static int syncProfile(JNIEnv* e,const string& from,const string& to,const string& baseline,bool restore) {
         Registry source(e,from,false,true);
-        Registry target(e,to,exporting,true);
-        if (exporting && target.preamble.empty()) target.preamble="WINE REGISTRY Version 2\n\n";
+        Registry target(e,to,!baseline.empty(),true);
+        std::optional<Registry> before;
+        if (!baseline.empty()) before.emplace(e,baseline,false,true);
+        check(source.preamble.starts_with("WINE REGISTRY Version 2") &&
+              target.preamble.starts_with("WINE REGISTRY Version 2") &&
+              (!before || before->preamble.starts_with("WINE REGISTRY Version 2")),
+              "Invalid Wine registry header");
         int count=0;
+        if (restore || before) {
+            for (auto it=target.index.begin();it!=target.index.end();) {
+                const auto& key=it->first;
+                if (profileKey(key) && !source.index.contains(key) && (restore || before->index.contains(key))) {
+                    target.sections.erase(it->second);
+                    it=target.index.erase(it);
+                    ++count;
+                } else ++it;
+            }
+        }
         for (auto& section:source.sections) {
             auto key=lower(e,section.key);
-            View path=key;
-            if (!path.starts_with(u"software\\")) continue;
-            path.remove_prefix(9);
-            if (path.starts_with(u"wow6432node\\")) path.remove_prefix(12);
-            auto first=path.substr(0,path.find(u'\\'));
-            if (first.empty() || first==u"wine" || first==u"microsoft" || first==u"classes" ||
-                first==u"policies" || first==u"valve" || first==u"khronos" || first==u"winlator") continue;
+            if (!profileKey(key)) continue;
             // Last duplicate wins, keeping the destination's original position.
             if (&*std::prev(source.index.upper_bound(key))->second!=&section) continue;
-            if (exporting) {
-                string_view stamp=content(section.header);
-                stamp.remove_prefix(endQuote(stamp,']')+1);
-                while (stamp.starts_with(' ') || stamp.starts_with('\t')) stamp.remove_prefix(1);
-                while (stamp.ends_with(' ') || stamp.ends_with('\t')) stamp.remove_suffix(1);
-                int64_t seconds{};
-                auto end=stamp.data()+stamp.size();
-                auto parsed=std::from_chars(stamp.data(),end,seconds);
-                if (parsed.ec!=std::errc{} || parsed.ptr!=end || seconds<started-2) continue;
+            if (before) {
+                auto [first,last]=before->index.equal_range(key);
+                if (first!=last && std::prev(last)->second->body==section.body) continue;
             }
             auto [at,limit]=target.index.equal_range(key);
             if (at==limit) {
@@ -332,7 +344,7 @@ public:
         if (count) {
             source.validate();
             target.dirty=true;
-            target.save(false,exporting);
+            target.save();
         }
         return count;
     }
@@ -551,10 +563,9 @@ extern "C" JNIEXPORT jobjectArray JNICALL REG(nativeStage)(JNIEnv* e,jclass,jlon
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_container_SaveRegistry_sync(
-        JNIEnv* e,jclass,jbyteArray from,jbyteArray to,jboolean exporting,jlong started) {
+        JNIEnv* e,jclass,jbyteArray from,jbyteArray to,jbyteArray baseline,jboolean restore) {
     try {
-        check(started>=0,"Invalid session time");
-        return Registry::syncProfile(e,path(e,from),path(e,to),exporting,started);
+        return Registry::syncProfile(e,path(e,from),path(e,to),baseline ? path(e,baseline) : string{},restore);
     } ON_ERROR(0)
 }
 

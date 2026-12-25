@@ -60,7 +60,7 @@ public:
         auto key=normalize(raw);
         if (!key.empty() && std::find(ids.begin(),ids.end(),key)==ids.end()) ids.push_back(std::move(key));
     }
-    string search(const string& profile) {
+    string search(const string& profile,bool exactOnly) {
         if (ids.empty()) return {};
         Fd root(open(profile.c_str(),directory));
         check(bool(root),"Cannot open save profile");
@@ -77,7 +77,10 @@ public:
         std::set<string,std::less<>> accepted;
         string result;
         for (const auto& hit:hits) {
+            if (exactOnly && hit.first!=100) break;
             string_view part=hit.second;
+            if (exactOnly && (part=="Documents/My Games" || part=="AppData/Roaming/FLT" ||
+                part=="AppData/Roaming/GSE Saves" || part=="AppData/Roaming/Goldberg SteamEmu Saves")) continue;
             bool nested=false;
             while (!part.empty()) {
                 if (accepted.contains(part)) { nested=true; break; }

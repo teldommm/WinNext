@@ -96,7 +96,7 @@ object SaveProfiles {
     @Synchronized
     fun findProfileDir(shortcut: Shortcut?): File? {
         if (shortcut == null || !isEnabled(shortcut)) return null
-        if (isShared(shortcut)) return File(getRoot(), COMMON_DIR).takeIf { it.isDirectory }
+        if (isShared(shortcut)) return File(getRoot(), COMMON_DIR).takeIf { readMetaId(it) == COMMON_ID }
         val id = shortcut.getExtra(EXTRA_ID)
         return if (id.isEmpty()) null else findById(id)
     }
@@ -108,9 +108,18 @@ object SaveProfiles {
         if (isShared(shortcut)) return obtainCommon()
 
         val id = ensureId(shortcut, sessionOwned)
-        findById(id)?.let { return it }
+        if (id.isBlank() || id == COMMON_ID) return null
+        val dirs = NativeFileIndex.folders(getRoot()) ?: return null
+        val candidates = dirs.filterNot { it.name.equals(COMMON_DIR, true) }.associateWith(::readMeta)
+        val matches = candidates.filterValues { it?.optString("id") == id }.keys
+        if (matches.size > 1) return null
+        matches.singleOrNull()?.let { return it }
+        val expected = sanitize(shortcut.name)
+        if (candidates.any { (dir, meta) ->
+                dir.name.equals(expected, true) && meta?.optString("id").isNullOrBlank()
+            }) return null
 
-        val orphan = findOrphan(shortcut)
+        val orphan = findOrphan(shortcut, candidates)
         if (orphan != null) {
             if (!writeMeta(orphan, id, shortcut.name, shortcut.path)) return null
             Log.i(TAG, "Save profile ${orphan.name} taken over by ${shortcut.name}")
@@ -118,7 +127,7 @@ object SaveProfiles {
         }
 
         val dir = File(getRoot(), uniqueName(shortcut.name, null))
-        if (!dir.mkdirs() && !dir.isDirectory) {
+        if (!dir.mkdir()) {
             Log.e(TAG, "Could not create profile $dir")
             return null
         }
@@ -141,7 +150,7 @@ object SaveProfiles {
         try {
             for (other in ContainerManager(context).loadShortcuts()) {
                 if (other.file.path == shortcut.file.path) continue
-                if (isOwn(other) && id == other.getExtra(EXTRA_ID)) return true
+                if (id == other.getExtra(EXTRA_ID)) return true
             }
         } catch (e: Exception) {
             Log.w(TAG, "Could not check other shortcuts", e)
@@ -163,12 +172,8 @@ object SaveProfiles {
             return
         }
         val profile = obtainProfileDir(shortcut, sessionOwned = true)
-        if (profile == null) {
-            Log.e(TAG, "No save profile, container ${container.id} keeps its own folders")
-            restoreLocal(users, stash)
-            return
-        }
         try {
+            if (profile == null) throw IOException("Selected save profile unavailable")
             for ((local, selected) in links) {
                 selectFolder(path(File(users, local)), path(File(stash, local)), path(File(profile, selected)))
             }
@@ -238,20 +243,19 @@ object SaveProfiles {
     private fun obtainCommon(): File? {
         val common = File(getRoot(), COMMON_DIR)
         if (!common.isDirectory && !common.mkdirs()) return null
-        if (!File(common, META_FILE).isFile && !writeMeta(common, COMMON_ID, COMMON_DIR)) return null
+        if (File(common, META_FILE).exists()) {
+            if (readMetaId(common) != COMMON_ID) return null
+        } else if (!writeMeta(common, COMMON_ID, COMMON_DIR)) return null
         return common
     }
 
-    /** Reuse an unowned profile by executable first, then by name and last update time. */
-    private fun findOrphan(shortcut: Shortcut): File? {
-        val dirs = NativeFileIndex.folders(getRoot())
-        if (dirs.isNullOrEmpty()) return null
-        val manager = shortcut.container?.manager ?: return null
+    /** A dormant Own ID remains reserved while its shortcut uses Off or Shared. */
+    private fun findOrphan(shortcut: Shortcut, candidates: Map<File, JSONObject?>): File? {
+        val manager = shortcut.container.manager ?: return null
 
         val liveIds = HashSet<String>()
         try {
             for (other in manager.loadShortcuts()) {
-                if (!isOwn(other)) continue
                 if (other.file.path == shortcut.file.path) continue
                 val id = other.getExtra(EXTRA_ID)
                 if (id.isNotEmpty()) liveIds.add(id)
@@ -262,38 +266,20 @@ object SaveProfiles {
         }
 
         val exe = normalizeExe(shortcut.path)
-        val name = shortcut.name.orEmpty()
-        val folderName = sanitize(name)
-        var best: File? = null
-        var bestScore = 0
-        var bestTime = 0L
-        for (dir in dirs) {
-            if (dir.name == COMMON_DIR) continue
-            val meta = readMeta(dir) ?: continue
+        if (exe.isBlank() || !exe.contains('\\')) return null
+        return candidates.entries.singleOrNull { (_, meta) ->
+            if (meta == null) return@singleOrNull false
             val id = meta.optString("id", "")
-            if (id.isEmpty() || id in liveIds) continue
-            val metaExe = normalizeExe(meta.optString("exe", ""))
-            val score = when {
-                exe.isNotEmpty() && exe == metaExe -> 2
-                name.equals(meta.optString("name", ""), ignoreCase = true) ||
-                    folderName.equals(dir.name, ignoreCase = true) -> 1
-                else -> continue
-            }
-            val time = meta.optLong("updatedAt", dir.lastModified())
-            if (score > bestScore || (score == bestScore && time > bestTime)) {
-                best = dir
-                bestScore = score
-                bestTime = time
-            }
-        }
-        return best
+            id.isNotBlank() && id != COMMON_ID && id !in liveIds &&
+                exe == normalizeExe(meta.optString("exe", ""))
+        }?.key
     }
 
     private fun normalizeExe(path: String?): String =
         if (path == null) "" else NativeWindows.dos(path.trim { it <= ' ' }).lowercase(Locale.ROOT)
 
     private fun findById(id: String): File? =
-        NativeFileIndex.folders(getRoot())?.firstOrNull { it.name != COMMON_DIR && id == readMetaId(it) }
+        NativeFileIndex.folders(getRoot())?.singleOrNull { it.name != COMMON_DIR && id == readMetaId(it) }
 
     @JvmStatic fun readMetaId(dir: File): String? = readMeta(dir)?.takeUnless { it.isNull("id") }?.optString("id")
 

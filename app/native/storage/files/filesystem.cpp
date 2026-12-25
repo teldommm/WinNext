@@ -135,17 +135,6 @@ Fd ensureFolder(int parent,const char* name) {
     check(bool(fd),"Invalid profile directory");
     return fd;
 }
-void mirror(int src,int dst,unsigned depth=0) {
-    if (depth>8) return;
-    children(src,".",[&](int dir,const char* name) {
-        if (!S_ISDIR(inspect(dir,name).st_mode)) return true;
-        Fd next(openat(dir,name,directory));
-        check(bool(next),"Cannot open local saves");
-        auto target=ensureFolder(dst,name);
-        mirror(next.Get(),target.Get(),depth+1);
-        return true;
-    });
-}
 void mergeFolder(const Entry& src,const Entry& dst,bool move) {
     auto from=src.parent.Get(),to=dst.parent.Get();
     auto name=src.name.c_str();
@@ -181,11 +170,14 @@ void selectFolder(const string& local,const string& backup,const string& target)
     }
     Entry profile(target,true);
     auto folder=ensureFolder(profile.parent.Get(),profile.name.c_str());
-    const Entry& own=S_ISDIR(type) ? point : stash;
-    if (S_ISDIR(kind(own))) {
-        Fd src(openat(own.parent.Get(),own.name.c_str(),directory));
-        check(bool(src),"Cannot open local save tree");
-        mirror(src.Get(),folder.Get());
+    if (point.name=="AppData") {
+        for (auto child:{"Local","LocalLow","Roaming"}) ensureFolder(folder.Get(),child);
+    }
+    if (S_ISLNK(type)) {
+        string current(target.size()+1, '\0');
+        auto length=readlinkat(dir,name,current.data(),current.size());
+        check(length>=0,"Cannot inspect profile link");
+        if (size_t(length)==target.size() && current.compare(0,target.size(),target)==0) return;
     }
     // Stage a replacement before moving the local folder or changing a link.
     auto tmp=temporaryName();

@@ -4,6 +4,7 @@ import android.os.Environment
 import android.util.Log
 import components.ImageFs
 import container.SaveProfiles
+import container.SaveRegistry
 import container.Shortcut
 import runtime.guest.GuestProcesses
 import runtime.process.ProcessHelper
@@ -158,10 +159,14 @@ object GameSaveManager {
     private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
         if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
         try {
+            val context = shortcut.container.manager?.context
+            if (context != null && !SaveRegistry.finishSession(context))
+                return RestoreResult(false, 0, "Registry recovery pending")
             val profile = profileDir(shortcut, true)
             if (profile == null || (!profile.exists() && !profile.mkdirs())) {
                 return RestoreResult(false, 0, "Could not create Wine profile")
             }
+            if (context != null && SaveProfiles.isEnabled(shortcut)) SaveRegistry.flushPending(context, profile)
             val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive, profile)
             if (!safety.ok && !safety.noData) {
                 return RestoreResult(false, 0, "Could not back up current saves: ${safety.error}")
@@ -170,6 +175,7 @@ object GameSaveManager {
                 profile.path.utf8(),
                 getGameDir(shortcut).path.utf8(),
                 SaveProfiles.isOwn(shortcut),
+                SaveProfiles.isShared(shortcut),
                 archive.absolutePath.utf8(),
                 shortcut.name.utf8(),
                 shortcut.path.utf8(),
@@ -220,7 +226,7 @@ object GameSaveManager {
         protectedArchive: ByteArray?, timestamp: ByteArray, game: ByteArray, executable: ByteArray, wmClass: ByteArray
     ): Array<ByteArray>?
     @JvmStatic private external fun nativeRestore(
-        profile: ByteArray, backupDirectory: ByteArray, ownProfile: Boolean, archive: ByteArray,
+        profile: ByteArray, backupDirectory: ByteArray, ownProfile: Boolean, sharedProfile: Boolean, archive: ByteArray,
         game: ByteArray, executable: ByteArray, wmClass: ByteArray
     ): Array<ByteArray>?
 }

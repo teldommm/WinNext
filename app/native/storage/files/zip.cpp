@@ -317,7 +317,7 @@ struct Batch {
         return count;
     }
 };
-int extract(int input,int root,bool saves,const Strings& required) {
+int extract(int input,int root,bool saves,const Strings& required,const Strings* allowed=nullptr) {
     Reader reader;
     check(archive_read_open_fd(reader.a,input,Block)==ARCHIVE_OK,"Cannot open ZIP directory");
     Batch batch(root);
@@ -338,6 +338,12 @@ int extract(int input,int root,bool saves,const Strings& required) {
             auto pos=path.find('/',14);
             if (pos==path.npos) continue;
             path.erase(0,pos+1);
+        }
+        if (allowed) {
+            // parent() creates only the ancestors of accepted files.
+            if (archive_entry_filetype(entry)==AE_IFDIR) continue;
+            if (std::none_of(allowed->begin(),allowed->end(),
+                    [&](const string& root){ return under(path,root); })) continue;
         }
         if (archive_entry_filetype(entry)==AE_IFDIR) {
             if (!audio && !path.empty() && !under(path,batch.name) && (!saves || lower(path)!=Meta))
@@ -423,14 +429,14 @@ SAVE_ARCHIVE_API int backupSave(std::string_view profile,
 
 SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
-                                        std::string_view input, std::string_view game) {
+                                        std::string_view input, std::string_view game, bool restrictRoots) {
     Locale locale;
     Saves saves{fs::canonical(fs::path(profile)).string()};
     Fd file(open(std::string(input).c_str(), Regular));
     struct stat st{};
     check(file && !fstat(file.Get(), &st) && S_ISREG(st.st_mode), "Cannot open save ZIP");
     Fd dir(open(std::string(game).c_str(), directory));
-    int count = extract(file.Get(), saves.root.Get(), true, {});
+    int count = extract(file.Get(), saves.root.Get(), true, {}, restrictRoots ? &roots : nullptr);
     if (dir) {
         try {
             saves.collect(roots);
@@ -444,7 +450,7 @@ SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
 
 SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
-        std::string_view wmClass) {
+        std::string_view wmClass, bool exactOnly) {
     Locale locale;
     RootFinder finder;
     finder.identify(name);
@@ -452,7 +458,7 @@ SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
     auto dot = file.rfind('.');
     finder.identify(dot == std::string_view::npos ? file : file.substr(0, dot));
     finder.identify(wmClass);
-    const auto packed = finder.search(fs::canonical(fs::path(profile)).string());
+    const auto packed = finder.search(fs::canonical(fs::path(profile)).string(),exactOnly);
     std::vector<std::string> roots;
     std::size_t start = 0;
     while (start < packed.size()) {

@@ -42,6 +42,7 @@ struct RestoreRequest {
     std::string executable;
     std::string wmClass;
     bool ownProfile = false;
+    bool sharedProfile = false;
 };
 
 struct RestoreResult {

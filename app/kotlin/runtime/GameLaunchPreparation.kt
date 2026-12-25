@@ -96,11 +96,11 @@ internal class GameLaunchPreparation(
                     PreparationStep.SaveProfiles -> try {
                         SaveProfiles.apply(context, container, shortcut)
                     } catch (error: IOException) {
-                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                        throw Failure(context.getString(R.string.ui_save_profile_unavailable), error)
                     } catch (error: UncheckedIOException) {
-                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                        throw Failure(context.getString(R.string.ui_save_profile_unavailable), error)
                     } catch (error: JSONException) {
-                        throw Failure(context.getString(R.string.ui_unable_install_system_files), error)
+                        throw Failure(context.getString(R.string.ui_save_profile_unavailable), error)
                     }
                     PreparationStep.WinePrefix -> try {
                         WinePrefixPreparation(context, imageFs, contents, container, shortcut, wine, env)
@@ -304,7 +304,7 @@ internal class GameLaunchPreparation(
 
         @JvmStatic
         fun saveProgress(context: Context, shortcut: Shortcut?, backup: Boolean) {
-            SaveRegistry.finishSession(context)
+            if (!SaveRegistry.finishSession(context)) return
             if (!backup || shortcut == null || !GameSaveManager.shouldAutoBackup(shortcut)) return
             val result = GameSaveManager.backup(shortcut, true)
             if (result.ok) Log.i(TAG, "Auto backup completed: ${result.fileCount} files")

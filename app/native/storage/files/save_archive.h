@@ -20,10 +20,10 @@ SAVE_ARCHIVE_API int backupSave(std::string_view profile,
 
 SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
-                                        std::string_view input, std::string_view game);
+                                        std::string_view input, std::string_view game, bool restrictRoots = false);
 
 SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
-        std::string_view wmClass);
+        std::string_view wmClass, bool exactOnly = false);
 
 } // namespace files::zip
