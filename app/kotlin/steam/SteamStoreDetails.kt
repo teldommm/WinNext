@@ -2,8 +2,8 @@ package steam
 
 import ui.theme.rowDp
 import ui.theme.ThemeManager
-import ui.theme.SelectionTab
-import ui.theme.SelectionTabs
+import ui.theme.CategoryNavEntry
+import ui.theme.CategoryNavRow
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -92,7 +92,7 @@ internal fun SteamStoreDetails(
     onManageSaves: () -> Unit
 ) {
     val context = LocalContext.current
-    var tab by rememberSaveable(id) { mutableIntStateOf(0) }
+    var tab by rememberSaveable(id) { mutableStateOf("details") }
     var branch by remember(id) { mutableStateOf(SteamInstallOptions.branch(context, id)) }
     var language by remember(id) { mutableStateOf(SteamInstallOptions.language(context, id)) }
     var branchMenu by remember { mutableStateOf(false) }
@@ -156,17 +156,17 @@ internal fun SteamStoreDetails(
     val ach = game.achievements
     var showCloud by remember(id) { mutableStateOf(false) }
     val tabs = listOf(
-        uiStr(R.string.steam_store_details),
-        uiStr(R.string.steam_ui_achievements),
-        uiStr(R.string.steam_store_dlc),
-        uiStr(R.string.steam_store_cloud),
-        uiStr(R.string.steam_store_media)
+        CategoryNavEntry("details", uiStr(R.string.steam_store_details), TablerIcons.InfoCircle),
+        CategoryNavEntry("achievements", uiStr(R.string.steam_ui_achievements), TablerIcons.Trophy),
+        CategoryNavEntry("dlc", uiStr(R.string.steam_store_dlc), TablerIcons.Cube),
+        CategoryNavEntry("cloud", uiStr(R.string.steam_store_cloud), TablerIcons.CloudUpload),
+        CategoryNavEntry("media", uiStr(R.string.steam_store_media), TablerIcons.Photo)
     )
     LaunchedEffect(tab, id, state.signedIn, state.gameActive) {
-        if (tab == 1 && state.signedIn && !state.gameActive) SteamUserData.refreshAchievements(context, id)
+        if (tab == "achievements" && state.signedIn && !state.gameActive) SteamUserData.refreshAchievements(context, id)
     }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        SelectionTabs(tabs.mapIndexed { index, title -> SelectionTab(index, title) }, tab, contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
+        CategoryNavRow(tabs, tab, onSelect = { tab = it })
         val scroll = rememberScrollState()
         LaunchedEffect(tab) {
             if (scroll.value > 0) {
@@ -183,10 +183,10 @@ internal fun SteamStoreDetails(
           ) { page ->
            Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = if (page == 0) Arrangement.Top else Arrangement.spacedBy(rowDp(10, 5))
+            verticalArrangement = if (page == "details") Arrangement.Top else Arrangement.spacedBy(rowDp(10, 5))
            ) {
             when (page) {
-                0 -> {
+                "details" -> {
                     // Every block eases in when its data arrives (SteamReveal); each carries its own bottom gap so the
                     // spacing appears with it. With cached data they are already there on the first frame.
                     val gap = Modifier.padding(bottom = 10.dp)
@@ -253,7 +253,7 @@ internal fun SteamStoreDetails(
                     }
                     SteamReveal(release.isNotBlank()) { Text(uiStr(R.string.steam_ui_release, release), gap, style = MaterialTheme.typography.bodySmall) }
                 }
-                1 -> {
+                "achievements" -> {
                     if (ach == null) {
                         Text(uiStr(if (SteamUserData.busy("achievements-$id")) R.string.steam_ui_loading_achievements else R.string.steam_ui_connect_achievements))
                         if (state.signedIn && !state.gameActive)
@@ -287,7 +287,7 @@ internal fun SteamStoreDetails(
                         }
                     }
                 }
-                2 -> {
+                "dlc" -> {
                     val dlcJson = store.optJSONArray("dlc") ?: JSONArray()
                     val ids = ((0 until dlcJson.length()).mapNotNull { index ->
                         dlcJson.optInt(index).takeIf { it > 0 }
@@ -364,7 +364,7 @@ internal fun SteamStoreDetails(
                         }
                     }
                 }
-                3 -> {
+                "cloud" -> {
                     if (installed) SteamSecondaryButton(uiStr(R.string.ui_saves), icon = TablerIcons.CloudUpload, onClick = onManageSaves)
                     val cloud by produceState<Pair<JSONObject?, String>>(null to "", id, state.signedIn, state.gameActive, page) {
                         value = if (state.signedIn && !state.gameActive) withContext(Dispatchers.IO) {
@@ -390,7 +390,7 @@ internal fun SteamStoreDetails(
                             icon = TablerIcons.CloudUpload) { showCloud = true }
                     } else Text(uiStr(R.string.steam_store_cloud_setup), style = MaterialTheme.typography.bodySmall)
                 }
-                4 -> {
+                "media" -> {
                     val images = store.optJSONArray("screenshots") ?: JSONArray()
                     val movies = store.optJSONArray("movies") ?: JSONArray()
                     if (images.length() == 0 && movies.length() == 0) Text(uiStr(R.string.steam_store_no_media))

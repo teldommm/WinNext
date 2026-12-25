@@ -116,6 +116,7 @@ import ui.theme.DialogSystemBarsPolicy
 import ui.theme.FadeInOnShow
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
+import ui.theme.TabStyle
 import ui.theme.drawSelectionMarker
 import androidx.compose.runtime.saveable.rememberSaveable
 import ui.theme.TablerIcons
@@ -166,6 +167,7 @@ internal fun LibraryRoot(
                 SelectionTab(LibraryFilter.Recent, stringResource(R.string.ui_filter_recent))
             ),
             selected = filter,
+            style = TabStyle.SpacedUnderline,
             labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
             modifier = Modifier.padding(bottom = 8.dp)
         ) { next ->

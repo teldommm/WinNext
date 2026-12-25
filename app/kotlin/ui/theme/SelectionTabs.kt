@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal enum class TabStyle { Underline, Sidebar }
+internal enum class TabStyle { Underline, SpacedUnderline, Sidebar }
 
 internal data class SelectionTab<T : Any>(
     val key: T,
@@ -47,7 +47,7 @@ internal fun <T : Any> SelectionTabs(
 ) {
     val indicator = rememberSlidingPillState()
     val vertical = style == TabStyle.Sidebar
-    val underline = style == TabStyle.Underline
+    val underline = !vertical
     val accent = controlAccentColor()
     val group = if (vertical || equalWidth) modifier.fillMaxWidth()
         else modifier.horizontalScroll(rememberScrollState())
@@ -67,7 +67,11 @@ internal fun <T : Any> SelectionTabs(
         } else {
             Row(if (equalWidth) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEach { tab ->
-                    val cell = if (equalWidth) Modifier.weight(1f) else Modifier.padding(horizontal = 4.dp)
+                    val cell = when {
+                        equalWidth -> Modifier.weight(1f)
+                        style == TabStyle.SpacedUnderline -> Modifier
+                        else -> Modifier.padding(horizontal = 4.dp)
+                    }
                     TabLabel(tab, indicator, selected == tab.key, compact, labelStyle, style, cell) { onSelect(tab.key) }
                 }
             }
@@ -95,9 +99,10 @@ private fun TabLabel(
         },
         tween(WinZMotion.DurationSelectionTint), label = "tabLabel"
     )
-    val target = if (style == TabStyle.Underline) modifier else modifier.slidingPillTarget(indicator, tab.key)
+    val target = if (style != TabStyle.Sidebar) modifier else modifier.slidingPillTarget(indicator, tab.key)
     val padding = when {
         style == TabStyle.Sidebar -> 18.dp
+        style == TabStyle.SpacedUnderline -> 16.dp
         compact -> 1.dp
         else -> 8.dp
     }
@@ -128,7 +133,7 @@ private fun TabLabel(
                         style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }
-            if (style == TabStyle.Underline) {
+            if (style != TabStyle.Sidebar) {
                 Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
                     .size(20.dp, 3.dp).slidingPillTarget(indicator, tab.key))
             }

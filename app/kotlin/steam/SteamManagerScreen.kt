@@ -3,6 +3,7 @@ package steam
 import ui.theme.rowDp
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
+import ui.theme.TabStyle
 import android.widget.ImageView
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -89,7 +90,8 @@ import java.io.File
         SelectionTabs(listOf(
             SelectionTab(0, uiStr(R.string.steam_ui_games)), SelectionTab(4, uiStr(R.string.steam_ui_demos)),
             SelectionTab(1, uiStr(R.string.steam_ui_downloads)), SelectionTab(2, uiStr(R.string.steam_ui_installed)),
-            SelectionTab(3, uiStr(R.string.steam_ui_achievements))), tab, contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
+            SelectionTab(3, uiStr(R.string.steam_ui_achievements))), tab, style = TabStyle.SpacedUnderline,
+            contentPadding = PaddingValues(horizontal = 8.dp)) { tab = it }
         Spacer(Modifier.height(8.dp))
         RevealSection(state.restoring || (!state.signedIn && state.savedAccount)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
