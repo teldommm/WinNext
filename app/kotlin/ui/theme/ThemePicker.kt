@@ -3,6 +3,9 @@ package ui.theme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,9 +27,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -74,24 +78,37 @@ private fun AccentPicker() {
                     animationSpec = if (selected) WinZMotion.enter() else WinZMotion.exit(),
                     label = "accentSelection"
                 )
-                Canvas(
-                    Modifier.weight(1f).height(48.dp)
+                val interaction = remember { MutableInteractionSource() }
+                // The whole cell handles taps. Only the square around the swatch shows feedback.
+                Box(
+                    modifier = Modifier.weight(1f).height(48.dp)
                         .semantics { contentDescription = option.name }
-                        .selectable(selected, role = Role.RadioButton) {
+                        .selectable(
+                            selected = selected,
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.RadioButton
+                        ) {
                             if (!selected) ThemeManager.setAccent(context, option)
-                        }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Keep the touch target fixed while the fill contracts and the ring opens.
-                    val unit = minOf(1.dp.toPx(), size.minDimension / 48f)
-                    val t = progress
-                    drawCircle(color, radius = (17f - 3f * t) * unit)
-                    if (t > 0f) {
-                        drawCircle(
-                            color = color,
-                            radius = (16f + 3f * t) * unit,
-                            alpha = t,
-                            style = Stroke(width = 2f * unit)
-                        )
+                    Canvas(
+                        Modifier.size(48.dp)
+                            .clip(WinZShapes.Medium)
+                            .indication(interaction, LocalIndication.current)
+                    ) {
+                        val unit = minOf(1.dp.toPx(), size.minDimension / 48f)
+                        val t = progress
+                        drawCircle(color, radius = (17f - 3f * t) * unit)
+                        if (t > 0f) {
+                            drawCircle(
+                                color = color,
+                                radius = (16f + 3f * t) * unit,
+                                alpha = t,
+                                style = Stroke(width = 2f * unit)
+                            )
+                        }
                     }
                 }
             }
