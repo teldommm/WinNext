@@ -10,6 +10,7 @@ import ui.components.SidebarGap
 import ui.components.SidebarSectionTitle
 import ui.components.SidebarPanelTitle
 import ui.components.SidebarText
+import ui.components.sidebarFieldShape
 import ui.hud.HudSettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -206,6 +208,7 @@ private fun MetricCheckbox(prefs: HudSettings, label: String, bit: Int, modifier
     Row(
         modifier = modifier
             .heightIn(min = 40.dp)
+            .clip(sidebarFieldShape())
             .toggleable(value = checked, role = Role.Checkbox) {
                 if (HudView.setOptionPreference(prefs, bit, it)) checked = it
             }

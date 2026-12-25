@@ -176,6 +176,7 @@ internal fun SidebarInlineToggle(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = SidebarDimens.InlineRowHeight)
+            .clip(sidebarFieldShape())
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically
     ) {

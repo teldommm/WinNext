@@ -24,6 +24,7 @@ import app.resources.R
 import ui.theme.SlidingPillHost
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
+import ui.theme.WinZShapes
 import ui.theme.rememberSlidingPillState
 import ui.theme.slidingPillTarget
 import ui.theme.controlAccentColor
@@ -101,6 +102,7 @@ private fun PanelTabs(selected: Int, actions: PanelActions, modifier: Modifier) 
                     ).value
                     Box(
                         Modifier.weight(weights[index]).height(64.dp)
+                            .clip(WinZShapes.Medium)
                             .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
                         contentAlignment = Alignment.Center
                     ) {
