@@ -109,7 +109,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle(if (state.isGame) "Controls · This game" else "Controls · This container")
+        SidebarPanelTitle("Controls")
 
         SidebarCard {
             ProfileRow(
