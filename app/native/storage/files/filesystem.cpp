@@ -1,5 +1,7 @@
 #include "file_entry.h"
 #include <algorithm>
+#include <array>
+#include <exception>
 #include <dirent.h>
 #include <memory>
 #include <sys/syscall.h>
@@ -327,10 +329,43 @@ extern "C" JNIEXPORT void JNICALL FS(linkTo)(JNIEnv* e,jclass,jbyteArray a,jbyte
 }
 
 #define PROFILE(name) Java_container_SaveProfiles_##name
-extern "C" JNIEXPORT void JNICALL PROFILE(selectFolder)(JNIEnv* e,jclass,jbyteArray local,
-        jbyteArray stash,jbyteArray target) {
+extern "C" JNIEXPORT void JNICALL PROFILE(selectFolders)(JNIEnv* e,jclass,jbyteArray users,
+        jbyteArray stash,jbyteArray profile,jbyteArray user) {
     try {
-        selectFolder(path(e,local),path(e,stash),target ? path(e,target) : string{});
+        const auto root=path(e,users)+"/", backup=path(e,stash)+"/";
+        const auto name=path(e,user);
+        check(!name.empty() && name!="." && name!=".." && name.find('/')==string::npos,"Invalid Wine user");
+        const std::array<std::pair<string,string>,4> links{{
+            {name+"/AppData","AppData"}, {name+"/Documents","Documents"},
+            {name+"/Saved Games","Saved Games"}, {"Public/Documents","Public Documents"}
+        }};
+        auto restore=[&] {
+            std::exception_ptr failure;
+            for (const auto& [local,selected]:links) {
+                try { selectFolder(root+local,backup+local,{}); }
+                catch (...) { if (!failure) failure=std::current_exception(); }
+            }
+            if (failure) std::rethrow_exception(failure);
+        };
+        if (!profile) return restore();
+        const auto target=path(e,profile)+"/";
+        try {
+            for (const auto& [local,selected]:links)
+                selectFolder(root+local,backup+local,target+selected);
+        } catch (...) {
+            restore();
+            throw;
+        }
+        // Open Temp once. Empty directories require no recursive removal or extra JNI calls.
+        try {
+            Entry temp(target+"AppData/Local/Temp");
+            if (S_ISDIR(kind(temp))) children(temp.parent.Get(),temp.name.c_str(),[](int dir,const char* child) {
+                removeTree(dir,child,false);
+                return true;
+            });
+        } catch (const std::exception&) {
+            // Temporary files are optional and cannot prevent a game from starting.
+        }
     } IO_ERROR()
 }
 extern "C" JNIEXPORT void JNICALL PROFILE(seedFolder)(JNIEnv* e,jclass,jbyteArray from,jbyteArray to) {

@@ -16,8 +16,6 @@ object SaveRegistry {
     const val SESSION_FILE = "save_registry_session.json"
     const val USER_REG = "user.reg"
     private const val LOCAL = "save-registry-local.reg"
-    private const val ACTIVE = "save-registry-active.reg"
-    private const val EXPORT = "save-registry-export.reg"
     private const val WORK = "save-registry-work.reg"
 
     init { System.loadLibrary("file_operations") }
@@ -64,7 +62,6 @@ object SaveRegistry {
         val saved = File(profile, FILE)
         val work = File(dir, WORK)
         val local = File(dir, LOCAL)
-        val active = File(dir, ACTIVE)
         val session = JSONObject().put("profile", profile.absolutePath)
             .put("profileId", id).put("userReg", user.absolutePath)
         copy(user, local)
@@ -74,8 +71,7 @@ object SaveRegistry {
         } else copy(saved, work)
         record(marker, session, "rollback")
         try {
-            sync(path(work), path(user), null, false)
-            copy(user, active)
+            sync(path(work), path(user), null)
             record(marker, session, "active")
         } catch (failure: IOException) {
             finishSession(context)
@@ -96,15 +92,13 @@ object SaveRegistry {
             val profile = File(session.getString("profile"))
             val id = session.getString("profileId")
             val local = File(dir, LOCAL)
-            val active = File(dir, ACTIVE)
             val work = File(dir, WORK)
             val staged = pending(context, id)
-            val export = File(dir, EXPORT)
             if (Files.notExists(user.toPath())) {
                 // Keep the remaining evidence together without blocking unrelated containers.
                 val unresolved = File(dir, "unresolved-${UUID.randomUUID()}")
                 if (!unresolved.mkdir()) throw IOException("Cannot archive registry session")
-                for (file in listOf(local, active, work, export, marker)) {
+                for (file in listOf(local, work, marker)) {
                     if (file.exists() && !file.renameTo(File(unresolved, file.name)))
                         throw IOException("Cannot archive ${file.name}")
                 }
@@ -113,18 +107,15 @@ object SaveRegistry {
             }
             when (session.getString("phase")) {
                 "active" -> {
-                    // Keep the original immutable so a deletion-only export can be replayed.
-                    copy(work, export)
-                    val changes = sync(path(user), path(export), path(active), false)
-                    if (changes > 0) copy(export, staged)
+                    sync(path(user), path(work), path(staged))
                     record(marker, session, "rollback")
                 }
                 "rollback" -> Unit
                 else -> throw IOException("Unknown registry session phase")
             }
-            sync(path(local), path(user), null, true)
+            sync(path(local), path(user), null)
             if (!marker.delete()) throw IOException("Cannot clear registry session")
-            listOf(local, active, work, export).forEach { it.delete() }
+            listOf(local, work).forEach { it.delete() }
             publish(context, profile, id)
             return true
         } catch (failure: Exception) {
@@ -135,5 +126,5 @@ object SaveRegistry {
 
     @JvmStatic
     @Throws(IOException::class)
-    private external fun sync(from: ByteArray, to: ByteArray, baseline: ByteArray?, restore: Boolean): Int
+    private external fun sync(from: ByteArray, to: ByteArray, staged: ByteArray?): Int
 }

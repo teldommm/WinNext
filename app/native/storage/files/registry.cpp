@@ -298,41 +298,32 @@ public:
         return !first.empty() && first!=u"wine" && first!=u"microsoft" && first!=u"classes" &&
                first!=u"policies" && first!=u"valve" && first!=u"khronos" && first!=u"winlator";
     }
-    // Overlay on launch. Export only changes relative to the post-import snapshot.
-    // On rollback remove new game keys, preserving Wine and system changes.
-    static int syncProfile(JNIEnv* e,const string& from,const string& to,const string& baseline,bool restore) {
+    // Replace only the transferable namespace. An absent key must stay absent even
+    // when the local container has a value for it. Never touch Wine/system sections.
+    // For export, compare against the immutable launch copy and stage only changes.
+    static int syncProfile(JNIEnv* e,const string& from,const string& to,const string& staged) {
         Registry source(e,from,false,true);
-        Registry target(e,to,!baseline.empty(),true);
-        std::optional<Registry> before;
-        if (!baseline.empty()) before.emplace(e,baseline,false,true);
+        Registry target(e,to,false,true);
         check(source.preamble.starts_with("WINE REGISTRY Version 2") &&
-              target.preamble.starts_with("WINE REGISTRY Version 2") &&
-              (!before || before->preamble.starts_with("WINE REGISTRY Version 2")),
-              "Invalid Wine registry header");
+              target.preamble.starts_with("WINE REGISTRY Version 2"),"Invalid Wine registry header");
         int count=0;
-        if (restore || before) {
-            for (auto it=target.index.begin();it!=target.index.end();) {
-                const auto& key=it->first;
-                if (profileKey(key) && !source.index.contains(key) && (restore || before->index.contains(key))) {
-                    target.sections.erase(it->second);
-                    it=target.index.erase(it);
-                    ++count;
-                } else ++it;
-            }
+        for (auto it=target.index.begin();it!=target.index.end();) {
+            const auto& key=it->first;
+            if (profileKey(key) && !source.index.contains(key)) {
+                target.sections.erase(it->second);
+                it=target.index.erase(it);
+                ++count;
+            } else ++it;
         }
         for (auto& section:source.sections) {
             auto key=lower(e,section.key);
-            if (!profileKey(key)) continue;
-            // Last duplicate wins, keeping the destination's original position.
-            if (&*std::prev(source.index.upper_bound(key))->second!=&section) continue;
-            if (before) {
-                auto [first,last]=before->index.equal_range(key);
-                if (first!=last && std::prev(last)->second->body==section.body) continue;
-            }
+            if (!profileKey(key) || &*std::prev(source.index.upper_bound(key))->second!=&section) continue;
             auto [at,limit]=target.index.equal_range(key);
             if (at==limit) {
                 target.sections.push_back(std::move(section));
             } else {
+                if (std::next(at)==limit && at->second->body==section.body &&
+                    (!staged.empty() || at->second->header==section.header)) continue;
                 *at->second=std::move(section);
                 for (++at; at!=limit;) {
                     target.sections.erase(at->second);
@@ -341,10 +332,21 @@ public:
             }
             ++count;
         }
+        source.validate();
+        target.validate();
         if (count) {
-            source.validate();
-            target.dirty=true;
-            target.save();
+            if (!staged.empty()) {
+                auto slash=staged.rfind('/');
+                check(slash!=staged.npos && staged.substr(0,slash)==to.substr(0,to.rfind('/')),
+                      "Invalid registry staging directory");
+                // Replaying a failed export replaces only this session's private pending file.
+                Output out(target.dir.Get());
+                target.writeContents(out);
+                out.commit(staged.substr(slash+1),0600,true);
+            } else {
+                target.dirty=true;
+                target.save();
+            }
         }
         return count;
     }
@@ -500,7 +502,17 @@ public:
               st.st_mtim.tv_nsec==identity.st_mtim.tv_nsec) : (r<0 && errno==ENOENT),
               "Registry changed on disk during edit");
     }
-    void save(bool claimed=false,bool sharedStorage=false) {
+    void writeContents(Output& out) const {
+        string data=preamble;
+        if (exists) data.reserve(identity.st_size);
+        for (const auto& s:sections) {
+            if (!data.empty() && !data.ends_with('\n')) data+=eol;
+            data+=s.header;
+            for (const auto& line:s.body) data+=line;
+        }
+        writeAll(out.get(),data.data(),data.size());
+    }
+    void save(bool claimed=false) {
         if (!dirty) {
             if (claimed) {
                 std::lock_guard lock(commitLock);
@@ -508,21 +520,13 @@ public:
             }
             return;
         }
-        string data=preamble;
-        if (exists) data.reserve(identity.st_size);
-        for (auto& s:sections) {
-            if (!data.empty() && !data.ends_with('\n')) data+=eol;
-            data+=s.header;
-            for (auto& line:s.body) data+=line;
-        }
         Output out(dir.Get());
-        writeAll(out.get(),data.data(),data.size());
+        writeContents(out);
         std::lock_guard lock(commitLock);
         validate();
         struct stat replacement{};
         check(!fstat(out.get(),&replacement),"Cannot verify staged registry");
-        if (sharedStorage) check(!fsync(out.get()),"Cannot sync saved registry");
-        out.commit(filename,exists ? (identity.st_mode&0777) : 0600,!sharedStorage);
+        out.commit(filename,exists ? (identity.st_mode&0777) : 0600,true);
         identity=replacement;
         exists=true;
         dirty=false;
@@ -563,9 +567,9 @@ extern "C" JNIEXPORT jobjectArray JNICALL REG(nativeStage)(JNIEnv* e,jclass,jlon
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_container_SaveRegistry_sync(
-        JNIEnv* e,jclass,jbyteArray from,jbyteArray to,jbyteArray baseline,jboolean restore) {
+        JNIEnv* e,jclass,jbyteArray from,jbyteArray to,jbyteArray staged) {
     try {
-        return Registry::syncProfile(e,path(e,from),path(e,to),baseline ? path(e,baseline) : string{},restore);
+        return Registry::syncProfile(e,path(e,from),path(e,to),staged ? path(e,staged) : string{});
     } ON_ERROR(0)
 }
 

@@ -10,6 +10,10 @@ import storage.NativeFileIndex
 import storage.windows.NativeWindows
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 import java.util.Locale
 import java.util.UUID
 
@@ -33,14 +37,7 @@ object SaveProfiles {
     private const val COMMON_ID = "common"
     private const val NOMEDIA = ".nomedia"
     private const val LOCAL_STASH_DIR = ".save-profile-local"
-    private const val TEMP_DIR = "AppData/Local/Temp"
 
-    private val links = listOf(
-        "${ImageFs.USER}/AppData" to "AppData",
-        "${ImageFs.USER}/Documents" to "Documents",
-        "${ImageFs.USER}/Saved Games" to "Saved Games",
-        "Public/Documents" to "Public Documents",
-    )
     private val identitySeeds = listOf(
         "AppData/Roaming/GSE Saves/settings",
         "AppData/Roaming/Goldberg SteamEmu Saves/settings",
@@ -70,11 +67,10 @@ object SaveProfiles {
 
     @JvmStatic
     fun setMode(shortcut: Shortcut, mode: String?): Boolean {
-        val previous = shortcut.getExtra(EXTRA_MODE, null)
-        shortcut.putExtra(EXTRA_MODE, mode?.takeIf { it == MODE_OWN || it == MODE_SHARED })
-        if (shortcut.saveData()) return true
-        shortcut.putExtra(EXTRA_MODE, previous)
-        return false
+        if (mode != null && mode != MODE_OFF && mode != MODE_OWN && mode != MODE_SHARED) return false
+        val selected = mode?.takeUnless { it == MODE_OFF }
+        if (getMode(shortcut) == (selected ?: MODE_OFF)) return true
+        return shortcut.saveOptions(EXTRA_MODE to selected)
     }
 
     /** Give the shortcut a profile ID before it is cloned. */
@@ -109,11 +105,10 @@ object SaveProfiles {
 
         val id = ensureId(shortcut, sessionOwned)
         if (id.isBlank() || id == COMMON_ID) return null
-        val dirs = NativeFileIndex.folders(getRoot()) ?: return null
-        val candidates = dirs.filterNot { it.name.equals(COMMON_DIR, true) }.associateWith(::readMeta)
+        val candidates = profileIndex() ?: return null
         val matches = candidates.filterValues { it?.optString("id") == id }.keys
         if (matches.size > 1) return null
-        matches.singleOrNull()?.let { return it }
+        matches.singleOrNull()?.let { return it.takeIf { dir -> readMetaId(dir) == id } }
         val expected = sanitize(shortcut.name)
         if (candidates.any { (dir, meta) ->
                 dir.name.equals(expected, true) && meta?.optString("id").isNullOrBlank()
@@ -121,6 +116,7 @@ object SaveProfiles {
 
         val orphan = findOrphan(shortcut, candidates)
         if (orphan != null) {
+            if (readMetaId(orphan) != candidates[orphan]?.optString("id")) return null
             if (!writeMeta(orphan, id, shortcut.name, shortcut.path)) return null
             Log.i(TAG, "Save profile ${orphan.name} taken over by ${shortcut.name}")
             return orphan
@@ -171,23 +167,20 @@ object SaveProfiles {
             restoreLocal(users, stash)
             return
         }
-        val profile = obtainProfileDir(shortcut, sessionOwned = true)
-        try {
-            if (profile == null) throw IOException("Selected save profile unavailable")
-            for ((local, selected) in links) {
-                selectFolder(path(File(users, local)), path(File(stash, local)), path(File(profile, selected)))
-            }
-            SaveRegistry.beforeLaunch(context, container, profile)
+        val profile = try {
+            obtainProfileDir(shortcut, sessionOwned = true)
+                ?: throw IOException("Selected save profile unavailable")
         } catch (failure: IOException) {
-            try {
-                restoreLocal(users, stash)
-            } catch (rollback: IOException) {
-                failure.addSuppressed(rollback)
-            }
+            rollback(users, stash, failure)
             throw failure
         }
-        val temp = File(profile, TEMP_DIR)
-        if (temp.isDirectory) FileUtils.clear(temp)
+        selectFolders(path(users), path(stash), path(profile), wineUser)
+        try {
+            SaveRegistry.beforeLaunch(context, container, profile)
+        } catch (failure: IOException) {
+            rollback(users, stash, failure)
+            throw failure
+        }
         Log.i(TAG, "Container ${container.id} uses save profile ${profile.name}")
     }
 
@@ -220,6 +213,7 @@ object SaveProfiles {
     fun deleteProfile(shortcut: Shortcut?): Boolean {
         if (!isOwn(shortcut)) return false
         val dir = findProfileDir(shortcut) ?: return true
+        cache.remove(dir)
         return FileUtils.delete(dir)
     }
 
@@ -278,8 +272,38 @@ object SaveProfiles {
     private fun normalizeExe(path: String?): String =
         if (path == null) "" else NativeWindows.dos(path.trim { it <= ' ' }).lowercase(Locale.ROOT)
 
-    private fun findById(id: String): File? =
-        NativeFileIndex.folders(getRoot())?.singleOrNull { it.name != COMMON_DIR && id == readMetaId(it) }
+    private data class CachedMeta(val key: Any, val modified: FileTime, val size: Long, val json: JSONObject)
+    private val cache = HashMap<File, CachedMeta>()
+
+    // Keep checking membership for duplicate UUIDs. Reuse unchanged metadata only
+    // during the scan. The selected folder is always verified from disk.
+    private fun profileIndex(): Map<File, JSONObject?>? {
+        val dirs = NativeFileIndex.folders(getRoot()) ?: return null
+        val entries = dirs.filterNot { it.name.equals(COMMON_DIR, true) }.associateWith { dir ->
+            val attrs = try {
+                Files.readAttributes(File(dir, META_FILE).toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+            } catch (_: IOException) {
+                cache.remove(dir)
+                return@associateWith null
+            }
+            if (!attrs.isRegularFile) return@associateWith null
+            val key = attrs.fileKey() ?: return@associateWith readMeta(dir)
+            val old = cache[dir]
+            if (old != null && old.key == key && old.modified == attrs.lastModifiedTime() && old.size == attrs.size()) {
+                old.json
+            } else {
+                cache.remove(dir)
+                readMeta(dir)?.also { cache[dir] = CachedMeta(key, attrs.lastModifiedTime(), attrs.size(), it) }
+            }
+        }
+        cache.keys.retainAll(entries.keys)
+        return entries
+    }
+
+    private fun findById(id: String): File? {
+        val match = profileIndex()?.entries?.singleOrNull { it.value?.optString("id") == id } ?: return null
+        return match.key.takeIf { readMetaId(it) == id }
+    }
 
     @JvmStatic fun readMetaId(dir: File): String? = readMeta(dir)?.takeUnless { it.isNull("id") }?.optString("id")
 
@@ -296,6 +320,7 @@ object SaveProfiles {
     private fun writeMeta(dir: File, id: String, name: String?, exe: String? = null): Boolean {
         return try {
             val meta = File(dir, META_FILE)
+            cache.remove(dir)
             val json = readMeta(dir) ?: JSONObject()
             if (!json.has("createdAt")) json.put("createdAt", System.currentTimeMillis())
             json.put("id", id)
@@ -341,22 +366,23 @@ object SaveProfiles {
         }
     }
 
-    private fun restoreLocal(users: File, stash: File) {
-        var failure: IOException? = null
-        for ((local, _) in links) {
-            try {
-                selectFolder(path(File(users, local)), path(File(stash, local)), null)
-            } catch (e: IOException) {
-                if (failure == null) failure = e else failure.addSuppressed(e)
-            }
+    private val wineUser = ImageFs.USER.toByteArray()
+
+    private fun restoreLocal(users: File, stash: File) =
+        selectFolders(path(users), path(stash), null, wineUser)
+
+    private fun rollback(users: File, stash: File, failure: IOException) {
+        try {
+            restoreLocal(users, stash)
+        } catch (error: IOException) {
+            failure.addSuppressed(error)
         }
-        if (failure != null) throw failure
     }
 
     private fun path(file: File): ByteArray = file.absolutePath.toByteArray()
 
     @JvmStatic @Throws(IOException::class)
-    private external fun selectFolder(local: ByteArray, stash: ByteArray, profile: ByteArray?)
+    private external fun selectFolders(users: ByteArray, stash: ByteArray, profile: ByteArray?, user: ByteArray)
 
     @JvmStatic @Throws(IOException::class)
     private external fun seedFolder(source: ByteArray, target: ByteArray)
