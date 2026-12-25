@@ -386,11 +386,19 @@ class XServerDisplayActivity : AppCompatActivity() {
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         drawer.setDrawerElevation(0f)
         drawer.setScrimColor(0x52000000)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            drawer.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    updatePanelGestureExclusion()
+                }
+            }
+        }
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                 drawerView.alpha = (slideOffset * 1.8f).coerceAtMost(1f)
                 if (slideOffset > 0 && !panelOwnsInput) {
                     panelOwnsInput = true
+                    updatePanelGestureExclusion()
                     releaseGamePointerCapture()
                     syncGameInput()
                 }
@@ -432,6 +440,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        updatePanelGestureExclusion()
         configChangedCallback?.invoke()
         configChangedCallback = null
     }
@@ -439,6 +448,7 @@ class XServerDisplayActivity : AppCompatActivity() {
     public override fun onResume() {
         super.onResume()
         gameInForeground = true
+        updatePanelGestureExclusion()
         startMotionProfile()
         if (environment != null) {
             xServerView?.onResume()
@@ -456,6 +466,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     public override fun onPause() {
         gameInForeground = false
+        updatePanelGestureExclusion()
         syncGameInput()
         finishMotionProfile()
         sessionThreads.stopHints(xServerView as? NativeX11View)
@@ -512,6 +523,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        updatePanelGestureExclusion()
         val view = xServerView ?: return
         view.setPipMode(isInPictureInPictureMode)
         if (!isInPictureInPictureMode) {
@@ -900,6 +912,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
 
         drawerLayout?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+        updatePanelGestureExclusion()
         drawerLayout?.closeDrawers()
         if (!isPaused) {
             suspendGame()
@@ -1062,6 +1075,27 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         val lock = if (panel.edge && controlsEditor == null && touchpadView != null) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED
         if (drawer.getDrawerLockMode(view) != lock) drawer.setDrawerLockMode(lock)
+        updatePanelGestureExclusion()
+    }
+
+    private fun updatePanelGestureExclusion() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val drawer = drawerLayout ?: return
+        // The lock already reflects Edge gesture, input readiness and the controls editor.
+        val enabled = gameInForeground && !isInPictureInPictureMode && !panelOwnsInput &&
+            drawer.getDrawerLockMode(panelGravity) == DrawerLayout.LOCK_MODE_UNLOCKED
+        if (!enabled || drawer.width == 0 || drawer.height == 0) {
+            drawer.systemGestureExclusionRects = emptyList()
+            return
+        }
+
+        // Reserve only the middle of the opening edge. DrawerLayout still handles the drag.
+        val density = drawer.resources.displayMetrics.density
+        val width = (24 * density + 0.5f).toInt().coerceAtMost(drawer.width)
+        val height = (200 * density + 0.5f).toInt().coerceAtMost(drawer.height)
+        val left = if (panelGravity == Gravity.LEFT) 0 else drawer.width - width
+        val top = (drawer.height - height) / 2
+        drawer.systemGestureExclusionRects = listOf(Rect(left, top, left + width, top + height))
     }
 
     private fun onSidebarClosed() {
