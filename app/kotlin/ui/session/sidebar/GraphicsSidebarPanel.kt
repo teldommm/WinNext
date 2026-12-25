@@ -10,11 +10,13 @@ import ui.components.SidebarDropdownField
 import ui.components.SidebarSlider
 import ui.components.SidebarCard
 import ui.components.SidebarGap
+import ui.components.SidebarPanelTitle
 import ui.components.SidebarSectionTitle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -48,7 +50,10 @@ internal object GraphicsSidebarPanelHost {
                 state.fpsLimit = fps
                 callbacks.onFpsLimitChanged(fps)
             }
-            FpsLimiterCard(state.fpsLimit, input = sidebar.videoInput, onFpsChanged = ::changeLimit)
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                SidebarPanelTitle("Graphics")
+                FpsLimiterCard(state.fpsLimit, input = sidebar.videoInput, onFpsChanged = ::changeLimit)
+            }
             GraphicsSidebarPanel(state, callbacks, sidebar.videoInput)
         }
     }

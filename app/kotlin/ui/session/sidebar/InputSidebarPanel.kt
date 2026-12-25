@@ -8,7 +8,6 @@ import ui.components.SidebarActionRow
 import ui.components.SidebarCard
 import ui.components.SidebarGap
 import ui.components.SidebarCaption
-import ui.components.SidebarSectionTitle
 import ui.components.SidebarPanelTitle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -174,7 +173,6 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
         // gamepad mouse moves and a captured physical mouse follow it too, and none of those
         // depend on the touch surface.
         SidebarGap()
-        SidebarSectionTitle("Pointer")
         SidebarCard {
             SidebarDropdownField(
                 caption = uiStr(R.string.ui_touch_mode),
@@ -203,17 +201,6 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             )
         }
 
-        SidebarGap()
-        SidebarActionRow(label = uiStr(R.string.ui_show_keyboard), onClick = callbacks::onShowKeyboard)
-        SidebarGap()
-        SidebarToggleRow(
-            label = uiStr(R.string.ui_relative_mouse),
-            checked = state.relativeMouse,
-            onCheckedChange = {
-                state.relativeMouse = it
-                callbacks.onRelativeMouse(it)
-            }
-        )
         // Tap to Click only concerns the touch surface (Trackpad: taps click; Touchscreen: touching
         // presses the button), so it is hidden while Touch Mode is Off. Its value is kept as is and
         // applies again when a mode is picked. Relative Mouse stays: it also drives Trackpad
@@ -241,8 +228,18 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             )
         }
         SidebarGap()
-        SidebarSectionTitle("Gamepad")
+        SidebarToggleRow(
+            label = uiStr(R.string.ui_relative_mouse),
+            checked = state.relativeMouse,
+            onCheckedChange = {
+                state.relativeMouse = it
+                callbacks.onRelativeMouse(it)
+            }
+        )
+        SidebarGap()
         SidebarActionRow(label = uiStr(R.string.vibration), onClick = callbacks::onVibration)
+        SidebarGap()
+        SidebarActionRow(label = uiStr(R.string.ui_show_keyboard), onClick = callbacks::onShowKeyboard)
     }
 }
 

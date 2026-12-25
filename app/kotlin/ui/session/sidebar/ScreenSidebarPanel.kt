@@ -4,6 +4,7 @@ import ui.video.displayModeLabels
 import ui.components.SidebarDropdownCard
 import ui.components.SidebarActionRow
 import ui.components.SidebarGap
+import ui.components.SidebarPanelTitle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
+        SidebarPanelTitle("Screen")
         SidebarDropdownCard(
             caption = uiStr(R.string.ui_display_mode),
             options = displayModeLabels(),
