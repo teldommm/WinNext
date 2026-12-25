@@ -16,6 +16,7 @@ enum class BackupKind : std::int32_t {
 struct BackupRequest {
     std::string profile;
     std::string backupDirectory;
+    std::string mapDirectory;
     std::string game;
     std::string executable;
     std::string wmClass;
@@ -29,7 +30,6 @@ struct BackupResult {
     bool ok = false;
     std::string path;
     int fileCount = 0;
-    bool wholeProfile = false;
     bool noData = false;
     std::string error;
 };
@@ -37,12 +37,9 @@ struct BackupResult {
 struct RestoreRequest {
     std::string profile;
     std::string backupDirectory;
+    std::string mapDirectory;
     std::string archive;
-    std::string game;
-    std::string executable;
-    std::string wmClass;
     bool ownProfile = false;
-    bool sharedProfile = false;
 };
 
 struct RestoreResult {
@@ -64,9 +61,5 @@ std::vector<std::string> rediscoverSaveRoots(std::string_view directory,
                                              std::string_view profile,
                                              std::string_view game, std::string_view executable,
                                              std::string_view wmClass);
-
-// 0 = no source/target no-op, 1 = renamed, 2 = target exists, 3 = rename failed.
-int renameBackupDirectory(std::string_view backupsRoot, std::string_view oldName,
-                          std::string_view newName);
 
 } // namespace save

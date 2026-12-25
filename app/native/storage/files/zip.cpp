@@ -20,6 +20,8 @@ constexpr size_t MaxFiles=100000;
 constexpr uint64_t GiB=uint64_t{1}<<30;
 constexpr auto Fingerprint=".fingerprint.json";
 constexpr auto Meta=".profile.json";
+constexpr auto Owner=".winnext-backup";
+
 using Strings=std::vector<string>;
 using Set=std::set<string>;
 
@@ -65,7 +67,7 @@ bool noise(string_view name) {
     return false;
 }
 bool excludedSaveFile(string_view key) {
-    return key==Meta || key.ends_with(".log") ||
+    return key==Meta || key==Owner || key.ends_with(".log") ||
            (key.starts_with("desktop/") && (key.ends_with(".lnk") || key.ends_with(".url") ||
                                             key.ends_with(".desktop")));
 }
@@ -94,7 +96,7 @@ struct Saves {
         check(!fstatat(dir,name,&st,AT_SYMLINK_NOFOLLOW),"Cannot inspect save");
         auto key=lower(rel);
         if (S_ISDIR(st.st_mode)) {
-            if (noise(key)) return;
+            if (noise(key) || key==Meta || key==Owner) return;
             children(dir,name,[&](int childDir,const char* child) {
                 visit(childDir,child,rel.empty()?string(child):rel+"/"+child,depth+1);
                 return true;
@@ -187,6 +189,20 @@ void remember(int dir,const string& index) {
         unlinkat(dir,Fingerprint,0);
     }
 }
+// This record identifies the shortcut and profile mode. It never grants access to a path.
+void writeOwner(archive* writer,const fs::path& directory,size_t count) {
+    string record=directory.filename().string()+"\n"+std::to_string(count);
+    std::unique_ptr<archive_entry,decltype(&archive_entry_free)> entry(archive_entry_new(),archive_entry_free);
+    check(bool(entry),"Cannot allocate backup metadata");
+    archive_entry_set_pathname(entry.get(),Owner);
+    archive_entry_set_filetype(entry.get(),AE_IFREG);
+    archive_entry_set_perm(entry.get(),0600);
+    archive_entry_set_size(entry.get(),record.size());
+    check(archive_write_header(writer,entry.get())==ARCHIVE_OK &&
+          archive_write_data(writer,record.data(),record.size())==la_ssize_t(record.size()) &&
+          archive_write_finish_entry(writer)==ARCHIVE_OK,"Cannot write backup metadata");
+}
+
 int backup(Saves& saves,const fs::path& target,bool automatic,bool rememberFingerprint) {
     if (saves.files.empty()) return 0;
     Fd dir(open(target.parent_path().c_str(),directory));
@@ -201,6 +217,7 @@ int backup(Saves& saves,const fs::path& target,bool automatic,bool rememberFinge
     archive_write_set_bytes_per_block(a,Block);
     archive_write_set_bytes_in_last_block(a,1);
     check(archive_write_open_fd(a,output.get())==ARCHIVE_OK,"Cannot open backup");
+    writeOwner(a,target.parent_path(),saves.files.size());
     auto index=saves.scan(a);
     check(archive_write_close(a)==ARCHIVE_OK && !fsync(output.get()),"Cannot finish backup");
     output.commit(target.filename().native(),0600,false);
@@ -317,9 +334,19 @@ struct Batch {
         return count;
     }
 };
-int extract(int input,int root,bool saves,const Strings& required,const Strings* allowed=nullptr) {
+int extract(int input,int root,bool saves,const Strings& required,const Strings* allowed=nullptr,
+            string_view owner={}) {
     Reader reader;
     check(archive_read_open_fd(reader.a,input,Block)==ARCHIVE_OK,"Cannot open ZIP directory");
+    string record;
+    if (saves) {
+        auto header=reader.next();
+        check(!owner.empty() && header && archive_entry_filetype(header)==AE_IFREG &&
+              archive_entry_pathname(header) && string_view(archive_entry_pathname(header))==Owner &&
+              archive_entry_size(header)<=128,"Missing backup identity");
+        reader.read(archive_entry_size(header),[&](const char* data,size_t n){ record.append(data,n); });
+        check(record.starts_with(string(owner)+"\n"),"Backup belongs to another game or profile");
+    }
     Batch batch(root);
     std::unordered_set<string> seen;
     Set wanted(required.begin(),required.end());
@@ -334,19 +361,17 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
         if (saves) std::replace(path.begin(),path.end(),'\\','/');
         check(path.find('\\')==path.npos && path.find(':')==path.npos,"Invalid ZIP name");
         path=clean(path);
-        if (saves && lower(path).starts_with("drive_c/users/")) {
-            auto pos=path.find('/',14);
-            if (pos==path.npos) continue;
-            path.erase(0,pos+1);
-        }
-        if (allowed) {
-            // parent() creates only the ancestors of accepted files.
-            if (archive_entry_filetype(entry)==AE_IFDIR) continue;
-            if (std::none_of(allowed->begin(),allowed->end(),
-                    [&](const string& root){ return under(path,root); })) continue;
+        if (saves) {
+            check(path==raw && archive_entry_filetype(entry)==AE_IFREG &&
+                  !excludedSavePath(lower(path)),"Invalid save entry");
+            if (allowed) {
+                check(std::any_of(allowed->begin(),allowed->end(),[&](const string& root){
+                    return path.size()>root.size() && under(path,root);
+                }),"Backup contains files outside this game");
+            }
         }
         if (archive_entry_filetype(entry)==AE_IFDIR) {
-            if (!audio && !path.empty() && !under(path,batch.name) && (!saves || lower(path)!=Meta))
+            if (!audio && !path.empty() && !under(path,batch.name))
                 batch.directories.push_back(path);
             continue;
         }
@@ -354,7 +379,7 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
         uint64_t size=archive_entry_size(entry);
         check(size<=(saves ? 8*GiB : GiB/2) && (total+=size)<=(saves ? 32*GiB : GiB),
               "ZIP extraction limits exceeded");
-        if ((saves && excludedSavePath(lower(path))) || (audio && !wanted.erase(path))) continue;
+        if (audio && !wanted.erase(path)) continue;
         Fd fd(batch.create(path));
         check(bool(fd),"Cannot stage ZIP file");
         reader.read(size,[&](const char* data,size_t n){ writeAll(fd.Get(),data,n); });
@@ -367,6 +392,7 @@ int extract(int input,int root,bool saves,const Strings& required,const Strings*
     }
     reader.close();
     check(!batch.items.empty() && wanted.empty(),"ZIP is empty or missing required files");
+    if (saves) check(record==string(owner)+"\n"+std::to_string(batch.items.size()),"Incomplete save backup");
     return batch.apply(saves,audio);
 }
 }
@@ -436,7 +462,8 @@ SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
     struct stat st{};
     check(file && !fstat(file.Get(), &st) && S_ISREG(st.st_mode), "Cannot open save ZIP");
     Fd dir(open(std::string(game).c_str(), directory));
-    int count = extract(file.Get(), saves.root.Get(), true, {}, restrictRoots ? &roots : nullptr);
+    int count = extract(file.Get(), saves.root.Get(), true, {}, restrictRoots ? &roots : nullptr,
+                        fs::path(game).filename().string());
     if (dir) {
         try {
             saves.collect(roots);

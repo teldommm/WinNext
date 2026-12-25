@@ -22,18 +22,3 @@ Java_storage_saves_GameSaveManager_nativeKindOf(JNIEnv* env, jclass, jstring fil
         return nullptr;
     }
 }
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_storage_saves_GameSaveManager_nativeSanitizeName(JNIEnv* env, jclass, jstring name) {
-    try {
-        std::string value;
-        if (name) {
-            const UtfChars chars(env, name);
-            value.assign(chars.view());
-        }
-        const auto safe = save::directoryName(value);
-        return env->NewStringUTF(safe.c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}

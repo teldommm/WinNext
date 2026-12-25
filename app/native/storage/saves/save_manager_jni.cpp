@@ -43,13 +43,14 @@ void outOfMemory(JNIEnv* env) {
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_storage_saves_GameSaveManager_nativeBackup(
-        JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jboolean ownProfile,
+        JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jbyteArray mapDirectory, jboolean ownProfile,
         jint kind, jbyteArray protectedArchive, jbyteArray timestamp, jbyteArray game,
         jbyteArray executable, jbyteArray wmClass) {
     try {
         save::BackupRequest request;
         request.profile = text(env, profile);
         request.backupDirectory = text(env, backupDirectory);
+        request.mapDirectory = text(env, mapDirectory);
         request.game = text(env, game);
         request.executable = text(env, executable);
         request.wmClass = text(env, wmClass);
@@ -62,7 +63,6 @@ Java_storage_saves_GameSaveManager_nativeBackup(
                 result.ok ? "1" : "0",
                 result.path,
                 std::to_string(result.fileCount),
-                result.wholeProfile ? "1" : "0",
                 result.error,
                 result.noData ? "1" : "0",
         });
@@ -75,18 +75,15 @@ Java_storage_saves_GameSaveManager_nativeBackup(
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_storage_saves_GameSaveManager_nativeRestore(
-        JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jboolean ownProfile,
-        jboolean sharedProfile, jbyteArray archive, jbyteArray game, jbyteArray executable, jbyteArray wmClass) {
+        JNIEnv* env, jclass, jbyteArray profile, jbyteArray backupDirectory, jbyteArray mapDirectory, jboolean ownProfile,
+        jbyteArray archive) {
     try {
         save::RestoreRequest request;
         request.profile = text(env, profile);
         request.backupDirectory = text(env, backupDirectory);
+        request.mapDirectory = text(env, mapDirectory);
         request.ownProfile = ownProfile;
-        request.sharedProfile = sharedProfile;
         request.archive = text(env, archive);
-        request.game = text(env, game);
-        request.executable = text(env, executable);
-        request.wmClass = text(env, wmClass);
         const auto result = save::restore(request);
         return strings(env, {
                 result.ok ? "1" : "0",
@@ -139,15 +136,4 @@ Java_storage_saves_GameSaveManager_nativeRediscoverSaveRoots(
     } catch (const std::exception&) {
     }
     return nullptr;
-}
-
-extern "C" JNIEXPORT jint JNICALL
-Java_storage_saves_GameSaveManager_nativeRenameBackupDirectory(
-        JNIEnv* env, jclass, jbyteArray backupsRoot, jbyteArray oldName, jbyteArray newName) {
-    try {
-        return save::renameBackupDirectory(
-                text(env, backupsRoot), text(env, oldName), text(env, newName));
-    } catch (const std::exception&) {
-        return 3;
-    }
 }

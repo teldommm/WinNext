@@ -52,7 +52,6 @@ import runtime.RuntimeSelection
 import runtime.TranslatorPresets
 import runtime.guest.GuestProcesses
 import runtime.process.ShortcutCompanionProgram
-import storage.saves.GameSaveManager
 import storage.windows.NativeWindows
 import ui.components.EditorCategoryLayout
 import ui.components.editorCategoryLabel
@@ -202,10 +201,8 @@ internal fun ShortcutEditor(
         if (rename is ShortcutRenameResult.Renamed) {
             // The save profile folder follows the shortcut's name (it is found by id, not by name).
             val newName = rename.newName
-            val oldName = shortcut.name
             saveProfileRenames.launch {
                 SaveProfiles.onShortcutRenamed(shortcut, newName)
-                GameSaveManager.onShortcutRenamed(oldName, newName)
             }
         }
         onShortcutsChanged()

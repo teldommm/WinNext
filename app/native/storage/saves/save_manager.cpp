@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -258,22 +258,20 @@ public:
     }
 };
 
-std::vector<std::string> loadSaveRoots(std::string_view directory, std::string_view profile) {
-    if (profile.empty()) return {};
+std::vector<std::string> loadSaveRoots(std::string_view directory) {
     const auto content = readFile(fs::path(std::string(directory)) / "save.json");
     if (content.empty()) return {};
     std::vector<std::string> parsed;
     if (!JsonReader(content).roots(parsed)) return {};
     std::vector<std::string> roots;
-    const fs::path profilePath{std::string(profile)};
+
     for (auto& root : parsed) {
         const fs::path relative(root);
         if (root.empty() || relative.is_absolute() || root.find('\0') != std::string::npos ||
             std::any_of(relative.begin(), relative.end(), [](const auto& part) {
                 return part == ".." || part == ".";
             })) continue;
-        std::error_code error;
-        if (fs::exists(profilePath / root, error)) roots.push_back(std::move(root));
+        roots.push_back(std::move(root));
     }
     return roots;
 }
@@ -299,31 +297,27 @@ bool saveSaveMap(std::string_view directory, std::string_view game,
                 std::chrono::system_clock::now().time_since_epoch()).count();
         json += std::to_string(now);
         json += "\n}";
-        std::ofstream output((root / "save.json").string(), std::ios::binary | std::ios::trunc);
+        const auto temporary = root / "save.json.tmp";
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
         if (!output) return false;
         output.write(json.data(), static_cast<std::streamsize>(json.size()));
-        return static_cast<bool>(output);
+        output.close();
+        if (!output) return false;
+        fs::rename(temporary, root / "save.json");
+        return true;
     } catch (const std::exception&) {
         return false;
     }
 }
 
-std::vector<std::string> discoverRoots(std::string_view profile, std::string_view game,
-                                       std::string_view executable, std::string_view wmClass) {
-    try {
-        std::error_code error;
-        if (profile.empty() || !fs::is_directory(fs::path(std::string(profile)), error)) return {};
-        return archive::discoverSave(profile, game, executable, wmClass);
-    } catch (const std::exception&) {
-        return {};
+// Missing folders stay authorized for recovery, but cannot be read during backup.
+std::vector<std::string> liveRoots(std::string_view profile, const std::vector<std::string>& known) {
+    std::vector<std::string> live;
+    if (profile.empty()) return live;
+    for (const auto& root : known) {
+        if (fs::is_directory(fs::path(profile) / root)) live.push_back(root);
     }
-}
-
-std::optional<std::vector<std::string>> scopedRoots(const BackupRequest& request) {
-    if (request.ownProfile || request.kind == BackupKind::BeforeRestore) return std::nullopt;
-    auto roots = getSaveRoots(request.backupDirectory, request.profile, request.game,
-                              request.executable, request.wmClass);
-    return scopeRoots(false, roots, request.profile);
+    return live;
 }
 
 void prune(std::string_view directory, BackupKind kind, int keep, std::string_view protect) {
@@ -371,17 +365,28 @@ std::vector<std::string> listBackups(std::string_view directory) {
 std::vector<std::string> getSaveRoots(std::string_view directory, std::string_view profile,
                                       std::string_view game, std::string_view executable,
                                       std::string_view wmClass) {
-    auto roots = loadSaveRoots(directory, profile);
-    if (!roots.empty()) return roots;
+    // A rename must not silently add an unrelated game's directory to an existing scope.
+    auto known = loadSaveRoots(directory);
+    if (!known.empty()) return liveRoots(profile, known);
     return rediscoverSaveRoots(directory, profile, game, executable, wmClass);
 }
 
 std::vector<std::string> rediscoverSaveRoots(std::string_view directory, std::string_view profile,
                                              std::string_view game, std::string_view executable,
                                              std::string_view wmClass) {
-    auto roots = discoverRoots(profile, game, executable, wmClass);
-    if (!roots.empty()) saveSaveMap(directory, game, roots);
-    return roots;
+    if (profile.empty() || !fs::is_directory(fs::path(profile))) return {};
+    auto known = loadSaveRoots(directory);
+    const auto discovered = archive::discoverSave(profile, game, executable, wmClass, true);
+    bool changed = false;
+    for (const auto& root : discovered) {
+        if (std::find(known.begin(), known.end(), root) == known.end()) {
+            known.push_back(root);
+            changed = true;
+        }
+    }
+    if (changed && !saveSaveMap(directory, game, known))
+        throw std::runtime_error("Cannot record game save locations");
+    return liveRoots(profile, known);
 }
 
 BackupResult backupImpl(const BackupRequest& request) {
@@ -395,23 +400,25 @@ BackupResult backupImpl(const BackupRequest& request) {
         result.error = "Wine profile not found";
         return result;
     }
-    const auto scoped = scopedRoots(request);
-    const bool wholeProfile = !scoped.has_value() && !request.ownProfile;
-    if (request.kind == BackupKind::Automatic && wholeProfile) {
-        result.error = "No per-game save location detected";
-        return result;
+    std::vector<std::string> roots;
+    if (!request.ownProfile) {
+        roots = getSaveRoots(request.mapDirectory, request.profile, request.game,
+                             request.executable, request.wmClass);
+        if (roots.empty()) {
+            result.noData = true;
+            result.error = "No exact game save location detected";
+            return result;
+        }
     }
     const fs::path directory{std::string(request.backupDirectory)};
     std::error_code directoryError;
     if (!fs::exists(directory, directoryError) && !fs::create_directories(directory, directoryError)) {
-        result.wholeProfile = wholeProfile;
         result.error = "Could not create backup folder";
         return result;
     }
     const std::string prefix = request.kind == BackupKind::Automatic ? "auto_"
             : request.kind == BackupKind::BeforeRestore ? "before-restore_" : "";
     const auto output = directory / uniqueBackupFileName(request.backupDirectory, prefix, request.timestamp);
-    const std::vector<std::string> roots = scoped ? *scoped : std::vector<std::string>{};
     try {
         const bool skipUnchanged = request.kind == BackupKind::Automatic &&
                                    !listBackups(request.backupDirectory).empty();
@@ -422,7 +429,6 @@ BackupResult backupImpl(const BackupRequest& request) {
             return result;
         }
         if (count == 0) {
-            result.wholeProfile = wholeProfile;
             result.noData = true;
             result.error = "No save files to back up";
             return result;
@@ -435,7 +441,6 @@ BackupResult backupImpl(const BackupRequest& request) {
         result.ok = true;
         result.path = output.string();
         result.fileCount = count;
-        result.wholeProfile = wholeProfile;
         return result;
     } catch (const std::exception& exception) {
         result.error = exception.what();
@@ -462,48 +467,21 @@ RestoreResult restore(const RestoreRequest& request) {
     }
     try {
         std::vector<std::string> roots;
-        if (request.sharedProfile) {
-            // Cached maps and fuzzy name matches are hints, not authority to replace shared files.
-            roots = archive::discoverSave(request.profile, request.game, request.executable, request.wmClass, true);
-            if (roots.empty()) {
-                result.error = "No exact game folder found in the shared profile";
-                return result;
-            }
-        } else if (!request.ownProfile) {
-            const auto discovered = getSaveRoots(request.backupDirectory, request.profile,
-                                                 request.game, request.executable, request.wmClass);
-            const auto scoped = scopeRoots(false, discovered, request.profile);
-            if (scoped) roots = *scoped;
+        const fs::path directory(request.backupDirectory);
+        if (fs::path(request.archive).parent_path() != directory)
+            throw std::runtime_error("Invalid backup location");
+        if (!request.ownProfile) {
+            roots = loadSaveRoots(request.mapDirectory);
+            if (roots.empty()) throw std::runtime_error("No trusted game save locations");
         }
         result.fileCount = archive::restoreSave(request.profile, roots, request.archive,
-                                                request.backupDirectory, request.sharedProfile);
+                                                request.backupDirectory, !request.ownProfile);
         result.ok = true;
         return result;
     } catch (const std::exception& exception) {
         result.error = exception.what();
         return result;
     }
-}
-
-int renameBackupDirectory(std::string_view backupsRoot, std::string_view oldName,
-                          std::string_view newName) {
-    const fs::path root{std::string(backupsRoot)};
-    const fs::path from = root / directoryName(oldName);
-    const fs::path to = root / directoryName(newName);
-    std::error_code error;
-    if (!fs::is_directory(from, error)) return 0;
-    const auto fromName = from.filename().string();
-    const auto toName = to.filename().string();
-    auto lower = [](std::string value) {
-        for (auto& character : value) {
-            if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
-        }
-        return value;
-    };
-    if (lower(fromName) == lower(toName)) return 0;
-    if (fs::exists(to, error)) return 2;
-    fs::rename(from, to, error);
-    return error ? 3 : 1;
 }
 
 } // namespace save

@@ -234,8 +234,6 @@ private fun ColumnScope.GameSavesPanel(
             val result = withContext(Dispatchers.IO) { GameSaveManager.backup(shortcut, false) }
             latest = GameSaveManager.getLatestBackup(shortcut)
             message = when {
-                result.ok && result.wholeProfile ->
-                    activity.getString(R.string.ui_backup_complete_profile, result.fileCount)
                 result.ok -> activity.getString(R.string.ui_backup_complete, result.fileCount)
                 else -> activity.getString(R.string.ui_backup_failed, result.error ?: activity.getString(R.string.ui_unknown_error))
             }
@@ -339,7 +337,7 @@ private fun ColumnScope.GameSavesPanel(
             }
             SavesLabel(stringResource(R.string.ui_backup_folder))
             Text(
-                "Winlator/backups/${GameSaveManager.getGameDir(shortcut).name}/",
+                GameSaveManager.getGameDir(shortcut)?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

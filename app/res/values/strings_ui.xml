@@ -65,18 +65,17 @@
     <string name="ui_restore_saves_message">The backup from %1$s replaces the current save files of %2$s. The current saves are kept as a before-restore backup.</string>
     <string name="ui_restore">Restore</string>
     <string name="ui_scanning_saves">Scanning common save locations…</string>
-    <string name="ui_no_save_folder_detected">No per-game folder detected. A manual backup will fall back to the whole Wine profile.</string>
+    <string name="ui_no_save_folder_detected">No exact game folder detected. Start the game, save your progress and rescan.</string>
     <plurals name="ui_detected_save_locations">
         <item quantity="one">Detected %d save location.</item>
         <item quantity="other">Detected %d save locations.</item>
     </plurals>
     <string name="ui_backing_up">Backing up saves…</string>
-    <string name="ui_backup_complete_profile">Backup complete: %d files. No per-game folder was detected, so the Wine profile was used.</string>
     <string name="ui_backup_complete">Backup complete: %d files.</string>
     <string name="ui_backup_failed">Backup failed: %s</string>
     <string name="ui_unknown_error">unknown error</string>
     <string name="ui_restoring">Restoring backup…</string>
-    <string name="ui_restored">Restored %d files. The previous saves were kept as a before-restore backup.</string>
+    <string name="ui_restored">Restored %d files.</string>
     <string name="ui_restore_failed">Restore failed: %s</string>
     <string name="ui_no_backup_yet_dot">No backup yet.</string>
     <string name="ui_restore_which">Restore which backup?</string>
