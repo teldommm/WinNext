@@ -221,6 +221,7 @@ internal fun LibraryRoot(
                         Spacer(Modifier.height(18.dp))
                         Surface(
                             onClick = cb::onOpenFileManager,
+                            modifier = Modifier.offset(y = (-6).dp),
                             shape = CircleShape,
                             color = controlAccentColor(),
                             contentColor = MaterialTheme.colorScheme.onPrimary
