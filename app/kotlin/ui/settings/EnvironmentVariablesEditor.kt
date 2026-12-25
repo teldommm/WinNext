@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.resources.R
 import graphics.WineVideoSettings
 import runtime.EnvVars
@@ -496,5 +497,8 @@ private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) 
         SelectionTab(AddMode.PRESET, if (presetEnabled) preset else uiStr(R.string.ui_all_added, preset),
             enabled = presetEnabled),
         SelectionTab(AddMode.CUSTOM, uiStr(R.string.ui_custom))
-    ), mode, equalWidth = true, onSelect = onMode)
+    ), mode, equalWidth = true,
+        labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
+        onSelect = onMode
+    )
 }

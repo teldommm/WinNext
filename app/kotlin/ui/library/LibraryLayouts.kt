@@ -166,6 +166,7 @@ internal fun LibraryRoot(
                 SelectionTab(LibraryFilter.Recent, stringResource(R.string.ui_filter_recent))
             ),
             selected = filter,
+            labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
             modifier = Modifier.padding(bottom = 8.dp)
         ) { next ->
             if (next != filter) {
