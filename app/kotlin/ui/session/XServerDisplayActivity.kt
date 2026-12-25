@@ -19,6 +19,8 @@ import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
+import kotlin.math.abs
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -138,6 +140,11 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var ingameSidebar: IngameSidebarController? = null
     private var panelGravity = Gravity.LEFT
     private var panelOwnsInput = false
+    private var edgePointer = NO_EDGE_POINTER
+    private var edgeStartX = 0f
+    private var edgeStartY = 0f
+    private var edgeClaimed = false
+    private val edgeLocation = IntArray(2)
     private var configChangedCallback: (() -> Unit)? = null
     private var touchpadView: TouchpadView? = null
     private var magnifierView: MagnifierView? = null
@@ -405,11 +412,18 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onDrawerOpened(drawerView: View) {
+                // Only let DrawerLayout handle dragging once the panel is open.
+                if (ingameSidebar?.preferences?.edge == true && controlsEditor == null) {
+                    drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, drawerView)
+                }
                 syncTaskManagerPolling()
             }
             // A cancelled edge drag can reach idle without ever firing onDrawerClosed.
             override fun onDrawerStateChanged(newState: Int) {
                 if (newState == DrawerLayout.STATE_IDLE && panelOwnsInput && !drawer.isDrawerVisible(panelGravity)) {
+                    if (drawer.getDrawerLockMode(panelGravity) != DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
+                        drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, panelGravity)
+                    }
                     panelOwnsInput = false
                     onSidebarClosed()
                 }
@@ -912,7 +926,6 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
 
         drawerLayout?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
-        updatePanelGestureExclusion()
         drawerLayout?.closeDrawers()
         if (!isPaused) {
             suspendGame()
@@ -925,6 +938,7 @@ class XServerDisplayActivity : AppCompatActivity() {
             // Dispose the toolbar after it finishes handling the Done click.
             handler.post(::closeInGameControlsEditor)
         }.also { it.showMixWarningIfNeeded() }
+        updatePanelGestureExclusion()
     }
 
     private fun closeInGameControlsEditor() {
@@ -1073,29 +1087,27 @@ class XServerDisplayActivity : AppCompatActivity() {
             params.gravity = panelGravity
             view.layoutParams = params
         }
-        val lock = if (panel.edge && controlsEditor == null && touchpadView != null) DrawerLayout.LOCK_MODE_UNLOCKED else DrawerLayout.LOCK_MODE_LOCKED_CLOSED
-        if (drawer.getDrawerLockMode(view) != lock) drawer.setDrawerLockMode(lock)
         updatePanelGestureExclusion()
     }
 
+    private fun canStartPanelSwipe(): Boolean =
+        gameInForeground && !isInPictureInPictureMode && !panelOwnsInput && !exiting.get() &&
+            controlsEditor == null && touchpadView != null && ingameSidebar?.preferences?.edge == true
+
+    private fun panelEdgeWidth(drawer: DrawerLayout): Int =
+        (PANEL_EDGE_DP * drawer.resources.displayMetrics.density).toInt().coerceAtMost(drawer.width)
+
     private fun updatePanelGestureExclusion() {
+        edgePointer = NO_EDGE_POINTER
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val drawer = drawerLayout ?: return
-        // The lock already reflects Edge gesture, input readiness and the controls editor.
-        val enabled = gameInForeground && !isInPictureInPictureMode && !panelOwnsInput &&
-            drawer.getDrawerLockMode(panelGravity) == DrawerLayout.LOCK_MODE_UNLOCKED
-        if (!enabled || drawer.width == 0 || drawer.height == 0) {
+        if (!canStartPanelSwipe() || drawer.width == 0 || drawer.height == 0) {
             drawer.systemGestureExclusionRects = emptyList()
             return
         }
-
-        // Reserve only the middle of the opening edge. DrawerLayout still handles the drag.
-        val density = drawer.resources.displayMetrics.density
-        val width = (24 * density + 0.5f).toInt().coerceAtMost(drawer.width)
-        val height = (200 * density + 0.5f).toInt().coerceAtMost(drawer.height)
+        val width = panelEdgeWidth(drawer)
         val left = if (panelGravity == Gravity.LEFT) 0 else drawer.width - width
-        val top = (drawer.height - height) / 2
-        drawer.systemGestureExclusionRects = listOf(Rect(left, top, left + width, top + height))
+        drawer.systemGestureExclusionRects = listOf(Rect(left, 0, left + width, drawer.height))
     }
 
     private fun onSidebarClosed() {
@@ -1392,13 +1404,83 @@ class XServerDisplayActivity : AppCompatActivity() {
         touchpadView?.let { if (it.hasPointerCapture()) it.releasePointerCapture() }
     }
 
+    private fun handlePanelSwipe(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            edgeClaimed = false
+            edgePointer = NO_EDGE_POINTER
+        }
+        // A claimed stream has already sent CANCEL to the game. Swallow its remaining events.
+        if (edgeClaimed) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) edgeClaimed = false
+            return true
+        }
+        if (action != MotionEvent.ACTION_DOWN && edgePointer == NO_EDGE_POINTER) return false
+        val drawer = drawerLayout ?: return false
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                if (!canStartPanelSwipe() || event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER ||
+                    drawer.isDrawerVisible(panelGravity) || ThemedAlertHost.isShowing()) return false
+                drawer.getLocationInWindow(edgeLocation)
+                val x = event.x - edgeLocation[0]
+                val distance = if (panelGravity == Gravity.LEFT) x else drawer.width - x
+                if (distance < 0f || distance > panelEdgeWidth(drawer)) return false
+                magnifierView?.takeIf { it.isShown }?.let { lens ->
+                    lens.getLocationInWindow(edgeLocation)
+                    val lx = event.x - edgeLocation[0]
+                    val ly = event.y - edgeLocation[1]
+                    if (lx in 0f..lens.width.toFloat() && ly in 0f..lens.height.toFloat()) return false
+                }
+                edgeStartX = event.x
+                edgeStartY = event.y
+                edgePointer = event.getPointerId(0)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val index = event.findPointerIndex(edgePointer)
+                if (index < 0 || !canStartPanelSwipe() || ThemedAlertHost.isShowing()) {
+                    edgePointer = NO_EDGE_POINTER
+                    return false
+                }
+                val delta = event.getX(index) - edgeStartX
+                val dx = if (panelGravity == Gravity.LEFT) delta else -delta
+                val dy = abs(event.getY(index) - edgeStartY)
+                val trigger = (PANEL_TRIGGER_DP * resources.displayMetrics.density).toInt()
+                if (dx > trigger && dx > dy * PANEL_HORIZONTAL_RATIO) {
+                    edgePointer = NO_EDGE_POINTER
+                    edgeClaimed = true
+                    // Both InputControlsView and TouchpadView release held input on CANCEL.
+                    val cancel = MotionEvent.obtain(event)
+                    try {
+                        cancel.action = MotionEvent.ACTION_CANCEL
+                        super.dispatchTouchEvent(cancel)
+                    } finally {
+                        cancel.recycle()
+                    }
+                    releaseGamePointerCapture()
+                    drawer.openDrawer(panelGravity)
+                    return true
+                }
+                if (dy > ViewConfiguration.get(this).scaledTouchSlop && dy > dx) {
+                    edgePointer = NO_EDGE_POINTER
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> if (event.getPointerId(event.actionIndex) == edgePointer) {
+                edgePointer = NO_EDGE_POINTER
+            }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> edgePointer = NO_EDGE_POINTER
+        }
+        return false
+    }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (handlePanelSwipe(event)) return true
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             ingameSidebar?.videoInput?.clearOutside(event.x, event.y)
         }
-        // Paused game views reject local input. Let DrawerLayout receive the full edge gesture.
+        // Keep the four-finger shortcut available while game input is paused.
         if (isPaused && controlsEditor == null && !ThemedAlertHost.isShowing() && !panelOwnsInput &&
             event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 4) {
+            edgePointer = NO_EDGE_POINTER
             drawerLayout?.openDrawer(panelGravity)
             return true
         }
@@ -1484,6 +1566,10 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "XServerDisplayActivity"
+        private const val NO_EDGE_POINTER = -1
+        private const val PANEL_EDGE_DP = 35
+        private const val PANEL_TRIGGER_DP = 32
+        private const val PANEL_HORIZONTAL_RATIO = 2f
         @Volatile private var current: XServerDisplayActivity? = null
 
         private fun clampSpeedPercent(percent: Int): Int = percent.coerceIn(10, 200)
