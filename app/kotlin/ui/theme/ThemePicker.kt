@@ -2,10 +2,6 @@ package ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,45 +63,39 @@ private fun AccentPicker() {
             Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
-        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = rowDp(10, 4))) {
-            Accent.entries.forEach { option ->
-                val selected = option == accent
-                val color = option.color(theme)
-                val progress by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0f,
-                    animationSpec = if (selected) WinZMotion.enter() else WinZMotion.exit(),
-                    label = "accentSelection"
-                )
-                val interaction = remember { MutableInteractionSource() }
-                // The whole cell handles taps. Only the square around the swatch shows feedback.
-                Box(
-                    modifier = Modifier.weight(1f).height(48.dp)
-                        .semantics { contentDescription = option.name }
-                        .selectable(
-                            selected = selected,
-                            interactionSource = interaction,
-                            indication = null,
-                            role = Role.RadioButton
-                        ) {
-                            if (!selected) ThemeManager.setAccent(context, option)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(
-                        Modifier.size(48.dp)
+        val pill = rememberSlidingPillState()
+        SlidingPillHost(
+            state = pill,
+            selectedKey = accent,
+            color = translucentControlFill(),
+            cornerRadius = 14.dp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = rowDp(10, 4))
+        ) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                Accent.entries.forEach { option ->
+                    val selected = option == accent
+                    Box(
+                        modifier = Modifier.weight(1f).height(48.dp)
+                            .slidingPillTarget(pill, option)
                             .clip(WinZShapes.Medium)
-                            .indication(interaction, LocalIndication.current)
+                            .semantics { contentDescription = option.name }
+                            .selectable(selected = selected, role = Role.RadioButton) {
+                                if (!selected) ThemeManager.setAccent(context, option)
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        val unit = minOf(1.dp.toPx(), size.minDimension / 48f)
-                        val t = progress
-                        drawCircle(color, radius = (17f - 3f * t) * unit)
-                        if (t > 0f) {
-                            drawCircle(
-                                color = color,
-                                radius = (16f + 3f * t) * unit,
-                                alpha = t,
-                                style = Stroke(width = 2f * unit)
-                            )
+                        Box(
+                            Modifier.size(34.dp).background(option.color(theme), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    TablerIcons.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
                         }
                     }
                 }
