@@ -371,7 +371,7 @@ class Shortcut internal constructor(
 
     fun getRendererFilterMode(): Int {
         val value = getExtra("rendererFilterMode")
-        return value.toIntOrNull()?.takeIf { it in 0..4 } ?: container.rendererFilterMode
+        return value.toIntOrNull()?.takeIf { it in 0..5 } ?: container.rendererFilterMode
     }
 
     companion object {

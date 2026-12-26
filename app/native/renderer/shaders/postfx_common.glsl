@@ -108,11 +108,21 @@ vec3 applyNatural(vec3 c) {
     return clamp(t * toRGB, 0.0, 1.0);
 }
 
+vec3 applyHDR(vec3 center) {
+    vec3 lin = pow(max(center, vec3(0.0)), vec3(2.2));
+    vec3 mapped = acesTonemap(lin * 0.9);
+    vec3 c = pow(max(mix(lin, mapped, 0.72), vec3(0.0)), vec3(1.0 / 2.2));
+    c = clamp((c - 0.5) * 1.05 + 0.5, 0.0, 1.0);
+    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return clamp(mix(vec3(y), c, 1.08), 0.0, 1.0);
+}
+
 vec3 applyColorEffect(int id, vec3 color, float strength) {
     if (id == 0 || strength <= 0.0) return color;
     vec3 styled = color;
     switch (id) {
         case 1:  styled = adjustSaturation(adjustContrast(color, 1.12), 1.20); break;
+        case 2:  styled = applyHDR(color); break;
         case 3:  styled = applyNatural(color); break;
         case 5:  styled = applyCinematicProfile(color, strength); break;
         case 6:  styled = applyVividProfile(color, strength); break;

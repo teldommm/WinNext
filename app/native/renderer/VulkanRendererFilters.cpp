@@ -9,7 +9,7 @@ namespace renderer {
 bool VulkanRendererContext::needsPostFXPass() const {
     if (effectStrength <= 0.f) return false;
     switch (postFXMode) {
-        case 2: case 4: case 7: case 9: case 10: case 15:
+        case 4: case 7: case 9: case 10: case 15:
             return true;
         default:
             return false;
@@ -18,9 +18,9 @@ bool VulkanRendererContext::needsPostFXPass() const {
 
 void VulkanRendererContext::preparePostFXTarget() {
     auto& target = postFXTargets[currentFrame];
-    if (target.descriptor != VK_NULL_HANDLE) return;
     try {
         createPostFXPipeline();
+        if (target.descriptor != VK_NULL_HANDLE) return;
         if (postFXRenderPass == VK_NULL_HANDLE)
             postFXRenderPass = createColorRenderPass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                                      VK_ATTACHMENT_LOAD_OP_CLEAR);
@@ -53,7 +53,7 @@ void VulkanRendererContext::preparePostFXTarget() {
         vk_.UpdateDescriptorSets(device, 1, &write, 0, nullptr);
         target.descriptor = descriptor;
     } catch (const std::exception& error) {
-        destroyColorTarget(target.color);
+        if (!target.descriptor) destroyColorTarget(target.color);
         postFXTargetError = true;
         RLOG_E("Vulkan post-effect pass unavailable: %s", error.what());
     }
@@ -187,17 +187,18 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     }
 
     const bool useSgsr = filterMode == 2 && sgsrPipeline != VK_NULL_HANDLE;
-    const bool useSgsrPlus = filterMode == 3 && sgsrPlusPipeline != VK_NULL_HANDLE;
+    const bool useFsr = filterMode == 3 && fsrPipeline != VK_NULL_HANDLE;
+    const bool useLsr = filterMode == 5 && lsrPipeline != VK_NULL_HANDLE;
     const bool useSgsrHq = filterMode == 4 && sgsrHqPipeline != VK_NULL_HANDLE;
     const auto& postTarget = postFXTargets[currentFrame];
     const bool usePostPass = !postFXTargetError && needsPostFXPass() &&
         postTarget.descriptor != VK_NULL_HANDLE;
     const int inlineEffect = usePostPass || effectStrength <= 0.f ? 0 : postFXMode;
-    const bool useStretch = stretchMode == 1 && stretchPipeline != VK_NULL_HANDLE &&
-        !usePostPass && inlineEffect == 0;
+    const bool useStretch = stretchMode == 1 && stretchPipeline != VK_NULL_HANDLE;
 
     VkPipeline activePipeline = useSgsr ? sgsrPipeline
-                              : useSgsrPlus ? sgsrPlusPipeline
+                              : useFsr ? fsrPipeline
+                              : useLsr ? lsrPipeline
                               : useSgsrHq ? sgsrHqPipeline
                               : useStretch ? stretchPipeline
                               : (opaquePipeline != VK_NULL_HANDLE ? opaquePipeline : pipeline);
@@ -299,8 +300,8 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
             vk_.CmdPushConstants(cb, pipeLayout,
                 VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                 0, sizeof(pc), &pc);
-        } else if (useSgsrPlus) {
-            WindowPushConstantsSgsrPlus pc{};
+        } else if (useFsr || useLsr) {
+            WindowPushConstantsSpatial pc{};
             pc.ndcX0 = (ox + (float)d.x * sx) / cw * 2.0f - 1.0f;
             pc.ndcX1 = (ox + (float)(d.x + d.w) * sx) / cw * 2.0f - 1.0f;
             pc.ndcY0 = (oy + (float)d.y * sy) / ch * 2.0f - 1.0f;
@@ -328,6 +329,8 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
             pc.ndcY1 = (oy + float(d.y + d.h) * sy) / ch * 2.f - 1.f;
             pc.strength = stretchStrength;
             pc.profile = stretchProfile;
+            pc.effectId = inlineEffect;
+            pc.effectStrength = effectStrength;
             pc.cosR = rotCosR;
             pc.sinR = rotSinR;
             vk_.CmdPushConstants(cb, pipeLayout,
@@ -386,7 +389,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
             pc.sampleMaxY = (scissor.offset.y + scissor.extent.height - .5f) / viewport.height;
             pc.cosR = rotCosR;
             pc.sinR = rotSinR;
-            vk_.CmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, postfxPipeline);
+            vk_.CmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, postfxPipelines[postFXMode]);
             vk_.CmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLayout,
                                      0, 1, &postTarget.descriptor, 0, nullptr);
             vk_.CmdPushConstants(cb, pipeLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -397,7 +400,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
 
     if (cursorDrawn) {
 #ifdef NATIVE_X11_ENABLED
-        if (splitCursor) {
+        if (splitCursor && !usePostPass) {
             cb = nativeCursorCommands[currentFrame]; beginSecondary(cb);
             vk_.CmdSetViewport(cb, 0, 1, &viewport);
             vk_.CmdSetScissor(cb, 0, 1, &scissor);
@@ -423,7 +426,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
     }
 
 #ifdef NATIVE_X11_ENABLED
-    if (splitCursor && cursorDrawn) {
+    if (splitCursor && cursorDrawn && !usePostPass) {
         if (vk_.EndCommandBuffer(cb) != VK_SUCCESS)
             throw std::runtime_error("end native cursor secondary");
         cb = primary;

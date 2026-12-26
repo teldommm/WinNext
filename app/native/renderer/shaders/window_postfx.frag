@@ -244,21 +244,7 @@ vec3 applyColorBoost(vec2 uv, float strength) {
     return clamp(result, 0.0, 1.0);
 }
 
-vec3 applyHDR(vec3 center, vec2 uv, vec2 texel) {
-    const float r1 = 0.793, r2 = 0.870;
-    vec3 b1 = vec3(0.0), b2 = vec3(0.0);
-    vec2 offs[8] = vec2[](
-        vec2( 1.5, -1.5), vec2(-1.5, -1.5), vec2( 1.5,  1.5), vec2(-1.5,  1.5),
-        vec2( 0.0, -2.5), vec2( 0.0,  2.5), vec2(-2.5,  0.0), vec2( 2.5,  0.0)
-    );
-    for (int i = 0; i < 8; i++) {
-        b1 += sampleScene(uv + offs[i] * r1 * texel).rgb;
-        b2 += sampleScene(uv + offs[i] * r2 * texel).rgb;
-    }
-    b1 *= 0.005; b2 *= 0.010;
-    vec3 hdr = (center + (b2 - b1)) * (r2 - r1);
-    return clamp(pow(abs(hdr + center), vec3(1.30)) + hdr, 0.0, 1.0);
-}
+layout(constant_id = 0) const int EFFECT_ID = 0;
 
 void main() {
     vec2 uv = fragTexCoord;
@@ -267,10 +253,8 @@ void main() {
         outColor = vec4(source, 1.0);
         return;
     }
-    vec2 texel = 1.0 / vec2(pc.resW, pc.resH);
     vec3 rgb;
-    switch (pc.effectId) {
-        case 2:  rgb = applyHDR(source, uv, texel); break;
+    switch (EFFECT_ID != 0 ? EFFECT_ID : pc.effectId) {
         case 4:  rgb = applyGameClarity(uv, pc.strength); break;
         case 7:  rgb = applyCompetitiveProfile(uv, pc.strength); break;
         case 9:  rgb = applyArcadeProfile(uv, pc.strength); break;

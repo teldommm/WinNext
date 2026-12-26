@@ -153,7 +153,7 @@ struct WindowPushConstantsSGSR {
     float cosR = 1.f, sinR = 0.f;
 };
 
-struct WindowPushConstantsSgsrPlus {
+struct WindowPushConstantsSpatial {
     float ndcX0, ndcY0, ndcX1, ndcY1;
     int useTexAlpha;
     float srcW, srcH, outW, outH;
@@ -165,7 +165,9 @@ struct WindowPushConstantsSgsrPlus {
 struct WindowPushConstantsStretch {
     float ndcX0, ndcY0, ndcX1, ndcY1;
     int useTexAlpha;
-    float strength, profile, padding[5];
+    float strength, profile;
+    int32_t effectId;
+    float effectStrength, padding[3];
     float cosR = 1.f, sinR = 0.f;
 };
 
@@ -179,7 +181,7 @@ struct WindowPushConstantsPostFX {
 
 static_assert(offsetof(WindowPushConstants, cosR) == 48);
 static_assert(offsetof(WindowPushConstantsSGSR, cosR) == 48);
-static_assert(offsetof(WindowPushConstantsSgsrPlus, cosR) == 48);
+static_assert(offsetof(WindowPushConstantsSpatial, cosR) == 48);
 static_assert(offsetof(WindowPushConstantsStretch, cosR) == 48);
 static_assert(offsetof(WindowPushConstantsPostFX, cosR) == 48);
 static_assert(sizeof(WindowPushConstantsStretch) == sizeof(WindowPushConstantsPostFX));
@@ -411,10 +413,11 @@ public:
     VkPipeline            pipeline        = VK_NULL_HANDLE;
     VkPipeline opaquePipeline = VK_NULL_HANDLE;
     VkPipeline            sgsrPipeline    = VK_NULL_HANDLE;
-    VkPipeline            sgsrPlusPipeline = VK_NULL_HANDLE;
+    VkPipeline            fsrPipeline = VK_NULL_HANDLE;
     VkPipeline            sgsrHqPipeline = VK_NULL_HANDLE;
     VkPipeline            stretchPipeline = VK_NULL_HANDLE;
-    VkPipeline            postfxPipeline  = VK_NULL_HANDLE;
+    VkPipeline            lsrPipeline = VK_NULL_HANDLE;
+    std::array<VkPipeline, 16> postfxPipelines{};
 
     VkCommandPool                cmdPool = VK_NULL_HANDLE;
     std::vector<VkCommandBuffer> cmdBufs;
@@ -508,9 +511,9 @@ public:
     void createDSLayout();
     void createPipeline(bool blend, VkPipeline& out);
     void createSgsrPipeline();
-    void createSgsrPlusPipeline();
+    void createFsrPipeline();
     void createSgsrHqPipeline();
-    VkPipeline buildFilterPipeline(const uint32_t* code, size_t size, const char* name);
+    VkPipeline buildFilterPipeline(const uint32_t* code, size_t size, const char* name, int32_t effectId = 0);
     VkPipeline buildUpscaler(const uint32_t* full, size_t fullSize,
                              const uint32_t* half, size_t halfSize, const char* name);
     PerfHint perfHint;

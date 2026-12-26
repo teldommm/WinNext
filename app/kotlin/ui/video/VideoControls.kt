@@ -47,9 +47,9 @@ internal fun ScalingControls(state: GraphicsPanelState, changed: () -> Unit = {}
     Spacer(Modifier.height(6.dp))
     SidebarDropdownField(
         caption = if (scaling.enabled) uiStr(R.string.ui_upscaler_mode) else "Scaling Filter",
-        options = if (scaling.enabled) listOf("SGSR", "SGSR+", "SGSR HQ")
+        options = if (scaling.enabled) Scaling.names
             else listOf(uiStr(R.string.ui_bilinear), uiStr(R.string.ui_nearest_neighbor)),
-        selectedIndex = if (scaling.enabled) scaling.mode - 2 else scaling.base,
+        selectedIndex = scaling.selectedIndex,
         onSelect = {
             state.scaling = scaling.select(it)
             changed()

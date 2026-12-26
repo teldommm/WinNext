@@ -1,34 +1,9 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-// =============================================================================
-//  Snapdragon Game Super Resolution (SGSR) 1 - "HQ" variant (edge direction).
-//
-//  Ported from Qualcomm's reference shader:
-//    SnapdragonGameStudios/snapdragon-gsr
-//    sgsr/v1/include/glsl/sgsr1_shader_mobile_edge_direction.frag
-//  Copyright (c) 2025, Qualcomm Innovation Center, Inc. All rights reserved.
-//  SPDX-License-Identifier: BSD-3-Clause
-//
-//  Same single pass and push-constant layout as window_sgsr.frag. Differences:
-//   - the Lanczos weights are stretched along the local edge direction, so
-//     diagonal edges reconstruct cleaner;
-//   - the reference's retuned contrast term std = (10.14185 / sum)^2;
-//   - edge threshold 8/255; sharpness response matches window_sgsr.frag.
-//  The post effects (DLS / CRT / HDR / Natural) are kept, like in window_sgsr.frag.
-//
-//  Two precisions, same source (mirrors Qualcomm's fp16 reference build):
-//  - default: full-precision (highp) maths.
-//  - BL_HALF (the window_sgsr_hq_half build): colour and weight maths in mediump
-//    (RelaxedPrecision, 16-bit on Adreno, ~2x fragment throughput); positions,
-//    texture coordinates and push constants stay highp. Two hazards move to fp16
-//    with the maths, both taken from the reference's *_half build:
-//     1. (10.14 / sum)^2 passes 65504 (16-bit max) once sum < ~0.04 and
-//        c * c * inf is NaN for c == 0 -> the squared term is capped;
-//     2. 3.075740e-05 is below the smallest normal 16-bit float (6.1e-05) and
-//        flushes to 0 where denormals are not kept: 0 * inf on a flat row -> the
-//        inversesqrt of the edge direction runs in highp.
-// =============================================================================
+precision highp float;
+precision highp int;
+#include "postfx_common.glsl"
 
 // BL_HALF is set for the window_sgsr_hq_half_frag build (CMakeLists passes -DBL_HALF).
 #ifdef BL_HALF
@@ -94,9 +69,6 @@ vec2 edgeDirection(vec4 left, vec4 right) {
 #endif
     return delta * lengthInv;
 }
-
-#include "postfx_common.glsl"
-
 
 void main() {
     // The coordinate chain stays highp in both builds: srcW/srcH scale uv up to

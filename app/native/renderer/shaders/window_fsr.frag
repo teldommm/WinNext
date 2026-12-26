@@ -1,12 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-// SGSR+ (filter mode 3, formerly "FSR"): single-pass edge-aware spatial reconstruction.
-// It deliberately follows the proven SGSR sampling/reconstruction path, but
-// uses a lower edge threshold and stronger reconstruction limits, so it sits
-// between SGSR and SGSR HQ as the sharper/aggressive alternative without an
-// intermediate image or RCAS. The maths is unchanged from the former FSR mode.
-
+// FSR (mode 3) uses single-pass SGSR reconstruction with a lower edge threshold.
 precision highp float;
 precision highp int;
 

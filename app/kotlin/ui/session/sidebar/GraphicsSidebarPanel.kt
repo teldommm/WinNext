@@ -68,7 +68,7 @@ private fun GraphicsSidebarPanel(
     Column(Modifier.fillMaxWidth()) {
         SidebarCard {
             ScalingControls(state, callbacks::onFilterChanged)
-            RevealSection(visible = state.filter in 2..4) {
+            RevealSection(visible = state.scaling.enabled) {
                 Spacer(Modifier.height(12.dp))
                 SidebarSlider(
                     label = uiStr(R.string.ui_sharpness),

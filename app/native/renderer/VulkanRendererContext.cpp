@@ -14,10 +14,11 @@
 #include "window_vert.h"
 #include "window_frag.h"
 #include "window_sgsr_frag.h"
-#include "window_sgsr_plus_frag.h"
+#include "window_fsr_frag.h"
+#include "window_lsr_frag.h"
 #include "window_sgsr_hq_frag.h"
 #include "window_sgsr_half_frag.h"
-#include "window_sgsr_plus_half_frag.h"
+#include "window_fsr_half_frag.h"
 #include "window_sgsr_hq_half_frag.h"
 #include "window_stretch_frag.h"
 #include "window_postfx_frag.h"
@@ -128,10 +129,12 @@ VulkanRendererContext::~VulkanRendererContext() {
     vk_.DestroySampler(device, sampler, nullptr);
     vk_.DestroyDescriptorPool(device, winTexPool, nullptr);
     if (sgsrPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, sgsrPipeline, nullptr);
-    if (sgsrPlusPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, sgsrPlusPipeline, nullptr);
+    if (fsrPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, fsrPipeline, nullptr);
     if (sgsrHqPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, sgsrHqPipeline, nullptr);
     if (stretchPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, stretchPipeline, nullptr);
-    if (postfxPipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, postfxPipeline, nullptr);
+    if (lsrPipeline) vk_.DestroyPipeline(device, lsrPipeline, nullptr);
+    for (auto handle : postfxPipelines)
+        if (handle) vk_.DestroyPipeline(device, handle, nullptr);
     vk_.DestroyPipeline(device, pipeline, nullptr);
 #ifdef NATIVE_X11_ENABLED
     if (opaquePipeline != VK_NULL_HANDLE) vk_.DestroyPipeline(device, opaquePipeline, nullptr);
@@ -787,7 +790,7 @@ void VulkanRendererContext::createPipeline(bool blend, VkPipeline& out) {
     if (pipelineResult!=VK_SUCCESS) throw std::runtime_error("pipeline");
 }
 
-VkPipeline VulkanRendererContext::buildFilterPipeline(const uint32_t* code, size_t size, const char* name) {
+VkPipeline VulkanRendererContext::buildFilterPipeline(const uint32_t* code, size_t size, const char* name, int32_t effectId) {
     auto vert=makeShader(window_vert_code,sizeof(window_vert_code));
     VkShaderModule frag{};
     try {
@@ -799,6 +802,9 @@ VkPipeline VulkanRendererContext::buildFilterPipeline(const uint32_t* code, size
     VkPipelineShaderStageCreateInfo stages[2]{};
     stages[0].sType=VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO; stages[0].stage=VK_SHADER_STAGE_VERTEX_BIT; stages[0].module=vert; stages[0].pName="main";
     stages[1].sType=VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO; stages[1].stage=VK_SHADER_STAGE_FRAGMENT_BIT; stages[1].module=frag; stages[1].pName="main";
+    const VkSpecializationMapEntry entry{0, 0, sizeof(effectId)};
+    const VkSpecializationInfo spec{1, &entry, sizeof(effectId), &effectId};
+    if (effectId) stages[1].pSpecializationInfo = &spec;
     VkPipelineVertexInputStateCreateInfo vi{}; vi.sType=VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     VkPipelineInputAssemblyStateCreateInfo ia{}; ia.sType=VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO; ia.topology=VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
     VkDynamicState dyn[]={VK_DYNAMIC_STATE_VIEWPORT,VK_DYNAMIC_STATE_SCISSOR};
@@ -840,10 +846,10 @@ void VulkanRendererContext::createSgsrPipeline() {
                                       window_sgsr_half_frag_code, sizeof(window_sgsr_half_frag_code), "SGSR");
 }
 
-void VulkanRendererContext::createSgsrPlusPipeline() {
-    if (sgsrPlusPipeline == VK_NULL_HANDLE)
-        sgsrPlusPipeline = buildUpscaler(window_sgsr_plus_frag_code, sizeof(window_sgsr_plus_frag_code),
-                                      window_sgsr_plus_half_frag_code, sizeof(window_sgsr_plus_half_frag_code), "SGSR+");
+void VulkanRendererContext::createFsrPipeline() {
+    if (fsrPipeline == VK_NULL_HANDLE)
+        fsrPipeline = buildUpscaler(window_fsr_frag_code, sizeof(window_fsr_frag_code),
+                                      window_fsr_half_frag_code, sizeof(window_fsr_half_frag_code), "FSR");
 }
 
 void VulkanRendererContext::createSgsrHqPipeline() {
@@ -853,12 +859,17 @@ void VulkanRendererContext::createSgsrHqPipeline() {
 }
 
 void VulkanRendererContext::createPostFXPipeline() {
-    if (postfxPipeline == VK_NULL_HANDLE)
-        postfxPipeline = buildFilterPipeline(window_postfx_frag_code, sizeof(window_postfx_frag_code), "PostFX");
+    auto& handle = postfxPipelines[postFXMode];
+    if (handle) return;
+    try {
+        handle = buildFilterPipeline(window_postfx_frag_code, sizeof(window_postfx_frag_code), "PostFX", postFXMode);
+    } catch (const std::exception&) {
+        handle = buildFilterPipeline(window_postfx_frag_code, sizeof(window_postfx_frag_code), "PostFX");
+    }
 }
 
 void VulkanRendererContext::setPostFX(int mode, float strength) {
-    postFXMode = mode;
+    postFXMode = mode >= 0 && mode < int(postfxPipelines.size()) ? mode : 0;
     effectStrength = std::clamp(strength, 0.f, 1.f);
 }
 
@@ -1642,8 +1653,11 @@ void VulkanRendererContext::renderFrame() {
     // Reuse their read-only GPU commands too, but never cache uploads/transitions.
     const bool cacheLayers = !frameDraws.empty() && frameDraws.size() <= NATIVE_COMMAND_MAX_LAYERS;
     bool cacheHasAHB = false;
+    const bool postPass = needsPostFXPass();
+    const auto& target = postFXTargets[currentFrame];
+    const bool effectsReady = !postPass || (!postFXTargetError && target.descriptor && postfxPipelines[postFXMode]);
     bool cacheEligible = nativeCommandCacheEnabled && !useFrameGeneration && cacheLayers &&
-        !hasCurUpload && postFXMode == 0 && filterMode >= 0 && filterMode <= 4;
+        !hasCurUpload && effectsReady && filterMode >= 0 && filterMode <= 5;
     if (cacheEligible || nativeTrace) {
         for (const auto& d : frameDraws) {
             cacheHasAHB |= d.isAHB;
@@ -1668,13 +1682,20 @@ void VulkanRendererContext::renderFrame() {
             commandKey.Add(d.img); commandKey.Add(d.ds); commandKey.Add(d.isAHB);
             commandKey.Add(d.x); commandKey.Add(d.y); commandKey.Add(d.w); commandKey.Add(d.h);
         }
-        commandKey.Add(filterMode);
+        commandKey.Add(filterMode); commandKey.Add(lsrPipeline);
+        commandKey.Add(swapchainFBs[imgIdx]);
+        commandKey.Add(postFXMode); commandKey.Add(postPass);
+        if (postPass) {
+            commandKey.Add(postFXRenderPass); commandKey.Add(postfxPipelines[postFXMode]);
+            commandKey.Add(target.color.image); commandKey.Add(target.color.framebuffer);
+            commandKey.Add(target.descriptor);
+        }
         commandKey.Add(surfaceTransform);
         commandKey.Add(swapchainExt.width); commandKey.Add(swapchainExt.height);
         commandKey.Add(stretchMode);
         commandKey.Add(stretchStrength); commandKey.Add(stretchProfile);
         commandKey.Add(sharpness); commandKey.Add(effectStrength);
-        commandKey.Add(sgsrPipeline); commandKey.Add(sgsrPlusPipeline);
+        commandKey.Add(sgsrPipeline); commandKey.Add(fsrPipeline);
         commandKey.Add(sgsrHqPipeline); commandKey.Add(stretchPipeline);
         commandKey.Add(ox); commandKey.Add(oy); commandKey.Add(sx); commandKey.Add(sy);
         commandKey.Add(cw); commandKey.Add(ch);
@@ -1727,7 +1748,7 @@ void VulkanRendererContext::renderFrame() {
         nativeMetrics.bypassUploads += hasCurUpload || std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.upload != VK_NULL_HANDLE; });
         nativeMetrics.bypassTransitions += std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.needsTransition; });
         nativeMetrics.bypassNonAHB += !std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.isAHB; });
-        nativeMetrics.bypassEffects += useFrameGeneration || postFXMode != 0;
+        nativeMetrics.bypassEffects += useFrameGeneration || !effectsReady;
     }
 #endif
     if (!reuseCommand) {
@@ -2064,8 +2085,10 @@ void VulkanRendererContext::setFilterMode(int mode) {
     if (filterMode == mode) return;
     try {
         if (mode == 2) createSgsrPipeline();
-        if (mode == 3) createSgsrPlusPipeline();
+        if (mode == 3) createFsrPipeline();
         if (mode == 4) createSgsrHqPipeline();
+        if (mode == 5 && !lsrPipeline)
+            lsrPipeline = buildFilterPipeline(window_lsr_frag_code, sizeof(window_lsr_frag_code), "LSR");
     } catch (const std::exception& error) {
         RLOG_E("Vulkan filter %d could not be created: %s", mode, error.what());
     }

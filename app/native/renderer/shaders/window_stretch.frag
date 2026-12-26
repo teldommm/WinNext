@@ -1,4 +1,7 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+precision highp float;
+#include "postfx_common.glsl"
 
 layout(binding = 0) uniform sampler2D texSampler;
 
@@ -10,6 +13,8 @@ layout(push_constant) uniform PC {
     int   useTexAlpha;
     float strength;
     float profile;
+    int effectId;
+    float effectStrength;
 } pc;
 
 layout(location = 0) in  vec2 fragTexCoord;
@@ -32,5 +37,5 @@ void main() {
     float u = clamp(0.5 * warped + 0.5, 0.0, 1.0);
 
     vec4 c = texture(texSampler, vec2(u, fragTexCoord.y));
-    outColor = vec4(c.rgb, pc.useTexAlpha != 0 ? c.a : 1.0);
+    outColor = vec4(applyColorEffect(pc.effectId, c.rgb, pc.effectStrength), pc.useTexAlpha != 0 ? c.a : 1.0);
 }

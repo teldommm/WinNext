@@ -104,9 +104,9 @@ internal class SessionGraphicsSettings(
         shortcut?.getExtra(key)?.takeIf(String::isNotEmpty) ?: container.getExtra(key)
 
     private fun configuredFilter(): Int =
-        (shortcut?.getRendererFilterMode() ?: container.rendererFilterMode).takeIf { it in 0..4 } ?: 0
+        (shortcut?.getRendererFilterMode() ?: container.rendererFilterMode).takeIf { it in 0..5 } ?: 0
 
-    private fun isUpscalerMode(mode: Int): Boolean = mode in 2..4
+    private fun isUpscalerMode(mode: Int): Boolean = mode in 2..5
 
     private fun applyGraphicsOptions(renderer: NativeX11View) {
         renderer.setGraphicsOptions(state.filter, state.sharpnessPercent / 100f,
