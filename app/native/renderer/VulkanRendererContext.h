@@ -304,6 +304,7 @@ private:
         int                  h              = 0;
         bool                 dirty          = false;
         bool                 isAHB          = false;
+        uint32_t             drawableOwners = 0; // Only counted on the shared import.
         bool                 needsTransition = false;
         AHardwareBuffer*     ahb            = nullptr;
     };
@@ -354,7 +355,6 @@ public:
     std::unordered_map<int64_t, WinTex>         texMap;
 
     std::unordered_map<AHardwareBuffer*, WinTex>              ahbImportCache;
-    std::unordered_map<int64_t, std::vector<AHardwareBuffer*>> windowAhbs;
 
     std::vector<RetiredTex> deleteQueue;
     std::atomic<bool> retirePending{false};

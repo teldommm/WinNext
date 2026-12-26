@@ -125,7 +125,7 @@ bool VulkanRendererContext::ensureFrameGenerationResources() {
     vkr_lsfg_set_guest_extent(frameGen, static_cast<uint32_t>(std::max(containerWidth, 1)),
                               static_cast<uint32_t>(std::max(containerHeight, 1)));
 
-    frameGenPrepared = vkr_lsfg_prepare(frameGen, swapchainExt.width, swapchainExt.height, swapchainFmt);
+    frameGenPrepared = vkr_lsfg_prepare(frameGen, swapchainExt.width, swapchainExt.height, swapchainFmt, pipelineCache);
     return frameGenPrepared;
 }
 

@@ -489,8 +489,12 @@ LsfgPass::LsfgPass(const Device& device_, const LsfgShaders& shaders, uint32_t s
     pipeline_ci.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
     pipeline_ci.stage = stage;
     pipeline_ci.layout = pipeline_layout;
-    if (vkd.CreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_ci, nullptr, &pipeline) !=
-        VK_SUCCESS) {
+    auto result = vkd.CreateComputePipelines(device, vkd.pipelineCache, 1, &pipeline_ci, nullptr, &pipeline);
+    if (result != VK_SUCCESS && vkd.pipelineCache && result != VK_ERROR_DEVICE_LOST) {
+        pipeline = VK_NULL_HANDLE;
+        result = vkd.CreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_ci, nullptr, &pipeline);
+    }
+    if (result != VK_SUCCESS) {
         pipeline = VK_NULL_HANDLE;
         Release();
     }

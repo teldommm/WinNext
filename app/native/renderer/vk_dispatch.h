@@ -41,7 +41,9 @@ typedef struct VkDispatch {
     PFN_vkMapMemory MapMemory;
     PFN_vkUnmapMemory UnmapMemory;
     PFN_vkUpdateDescriptorSets UpdateDescriptorSets;
- } VkDispatch;
+    // Borrowed from the renderer only during synchronous LSFG chain creation.
+    VkPipelineCache pipelineCache;
+} VkDispatch;
 bool lsfg_load_dispatch(VkDispatch* dispatch, PFN_vkGetInstanceProcAddr gipa, VkInstance instance);
 #ifdef __cplusplus
 }

@@ -1242,7 +1242,20 @@ bool VulkanRendererContext::importAHBToWinTex(WinTex& wt, AHardwareBuffer* ahb) 
 }
 
 void VulkanRendererContext::destroyWinTex(WinTex& wt) {
-    if (wt.isAHB) { wt = {}; return; }
+    if (wt.isAHB) {
+        auto it = ahbImportCache.find(wt.ahb);
+        if (it != ahbImportCache.end() && it->second.img == wt.img) {
+            // Multiple X11 drawables may reference the same Vulkan image.
+            // Retire one import and its AHB reference after its last submission.
+            if (--it->second.drawableOwners == 0) {
+                deleteQueue.push_back({it->second, pendingFrameSerial ? pendingFrameSerial : submittedSerial, wt.ahb});
+                retirePending.store(true, std::memory_order_release);
+                ahbImportCache.erase(it);
+            }
+        }
+        wt = {};
+        return;
+    }
     if (wt.img!=VK_NULL_HANDLE || wt.stg!=VK_NULL_HANDLE) {
         WinTex deferred = wt;
         deferred.isAHB = false;
@@ -1989,7 +2002,7 @@ void VulkanRendererContext::updateWindowContent(int64_t id, void* px, short w, s
     {
         std::lock_guard<std::mutex> lk(renderMutex);
         WinTex& wt=texMap[id];
-        if (wt.isAHB) wt={}; // The cached AHB owns the borrowed image.
+        if (wt.isAHB) destroyWinTex(wt);
         if (wt.img==VK_NULL_HANDLE || wt.w!=w || wt.h!=h) {
             if (wt.img!=VK_NULL_HANDLE) destroyWinTex(wt);
             if (!createWinTexResources(wt,w,h)) { texMap.erase(id); return; }
@@ -2022,14 +2035,15 @@ void VulkanRendererContext::updateWindowContentAHB(int64_t id, AHardwareBuffer* 
         }
         AHardwareBuffer_acquire(ahb);
         ahbImportCache[ahb] = tmp;
-        windowAhbs[id].push_back(ahb);
         cit = ahbImportCache.find(ahb);
         RLOG("updateWindowContentAHB: imported new AHB %p img=%p for id=%" PRId64 " (%dx%d)",
             (void*)ahb, (void*)tmp.img, id, tmp.w, tmp.h);
     }
     WinTex& src = cit->second;
     WinTex& wt  = texMap[id];
-    if (!wt.isAHB && wt.img!=VK_NULL_HANDLE) destroyWinTex(wt);
+    if (wt.isAHB && wt.ahb == ahb && wt.img == src.img) return;
+    if (wt.img != VK_NULL_HANDLE) destroyWinTex(wt);
+    ++src.drawableOwners;
     wt.img  = src.img; wt.mem  = src.mem; wt.view = src.view; wt.ds   = src.ds;
     wt.isAHB = true; wt.ahb  = ahb; wt.w = src.w; wt.h = src.h;
     wt.needsTransition = false; // The first-use layout belongs to the cached VkImage.
@@ -2039,22 +2053,8 @@ void VulkanRendererContext::removeWindow(int64_t id) {
     std::lock_guard<std::mutex> lk(renderMutex);
     auto it = texMap.find(id);
     if (it != texMap.end()) {
-        if (!it->second.isAHB) destroyWinTex(it->second);
-        else it->second = {};
+        destroyWinTex(it->second);
         texMap.erase(it);
-    }
-    auto wit = windowAhbs.find(id);
-    if (wit != windowAhbs.end()) {
-        for (AHardwareBuffer* ahb : wit->second) {
-            auto cit = ahbImportCache.find(ahb);
-            if (cit != ahbImportCache.end()) {
-                WinTex deferred = cit->second; deferred.isAHB = false;
-                deleteQueue.push_back({deferred, pendingFrameSerial ? pendingFrameSerial : submittedSerial, ahb});
-                retirePending.store(true, std::memory_order_release);
-                ahbImportCache.erase(cit);
-            }
-        }
-        windowAhbs.erase(wit);
     }
     renderList.erase(std::remove_if(renderList.begin(),renderList.end(),
         [id](const RenderEntry& e){return e.id==id;}),renderList.end());

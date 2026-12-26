@@ -197,7 +197,8 @@ bool vkr_lsfg_needs_rebuild(const VkrLsfg* lsfg, uint32_t width, uint32_t height
         || lsfg->built_flow_scale != lsfg_effective_flow_scale(lsfg, width);
 }
 
-bool vkr_lsfg_prepare(VkrLsfg* lsfg, uint32_t width, uint32_t height, VkFormat format) {
+bool vkr_lsfg_prepare(VkrLsfg* lsfg, uint32_t width, uint32_t height, VkFormat format,
+                      VkPipelineCache pipeline_cache) {
     if (!lsfg || lsfg->unavailable) return false;
     if (width == 0 || height == 0 || format == VK_FORMAT_UNDEFINED) return false;
 
@@ -207,7 +208,10 @@ bool vkr_lsfg_prepare(VkrLsfg* lsfg, uint32_t width, uint32_t height, VkFormat f
 
     const float scale = lsfg_effective_flow_scale(lsfg, width);
 
-    ScopedLsfgDispatch scoped(lsfg->dispatch);
+    // Never retain a handle that the renderer can discard on driver rejection.
+    auto build_dispatch = lsfg->dispatch;
+    build_dispatch.pipelineCache = pipeline_cache;
+    ScopedLsfgDispatch scoped(build_dispatch);
     lsfg->chain.reset();
     lsfg->chain = std::make_unique<lsfg::LsfgChain>(
         lsfg->device, *lsfg->shaders, VkExtent2D{width, height}, format, scale);

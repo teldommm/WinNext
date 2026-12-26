@@ -59,6 +59,10 @@ target_include_directories(x11_server PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 file(GLOB pipeline_inputs CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/VulkanRenderer*"
     "${CMAKE_CURRENT_SOURCE_DIR}/native_pipeline_store.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lsfg/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lsfg/*.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lsfg/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/vk_dispatch.*"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*"
     "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${pipeline_inputs})

@@ -1,6 +1,7 @@
 #include "vk_dispatch.h"
 bool lsfg_load_dispatch(VkDispatch* dispatch, PFN_vkGetInstanceProcAddr gipa, VkInstance instance) {
     if (!gipa || instance == VK_NULL_HANDLE) return false;
+    dispatch->pipelineCache = VK_NULL_HANDLE;
     dispatch->GetInstanceProcAddr = gipa;
     #define LOAD(name) dispatch->name = (PFN_vk##name)gipa(instance, "vk" #name)
     LOAD(AllocateDescriptorSets);
