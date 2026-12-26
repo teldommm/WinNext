@@ -54,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -73,6 +74,7 @@ import ui.ThemedAlertHost
 import ui.shell.MainActivity
 import ui.theme.DialogButtonTone
 import ui.theme.DialogScrimColor
+import ui.theme.RevealSection
 import ui.theme.TablerIcons
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogButton
@@ -305,60 +307,64 @@ private fun ColumnScope.GameSavesPanel(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
         border = preferenceEdge()
     ) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (!profilesEnabled) {
-                SavesLabel(stringResource(R.string.ui_save_folder))
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (!profilesEnabled) {
+                    SavesLabel(stringResource(R.string.ui_save_folder))
+                    Text(
+                        stringResource(R.string.ui_save_folder_in_container),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(thickness = .5.dp, color = dividerColor())
+                }
+                if (profilesEnabled) {
+                    val sharedSuffix = stringResource(R.string.ui_shared_suffix)
+                    SavesLabel(stringResource(R.string.ui_save_folder))
+                    Text(
+                        profileDir?.let { SaveProfiles.displayPath(it) + if (profileShared) sharedSuffix else "" }
+                            ?: stringResource(R.string.ui_created_on_first_launch),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SavesOutlinedButton(
+                        stringResource(R.string.ui_open_save_folder),
+                        Modifier.fillMaxWidth(),
+                        enabled = !busy && profileDir != null,
+                        icon = TablerIcons.FolderOpen
+                    ) { openProfileFolder() }
+                    HorizontalDivider(thickness = .5.dp, color = dividerColor())
+                }
+                SavesLabel(stringResource(R.string.ui_backup_folder))
                 Text(
-                    stringResource(R.string.ui_save_folder_in_container),
+                    GameSaveManager.getGameDir(shortcut)?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                HorizontalDivider(thickness = .5.dp, color = dividerColor())
-            }
-            if (profilesEnabled) {
-                val sharedSuffix = stringResource(R.string.ui_shared_suffix)
-                SavesLabel(stringResource(R.string.ui_save_folder))
-                Text(
-                    profileDir?.let { SaveProfiles.displayPath(it) + if (profileShared) sharedSuffix else "" }
-                        ?: stringResource(R.string.ui_created_on_first_launch),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                SavesLabel(stringResource(R.string.ui_latest_backup))
+                BackupStatus(
+                    text = latest?.let { backupLabel(activity, it) } ?: stringResource(R.string.ui_no_backup_yet)
                 )
-                SavesOutlinedButton(
-                    stringResource(R.string.ui_open_save_folder),
-                    Modifier.fillMaxWidth(),
-                    enabled = !busy && profileDir != null,
-                    icon = TablerIcons.FolderOpen
-                ) { openProfileFolder() }
-                HorizontalDivider(thickness = .5.dp, color = dividerColor())
-            }
-            SavesLabel(stringResource(R.string.ui_backup_folder))
-            Text(
-                GameSaveManager.getGameDir(shortcut)?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SavesLabel(stringResource(R.string.ui_latest_backup))
-            Text(
-                latest?.let { backupLabel(activity, it) } ?: stringResource(R.string.ui_no_backup_yet),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
 
-            HorizontalDivider(thickness = .5.dp, color = dividerColor())
+                HorizontalDivider(thickness = .5.dp, color = dividerColor())
+            }
+
             val autoChecked = autoBackup
             val autoEnabled = !busy
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .padding(4.dp)
+                    .clip(WinZShapes.Medium)
                     .toggleable(value = autoChecked, enabled = autoEnabled, role = Role.Switch) {
                         if (GameSaveManager.setAutoBackupEnabled(shortcut, it)) autoBackup = it
                         else WinToast.show(activity, R.string.ui_shortcut_save_failed)
-                    },
+                    }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -377,61 +383,60 @@ private fun ColumnScope.GameSavesPanel(
                 )
             }
 
-            HorizontalDivider(thickness = .5.dp, color = dividerColor())
-            SavesLabel(stringResource(R.string.ui_save_locations))
-            // The detection result replaces the spinner with a cross-fade (and a height ease).
-            AnimatedContent(
-                targetState = when {
-                    ownProfile -> 0
-                    loading -> 1
-                    roots.isEmpty() -> 2
-                    else -> 3
-                },
-                transitionSpec = {
-                    fadeIn(tween(240, delayMillis = 60)) togetherWith fadeOut(tween(120)) using SizeTransform()
-                },
-                label = "savesLocations"
-            ) { savesState ->
-            when (savesState) {
-                0 -> Text(
-                    stringResource(R.string.ui_save_locations_own),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                1 -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    WinZSpinner(18.dp, 2.dp)
-                    Text(
-                        "  " + stringResource(R.string.ui_detecting),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HorizontalDivider(thickness = .5.dp, color = dividerColor())
+                SavesLabel(stringResource(R.string.ui_save_locations))
+                // The detection result replaces the spinner with a cross-fade (and a height ease).
+                AnimatedContent(
+                    targetState = when {
+                        ownProfile -> 0
+                        loading -> 1
+                        roots.isEmpty() -> 2
+                        else -> 3
+                    },
+                    transitionSpec = {
+                        fadeIn(tween(240, delayMillis = 60)) togetherWith fadeOut(tween(120)) using SizeTransform()
+                    },
+                    label = "savesLocations"
+                ) { savesState ->
+                    when (savesState) {
+                        0 -> Text(
+                            stringResource(R.string.ui_save_locations_own),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        1 -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            WinZSpinner(18.dp, 2.dp)
+                            Text(
+                                "  " + stringResource(R.string.ui_detecting),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        2 -> Text(
+                            stringResource(R.string.ui_no_specific_folder),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        else -> Column { roots.forEach {
+                            Text("• $it", style = MaterialTheme.typography.bodySmall)
+                        } }
+                    }
                 }
-                2 -> Text(
-                    stringResource(R.string.ui_no_specific_folder),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                else -> Column { roots.forEach {
-                    Text("• $it", style = MaterialTheme.typography.bodySmall)
-                } }
-            }
-            }
-            if (!ownProfile) {
-                SavesOutlinedButton(stringResource(R.string.ui_rescan_save_locations), Modifier.fillMaxWidth(), enabled = !busy && !loading, icon = TablerIcons.Refresh) { rescan() }
+                if (!ownProfile) {
+                    SavesOutlinedButton(stringResource(R.string.ui_rescan_save_locations), Modifier.fillMaxWidth(), enabled = !busy && !loading, icon = TablerIcons.Refresh) { rescan() }
+                }
             }
 
-            message?.let {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (busy) {
-                        WinZSpinner(16.dp, 2.dp)
-                        Text("  ")
-                    }
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            RevealSection(visible = message != null) {
+                BackupStatus(
+                    text = message.orEmpty(),
+                    inProgress = busy,
+                    modifier = Modifier.padding(horizontal = 12.dp).padding(top = 10.dp)
+                )
             }
         }
     }
@@ -441,6 +446,32 @@ private fun ColumnScope.GameSavesPanel(
         ThemedDialogButton(stringResource(R.string.ui_close), button, enabled = !busy, onClick = onClose)
         ThemedDialogButton(stringResource(R.string.ui_restore), button, enabled = !busy && latest != null) { restoreNow() }
         ThemedDialogButton(stringResource(R.string.ui_back_up), button, DialogButtonTone.Accent, enabled = !busy && !loading) { backupNow() }
+    }
+}
+
+@Composable
+private fun BackupStatus(text: String, inProgress: Boolean = false, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = text to inProgress,
+        modifier = modifier.fillMaxWidth(),
+        transitionSpec = {
+            (fadeIn(WinZMotion.enter()) togetherWith fadeOut(WinZMotion.exit())).using(
+                SizeTransform { _, _ -> WinZMotion.standard() }
+            )
+        },
+        label = "backupStatus"
+    ) { (label, showSpinner) ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showSpinner) {
+                WinZSpinner(16.dp, 2.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
