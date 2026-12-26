@@ -842,8 +842,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         return NativeX11View(
             this, server, validationEnabled, driverPath, libraryName, AppUtils.getNativeLibDir(this),
             RendererOptions.toVkPresentMode(presentMode), swapRedBlue,
-            cacheDirectory = if (!preferences.getBoolean("xpp_render_cache", true)) null
-                else if (selectedShortcut != null) selectedShortcut.renderCacheDir?.path
+            cacheDirectory = if (selectedShortcut != null) selectedShortcut.renderCacheDir?.path
                 else selectedContainer?.renderCacheDir("desktop")?.path,
             graphicsFallback = { hudGraphicsFallback },
             onWindowMapped = ::assignNativeTaskAffinity,

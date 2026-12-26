@@ -29,6 +29,7 @@ import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
 import ui.theme.RevealSection
+import ui.video.ClearRenderCacheRow
 import ui.video.ScalingFilterChoice
 import ui.uiStr
 
@@ -66,6 +67,8 @@ internal fun ShortcutVideoPage(
             }
             SettingsDivider()
             SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
+            SettingsDivider()
+            ClearRenderCacheRow(s.container, s.shortcut)
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint, onChanged = s::savePerfHint)
             SettingsDivider()

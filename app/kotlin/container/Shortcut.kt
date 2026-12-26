@@ -400,7 +400,7 @@ class Shortcut internal constructor(
         private fun readDesktop(file: File): String =
             String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
 
-        internal fun cacheKey(owner: Container, shortcutFile: File): String? {
+        private fun cacheKey(owner: Container, shortcutFile: File): String? {
             if (!shortcutFile.name.endsWith(".desktop")) return null
             return try {
                 val desktop = owner.desktopDir.canonicalFile

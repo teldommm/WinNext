@@ -27,6 +27,7 @@ import ui.settings.SettingsDivider
 import ui.settings.VulkanExtensionsSetting
 import ui.settings.normalizeResolution
 import ui.theme.RevealSection
+import ui.video.ClearRenderCacheRow
 import ui.video.ScalingFilterChoice
 import ui.uiStr
 
@@ -61,6 +62,10 @@ internal fun ContainerVideoPage(
             }
             SettingsDivider()
             SettingChoice(uiStr(R.string.ui_renderer), "Vulkan", listOf("Vulkan")) {}
+            s.editing?.let { owner ->
+                SettingsDivider()
+                ClearRenderCacheRow(owner)
+            }
             SettingsDivider()
             SettingToggle(uiStr(R.string.ui_vulkan_perf), s.perfHint) { s.perfHint = it }
             SettingsDivider()
