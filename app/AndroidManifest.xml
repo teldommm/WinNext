@@ -38,6 +38,8 @@
         android:supportsRtl="true"
         tools:ignore="DataExtractionRules,GoogleAppIndexingWarning">
 
+        <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />
+
         <activity android:name="steam.SteamFriendsActivity" android:screenOrientation="sensor" android:exported="false" android:theme="@style/AppThemeFullscreen" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name="steam.StoreSettingsActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />
         <activity android:name="steam.SteamActivity" android:screenOrientation="sensor" android:theme="@style/AppThemeFullscreen" android:windowSoftInputMode="adjustResize" android:exported="false" />

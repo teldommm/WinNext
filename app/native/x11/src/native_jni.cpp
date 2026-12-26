@@ -355,19 +355,30 @@ std::vector<tasks::Window> captureTaskWindows(x11::DisplayRuntime& server) {
     std::vector<tasks::Window> result;
     auto guard = server.Lock();
     const auto cls = server.Atoms().Find("WM_CLASS"), hints = server.Atoms().Find("WM_HINTS");
-    if (cls < 0 || hints < 0) return result;
+    const auto net = server.Atoms().Find("_NET_WM_ICON"), pidAtom = server.Atoms().Find("_NET_WM_PID");
+    if (hints < 0 && net < 0) return result;
+    size_t pixelBudget = 8*1024*1024;
     std::vector<const WindowNode*> stack{server.Windows().GetRootWindow()};
     size_t remaining = 1024*1024;
     while (!stack.empty()) {
         auto* w = stack.back();
         stack.pop_back();
         stack.insert(stack.end(), w->GetChildren().begin(), w->GetChildren().end());
-        auto* prop = w->GetProperty(hints);
-        auto* names = w->GetProperty(cls);
-        if (!names || !prop || prop->format != 32) continue;
-        auto data = names->GetData();
-        if (data.empty() || data.size()>4096 || data.size()>remaining) continue;
+        uint32_t pid{};
+        if (auto* p = pidAtom>=0 ? w->GetProperty(pidAtom) : nullptr;
+            p && p->format==32 && p->GetData().size()==4)
+            memcpy(&pid,p->GetData().data(),4);
+        std::span<const uint8_t> data;
+        if (auto* names = cls>=0 ? w->GetProperty(cls) : nullptr; names)
+            data = names->GetData();
+        if (data.size()>4096 || data.size()>remaining) data = {};
+        if (data.empty() && !pid) continue;
+        tasks::Icon icon;
+        if (auto* p = net>=0 ? w->GetProperty(net) : nullptr; p && p->format==32)
+            icon = tasks::netIcon(p->GetData(), w->id, pixelBudget);
+        auto* prop = hints>=0 ? w->GetProperty(hints) : nullptr;
         auto plane = [&](size_t index) -> Plane {
+            if (!prop || prop->format!=32) return {};
             auto words = prop->GetData();
             if (words.size() < (index+1)*4) return {};
             uint32_t id;
@@ -379,12 +390,17 @@ std::vector<tasks::Window> captureTaskWindows(x11::DisplayRuntime& server) {
             return {int64_t(image->ID()),int64_t(image->Revision()),size_t(image->GetWidth()),
                     size_t(image->GetHeight()),size_t(image->GetStride()),image->Pixels()};
         };
-        auto color = plane(3);
-        if (!color.valid()) continue;
-        auto mask = plane(7);
-        if (!mask.valid() || mask.width!=color.width || mask.height!=color.height) mask = {};
+        if (!icon.color.valid()) {
+            auto color = plane(3);
+            if (!color.valid()) continue;
+            auto mask = plane(7);
+            if (!mask.valid() || mask.width!=color.width || mask.height!=color.height) mask = {};
+            icon = {color,mask};
+        }
         remaining -= data.size();
-        result.push_back({uint32_t(w->id),std::string(data.begin(),data.end()),{color,mask}});
+        std::string classes;
+        if (!data.empty()) classes.assign(data.begin(),data.end());
+        result.push_back({uint32_t(w->id),std::move(classes),std::move(icon),pid});
         if (result.size() >= tasks::MaxProcesses) break;
     }
     return result;
@@ -415,7 +431,9 @@ extern "C" JNIEXPORT void JNICALL Java_runtime_process_ProcessIcons_nativeIcons(
     size_t budget = 8*1024*1024;
     for (size_t i=0; i<n; ++i) {
         const char* name = reinterpret_cast<const char*>(bytes.data()+i*RecordBytes+NameOffset);
-        auto* w = index.find(std::string(name,strnlen(name,RecordBytes-NameOffset)));
+        uint32_t pid{};
+        memcpy(&pid,bytes.data()+i*RecordBytes+9,sizeof(pid));
+        auto* w = index.find(std::string(name,strnlen(name,RecordBytes-NameOffset)),pid);
         if (!w) continue;
         auto key = w->icon.key();
         if (!included.contains(key)) {

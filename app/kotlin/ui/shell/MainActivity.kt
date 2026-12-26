@@ -23,6 +23,8 @@ import container.AppDefaults
 import container.ContainerManager
 import container.Shortcut
 import platform.AppUtils
+import platform.logging.LogSharing
+import platform.logging.LogcatLogger
 import platform.services.NotificationService
 import runtime.wine.WineThemeManager
 import storage.ImageUtils
@@ -41,6 +43,27 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sharedPreferences: SharedPreferences
     private var orientationLocked = false
     private var orientationMode: String? = ORIENTATION_MODE_AUTO
+
+    private var menuLogger: LogcatLogger? = null
+
+    override fun onStart() {
+        super.onStart()
+        updateMenuLogging(sharedPreferences.getBoolean("enable_winlator_logs", false))
+    }
+
+    override fun onStop() {
+        updateMenuLogging(false)
+        super.onStop()
+    }
+
+    internal fun updateMenuLogging(enabled: Boolean) {
+        if (!enabled) {
+            menuLogger?.stop()
+            menuLogger = null
+        } else if (menuLogger == null) {
+            menuLogger = LogcatLogger(LogSharing.standby(this), 4L * 1024 * 1024).also { it.start() }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)

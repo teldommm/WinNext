@@ -202,6 +202,10 @@
     <string name="ui_animated_artwork">Animated artwork</string>
     <string name="ui_cursor_speed">Cursor speed</string>
     <string name="ui_capture_external_pointer">Capture External Pointer</string>
+    <string name="ui_share_logs">Share logs</string>
+    <string name="ui_log_disclosure">Choose a log to share. Logs may contain personal information and file paths. Only the last 8 MB will be shared.</string>
+    <string name="ui_no_logs">No logs found. Enable logging and try again.</string>
+    <string name="ui_log_share_error">Could not share this log.</string>
     <string name="ui_enable_app_logs">Enable WinNext logs</string>
     <string name="ui_about">About</string>
     <string name="ui_preset_actions">Preset actions</string>
@@ -422,7 +426,7 @@
     <string name="ui_native_windows">Native (Windows)</string>
     <string name="ui_load_all_services">Load all services</string>
     <string name="ui_load_essential_services">Load essential services</string>
-    <string name="ui_stop_all_services">Stop all services</string>
+    <string name="ui_stop_all_services">Minimal services (offline)</string>
     <string name="ui_startup_selection">Startup Selection</string>
     <string name="ui_exclusive_input">Exclusive Input</string>
     <string name="ui_enable_xinput">Enable XInput</string>

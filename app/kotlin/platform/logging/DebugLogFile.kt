@@ -15,7 +15,7 @@ object DebugLogFile {
 
     @JvmStatic
     fun setFilename(file: String) {
-        fileName = file.substring(0, file.lastIndexOf('.'))
+        fileName = File(file).nameWithoutExtension
     }
 
     @JvmStatic
@@ -24,12 +24,16 @@ object DebugLogFile {
     @JvmStatic
     fun getAppLogFile(context: Context): File = buildLogFile(context, "_winlite")
 
-    private fun buildLogFile(context: Context, suffix: String): File {
+    internal fun directory(context: Context): File {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         val resolvedPath = preferences.getString("winlator_path_uri", null)?.let {
             FileUtils.getFilePathFromUri(context, Uri.parse(it))
         }
-        val logsDir = File(resolvedPath ?: AppDefaults.DEFAULT_USER_DATA_PATH, "logs")
+        return File(resolvedPath ?: AppDefaults.DEFAULT_USER_DATA_PATH, "logs")
+    }
+
+    private fun buildLogFile(context: Context, suffix: String): File {
+        val logsDir = directory(context)
         if (!logsDir.exists()) logsDir.mkdirs()
 
         val baseName = fileName?.takeIf { it.isNotEmpty() } ?: "winlite"

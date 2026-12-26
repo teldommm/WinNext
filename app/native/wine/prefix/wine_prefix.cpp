@@ -96,14 +96,6 @@ bool lastVersion(std::string_view text, Version& version) {
 
 constexpr std::string_view controlSets[]{"CurrentControlSet", "ControlSet001", "ControlSet002"};
 
-constexpr std::string_view essentialDeviceServices[]{"winebus", "winehid", "PlugPlay"};
-
-constexpr std::string_view baseServices[]{
-    "BITS", "Eventlog", "HTTP", "LanmanServer", "NDIS", "PlugPlay", "RpcSs", "scardsvr",
-    "Schedule", "Spooler", "StiSvc", "TermService", "winebus", "winehid", "Winmgmt",
-    "wuauserv"
-};
-
 struct ServiceDefault {
     std::string_view service;
     int defaultValue;
@@ -112,18 +104,11 @@ struct ServiceDefault {
 constexpr ServiceDefault serviceDefaults[]{
     {"BITS", 3}, {"Eventlog", 2}, {"FontCache", 3}, {"FontCache3.0.0.0", 3},
     {"HTTP", 3}, {"LanmanServer", 3}, {"MountMgr", 2}, {"MSIServer", 3},
-    {"NDIS", 2}, {"nsiproxy", 3}, {"PlugPlay", 4}, {"RpcSs", 4},
+    {"Ndis", 2}, {"nsiproxy", 2}, {"PlugPlay", 2}, {"RpcSs", 3},
     {"scardsvr", 3}, {"Schedule", 3}, {"SharedGpuResources", 2}, {"Spooler", 3},
     {"StiSvc", 3}, {"TermService", 3}, {"TrkWks", 3}, {"W32Time", 3},
     {"Winmgmt", 3}, {"wuauserv", 3}, {"winebus", 2}, {"winehid", 2}
 };
-
-bool contains(const auto& values, std::string_view value) {
-    for (auto candidate : values) {
-        if (candidate == value) return true;
-    }
-    return false;
-}
 
 bool usesDxvk(std::string_view wrapper) {
     return wrapper.find("dxvk") != std::string_view::npos;
@@ -261,18 +246,12 @@ Rows serviceStartValues(int startupSelection) {
     const bool aggressive = startupSelection == 2;
     const bool essential = startupSelection == 1;
     Rows rows;
-    for (const auto& [service, defaultValue] : serviceDefaults) {
-        const std::string_view name = service == "NDIS" ? std::string_view("Ndis") : service;
-        int value;
-        if (service == "NDIS") {
-            value = (essential || aggressive) ? 4 : 2;
-        } else if (aggressive && service == "MountMgr") {
-            value = 2;
-        } else if (aggressive || (essential && contains(baseServices, service))) {
-            value = contains(essentialDeviceServices, service) ? 2 : 4;
-        } else {
-            value = defaultValue;
-        }
+    for (const auto& [name, defaultValue] : serviceDefaults) {
+        const bool device = name == "MountMgr" || name == "PlugPlay" ||
+                            name == "winebus" || name == "winehid";
+        const bool network = name == "Ndis" || name == "nsiproxy";
+        const bool disable = (essential || aggressive) && !device && !(essential && network);
+        const int value = disable ? 4 : defaultValue;
         for (auto controlSet : controlSets) {
             const auto key = "System\\" + std::string(controlSet) + "\\Services\\" + std::string(name);
             rows.push_back({"system", "existingDword", key, "Start", std::to_string(value)});

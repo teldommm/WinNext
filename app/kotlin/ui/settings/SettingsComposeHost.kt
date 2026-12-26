@@ -112,6 +112,7 @@ data class SettingsModel(
 
 @Stable
 interface SettingsCallbacks {
+    fun onShareLogs()
     fun onImportLossless()
     fun onOpenContainers()
     fun onCursorSpeedChanged(percent: Int)
@@ -319,6 +320,8 @@ internal fun SettingsScreen(
                                 }
                                 GroupDivider()
                                 ToggleRow(uiStr(R.string.ui_enable_app_logs), model.captureAppLogs) { callbacks.onBooleanChanged("enable_winlator_logs", it) }
+                                GroupDivider()
+                                NavigationRow(TablerIcons.FileDescription, uiStr(R.string.ui_share_logs), null, onClick = callbacks::onShareLogs)
                                 GroupDivider()
                                 ToggleRow(stringResource(R.string.enable_box64_logs), model.box64Logs) { callbacks.onBooleanChanged("enable_box64_logs", it) }
                             }

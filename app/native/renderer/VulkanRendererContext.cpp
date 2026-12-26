@@ -1400,12 +1400,14 @@ void VulkanRendererContext::reportNativeMetrics() {
     const double seconds = std::chrono::duration<double>(now - m.window).count();
     if (seconds < 1.) return;
     presentHistory.flush(logPresentIntervals);
+    const auto gaps = presentHistory.takeSummary();
     const auto& s = m.stages;
     __android_log_print(ANDROID_LOG_INFO, "WinLite_NativeX11",
         "X11VulkanMetrics seconds=%.2f frames=%llu opaque=%llu no_clear=%llu "
         "slot_us(avg/max)=%.1f/%.1f acquire_us(avg/max)=%.1f/%.1f "
         "image_wait_us(avg/max)=%.1f/%.1f prepare_us(avg/max)=%.1f/%.1f record_us(avg/max)=%.1f/%.1f "
         "submit_us(avg/max)=%.1f/%.1f present_us(avg/max)=%.1f/%.1f "
+        "frame_gap_ms(p95/max)=%.3f/%.3f "
         "gpu_span_us(avg/max)=%.1f/%.1f gpu_samples=%llu gpu_unavailable=%llu "
         "cmd_cache_hit=%llu cmd_cache_miss=%llu cmd_cache_bypass=%llu cmd_cache_enabled=%d "
         "cache_layers=%llu cache_upload=%llu cache_transition=%llu cache_non_ahb=%llu cache_effect=%llu cache_layer_limit=4",
@@ -1414,6 +1416,7 @@ void VulkanRendererContext::reportNativeMetrics() {
         s[2].AverageUs(), s[2].MaximumUs(), s[3].AverageUs(), s[3].MaximumUs(),
         s[4].AverageUs(), s[4].MaximumUs(), s[5].AverageUs(), s[5].MaximumUs(),
         s[6].AverageUs(), s[6].MaximumUs(),
+        gaps.p95 / 1000.0, gaps.maximum / 1000.0,
         m.gpu.AverageUs(), m.gpu.MaximumUs(), (unsigned long long)m.gpu.count,
         (unsigned long long)m.gpuUnavailable, (unsigned long long)m.cacheHits,
         (unsigned long long)m.cacheMisses, (unsigned long long)m.cacheBypass, nativeCommandCacheEnabled,

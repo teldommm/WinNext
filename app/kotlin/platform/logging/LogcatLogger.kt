@@ -9,7 +9,7 @@ import java.io.FileWriter
 import java.io.IOException
 import android.os.Process as AndroidProcess
 
-class LogcatLogger(private val outputFile: File) : Callback<String?> {
+class LogcatLogger(private val outputFile: File, private val maxBytes: Long = 0) : Callback<String?> {
     private val writerLock = Any()
     private val captureTasks = ApplicationTasks(1)
     @Volatile private var running = false
@@ -29,7 +29,8 @@ class LogcatLogger(private val outputFile: File) : Callback<String?> {
 
         try {
             synchronized(writerLock) {
-                val logWriter = BufferedWriter(FileWriter(outputFile, true))
+                val append = maxBytes == 0L || outputFile.length() < maxBytes
+                val logWriter = BufferedWriter(FileWriter(outputFile, append))
                 try {
                     logWriter.write("\n===== WinLite log session started =====")
                     logWriter.newLine()
@@ -115,12 +116,19 @@ class LogcatLogger(private val outputFile: File) : Callback<String?> {
 
     private fun writeLine(line: String) {
         synchronized(writerLock) {
-            val logWriter = writer ?: return
+            var logWriter = writer ?: return
             try {
+                if (maxBytes > 0 && outputFile.length() >= maxBytes) {
+                    logWriter.close()
+                    logWriter = BufferedWriter(FileWriter(outputFile, false))
+                    writer = logWriter
+                }
                 logWriter.write(line)
                 logWriter.newLine()
                 logWriter.flush()
             } catch (error: IOException) {
+                writer = null
+                runCatching { logWriter.close() }
                 Log.e(TAG, "Unable to append WinLite log line", error)
             }
         }

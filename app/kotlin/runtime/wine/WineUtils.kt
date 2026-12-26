@@ -2,6 +2,7 @@ package runtime.wine
 
 import android.content.Context
 import android.util.Log
+import components.offline.WineRegistryFile
 import container.Container
 import graphics.GPUInformation
 import storage.FileUtils
@@ -137,7 +138,18 @@ object WineUtils {
 
     internal fun changeServicesStatus(container: Container, startupSelection: String?) {
         val selection = startupSelection?.toByteOrNull()?.toInt() ?: 0
-        applyRegistryPlan(prefix(container), nativeRegistryPlan(SERVICES, selection, "", null))
+        // Wine and installers can change Start even when the profile stays the same.
+        val plan = nativeRegistryPlan(SERVICES, selection, "", null)
+        WineRegistryFile(File(prefix(container), "system.reg"), allowMissing = true).use { registry ->
+            for ((_, _, key, name, raw) in plan) {
+                val value = raw.toInt()
+                val current = registry.get(key, name)
+                if (current != null && WineRegistryFile.dwordOf(current) == value.toLong()) continue
+                registry.set(key, name, "dword", value, create = false)
+            }
+            // Native save atomically publishes dirty snapshots only.
+            registry.save()
+        }
     }
 
     internal fun setJoystickRegistryKeys(container: Container, gamepadMode: Int) {
@@ -173,10 +185,6 @@ object WineUtils {
                             "font" -> editor.setHexValue(key, entry, MSLogFont.windowFont(value.toInt()))
                             "remove" -> editor.removeValue(key, entry)
                             "removeKey" -> editor.removeKey(key)
-                            "existingDword" -> {
-                                editor.setCreateKeyIfNotExist(false)
-                                editor.setDwordValue(key, entry, value.toInt())
-                            }
                             else -> throw IOException("Unknown Wine registry operation: $operation")
                         }
                     }

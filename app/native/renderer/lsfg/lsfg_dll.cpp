@@ -115,19 +115,24 @@ LsfgStatus lsfg_install(const std::string& dll,const std::string& directory) noe
         if (!fp32 && !fp16 && !source.complete(0)) return LSFG_MISSING_SHADERS;
         Fd dir(open(directory.c_str(),O_DIRECTORY|O_RDONLY|O_CLOEXEC|O_NOFOLLOW));
         if (!dir) return LSFG_CACHE_UNUSABLE;
+        // Finish both translations before replacing either live cache. The DLL
+        // belongs to the user. Only derived shader modules live in our store.
+        std::unique_ptr<Output> full, half;
+        if (fp32 || !fp16) {
+            full = std::make_unique<Output>(dir.Get());
+            source.build(*full, fp32 ? LSFG_VARIANT_FP32 : LSFG_VARIANT_DXBC, fp32 ? 98 : 0);
+        }
+        if (fp16) {
+            half = std::make_unique<Output>(dir.Get());
+            source.build(*half, LSFG_VARIANT_FP16, 49);
+        }
         Replacements changes;
-        auto publish=[&](const string& name,LsfgVariant variant,uint32_t offset) {
-            if (variant==LSFG_VARIANT_NONE) {
-                changes.erase(dir.Get(),name);
-                return;
-            }
-            Output cache(dir.Get());
-            source.build(cache,variant,offset);
-            changes.publish(dir.Get(),name,cache);
+        auto replace = [&](const string& name, const std::unique_ptr<Output>& cache) {
+            if (cache) changes.publish(dir.Get(), name, *cache);
+            else changes.erase(dir.Get(), name);
         };
-        publish("shaders-fp32.cache",fp32 ? LSFG_VARIANT_FP32 :
-                (fp16 ? LSFG_VARIANT_NONE : LSFG_VARIANT_DXBC),fp32 ? 98 : 0);
-        publish("shaders-fp16.cache",fp16 ? LSFG_VARIANT_FP16 : LSFG_VARIANT_NONE,49);
+        replace("shaders-fp32.cache", full);
+        replace("shaders-fp16.cache", half);
         changes.commit();
         return LSFG_OK;
     } catch (LsfgStatus status) { return status; }

@@ -195,9 +195,7 @@ private:
 
 class LsfgBarriers {
 public:
-    explicit LsfgBarriers(VkCommandBuffer cmdbuf_) : cmdbuf{cmdbuf_} {
-        barriers.reserve(LSFG_BARRIER_CAPACITY);
-    }
+    explicit LsfgBarriers(VkCommandBuffer cmdbuf_) : cmdbuf{cmdbuf_} {}
 
     LsfgBarriers& WriteToRead(LsfgImage& image);
     LsfgBarriers& ReadToWrite(LsfgImage& image);
@@ -227,7 +225,10 @@ private:
     LsfgBarriers& Push(LsfgImage& image, VkAccessFlags src_access, VkAccessFlags dst_access);
 
     VkCommandBuffer cmdbuf;
-    std::vector<VkImageMemoryBarrier> barriers;
+    void Append(const VkImageMemoryBarrier& barrier);
+    std::array<VkImageMemoryBarrier, LSFG_BARRIER_CAPACITY> local;
+    uint32_t count{};
+    std::vector<VkImageMemoryBarrier> overflow;
 };
 
 class LsfgDescriptorWriter {

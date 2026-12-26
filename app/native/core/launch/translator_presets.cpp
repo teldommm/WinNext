@@ -38,7 +38,7 @@ constexpr Preset<fexKeys.size()> fexPresets[]{
     {"PERFORMANCE",     {"0", "0", "0", "0", "1", "1", "1", "0"}},
     {"PERFORMANCE_TSO", {"1", "0", "0", "0", "1", "1", "1", "0"}},
     {"EXTREME",         {"0", "0", "0", "0", "1", "1", "", "", "1", "1"}},
-    {"DENUVO",          {"0", "0", "0", "0", "1", "1", "", "", "1", "1", "full", "1"}},
+    {"DENUVO",          {"1", "0", "0", "0", "1", "1", "", "", "1", "1", "full", "1"}},
 };
 
 template<size_t Size, size_t Count>

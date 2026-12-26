@@ -102,7 +102,7 @@ internal class WinePrefixPreparation(
 
         val defaultStartup = container.startupSelection.toString()
         val startup = shortcut?.getExtra("startupSelection", defaultStartup) ?: defaultStartup
-        update("startupSelection", startup) { WineUtils.changeServicesStatus(container, startup) }
+        WineUtils.changeServicesStatus(container, startup)
         if (updates.isNotEmpty()) {
             val original = updates.keys.associateWith { container.getExtra(it, null) }
             updates.forEach(container::putExtra)
