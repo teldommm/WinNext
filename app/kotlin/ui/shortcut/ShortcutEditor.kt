@@ -8,12 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,7 +28,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -79,15 +76,10 @@ import java.io.File
 private val saveProfileRenames = ApplicationTasks(1)
 
 @Composable
-internal fun ShortcutEditor(
-    activity: AppCompatActivity,
-    shortcut: Shortcut,
-    onShortcutsChanged: () -> Unit,
-    close: () -> Unit,
-    onMoved: ((String) -> Unit)? = null
-) {
-    val context: android.content.Context = activity
-    val dialogView = LocalView.current
+internal fun rememberShortcutEditorData(
+    context: Context,
+    shortcut: Shortcut
+): Pair<ContentsManager, ShortcutEditorState>? {
     var loaded by remember(shortcut.file.path) { mutableStateOf<Pair<ContentsManager, ShortcutEditorState>?>(null) }
     fun createState(contents: ContentsManager): ShortcutEditorState =
         ShortcutEditorState(context, shortcut, contents) { previous ->
@@ -103,13 +95,21 @@ internal fun ShortcutEditor(
             contents to createState(contents)
         }
     }
-    if (loaded == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        return
-    }
-    val (contents, state) = loaded ?: return
+    return loaded
+}
+
+@Composable
+internal fun ShortcutEditor(
+    activity: AppCompatActivity,
+    shortcut: Shortcut,
+    contents: ContentsManager,
+    state: ShortcutEditorState,
+    onShortcutsChanged: () -> Unit,
+    close: () -> Unit,
+    onMoved: ((String) -> Unit)? = null
+) {
+    val context: android.content.Context = activity
+    val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
         onDispose { state.flushEnvironmentSave() }

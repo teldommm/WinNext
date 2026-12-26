@@ -22,6 +22,7 @@ import graphics.DXVKConfig
 import graphics.GPUInformation
 import graphics.GpuTurbo
 import graphics.VulkanPacer
+import input.controls.InputControlsManager
 import input.xinput.DirectXInput
 import platform.DefaultVersion
 import runtime.LaunchEnvironment
@@ -55,6 +56,7 @@ internal class ContainerEditorState(
     contents: ContentsManager,
     val editing: Container?
 ) {
+    val controlsProfiles = InputControlsManager(context).getProfiles().associate { it.id.toString() to it.name }
     val launchOptions = mutableStateMapOf<String, String>().apply {
         for (key in launchKeys) editing?.getExtra(key, null)?.let { put(key, it) }
     }

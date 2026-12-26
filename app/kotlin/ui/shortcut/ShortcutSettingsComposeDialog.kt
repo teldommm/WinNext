@@ -27,7 +27,7 @@ object ShortcutSettingsComposeDialog {
         dialog.show()
         dialog.window?.apply {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+            setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
             decorView.setPadding(0, 0, 0, 0)
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             WindowCompat.setDecorFitsSystemWindows(this, false)
@@ -43,7 +43,14 @@ object ShortcutSettingsComposeDialog {
             WinZSystemBars.apply(this, WinZSystemBars.isPortrait(activity.resources.configuration))
         }
         dialog.setContentView(ComposeView(activity).apply {
-            setContent { WinZTheme { ApplySystemBarsPolicy(dialog.window); ShortcutEditor(activity, shortcut, { onShortcutsChanged.run() }, dialog::dismiss, onMoved) } }
+            setContent {
+                // Keep the game visible until the editor can paint its first frame.
+                val (contents, state) = rememberShortcutEditorData(activity, shortcut) ?: return@setContent
+                WinZTheme {
+                    ApplySystemBarsPolicy(dialog.window)
+                    ShortcutEditor(activity, shortcut, contents, state, { onShortcutsChanged.run() }, dialog::dismiss, onMoved)
+                }
+            }
         })
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }

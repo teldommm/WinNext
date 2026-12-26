@@ -8,11 +8,6 @@ import ui.settings.SettingMappedChoice
 import ui.settings.gamepadApis
 import runtime.guest.WinHandler
 import ui.settings.HudDefaults
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.getValue
-import input.controls.InputControlsManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
@@ -224,13 +219,7 @@ private fun ContainerInputPage(
     s: ContainerEditorState
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val context = LocalContext.current
-        val profiles by produceState<Map<String, String>>(emptyMap(), context) {
-            value = withContext(Dispatchers.IO) {
-                InputControlsManager(context).getProfiles().associate { it.id.toString() to it.name }
-            }
-        }
-        LaunchInputFields(s.launchOptions, emptyMap(), profiles, { key, value -> s.launchOptions[key] = value }) {
+        LaunchInputFields(s.launchOptions, emptyMap(), s.controlsProfiles, { key, value -> s.launchOptions[key] = value }) {
             SettingsCard {
                 SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { s.exclusive = it }
                 if (s.exclusive) {
