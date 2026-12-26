@@ -37,7 +37,6 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
     private var gpuName = detectedGpu
     private var fps = "0"
     private var averageTime = ZERO_AVERAGE
-    private var p99Ns = 0L
     private var sourceTime = 0.0
 
     private var statsJob: Job? = null
@@ -96,7 +95,7 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         x = prefs.getFloat(KEY_X, DEFAULT_POS)
         y = prefs.getFloat(KEY_Y, DEFAULT_POS)
         applyHudAlpha(prefs.getInt(KEY_ALPHA, DEFAULT_ALPHA_PERCENT) / 100f)
-        panel.update(mask, reading, renderer, gpuName, fps, averageTime, p99Ns)
+        panel.update(mask, reading, renderer, gpuName, fps, averageTime)
         visibility = GONE
         setLayerType(LAYER_TYPE_HARDWARE, null)
     }
@@ -296,7 +295,6 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         graph.clear()
         handler.removeCallbacks(graphRedraw)
         fps = "0"
-        p99Ns = 0L
         sourceTime = 0.0
         refreshAverage()
         updatePanel()
@@ -309,8 +307,7 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
         graph.pause(System.nanoTime())
     }
 
-    internal fun onNativeFrames(source: Long, generated: Long, p99: Long) {
-        p99Ns = p99
+    internal fun onNativeFrames(source: Long, generated: Long) {
         if (userEnabled) meter.record(source, generated, System.nanoTime())
     }
 
@@ -321,7 +318,7 @@ class HudView(context: Context, private val prefs: HudSettings) : View(context) 
     }
 
     private fun updatePanel() {
-        panel.update(mask, reading, renderer, gpuName, fps, averageTime, p99Ns)
+        panel.update(mask, reading, renderer, gpuName, fps, averageTime)
         if (width != panel.width(vertical) || height != panel.height(vertical)) requestLayout()
         invalidate()
     }

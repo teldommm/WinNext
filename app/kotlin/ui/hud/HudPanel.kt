@@ -94,7 +94,7 @@ internal class HudPanel(density: Float) {
         separator.alpha = Math.round(255 * detail)
     }
 
-    fun update(mask: Int, numbers: HudSensors.Reading, renderer: String, gpuName: String, currentFps: String, avg: String, p99Ns: Long) {
+    fun update(mask: Int, numbers: HudSensors.Reading, renderer: String, gpuName: String, currentFps: String, avg: String) {
         showGraph = mask and Options.SHOW_FRAME_GRAPH != 0
         rows = buildList {
             if (mask and Options.SHOW_RENDERER != 0) add(Row(Text(renderer, rendererPaint)))
@@ -142,11 +142,6 @@ internal class HudPanel(density: Float) {
                     else -> wideAverage
                 }
                 add(Row(fpsLabel.takeIf { showFps }, parts, budget))
-                if (showAverage && p99Ns > 0) {
-                    val label = Text("P99 ", fpsPaint)
-                    val interval = String.format(java.util.Locale.US, "%.1fms", p99Ns / 1_000_000.0)
-                    add(Row(label, listOf(Text(interval, value, wideAverage)), label.measuredWidth + wideAverage))
-                }
             }
         }
     }

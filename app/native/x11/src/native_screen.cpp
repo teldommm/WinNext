@@ -181,7 +181,7 @@ void NativeScreen::WindowPropertyChanged(WindowNode* window, u32 atom) {
     }
     if (hudWindow != window->id) {
         hudWindow = window->id;
-        hudFrames = 0; frameHistory.reset(); hudLastFrame = {};
+        hudFrames = 0; hudLastFrame = {};
     }
 }
 bool NativeScreen::IsWindowFiltered(WindowNode* w) const {
@@ -503,8 +503,7 @@ void NativeScreen::HudFrame(u32 id) {
             return;
         }
     }
-    if (hudWindow != anchor->id) { hudWindow = anchor->id; hudFrames = 0; frameHistory.reset(); hudLastFrame = {}; }
-    if (trackIntervals && hudFrames) frameHistory.record(now - hudLastFrame);
+    if (hudWindow != anchor->id) { hudWindow = anchor->id; hudFrames = 0; hudLastFrame = {}; }
     ++hudFrames;
     hudLastFrame = now;
 }
@@ -588,7 +587,7 @@ void NativeScreen::WindowGeometryChanged(WindowNode* window, u32 pixmapFlags) {
 void NativeScreen::WindowDestroyed(WindowNode& window) {
     const u32 id = window.id;
     WindowGeometryChanged(&window, 1); // Java PIXMAP_FLAG_WINDOW_DESTROYED.
-    if (hudWindow == id) { hudWindow = 0; hudFrames = 0; frameHistory.reset(); hudLastFrame = {}; }
+    if (hudWindow == id) { hudWindow = 0; hudFrames = 0; hudLastFrame = {}; }
     { std::lock_guard lock(state); sceneCurrent = false; }
     // The target no longer exists: these buffers cannot be presented. Release
     // producer fences before dropping subscriptions, so Mesa/Wine teardown

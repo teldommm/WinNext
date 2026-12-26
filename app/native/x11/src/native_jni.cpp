@@ -266,10 +266,10 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeStartupContent)(JNIEnv*, jc
     auto server = session(handle); if (!server) return JNI_FALSE;
     return server->GetScreen().HasStartupContent() ? JNI_TRUE : JNI_FALSE;
 }
-extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jlong handle, jboolean enabled, jboolean history) {
+extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jlong handle, jboolean enabled) {
     auto server = session(handle); if (!server) return;
     auto lock = server->Lock();
-    server->GetScreen().SetHudEnabled(enabled, history);
+    server->GetScreen().SetHudEnabled(enabled);
 }
 static x11::WindowNode* mappedHudWindow(x11::DisplayRuntime& server) {
     auto& screen = server.GetScreen();
@@ -293,9 +293,9 @@ std::optional<guest::Frame> guest::readFrame(int64_t display) {
 extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
         JNIEnv* env, jclass, jlong handle, jlongArray frames, jbyteArray labels) {
     auto server = session(handle);
-    if (!server || !frames || !labels || env->GetArrayLength(frames) < 5 ||
+    if (!server || !frames || !labels || env->GetArrayLength(frames) < 4 ||
         env->GetArrayLength(labels) < 514) return -1;
-    jlong values[5]{};
+    jlong values[4]{};
     std::array<jbyte,514> names{}, previous{};
     {
         auto lock = server->Lock();
@@ -304,7 +304,6 @@ extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
         const auto visual = screen.VisualState();
         values[0] = window ? window->id : 0;
         values[1] = screen.HudFrames();
-        values[4] = static_cast<jlong>(screen.FrameP99());
         values[2] = (visual[1] & 4) != 0;
         values[3] = values[2] ? visual[2] : 0;
         const char* atoms[] = {"_MESA_DRV_ENGINE_NAME", "_MESA_DRV_GPU_NAME"};
@@ -319,7 +318,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
             }
         }
     }
-    env->SetLongArrayRegion(frames,0,5,values);
+    env->SetLongArrayRegion(frames,0,4,values);
     if (env->ExceptionCheck()) return -1;
     env->GetByteArrayRegion(labels,0,514,previous.data());
     if (env->ExceptionCheck()) return -1;
