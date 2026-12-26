@@ -1,69 +1,10 @@
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-}
-
-// ImageFS and Proton are packaged from the build directory. Override the URL, SHA-256,
-// and size via -PimagefsUrl, -PimagefsSha256, -PimagefsSize or their proton equivalents.
-abstract class DownloadRuntimeAsset extends DefaultTask {
-    @Input abstract Property<String> getSourceUrl()
-    @Input abstract Property<String> getExpectedSha256()
-    @Input abstract Property<Long> getExpectedSize()
-    @Input abstract Property<String> getArchiveName()
-    @OutputDirectory abstract DirectoryProperty getAssetDirectory()
-
-    private boolean matches(File file) {
-        if (!file.isFile() || (expectedSize.get() > 0 && file.length() != expectedSize.get())) {
-            return false
-        }
-        if (expectedSha256.get().isEmpty()) {
-            return true
-        }
-        def digest = MessageDigest.getInstance('SHA-256')
-        file.withInputStream { input ->
-            byte[] buffer = new byte[64 * 1024]
-            int count
-            while ((count = input.read(buffer)) != -1) {
-                digest.update(buffer, 0, count)
-            }
-        }
-        return HexFormat.of().formatHex(digest.digest()).equalsIgnoreCase(expectedSha256.get())
-    }
-
-    @TaskAction
-    void download() {
-        File output = assetDirectory.file(archiveName).get().asFile
-        if (matches(output)) {
-            return
-        }
-        logger.lifecycle("Downloading ${output.name}")
-        def directory = Files.createDirectories(output.parentFile.toPath())
-        def partial = Files.createTempFile(directory, output.name, '.download')
-        try {
-            def connection = URI.create(sourceUrl.get()).toURL().openConnection()
-            connection.connectTimeout = 30_000
-            connection.readTimeout = 120_000
-            connection.inputStream.withCloseable { input ->
-                Files.copy(input, partial, StandardCopyOption.REPLACE_EXISTING)
-            }
-            if (!matches(partial.toFile())) {
-                throw new GradleException("Downloaded ${output.name} failed size or SHA-256 validation")
-            }
-            try {
-                Files.move(partial, output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(partial, output.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
-        } finally {
-            Files.deleteIfExists(partial)
-        }
-    }
 }
 
 abstract class GenerateSessionProtocol extends DefaultTask {
@@ -172,39 +113,10 @@ def buildSteamLauncher = tasks.register("buildSteamLauncher", Exec) {
     }
 }
 
-def bundledProton = [
-    type: 'proton', version: '9.0', arch: 'arm64ec',
-    task: 'downloadProton', property: 'proton', size: '65421756',
-    sha256: '2483eed26069968f5221295b7975a65bb1320d30fced8d0cd4458eeb93dd7b8b'
-]
+def bundledProton = [type: 'proton', version: '9.0', arch: 'arm64ec']
 bundledProton.identifier = "${bundledProton.type}-${bundledProton.version}-${bundledProton.arch}".toString()
 bundledProton.filename = "${bundledProton.identifier}.tar.zst".toString()
 bundledProton.title = "Proton ${bundledProton.version.replaceFirst(/\.0$/, '')} ${bundledProton.arch}".toString()
-def runtimeDownloads = [
-    [task: 'downloadImageFS', property: 'imagefs', filename: 'imagefs.tar.zst', size: '140714037',
-     sha256: '47cf3a47e63836e2dbd58543a1df1257831711532caad90bdc37457951cd3d73'],
-    bundledProton
-].collect { asset ->
-    def filename = asset.filename
-    def prefix = asset.property
-    tasks.register(asset.task, DownloadRuntimeAsset) {
-        sourceUrl.set(providers.gradleProperty("${prefix}Url").map { it.trim() }.orElse(
-                "https://github.com/teldommm/WinLite/releases/download/Assest/${filename}".toString()))
-        expectedSha256.set(providers.gradleProperty("${prefix}Sha256").map { it.trim() }.orElse(asset.sha256))
-        expectedSize.set(providers.gradleProperty("${prefix}Size").map { it.trim() }.orElse(asset.size).map { it.toLong() })
-        archiveName.set(filename)
-        assetDirectory.set(layout.buildDirectory.dir("generated/runtime/${prefix}"))
-    }
-}
-
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        runtimeDownloads.each { download ->
-            variant.sources.assets.addGeneratedSourceDirectory(download) { it.assetDirectory }
-        }
-    }
-}
-
 // The engine headers define the numeric session protocol shared by Kotlin and C++.
 def sessionSources = layout.buildDirectory.dir('generated/source/session')
 def generateSessionProtocol = tasks.register('generateSessionProtocol', GenerateSessionProtocol) {
@@ -228,6 +140,10 @@ android {
     compileSdk libs.versions.compileSdk.get().toInteger()
     buildToolsVersion libs.versions.buildTools.get()
     ndkVersion libs.versions.ndk.get()
+    androidResources {
+        ignoreAssetsPatterns.add("REPACK.md")
+        ignoreAssetsPatterns.add("dxvk-1.10.3-arm64ec-async.tzst")
+    }
     sourceSets {
         main {
             manifest.srcFile("AndroidManifest.xml")

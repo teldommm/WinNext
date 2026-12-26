@@ -23,9 +23,10 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 object ImageFsInstaller {
-    const val LATEST_VERSION: Byte = 22
+    const val LATEST_VERSION: Byte = 23
     private const val IMAGE_ASSET = "imagefs.tar.zst"
     private const val COMPRESSION_RATIO = 22
+    private const val IMAGE_UNPACKED_BYTES = 154_272_806L
     private val installations = ApplicationTasks(1)
     private val coreInstalling = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -252,8 +253,9 @@ object ImageFsInstaller {
             checkNotNull(file.listFiles()) { "Cannot list $file" }
         }
         val compressedSize = FileUtils.getSize(context, IMAGE_ASSET)
-        // The current 140 MB asset expands to about 445 MB. Reserve extra metadata/headroom.
-        check(compressedSize > 0 && root.usableSpace >= compressedSize * 4) { "Insufficient space to prepare ImageFS" }
+        // Reserve room for the expanded image, filesystem metadata and staging.
+        val requiredSpace = maxOf(compressedSize * 4, IMAGE_UNPACKED_BYTES + 32L * 1024 * 1024)
+        check(compressedSize > 0 && root.usableSpace >= requiredSpace) { "Insufficient space to prepare ImageFS" }
         val staged = stageDir(imageFs)
         val previous = previousDir(imageFs)
         ensureDirectory(staged)
@@ -297,7 +299,8 @@ object ImageFsInstaller {
     private fun assetProgress(context: Context, report: ((Int) -> Unit)?, asset: String): OnExtractFileListener? {
         if (report == null) return null
         report(0)
-        val estimate = (FileUtils.getSize(context, asset) * (100f / COMPRESSION_RATIO)).toLong()
+        val estimate = if (asset == IMAGE_ASSET) IMAGE_UNPACKED_BYTES
+            else (FileUtils.getSize(context, asset) * (100f / COMPRESSION_RATIO)).toLong()
         if (estimate <= 0) return null
         var total = 0L
         var lastDispatch = 0L
