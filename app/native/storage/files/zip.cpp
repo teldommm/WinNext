@@ -572,7 +572,7 @@ SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
 
 SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
-        std::string_view wmClass, bool exactOnly) {
+        std::string_view wmClass) {
     Locale locale;
     RootFinder finder;
     finder.identify(name);
@@ -580,16 +580,38 @@ SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
     auto dot = file.rfind('.');
     finder.identify(dot == std::string_view::npos ? file : file.substr(0, dot));
     finder.identify(wmClass);
-    const auto packed = finder.search(fs::canonical(fs::path(profile)).string(),exactOnly);
-    std::vector<std::string> roots;
-    std::size_t start = 0;
-    while (start < packed.size()) {
-        const auto end = packed.find('\0', start);
-        roots.emplace_back(packed.substr(start, end == std::string::npos ? end : end - start));
-        if (end == std::string::npos) break;
-        start = end + 1;
+    return finder.search(fs::canonical(fs::path(profile)).string());
+}
+
+SAVE_ARCHIVE_API Strings archivedRoots(string_view folder,const Strings& missing) {
+    if (missing.empty()) return {};
+    try {
+        Locale locale;
+        Set retained;
+        fs::path directoryPath(folder);
+        if (!fs::exists(directoryPath)) return {};
+        for (const auto& file:fs::directory_iterator(directoryPath)) {
+            if (lower(file.path().extension().string())!=".zip" ||
+                !fs::is_regular_file(file.symlink_status())) continue;
+            Fd fd(open(file.path().c_str(),Regular));
+            Reader reader;
+            check(fd && archive_read_open_fd(reader.a,fd.Get(),Block)==ARCHIVE_OK,"Cannot inspect backup");
+            size_t entries=0;
+            while (auto entry=reader.next()) {
+                auto path=archive_entry_pathname(entry);
+                check(path && ++entries<=MaxFiles+1,"Invalid backup listing");
+                for (const auto& root:missing) {
+                    if (under(path,root)) retained.insert(root);
+                }
+                if (retained.size()==missing.size()) return missing;
+            }
+            reader.close();
+        }
+        return {retained.begin(),retained.end()};
+    } catch (const std::exception&) {
+        // If a ZIP or the storage volume is unreadable, keep recovery permissions.
+        return missing;
     }
-    return roots;
 }
 
 } // namespace files::zip

@@ -2,15 +2,13 @@
 #include "file_access.h"
 #include <cwchar>
 #include <cwctype>
-#include <numeric>
 #include <set>
 
 namespace files::zip {
 class RootFinder {
     using Text=std::wstring;
-    std::vector<Text> ids;
-    std::vector<std::pair<int,string>> hits;
-    std::vector<size_t> row;
+    std::set<Text> ids;
+    std::set<string, std::less<>> hits;
 
     static Text normalize(string_view name) {
         Text result;
@@ -24,33 +22,13 @@ class RootFinder {
         }
         return result;
     }
-    int score(const Text& id,const Text& name) {
-        if (id==name) return 100;
-        if (id.find(name)!=id.npos || name.find(id)!=name.npos) return 70;
-        auto limit=std::max(id.size(),name.size())*15/100;
-        if (std::max(id.size(),name.size())-std::min(id.size(),name.size())>limit) return 0;
-        row.resize(name.size()+1);
-        std::iota(row.begin(),row.end(),size_t{0});
-        for (auto c:id) {
-            auto diagonal=row[0]++;
-            for (size_t j=1;j<row.size();++j) {
-                auto above=row[j];
-                row[j]=std::min({above+1,row[j-1]+1,diagonal+(c!=name[j-1])});
-                diagonal=above;
-            }
-        }
-        return row.back()<=limit ? 50 : 0;
-    }
     void descend(int parent,const char* folder,const string& prefix,bool second) {
         struct stat st{};
         if (fstatat(parent,folder,&st,AT_SYMLINK_NOFOLLOW) || !S_ISDIR(st.st_mode)) return;
         children(parent,folder,[&](int dir,const char* child) {
             if (fstatat(dir,child,&st,AT_SYMLINK_NOFOLLOW) || !S_ISDIR(st.st_mode)) return true;
-            auto key=normalize(child);
-            int best=0;
-            if (!key.empty()) for (const auto& id:ids) best=std::max(best,score(id,key));
             auto relative=prefix+"/"+child;
-            if (best) hits.emplace_back(best,relative);
+            if (ids.contains(normalize(child))) hits.insert(relative);
             if (second) descend(dir,child,relative,false);
             return true;
         });
@@ -58,9 +36,9 @@ class RootFinder {
 public:
     void identify(string_view raw) {
         auto key=normalize(raw);
-        if (!key.empty() && std::find(ids.begin(),ids.end(),key)==ids.end()) ids.push_back(std::move(key));
+        if (!key.empty()) ids.insert(std::move(key));
     }
-    string search(const string& profile,bool exactOnly) {
+    std::vector<string> search(const string& profile) {
         if (ids.empty()) return {};
         Fd root(open(profile.c_str(),directory));
         check(bool(root),"Cannot open save profile");
@@ -73,27 +51,19 @@ public:
                 if (parent) descend(parent.Get(),base.c_str()+slash+1,base,true);
             }
         }
-        std::stable_sort(hits.begin(),hits.end(),[](const auto& a,const auto& b){return a.first>b.first;});
+        // Sorted paths place a parent before its descendants, including overlapping search bases.
         std::set<string,std::less<>> accepted;
-        string result;
         for (const auto& hit:hits) {
-            if (exactOnly && hit.first!=100) break;
-            string_view part=hit.second;
-            if (exactOnly && (part=="Documents/My Games" || part=="AppData/Roaming/FLT" ||
-                part=="AppData/Roaming/GSE Saves" || part=="AppData/Roaming/Goldberg SteamEmu Saves")) continue;
-            bool nested=false;
-            while (!part.empty()) {
-                if (accepted.contains(part)) { nested=true; break; }
-                auto slash=part.rfind('/');
-                if (slash==part.npos) break;
-                part=part.substr(0,slash);
+            if (hit=="Documents/My Games" || hit=="AppData/Roaming/FLT" ||
+                hit=="AppData/Roaming/GSE Saves" || hit=="AppData/Roaming/Goldberg SteamEmu Saves") continue;
+            string_view part=hit;
+            while (part.rfind('/')!=part.npos) {
+                part=part.substr(0,part.rfind('/'));
+                if (accepted.contains(part)) break;
             }
-            if (nested) continue;
-            accepted.insert(hit.second);
-            if (!result.empty()) result+='\0';
-            result+=hit.second;
+            if (!accepted.contains(part)) accepted.insert(hit);
         }
-        return result;
+        return {accepted.begin(),accepted.end()};
     }
 };
 }

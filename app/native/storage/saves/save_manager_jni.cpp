@@ -111,26 +111,11 @@ Java_storage_saves_GameSaveManager_nativeListBackups(JNIEnv* env, jclass, jbyteA
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_storage_saves_GameSaveManager_nativeGetSaveRoots(
         JNIEnv* env, jclass, jbyteArray directory, jbyteArray profile, jbyteArray game,
-        jbyteArray executable, jbyteArray wmClass) {
+        jbyteArray executable, jbyteArray wmClass, jbyteArray rescanDirectory) {
     try {
         return strings(env, save::getSaveRoots(
                 text(env, directory), text(env, profile), text(env, game),
-                text(env, executable), text(env, wmClass)));
-    } catch (const std::bad_alloc&) {
-        outOfMemory(env);
-    } catch (const std::exception&) {
-    }
-    return nullptr;
-}
-
-extern "C" JNIEXPORT jobjectArray JNICALL
-Java_storage_saves_GameSaveManager_nativeRediscoverSaveRoots(
-        JNIEnv* env, jclass, jbyteArray directory, jbyteArray profile, jbyteArray game,
-        jbyteArray executable, jbyteArray wmClass) {
-    try {
-        return strings(env, save::rediscoverSaveRoots(
-                text(env, directory), text(env, profile), text(env, game),
-                text(env, executable), text(env, wmClass)));
+                text(env, executable), text(env, wmClass), text(env, rescanDirectory)));
     } catch (const std::bad_alloc&) {
         outOfMemory(env);
     } catch (const std::exception&) {

@@ -201,12 +201,19 @@ private fun ColumnScope.GameSavesPanel(
     var roots by remember(shortcut.file.path) { mutableStateOf<List<String>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var autoBackup by remember { mutableStateOf(GameSaveManager.isAutoBackupEnabled(shortcut)) }
-    var latest by remember { mutableStateOf<File?>(null) }
+    var history by remember(shortcut.file.path) { mutableStateOf<GameSaveManager.History?>(null) }
+    val latest = history?.latest
     var message by remember { mutableStateOf<String?>(null) }
     val profilesEnabled = remember(shortcut.file.path) { SaveProfiles.isEnabled(shortcut) }
     val profileShared = remember(shortcut.file.path) { SaveProfiles.isShared(shortcut) }
-    var backupDir by remember(shortcut.file.path) { mutableStateOf<File?>(null) }
     var profileDir by remember(shortcut.file.path) { mutableStateOf<File?>(null) }
+
+    suspend fun refreshPanel(rescan: Boolean = false) {
+        val panel = withContext(Dispatchers.IO) { GameSaveManager.panel(shortcut, rescan) }
+        history = panel.history
+        profileDir = panel.profile
+        roots = panel.roots
+    }
 
     fun openProfileFolder() {
         val dir = profileDir ?: return
@@ -219,7 +226,7 @@ private fun ColumnScope.GameSavesPanel(
         setBusy(true)
         message = activity.getString(R.string.ui_scanning_saves)
         scope.launch {
-            roots = withContext(Dispatchers.IO) { GameSaveManager.rediscoverSaveRoots(shortcut) }
+            refreshPanel(rescan = true)
             message = if (roots.isEmpty()) {
                 activity.getString(R.string.ui_no_save_folder_detected)
             } else {
@@ -235,7 +242,7 @@ private fun ColumnScope.GameSavesPanel(
         message = activity.getString(R.string.ui_backing_up)
         scope.launch {
             val result = withContext(Dispatchers.IO) { GameSaveManager.backup(shortcut, false) }
-            latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
+            history = withContext(Dispatchers.IO) { GameSaveManager.history(shortcut) }
             message = when {
                 result.ok -> activity.getString(R.string.ui_backup_complete, result.fileCount)
                 else -> activity.getString(R.string.ui_backup_failed, result.error ?: activity.getString(R.string.ui_unknown_error))
@@ -250,7 +257,7 @@ private fun ColumnScope.GameSavesPanel(
             message = activity.getString(R.string.ui_restoring)
             scope.launch {
                 val result = withContext(Dispatchers.IO) { GameSaveManager.restore(shortcut, archive) }
-                latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
+                refreshPanel()
                 message = if (result.ok) {
                     activity.getString(R.string.ui_restored, result.fileCount)
                 } else {
@@ -265,7 +272,8 @@ private fun ColumnScope.GameSavesPanel(
     fun restoreNow() {
         if (busy) return
         scope.launch {
-            val backups = withContext(Dispatchers.IO) { GameSaveManager.listBackups(shortcut) }
+            history = withContext(Dispatchers.IO) { GameSaveManager.history(shortcut) }
+            val backups = history?.backups.orEmpty()
             if (backups.isEmpty()) {
                 message = activity.getString(R.string.ui_no_backup_yet_dot)
                 return@launch
@@ -284,10 +292,7 @@ private fun ColumnScope.GameSavesPanel(
     }
 
     LaunchedEffect(shortcut.file.path) {
-        if (profilesEnabled) profileDir = withContext(Dispatchers.IO) { SaveProfiles.findProfileDir(shortcut) }
-        roots = withContext(Dispatchers.IO) { GameSaveManager.getSaveRoots(shortcut) }
-        latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
-        backupDir = withContext(Dispatchers.IO) { GameSaveManager.getGameDir(shortcut) }
+        refreshPanel()
         loading = false
     }
 
@@ -342,7 +347,7 @@ private fun ColumnScope.GameSavesPanel(
                 }
                 SavesLabel(stringResource(R.string.ui_backup_folder))
                 Text(
-                    backupDir?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
+                    history?.directory?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

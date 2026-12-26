@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -368,33 +369,6 @@ std::vector<std::string> listBackups(std::string_view directory) {
     return names;
 }
 
-std::vector<std::string> getSaveRoots(std::string_view directory, std::string_view profile,
-                                      std::string_view game, std::string_view executable,
-                                      std::string_view wmClass) {
-    // A rename must not silently add an unrelated game's directory to an existing scope.
-    auto known = loadSaveRoots(directory);
-    if (!known.empty()) return liveRoots(profile, known);
-    return rediscoverSaveRoots(directory, profile, game, executable, wmClass);
-}
-
-std::vector<std::string> rediscoverSaveRoots(std::string_view directory, std::string_view profile,
-                                             std::string_view game, std::string_view executable,
-                                             std::string_view wmClass) {
-    if (profile.empty() || !fs::is_directory(fs::path(profile))) return {};
-    auto known = loadSaveRoots(directory);
-    const auto discovered = archive::discoverSave(profile, game, executable, wmClass, true);
-    bool changed = false;
-    for (const auto& root : discovered) {
-        if (std::find(known.begin(), known.end(), root) == known.end()) {
-            known.push_back(root);
-            changed = true;
-        }
-    }
-    if (changed && !saveSaveMap(directory, game, known))
-        throw std::runtime_error("Cannot record game save locations");
-    return liveRoots(profile, known);
-}
-
 // The app-private directory is stable across renames and container clones.
 // Kotlin serializes UI calls. This lock also covers independent native callers.
 static files::Fd lockHistory(const std::string& path) {
@@ -403,6 +377,32 @@ static files::Fd lockHistory(const std::string& path) {
     if (!dir || flock(dir.Get(), LOCK_EX | LOCK_NB) != 0)
         throw std::runtime_error("Backup history unavailable or busy");
     return dir;
+}
+
+std::vector<std::string> getSaveRoots(std::string_view directory, std::string_view profile,
+                                      std::string_view game, std::string_view executable,
+                                      std::string_view wmClass, std::string_view rescanDirectory) {
+    if (profile.empty() || !fs::is_directory(fs::path(profile))) return {};
+    const auto known = loadSaveRoots(directory);
+    const auto live = liveRoots(profile, known);
+    // A rename must not silently add an unrelated game's directory to an existing scope.
+    if (!known.empty() && rescanDirectory.empty()) return live;
+
+    std::set<std::string> active(live.begin(), live.end());
+    for (auto& path : archive::discoverSave(profile, game, executable, wmClass))
+        active.insert(std::move(path));
+
+    std::vector<std::string> missing;
+    for (const auto& path : known)
+        if (!active.contains(path)) missing.push_back(path);
+
+    auto trusted = active;
+    for (auto& path : archive::archivedRoots(rescanDirectory, missing))
+        trusted.insert(std::move(path));
+    const std::vector<std::string> updated(trusted.begin(), trusted.end());
+    if (updated != known && !saveSaveMap(directory, game, updated))
+        throw std::runtime_error("Cannot record game save locations");
+    return {active.begin(), active.end()};
 }
 
 BackupResult backup(const BackupRequest& request) {

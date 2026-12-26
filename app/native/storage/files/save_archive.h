@@ -24,6 +24,10 @@ SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
 
 SAVE_ARCHIVE_API std::vector<std::string> discoverSave(
         std::string_view profile, std::string_view name, std::string_view executable,
-        std::string_view wmClass, bool exactOnly = false);
+        std::string_view wmClass);
+
+// Only retain previously trusted locations. ZIP names never authorize new roots.
+SAVE_ARCHIVE_API std::vector<std::string> archivedRoots(
+        std::string_view directory, const std::vector<std::string>& missing);
 
 } // namespace files::zip

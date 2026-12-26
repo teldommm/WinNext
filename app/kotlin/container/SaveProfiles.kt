@@ -26,7 +26,7 @@ import java.util.UUID
 object SaveProfiles {
     private const val TAG = "SaveProfiles"
 
-    const val EXTRA_ID = "saveProfileId"
+    private const val EXTRA_ID = "saveProfileId"
     const val EXTRA_MODE = "saveProfileMode"
     const val MODE_OFF = "off"
     const val MODE_OWN = "own"
@@ -73,12 +73,19 @@ object SaveProfiles {
         return shortcut.saveOptions(EXTRA_MODE to selected)
     }
 
-    /** Give the shortcut a profile ID before it is cloned. */
+    private fun validId(id: String): Boolean =
+        id.isNotEmpty() && runCatching { UUID.fromString(id).toString() == id }.getOrDefault(false)
+
+    internal fun profileId(shortcut: Shortcut): String? =
+        shortcut.getExtra(EXTRA_ID).takeIf(::validId)
+
+    // Resolve identity before cloning, launching or opening Backups, regardless of the current mode.
     @JvmStatic
+    @Synchronized
     fun ensureId(shortcut: Shortcut, sessionOwned: Boolean = false): String {
-        val existing = shortcut.getExtra(EXTRA_ID)
-        if (existing.isNotEmpty()) return existing
-        val id = UUID.randomUUID().toString()
+        profileId(shortcut)?.let { return it }
+        if (shortcut.getExtra(EXTRA_ID).isNotEmpty()) throw IOException("Invalid save profile ID")
+        val id = reusableId(shortcut) ?: UUID.randomUUID().toString()
         shortcut.putExtra(EXTRA_ID, id)
         val saved = if (sessionOwned) shortcut.saveSessionData() else shortcut.saveData()
         if (!saved) {
@@ -104,7 +111,6 @@ object SaveProfiles {
         if (isShared(shortcut)) return obtainCommon()
 
         val id = ensureId(shortcut, sessionOwned)
-        if (id.isBlank() || id == COMMON_ID) return null
         val candidates = profileIndex() ?: return null
         val matches = candidates.filterValues { it?.optString("id") == id }.keys
         if (matches.size > 1) return null
@@ -113,14 +119,6 @@ object SaveProfiles {
         if (candidates.any { (dir, meta) ->
                 dir.name.equals(expected, true) && meta?.optString("id").isNullOrBlank()
             }) return null
-
-        val orphan = findOrphan(shortcut, candidates)
-        if (orphan != null) {
-            if (readMetaId(orphan) != candidates[orphan]?.optString("id")) return null
-            if (!writeMeta(orphan, id, shortcut.name, shortcut.path)) return null
-            Log.i(TAG, "Save profile ${orphan.name} taken over by ${shortcut.name}")
-            return orphan
-        }
 
         val dir = File(getRoot(), uniqueName(shortcut.name, null))
         if (!dir.mkdir()) {
@@ -243,30 +241,33 @@ object SaveProfiles {
         return common
     }
 
-    /** A dormant Own ID remains reserved while its shortcut uses Off or Shared. */
-    private fun findOrphan(shortcut: Shortcut, candidates: Map<File, JSONObject?>): File? {
-        val manager = shortcut.container.manager ?: return null
-
-        val liveIds = HashSet<String>()
-        try {
-            for (other in manager.loadShortcuts()) {
-                if (other.file.path == shortcut.file.path) continue
-                val id = other.getExtra(EXTRA_ID)
-                if (id.isNotEmpty()) liveIds.add(id)
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not list shortcuts, not looking for a left-behind profile", e)
-            return null
-        }
-
+    // A profile remains reserved even when its shortcut currently uses Shared or Off.
+    private fun reusableId(shortcut: Shortcut): String? {
         val exe = normalizeExe(shortcut.path)
-        if (exe.isBlank() || !exe.contains('\\')) return null
-        return candidates.entries.singleOrNull { (_, meta) ->
-            if (meta == null) return@singleOrNull false
-            val id = meta.optString("id", "")
-            id.isNotBlank() && id != COMMON_ID && id !in liveIds &&
-                exe == normalizeExe(meta.optString("exe", ""))
-        }?.key
+        if (!exe.contains('\\') || Files.notExists(getRoot().toPath())) return null
+        val candidates = profileIndex() ?: throw IOException("Cannot read save profiles")
+        val matches = candidates.entries.filter { (_, meta) ->
+            meta != null && normalizeExe(meta.optString("exe")) == exe && validId(meta.optString("id"))
+        }
+        if (matches.isEmpty()) return null
+        val manager = shortcut.container.manager ?: throw IOException("Cannot check save profile ownership")
+        val shortcuts = try {
+            manager.loadShortcuts()
+        } catch (error: Exception) {
+            throw IOException("Cannot check save profile ownership", error)
+        }
+        val reserved = shortcuts.asSequence()
+            .filter { it.file.path != shortcut.file.path }
+            .mapNotNull { profileId(it) }
+            .toSet()
+        val match = matches.singleOrNull { it.value?.optString("id").orEmpty() !in reserved } ?: return null
+        val id = match.value?.optString("id") ?: return null
+        if (candidates.values.count { it?.optString("id") == id } != 1)
+            throw IOException("Duplicate save profile ID")
+        val current = readMeta(match.key)
+        if (current == null || current.optString("id") != id || normalizeExe(current.optString("exe")) != exe)
+            throw IOException("Save profile changed")
+        return id
     }
 
     private fun normalizeExe(path: String?): String =

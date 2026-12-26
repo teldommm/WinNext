@@ -56,10 +56,6 @@ std::vector<std::string> listBackups(std::string_view directory);
 
 std::vector<std::string> getSaveRoots(std::string_view directory, std::string_view profile,
                                       std::string_view game, std::string_view executable,
-                                      std::string_view wmClass);
-std::vector<std::string> rediscoverSaveRoots(std::string_view directory,
-                                             std::string_view profile,
-                                             std::string_view game, std::string_view executable,
-                                             std::string_view wmClass);
+                                      std::string_view wmClass, std::string_view rescanDirectory = {});
 
 } // namespace save
