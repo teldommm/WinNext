@@ -24,16 +24,12 @@ object DebugLogFile {
     @JvmStatic
     fun getAppLogFile(context: Context): File = buildLogFile(context, "_winlite")
 
-    internal fun directory(context: Context): File {
+    private fun buildLogFile(context: Context, suffix: String): File {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         val resolvedPath = preferences.getString("winlator_path_uri", null)?.let {
             FileUtils.getFilePathFromUri(context, Uri.parse(it))
         }
-        return File(resolvedPath ?: AppDefaults.DEFAULT_USER_DATA_PATH, "logs")
-    }
-
-    private fun buildLogFile(context: Context, suffix: String): File {
-        val logsDir = directory(context)
+        val logsDir = File(resolvedPath ?: AppDefaults.DEFAULT_USER_DATA_PATH, "logs")
         if (!logsDir.exists()) logsDir.mkdirs()
 
         val baseName = fileName?.takeIf { it.isNotEmpty() } ?: "winlite"

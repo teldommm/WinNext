@@ -202,10 +202,6 @@
     <string name="ui_animated_artwork">Animated artwork</string>
     <string name="ui_cursor_speed">Cursor speed</string>
     <string name="ui_capture_external_pointer">Capture External Pointer</string>
-    <string name="ui_share_logs">Share logs</string>
-    <string name="ui_log_disclosure">Choose a log to share. Logs may contain personal information and file paths. Only the last 8 MB will be shared.</string>
-    <string name="ui_no_logs">No logs found. Enable logging and try again.</string>
-    <string name="ui_log_share_error">Could not share this log.</string>
     <string name="ui_enable_app_logs">Enable WinNext logs</string>
     <string name="ui_about">About</string>
     <string name="ui_preset_actions">Preset actions</string>

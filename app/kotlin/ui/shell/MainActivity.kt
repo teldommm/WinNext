@@ -23,7 +23,6 @@ import container.AppDefaults
 import container.ContainerManager
 import container.Shortcut
 import platform.AppUtils
-import platform.logging.LogSharing
 import platform.logging.LogcatLogger
 import platform.services.NotificationService
 import runtime.wine.WineThemeManager
@@ -61,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             menuLogger?.stop()
             menuLogger = null
         } else if (menuLogger == null) {
-            menuLogger = LogcatLogger(LogSharing.standby(this), 4L * 1024 * 1024).also { it.start() }
+            menuLogger = LogcatLogger(File(cacheDir, "winNext-menu.txt"), 4L * 1024 * 1024).also { it.start() }
         }
     }
 

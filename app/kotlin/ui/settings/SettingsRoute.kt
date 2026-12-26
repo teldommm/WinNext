@@ -1,9 +1,6 @@
 package ui.settings
 
-import android.content.Intent
 import android.net.Uri
-import platform.logging.LogSharing
-import kotlinx.coroutines.CancellationException
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
@@ -241,33 +238,6 @@ internal class SettingsScreenState(
         private set
     var losslessReady by mutableStateOf(LosslessScaling.resolveCacheFile(activity, true) != null)
         private set
-
-    override fun onShareLogs() {
-        val title = uiStr(R.string.ui_share_logs)
-        scope.launch {
-            val files = withContext(Dispatchers.IO) {
-                runCatching { LogSharing.recent(activity) }.getOrDefault(emptyList())
-            }
-            if (files.isEmpty()) {
-                WinToast.show(activity, uiStr(R.string.ui_no_logs))
-                return@launch
-            }
-            ThemedAlertHost.choice(activity, title, uiStr(R.string.ui_log_disclosure), files.map { file ->
-                ThemedAlertHost.Option(file.name, Runnable {
-                    scope.launch {
-                        try {
-                            val send = withContext(Dispatchers.IO) { LogSharing.snapshot(activity, file) }
-                            activity.startActivity(Intent.createChooser(send, title))
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            WinToast.show(activity, uiStr(R.string.ui_log_share_error))
-                        }
-                    }
-                })
-            })
-        }
-    }
 
     override fun onImportLossless() {
         if (importingLossless) return
