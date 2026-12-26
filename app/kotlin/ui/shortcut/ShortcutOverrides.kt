@@ -1,9 +1,8 @@
 package ui.shortcut
 
 import ui.session.launchKeys
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ui.theme.PreferenceValue
+import ui.theme.TablerIcons
 import androidx.compose.runtime.Composable
 import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
@@ -63,8 +62,10 @@ internal fun ResetGameSettings(state: ShortcutEditorState) {
         }
     }
     SettingsCard {
-        TextButton(enabled = state.installing.isEmpty(), onClick = { confirming = true }) {
-            Text("Reset game settings", color = MaterialTheme.colorScheme.error)
-        }
+        PreferenceValue(
+            title = "Reset game settings",
+            indicator = TablerIcons.Refresh,
+            onClick = if (state.installing.isEmpty()) ({ confirming = true }) else null
+        )
     }
 }

@@ -221,11 +221,11 @@ private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<Stri
                 s.extra("lc_all", s.lcAll)
             }
             SettingsDivider()
-            SettingsDivider()
             val sound = s.midiSoundFont.ifBlank { uiStr(R.string.disabled) }
             SettingChoice(uiStr(R.string.ui_midi_soundfont), sound, soundFonts) {
                 s.midiSoundFont = if (it == uiStr(R.string.disabled)) "" else it; s.extra("midiSoundFont", s.midiSoundFont)
             }
+            SettingsDivider()
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.selectDisplayMode(displayModes.indexOf(selected))

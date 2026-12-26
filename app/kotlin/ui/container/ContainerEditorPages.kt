@@ -153,10 +153,10 @@ private fun ContainerGeneralPage(
                 s.locale = normalizeLocaleValue(it)
             }
             SettingsDivider()
-            SettingsDivider()
             SettingChoice(uiStr(R.string.ui_midi_soundfont), s.soundFont.ifBlank { uiStr(R.string.disabled) }, soundFonts) {
                 s.soundFont = if (it == uiStr(R.string.disabled)) "" else it
             }
+            SettingsDivider()
             val displayModes = displayModeLabels()
             SettingChoice(uiStr(R.string.ui_display_mode), displayModes[s.displayMode], displayModes) { selected ->
                 s.displayMode = displayModes.indexOf(selected).coerceAtLeast(Container.DISPLAY_MODE_ASPECT_FIT)

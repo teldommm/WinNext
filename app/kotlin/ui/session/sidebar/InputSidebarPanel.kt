@@ -39,7 +39,6 @@ data class InputProfileOption(val id: Int, val name: String)
 
 class InputPanelState(
     val profiles: List<InputProfileOption>,
-    val isGame: Boolean,
     selectedProfileId: Int, // -1 = disabled
     showTouchscreenControls: Boolean,
     touchscreenTimeout: Boolean,
@@ -69,7 +68,6 @@ interface InputPanelCallbacks {
     fun onFeedback(enabled: Boolean)
     fun onTouchscreenTimeout(enabled: Boolean)
 
-    fun onCopyForGame(profileId: Int)
     fun onEditProfiles(selectedProfileId: Int)
     /** commit = false while dragging (live preview only), true once on release (persist). */
     fun onControlsOpacity(percent: Int, commit: Boolean)
@@ -117,9 +115,6 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                 onSelect = ::choose,
                 onEditClick = { callbacks.onEditProfiles(state.selectedProfileId) }
             )
-            if (state.isGame && state.selectedProfileId > 0) {
-                SidebarActionRow(label = "Duplicate for this game", onClick = { callbacks.onCopyForGame(state.selectedProfileId) })
-            }
             RevealSection(visible = state.selectedProfileId > 0 && state.showTouchscreenControls) {
                 Spacer(Modifier.height(6.dp))
                 var opacityDraft by remember {

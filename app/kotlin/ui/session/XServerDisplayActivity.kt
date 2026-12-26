@@ -1182,19 +1182,6 @@ class XServerDisplayActivity : AppCompatActivity() {
                 controls.setAutoHideEnabled(enabled)
             }
 
-            override fun onCopyForGame(profileId: Int) {
-                val game = shortcut ?: return
-                val source = inputControlsManager.getProfile(profileId) ?: return
-                val copy = inputControlsManager.duplicateProfile(source)
-                if (copy == null || !game.saveLiveOptions(InputDefaults.PROFILE to copy.id.toString())) {
-                    if (copy != null) inputControlsManager.removeProfile(copy)
-                    WinToast.show(this@XServerDisplayActivity, R.string.ui_shortcut_save_failed)
-                    return
-                }
-                showInputControls(copy)
-                refreshInputPanel?.invoke()
-            }
-
             override fun onEditProfiles(selectedProfileId: Int) {
                 val editInGame = selectedProfileId >= 0 && inputControlsManager.getProfile(selectedProfileId) != null
                 editInputControlsCallback = { resultId ->
@@ -1305,7 +1292,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             val activeProfileId = controls.profile?.id
             val state = InputPanelState(
                 profiles.map { InputProfileOption(it.id, it.name) },
-                shortcut != null,
                 profiles.firstOrNull { it.id == activeProfileId }?.id ?: -1,
                 controls.isShowTouchscreenControls,
                 isTouchscreenTimeout,
