@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 
+struct AThermalManager;
 struct APerformanceHintManager;
 struct APerformanceHintSession;
 
@@ -20,6 +21,10 @@ struct AdpfApi {
     int (*report)(Session*, int64_t){};
     void (*close)(Session*){};
     int (*updateTarget)(Session*, int64_t){};
+    int (*setThreads)(Session*, const int32_t*, size_t){};
+    AThermalManager* (*acquireThermal)(){};
+    void (*releaseThermal)(AThermalManager*){};
+    float (*headroom)(AThermalManager*, int){};
     std::shared_ptr<void> library;
 
     static const AdpfApi& system();

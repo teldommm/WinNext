@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <ctime>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <system_error>
@@ -20,10 +21,9 @@ using platform::AdpfApi;
 namespace {
 constexpr int64_t Second = 1'000'000'000;
 constexpr int64_t Idle = std::numeric_limits<int64_t>::max();
-constexpr int64_t ReportInterval = 50'000'000;
-constexpr int64_t TargetNs = 10'000'000;
-// Preserve the guest boost policy. The Vulkan session has independent timings.
-constexpr int64_t ReportedNs = 15'000'000;
+constexpr int64_t ScanInterval = 900'000'000;
+constexpr int64_t TargetTolerance = 500'000;
+constexpr float ThermalCutoff = 0.95f;
 
 int64_t nowNs() {
     timespec ts{};
@@ -31,16 +31,101 @@ int64_t nowNs() {
     return ts.tv_sec * Second + ts.tv_nsec;
 }
 
+// Native adaptation of Winlator-Ludashi GamePerformanceBooster (35f6b2d).
+// These are modelled guest-thread budgets. The renderer measures its own work.
+struct Pace {
+    double goal{}, fps{};
+    bool holding{};
+
+    int64_t target() const {
+        return std::clamp<int64_t>(std::llround(1e9 / std::clamp(goal, 30.0, 240.0)),
+                                   4'000'000, 16'666'666);
+    }
+
+    int64_t work(int64_t budget, float heat) const {
+        if (holding) return std::llround(budget * 0.92);
+        const double deficit = fps > 1 ? std::clamp((goal - fps) / goal, 0.0, 1.0) : 0.5;
+        double gain = 1.15 + deficit * (1.60 - 1.15);
+        if (heat > 0.84f)
+            gain -= (gain - 1.05) * std::clamp((heat - 0.84f) / (ThermalCutoff - 0.84f), 0.f, 1.f);
+        return std::llround(budget * gain);
+    }
+};
+
+struct FrameHistory {
+    struct Point { uint64_t frames; int64_t time; };
+    std::array<Point, 4> points{};
+    size_t count{};
+    unsigned idle{};
+    uint32_t window{};
+
+    Pace sample(Frame frame, int64_t now) {
+        if (window != frame.window || (count && frame.frames < points[count-1].frames)) {
+            count = idle = 0;
+            window = frame.window;
+        }
+        idle = count && points[count-1].frames == frame.frames ? std::min(5u, idle + 1) : 0;
+        if (count == points.size()) {
+            std::move(points.begin() + 1, points.end(), points.begin());
+            --count;
+        }
+        points[count++] = {frame.frames, now};
+        const double refresh = frame.refresh >= 24 && frame.refresh <= 240 ? frame.refresh : 60;
+        const double goal = frame.limit > 0 ? std::min<double>(frame.limit, refresh) : refresh;
+        const auto elapsed = now - points[0].time;
+        const double fps = elapsed >= 250'000'000 ? (frame.frames - points[0].frames) * 1e9 / elapsed : 0;
+        const auto near = [fps](double value) { return std::abs(fps - value) <= value * 0.07; };
+        const bool holding = count >= 3 && fps >= 10 && (frame.limit > 0 ? near(goal) :
+            fps >= refresh * 0.93 || (refresh >= 100 && near(refresh * 0.5)));
+        return {goal, fps, holding};
+    }
+};
+
 class GuestHints {
     const AdpfApi& api;
     std::unique_ptr<AdpfApi::Session, decltype(AdpfApi::close)> session;
+    std::unique_ptr<AThermalManager, decltype(AdpfApi::releaseThermal)> thermal;
     Selection active{};
-    Frame previous{};
-    int64_t previousTime{};
+    FrameHistory history{};
+    int64_t target{}, work{}, interval{}, nextThermal{};
+    float heat{};
+    unsigned failures{};
+
+    void fail() {
+        close();
+        ++failures;
+    }
+
+    bool configure(const Selection& next, int64_t desired) {
+        std::array<int32_t, MaxHints> tids{};
+        size_t count = 0;
+        for (auto thread : next) if (thread.id) tids[count++] = thread.id;
+        if (session && next != active) {
+            if (!api.setThreads || api.setThreads(session.get(), tids.data(), count)) close();
+        }
+        if (session && std::abs(desired - target) >= TargetTolerance) {
+            if (api.updateTarget && !api.updateTarget(session.get(), desired)) target = desired;
+            else close();
+        }
+        if (!session) {
+            auto* manager = api.get();
+            if (!manager || !api.preferredRate) return false;
+            const auto rate = api.preferredRate(manager);
+            interval = (rate > 0 ? std::clamp<int64_t>(rate / 1'000'000, 30, 60) : 45) * 1'000'000;
+            session.reset(api.create(manager, tids.data(), count, desired));
+            if (!session) return false;
+            target = desired;
+            reportAt = nowNs();
+        }
+        active = next;
+        return true;
+    }
+
 public:
     int64_t reportAt{Idle};
     int64_t sampleAt{Idle};
-    explicit GuestHints(const AdpfApi& functions) : api(functions), session(nullptr, api.close) {}
+    explicit GuestHints(const AdpfApi& functions) : api(functions), session(nullptr, api.close),
+        thermal(nullptr, api.releaseThermal) {}
 
     void close() {
         session.reset();
@@ -50,36 +135,48 @@ public:
 
     void reset() {
         close();
-        previous = {};
-        previousTime = 0;
+        history = {};
+        failures = 0;
+        thermal.reset();
     }
 
     void report() {
-        // Never replay missed reports in a burst after a slow scan.
-        if (!session || api.report(session.get(), ReportedNs)) close();
-        else reportAt = nowNs() + ReportInterval;
+        if (!session || api.report(session.get(), work)) fail();
+        else {
+            failures = 0;
+            reportAt = nowNs() + interval;
+        }
     }
 
     void update(Controller& controller, Frame frame, int64_t sampled, bool limited) {
-        double fps = 0;
-        if (frame.window && frame.window == previous.window &&
-                frame.frames >= previous.frames && sampled > previousTime)
-            fps = (frame.frames - previous.frames) * 1e9 / (sampled - previousTime);
-        previous = frame;
-        previousTime = sampled;
-        auto next = controller.select(fps, frame.refresh, limited, active);
-        if (next == active) return;
-        close();
-        if (!next[0].id || !api.preferredRate) return;
-        auto* manager = api.get();
-        if (!manager) return;
-        std::array<int32_t, MaxHints> tids{next[0].id, next[1].id};
-        session.reset(api.create(manager, tids.data(), tids[1] ? 2 : 1, TargetNs));
-        if (session) {
-            GUEST_LOG("Guest ADPF NDK tids=%d,%d", tids[0], tids[1]);
-            active = next;
-            reportAt = nowNs();
+        if (failures >= 3) {
+            sampleAt = Idle;
+            return;
         }
+        const auto pace = history.sample(frame, sampled);
+        if (limited || !frame.window || history.idle >= 5) {
+            close();
+            return;
+        }
+        if (sampled >= nextThermal && api.acquireThermal && api.releaseThermal && api.headroom) {
+            if (!thermal) thermal.reset(api.acquireThermal());
+            heat = thermal ? api.headroom(thermal.get(), 5) : 0.f;
+            nextThermal = nowNs() + 10 * Second;
+        }
+        if (heat >= ThermalCutoff) {
+            close();
+            return;
+        }
+        auto next = controller.select(pace.holding, active);
+        if (!next[0].id) {
+            close();
+            return;
+        }
+        if (!configure(next, pace.target())) {
+            fail();
+            return;
+        }
+        work = pace.work(target, heat);
     }
 };
 
@@ -136,17 +233,12 @@ void GuestWorker::run() {
             placementEpoch = placementEpoch_;
             controller.lastPlace = 0;
             placeAt = placement_ && !controller.disabled ? now + 2 * Second : Idle;
-            if (placeAt != Idle && hints.sampleAt != Idle) placeAt = hints.sampleAt + Second;
         }
         // Generation changes catch stop/start pairs coalesced during a slow scan.
         if (hintsEpoch != hintsEpoch_) {
             hintsEpoch = hintsEpoch_;
             controller.resetHints();
             hints.sampleAt = display_ ? now : Idle;
-            if (display_ && placeAt != Idle) {
-                auto remaining = std::max<int64_t>(0, placeAt - now);
-                placeAt = now + ((remaining + Second / 2) / Second) * Second;
-            }
             lock.unlock();
             hints.reset();
             lock.lock();
@@ -158,7 +250,11 @@ void GuestWorker::run() {
             lock.lock();
             continue;
         }
-        const auto scanAt = std::min(placeAt, hints.sampleAt);
+        // Coalesce placement with the nearest hints scan, retaining the two-second
+        // placement cadence on average without enumerating /proc twice.
+        const bool share = hints.sampleAt != Idle && placeAt != Idle &&
+            std::abs(placeAt - hints.sampleAt) <= ScanInterval / 2;
+        const auto scanAt = share ? hints.sampleAt : std::min(placeAt, hints.sampleAt);
         const auto due = std::min(scanAt, hints.reportAt);
         if (due == Idle) {
             check(pthread_cond_wait(&wake_, mutex_.native_handle()));
@@ -176,7 +272,7 @@ void GuestWorker::run() {
             lock.lock();
             continue;
         }
-        bool place = now >= placeAt, hint = now >= hints.sampleAt;
+        bool place = share || now >= placeAt, hint = now >= hints.sampleAt;
         if (place) cancelPlacement_.store(false);
         const auto display = display_;
         lock.unlock();
@@ -185,11 +281,9 @@ void GuestWorker::run() {
         if (quit_ || hintsEpoch != hintsEpoch_ || placementEpoch != placementEpoch_) continue;
         lock.unlock();
         const auto sampled = nowNs();
-        controller.scan(place, hint, sampled);
-        if (hint) {
-            hints.sampleAt = sampled + Second;
-            if (placeAt != Idle) placeAt = hints.sampleAt + (place ? Second : 0);
-        } else if (place) placeAt = nowNs() + 2 * Second;
+        controller.scan(place, hint, sampled, frame ? frame->pid : 0);
+        if (hint) hints.sampleAt = sampled + ScanInterval;
+        if (place) placeAt = std::max(placeAt + 2 * Second, sampled + Second);
         if (controller.disabled) placeAt = Idle;
         lock.lock();
         if (hint && !quit_ && hintsEpoch == hintsEpoch_) {

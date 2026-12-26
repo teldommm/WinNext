@@ -51,22 +51,22 @@ object VulkanPacer {
         if (!oldManifest.exists() || oldManifest.delete()) {
             File(imageFs.libDir, "libVkLayer_winlite_vulkan_pacer.so").delete()
         }
+        // Thread Hints needs the DXVK cap even if DXVK retains control of pacing.
+        val rates = dxvkLimitPattern.matcher(env[DXVK_CONFIG])
+        var dxvkLimit = positiveLimit(env[DXVK_FRAME_RATE])
+        if (dxvkLimit == 0) {
+            while (rates.find()) {
+                val rate = positiveLimit(rates.group(2).orEmpty())
+                if (rate > 0) dxvkLimit = if (dxvkLimit == 0) rate else minOf(dxvkLimit, rate)
+            }
+        }
+        view.setThreadHintsDxvkLimit(dxvkLimit)
         if (!isEnabled(container, shortcut)) return
 
         var state: File? = null
         try {
             installLayer(context, imageFs, layerDir)
             state = File.createTempFile("vulkan-pacer-", ".state", imageFs.tmpDir)
-
-            // Transfer the DXVK cap to the same limiter as the sidebar cap.
-            val rates = dxvkLimitPattern.matcher(env[DXVK_CONFIG])
-            var dxvkLimit = positiveLimit(env[DXVK_FRAME_RATE])
-            if (dxvkLimit == 0) {
-                while (rates.find()) {
-                    val rate = positiveLimit(rates.group(2).orEmpty())
-                    if (rate > 0) dxvkLimit = if (dxvkLimit == 0) rate else minOf(dxvkLimit, rate)
-                }
-            }
 
             if (!view.enableVulkanPacer(state, dxvkLimit)) {
                 throw IOException("Could not initialize the pacing state")

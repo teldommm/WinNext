@@ -17,10 +17,13 @@ namespace guest {
 using namespace proc;
 namespace {
 bool background(const char* name) {
-    static constexpr const char* names[] = {"steam", "steam.exe", "steamwebhelper",
-        "steamwebhelper.", "steamservice.ex", "wineserver", "wineserver64",
-        "services.exe", "explorer.exe"};
-    for (auto candidate : names) if (!strcasecmp(name, candidate)) return true;
+    static constexpr const char* prefixes[] = {
+        "wineserver", "explorer.exe", "services.exe", "rpcss.exe", "plugplay.exe",
+        "svchost.exe", "conhost.exe", "tabtip.exe", "winedevice", "steamwebhelper",
+        "steamservice", "steam.exe", "pulseaudio", "virgl_test_serv"
+    };
+    if (!strcasecmp(name, "steam")) return true;
+    for (auto prefix : prefixes) if (!strncasecmp(name, prefix, std::strlen(prefix))) return true;
     return false;
 }
 
@@ -102,7 +105,7 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
         }
         if (p.top) {
             if (t.hintEpoch && t.hintEpoch + 1 == hintEpoch && dt > 0 && s.ticks >= t.hintTicks)
-                t.busy = (t.busy + (s.ticks - t.hintTicks) / (hz * dt)) * 0.5;
+                t.busy = std::min(1.0, (s.ticks - t.hintTicks) / (hz * dt));
             else t.busy = 0;
             t.hintTicks = s.ticks;
             t.hintEpoch = hintEpoch;
@@ -111,7 +114,7 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
     std::erase_if(p.tasks, [](const auto& pair) { return !pair.second.seen; });
 }
 
-void Controller::scan(bool placement, bool hints, int64_t now) {
+void Controller::scan(bool placement, bool hints, int64_t now, uint32_t preferredPid) {
     bool place = placement && !disabled;
     if (!place && !hints) return;
     bool rescan = place && (placeEpoch % 3 == 0 || refresh);
@@ -133,8 +136,15 @@ void Controller::scan(bool placement, bool hints, int64_t now) {
     refresh = std::none_of(processes.begin(), processes.end(), [](const Process& p) { return p.managed; });
     for (int i = 0; hints && i < MaxProcesses; ++i) {
         Process* best = nullptr;
-        for (auto& p : processes)
-            if (!p.top && p.load && (!best || p.load > best->load)) best = &p;
+        for (auto& p : processes) {
+            if (p.top || p.hintEpoch != hintEpoch) continue;
+            // Trust the X11 PID only within this guest's eligible process snapshot.
+            if (preferredPid && uint32_t(p.sample.id) == preferredPid) {
+                best = &p;
+                break;
+            }
+            if (p.load && (!best || p.load > best->load)) best = &p;
+        }
         if (!best) break;
         best->top = true;
     }

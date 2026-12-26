@@ -13,6 +13,8 @@ struct Frame {
     uint64_t frames{};
     uint32_t window{};
     float refresh{};
+    int limit{};
+    uint32_t pid{};
 };
 
 // Implemented next to the X11 session registry. No server reference escapes.

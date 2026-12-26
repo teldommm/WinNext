@@ -458,6 +458,11 @@ class NativeX11View(
     }
 
     @Synchronized
+    fun setThreadHintsDxvkLimit(limit: Int) {
+        if (handle != 0L) nativeThreadHintsDxvkLimit(handle, limit)
+    }
+
+    @Synchronized
     fun enableVulkanPacer(state: File, dxvkLimit: Int): Boolean =
         handle != 0L && nativeEnableVulkanPacer(handle, state.absolutePath, fpsLimit, dxvkLimit)
 
@@ -648,6 +653,7 @@ class NativeX11View(
         @JvmStatic private external fun nativeSurface(handle: Long, surface: Surface?)
         @JvmStatic private external fun nativeInput(handle: Long, kind: Int, a: Int, b: Int)
         @JvmStatic private external fun nativeOptions(handle: Long, fullscreen: Boolean, cursor: Boolean, fps: Int, refresh: Float)
+        @JvmStatic private external fun nativeThreadHintsDxvkLimit(handle: Long, limit: Int)
         @JvmStatic private external fun nativeEnableVulkanPacer(handle: Long, path: String, fps: Int, dxvkLimit: Int): Boolean
         @JvmStatic private external fun nativeMagnifierZoom(handle: Long, zoom: Float)
         @JvmStatic private external fun nativeRefreshRates(handle: Long, rates: IntArray, active: Int)

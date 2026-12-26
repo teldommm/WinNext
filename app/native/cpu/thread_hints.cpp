@@ -2,33 +2,23 @@
 // Bannerlator (GPL-3.0) and DroidDeck by kmnkv1, Tapuuk and xlulx.
 #include "thread_controller.h"
 #include <algorithm>
-#include <cmath>
+#include <cstring>
+#include <strings.h>
 
 namespace guest {
 void Controller::resetHints() {
-    rateCount = cursor = steady = 0;
     lastHint = 0;
-    rates.fill(0);
     ++hintEpoch; // Invalidate both previous process and task samples.
 }
 
-static bool holdsPace(double fps, double refresh) {
-    if (fps < 10 || refresh <= 0) return false;
-    for (int d = 1; d <= 4; ++d) {
-        double target = refresh / d;
-        if (std::abs(fps - target) < target * 0.08) return true;
-    }
+// GamePerformanceBooster selection policy from Winlator-Ludashi (35f6b2d).
+static bool graphicsThread(const char* name) {
+    for (auto prefix : {"dxvk-submit", "dxvk-cs", "dxvk-queue", "vkd3d_queue", "vkd3d_swapchain"})
+        if (!strncasecmp(name, prefix, std::strlen(prefix))) return true;
     return false;
 }
 
-Selection Controller::select(double fps, double refreshRate, bool limited, const Selection& active) {
-    rates[cursor] = fps;
-    cursor = (cursor + 1) % rates.size();
-    if (rateCount < rates.size()) ++rateCount;
-    bool paced = rateCount == rates.size() &&
-        holdsPace((rates[0] + rates[1] + rates[2]) / 3, refreshRate);
-    steady = paced ? steady + 1 : 0;
-    if (limited || steady >= 10) return {};
+Selection Controller::select(bool holdingPace, const Selection& active) {
     struct Candidate {
         Identity identity;
         double busy{};
@@ -49,8 +39,10 @@ Selection Controller::select(double fps, double refreshRate, bool limited, const
             if (t.hintEpoch != hintEpoch) continue;
             const Identity& identity = t.sample;
             bool keep = std::find(active.begin(), active.end(), identity) != active.end();
-            if ((paced && !keep) || t.busy < (keep ? 0.15 : 0.60)) continue;
-            Candidate item{identity, t.busy, keep, {processIndex, t.sequence}};
+            if (holdingPace && !keep) continue;
+            const double score = t.busy + (t.busy >= 0.28 && graphicsThread(t.sample.name) ? 0.12 : 0.0);
+            if (score < (keep ? 0.18 : 0.55)) continue;
+            Candidate item{identity, score, keep, {processIndex, t.sequence}};
             for (auto& slot : best) {
                 if (!slot.identity.id || item.before(slot))
                     std::swap(item, slot);
@@ -60,8 +52,12 @@ Selection Controller::select(double fps, double refreshRate, bool limited, const
     }
     // A ranking swap does not require reopening the session. A new task
     // with an old numerical TID does, even when both TIDs are unchanged.
-    if (best[1].identity.id && best[0].identity.id > best[1].identity.id)
-        std::swap(best[0], best[1]);
-    return {best[0].identity, best[1].identity};
+    Selection selected{};
+    size_t count = 0;
+    for (const auto& candidate : best)
+        if (candidate.identity.id) selected[count++] = candidate.identity;
+    std::sort(selected.begin(), selected.begin() + count,
+              [](Identity a, Identity b) { return a.id < b.id; });
+    return selected;
 }
 } // namespace guest

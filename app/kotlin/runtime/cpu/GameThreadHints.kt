@@ -25,7 +25,7 @@ class GameThreadHints private constructor(
     private var closed = false
 
     private fun limited(): Boolean =
-        power.isPowerSaveMode || power.currentThermalStatus >= PowerManager.THERMAL_STATUS_CRITICAL
+        power.isPowerSaveMode || power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
 
     @Synchronized
     private fun updatePower() {

@@ -59,9 +59,9 @@ struct Controller {
     explicit Controller(int cpuCount);
     Controller(const Controller&) = delete;
     Controller& operator=(const Controller&) = delete;
-    void scan(bool placement, bool hints, int64_t now);
+    void scan(bool placement, bool hints, int64_t now, uint32_t preferredPid = 0);
     void resetHints();
-    Selection select(double fps, double refreshRate, bool limited, const Selection& active);
+    Selection select(bool holdingPace, const Selection& active);
 
     std::list<Process> processes;
     std::array<int, MaxCpus> capacity{};
@@ -69,8 +69,7 @@ struct Controller {
     uint64_t online{}, visible{}, hintEpoch{}, placeEpoch{};
     int64_t lastHint{}, lastPlace{};
     double hz{};
-    std::array<double, 3> rates{};
-    unsigned rateCount{}, cursor{}, steady{}, failures{};
+    unsigned failures{};
     bool disabled{}, refresh{true};
     const std::atomic_bool* cancelPlacement{};
     int (*set)(pid_t, uint64_t) = setAffinity;

@@ -9,7 +9,7 @@ namespace guest {
 constexpr int MaxCpus = 62;
 constexpr int MaxProcesses = 3;
 constexpr int MaxHot = 4;
-constexpr int MaxHints = 2;
+constexpr int MaxHints = 3;
 
 struct Identity {
     pid_t id{};

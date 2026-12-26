@@ -167,6 +167,9 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeOptions)(JNIEnv*, jclass, jlong
     auto server = session(handle); if (!server) return;
     server->GetScreen().SetOptions(fullscreen, cursor, fps, refresh);
 }
+extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeThreadHintsDxvkLimit)(JNIEnv*, jclass, jlong handle, jint limit) {
+    if (auto server = session(handle)) server->GetScreen().SetHintsDxvkLimit(limit);
+}
 extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeEnableVulkanPacer)(JNIEnv* env, jclass, jlong handle,
         jstring path, jint requestedLimit, jint dxvkLimit) {
     auto server = session(handle);
@@ -285,7 +288,15 @@ std::optional<guest::Frame> guest::readFrame(int64_t display) {
     auto lock = server->Lock();
     auto& screen = server->GetScreen();
     auto* window = mappedHudWindow(*server);
-    return Frame{screen.HudFrames(), window ? window->id : 0u, screen.RefreshRate()};
+    uint32_t pid{};
+    const auto atom = server->Atoms().Find("_NET_WM_PID");
+    for (auto* w = window; atom >= 0 && w && !pid; w = w->GetParent()) {
+        auto* p = w->GetProperty(atom);
+        if (p && p->format == 32 && p->GetData().size() >= sizeof(pid))
+            memcpy(&pid, p->GetData().data(), sizeof(pid));
+    }
+    return Frame{screen.HudFrames(), window ? window->id : 0u, screen.RefreshRate(),
+                 screen.HintsFpsLimit(), pid};
 }
 
 // Caller owns both arrays for the lifetime of the view. No decimal round trip,

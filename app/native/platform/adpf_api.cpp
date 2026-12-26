@@ -18,6 +18,10 @@ const AdpfApi& AdpfApi::system() {
         bind(result.report, "APerformanceHint_reportActualWorkDuration");
         bind(result.close, "APerformanceHint_closeSession");
         bind(result.updateTarget, "APerformanceHint_updateTargetWorkDuration");
+        bind(result.setThreads, "APerformanceHint_setThreads");
+        bind(result.acquireThermal, "AThermal_acquireManager");
+        bind(result.releaseThermal, "AThermal_releaseManager");
+        bind(result.headroom, "AThermal_getThermalHeadroom");
         return result;
     }();
     return api;
