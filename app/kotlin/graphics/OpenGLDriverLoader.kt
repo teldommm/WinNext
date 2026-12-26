@@ -14,8 +14,7 @@ object OpenGLDriverLoader {
     @Throws(IOException::class)
     fun resolve(context: Context, freedreno: Boolean): File {
         val driver = if (freedreno) "freedreno" else "zink"
-        // Revise the directory name when its bundled archive changes.
-        val revision = if (freedreno) "dfa64af-r6" else "e9729774"
+        val revision = if (freedreno) "dfa64af-r6" else GraphicsVersions.OPENGL_ZINK.take(16)
         val gl = if (freedreno) "libGL.so.1" else "libGL.so.1.5.0"
         val gallium = if (freedreno) "libgallium-26.3.0-devel.so" else "libgallium-24.3.0.so"
         val root = File(context.filesDir, "opengl")

@@ -27,9 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -228,7 +225,7 @@ fun EnvironmentVariablesEditor(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) {
-            Icon(Icons.Outlined.Add, null)
+            Icon(TablerIcons.Plus, null)
             Spacer(Modifier.width(7.dp))
             Text(uiStr(R.string.ui_add_variable))
         }
@@ -282,7 +279,7 @@ private fun EnvironmentVariableRow(
                     CustomTag()
                 }
             }
-            IconButton(onClick = onRemove) { Icon(Icons.Outlined.DeleteOutline, uiStr(R.string.remove)) }
+            IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.remove)) }
         }
         EnvValueEditor(spec, row.value, onValue)
     }

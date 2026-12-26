@@ -127,7 +127,7 @@ def generateSessionProtocol = tasks.register('generateSessionProtocol', Generate
 
 def graphicsSources = layout.buildDirectory.dir('generated/source/graphics')
 def generateGraphicsVersions = tasks.register('generateGraphicsVersions', GenerateGraphicsVersions) {
-    archives.from(['graphics_driver/wrapper.tzst', 'graphics_driver/extra_libs.tzst', 'layers.tzst'].collect { file("assets/${it}") })
+    archives.from(['graphics_driver/wrapper.tzst', 'graphics_driver/extra_libs.tzst', 'graphics_driver/opengl_zink.tzst', 'layers.tzst'].collect { file("assets/${it}") })
     kotlinSource.set(graphicsSources.map { it.file('GraphicsVersions.kt') })
 }
 
@@ -201,7 +201,7 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             crunchPngs false
@@ -233,7 +233,6 @@ dependencies {
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui
     implementation libs.compose.material3
-    implementation libs.compose.icons
     debugImplementation libs.compose.tooling
     implementation libs.activity.compose
     implementation libs.activity.ktx
