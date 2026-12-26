@@ -70,12 +70,12 @@ bool ClientSession::CompleteSetup(bool trace) {
     return true;
 }
 
-bool ClientSession::DispatchBatch(unsigned budget, bool trace) {
+bool ClientSession::DispatchBatch(unsigned budget, bool trace, std::unique_lock<std::recursive_mutex>& lock) {
     auto& screen = server.GetScreen();
     while (budget && !is_dead) {
         const auto readStart = trace ? Clock::now() : Clock::time_point{};
         auto frame = CommandStreamReady()
-            ? requestStream.ReadCommand(big_request, shmReadDeadline == Clock::time_point{})
+            ? requestStream.ReadCommand(big_request, lock, shmReadDeadline == Clock::time_point{})
             : std::span<u8>{};
         if (trace) screen.RecordInputRead(ElapsedNanoseconds(readStart));
         if (frame.empty()) return false;
@@ -98,21 +98,24 @@ bool ClientSession::DispatchBatch(unsigned budget, bool trace) {
     return budget == 0;
 }
 
-void ClientSession::ServiceInput() {
+void ClientSession::ServiceInput(std::unique_lock<std::recursive_mutex>& lock) {
     auto& screen = server.GetScreen();
-    UpdateShmPacing(Clock::now(), screen.GetProducerFpsLimit());
+    const int producerLimit = screen.GetProducerFpsLimit();
+    if (producerLimit != shmFpsLimit || shmReadDeadline != Clock::time_point{}) {
+        UpdateShmPacing(shmReadDeadline != Clock::time_point{} ? Clock::now() : Clock::time_point{}, producerLimit);
+    }
     if (pendingImport && pendingImport->done.load(std::memory_order_acquire)) FinishDRI3Import();
 
     constexpr unsigned commandsPerTurn = 64;
     const bool trace = screen.DiagnosticsEnabled();
     unsigned budget = commandsPerTurn;
     if (!established && !is_dead && CompleteSetup(trace)) --budget;
-    const bool usedBudget = established && DispatchBatch(budget, trace);
+    const bool usedBudget = established && DispatchBatch(budget, trace, lock);
 
     batchReplies = false;
     if (!outputWritable) FlushOutput();
     const bool suspended = IsWaiting() || shmReadDeadline != Clock::time_point{};
-    requestsPending = usedBudget && !is_dead && !suspended;
+    requestsPending = usedBudget && !IsClosed() && !suspended;
     if (inputSuspended != suspended) {
         inputSuspended = suspended;
         // Suppress EPOLLIN until the fence, import or SHM pacing pause is ready.

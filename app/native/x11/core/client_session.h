@@ -1,7 +1,6 @@
 #pragma once
 
 #include <chrono>
-
 #include <list>
 #include <unordered_map>
 #include <unordered_set>
@@ -34,17 +33,19 @@ public:
 
     DisplayRuntime* GetServer() const { return &server; }
 
-    void ServiceInput();
+    void ServiceInput(std::unique_lock<std::recursive_mutex>& lock);
     void FlushOutput();
     bool IsWaiting() const { return pendingImport || !await_fences.empty(); }
     bool HasPendingRequests() const { return requestsPending; }
     bool IsInputSuspended() const { return inputSuspended; }
+    bool Established() const { return established; }
+    bool IsClosed() const { return is_dead || requestStream.IsClosed(); }
+    bool HasShmReadDeadline() const { return shmReadDeadline != std::chrono::steady_clock::time_point{}; }
     int ShmReadTimeoutMs(std::chrono::steady_clock::time_point now, int limit) const;
     void SendPacket(const void* data, size_t size) { WriteImmediately(data, size); }
     u16 Sequence() const { return sequence; }
     int Socket() const { return connection.Get(); }
 
-    bool Established() const { return established; }
     void DeliverEvent(const xEvent& event);
     void DeliverEvent(CorePacket packet);
     void SendXIRawEvent(u16 type, u32 detail, s32 dx = 0, s32 dy = 0);
@@ -53,6 +54,7 @@ public:
     sp<ProtocolObject> ShareResource(u32 id) const;
 
     NativeDrawable* GetDrawable(u32 id) const;
+    void UpdatePaintState(PaintState&, u32 mask, const u32* values);
     const sp<NativeDrawable>* FindDrawingStorage(u32 id) const;
     // DRI3 clients may address a GLXWindow wrapper rather than its core X window.
     NativeDrawable* ResolveGLXDrawable(u32 id) const;
@@ -162,7 +164,7 @@ private:
 
     bool CompleteSetup(bool trace);
     void SendSetupReply();
-    bool DispatchBatch(unsigned budget, bool trace);
+    bool DispatchBatch(unsigned budget, bool trace, std::unique_lock<std::recursive_mutex>& lock);
     bool CommandStreamReady();
     void StageFrame(std::span<u8> frame);
     void RouteCommand(u8 opcode);

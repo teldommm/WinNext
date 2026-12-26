@@ -215,7 +215,7 @@ void VulkanRendererContext::recordCmdBuf(VkCommandBuffer cb, uint32_t imgIdx,
 #ifdef NATIVE_X11_ENABLED
     const bool useOpaque = !usePostPass && inlineEffect == 0 &&
         opaquePipeline != VK_NULL_HANDLE && activePipeline == opaquePipeline;
-    if (!useFrameGeneration && useOpaque && nativeNoClearPass != VK_NULL_HANDLE && draws.size() == 1 &&
+    if (!useFrameGeneration && useOpaque && nativeNoClearPass != VK_NULL_HANDLE && !draws.empty() &&
         draws[0].img != VK_NULL_HANDLE && draws[0].ds != VK_NULL_HANDLE &&
         cw > 0.f && ch > 0.f && sx > 0.f && sy > 0.f &&
         scissorRect.offset.x == 0 && scissorRect.offset.y == 0 &&

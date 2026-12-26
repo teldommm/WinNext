@@ -2,6 +2,7 @@
 
 #include <vulkan/vk_layer.h>
 
+#include <atomic>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -77,6 +78,7 @@ public:
         auto* state = mapping.Get();
         if (!state || presentInfo.swapchainCount == 0) return 0;
 
+        if (state->Limit() <= 0 && !activeSwapchain.load(std::memory_order_relaxed)) return 0;
         std::lock_guard lock(mutex);
         const int limit = state->Limit();
         if (limit <= 0) {
@@ -95,6 +97,7 @@ public:
             activeDevice = device.handle;
             activeQueue = queue;
             swapchain = presentInfo.pSwapchains[0];
+            activeSwapchain.store(true, std::memory_order_relaxed);
         }
         lastPresent = now;
 
@@ -149,6 +152,7 @@ private:
         activeDevice = VK_NULL_HANDLE;
         activeQueue = VK_NULL_HANDLE;
         swapchain = VK_NULL_HANDLE;
+        activeSwapchain.store(false, std::memory_order_relaxed);
         lastLimit = 0;
     }
 
@@ -182,6 +186,7 @@ private:
 
     Mapping mapping;
     const uint32_t pid = static_cast<uint32_t>(getpid());
+    std::atomic<bool> activeSwapchain{false};
     std::mutex mutex;
     VkDevice activeDevice = VK_NULL_HANDLE;
     VkQueue activeQueue = VK_NULL_HANDLE;

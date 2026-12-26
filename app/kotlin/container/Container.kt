@@ -150,6 +150,11 @@ class Container @JvmOverloads constructor(
 
     val cacheDir: File? get() = getManagedCacheDir(".cache")
 
+    val renderCacheRoot: File?
+        get() = manager?.context?.cacheDir?.let { cacheChild(it, "xpp-render-$id") }
+
+    internal fun renderCacheDir(key: String): File? = renderCacheRoot?.let { cacheChild(it, key) }
+
     val wrapperPipelineCacheRoot: File? get() = getManagedCacheDir(".wrapper-pipeline-cache")
 
     val desktopPipelineCacheDir: File? get() = getWrapperPipelineCacheDir("desktop")
@@ -175,6 +180,8 @@ class Container @JvmOverloads constructor(
     fun clearCaches(): Boolean {
         val cache = cacheDir
         val pipeline = wrapperPipelineCacheRoot
+        val render = renderCacheRoot
+        val renderCleared = render != null && (!render.exists() || FileUtils.clear(render))
         val cacheCleared = cache != null && (!cache.exists() || FileUtils.clear(cache))
         val pipelineCleared = pipeline != null && (!pipeline.exists() || FileUtils.clear(pipeline))
         if (cacheCleared) {
@@ -185,7 +192,7 @@ class Container @JvmOverloads constructor(
                 return false
             }
         }
-        return cacheCleared && pipelineCleared
+        return cacheCleared && pipelineCleared && renderCleared
     }
 
     fun setExtraData(data: JSONObject?) {

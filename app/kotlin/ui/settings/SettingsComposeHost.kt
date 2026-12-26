@@ -1,5 +1,23 @@
 package ui.settings
 
+import android.content.Context
+import android.text.format.Formatter
+import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.preference.PreferenceManager
+import container.Container
+import container.ContainerManager
+import container.Shortcut
+import container.ShortcutBatch
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import runtime.guest.GuestProcesses
+import storage.NativeFileIndex
+import storage.FileUtils
+
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -211,6 +229,8 @@ internal fun SettingsScreen(
                             GroupCard {
                                 PageRow(PreferencePage.System, navigate = onOpenPage)
                                 PreferenceDivider()
+                                PageRow(PreferencePage.RenderCache, navigate = onOpenPage)
+                                PreferenceDivider()
                                 PageRow(PreferencePage.Diagnostics, navigate = onOpenPage)
                                 PreferenceDivider()
                                 PageRow(TablerIcons.InfoCircle, "About", "App information and credits") { activity?.showAboutDialog() }
@@ -304,6 +324,7 @@ internal fun SettingsScreen(
                             }
                         }
                     }
+                    PreferencePage.RenderCache -> item("render-cache") { RenderCacheSettings() }
                     PreferencePage.Diagnostics -> {
                         item("logs-title") { SectionTitle(stringResource(R.string.logs)) }
                         item("logs") {
@@ -375,6 +396,7 @@ internal fun SettingsScreen(
 
 internal enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
     Presets("Emulation presets", "Manage Box64 and FEXCore presets", TablerIcons.Cpu),
+    RenderCache("Render Cache", "Vulkan pipelines by container and game", TablerIcons.Database),
     Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
     System("System", "XServer, input, MIDI and experimental features", TablerIcons.Cpu),
     Diagnostics("Diagnostics", "Logs, Wine debug and ImageFS", TablerIcons.Bug),
@@ -473,3 +495,130 @@ private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, o
 // The key and the four addresses artwork is fetched with, all visible at once and showing the
 // default until changed. There is no Save: a value is stored when its field loses focus (Next, Done,
 // a tap elsewhere) and when the screen is left. Restoring the defaults is turning the switch off.
+
+private enum class CacheKind(val title: String) {
+    Render("Render cache"), Wrapper("Wrapper pipeline cache")
+}
+
+private data class CacheAction(
+    val owner: Container,
+    val label: String,
+    val kind: CacheKind,
+    val path: File,
+    val bytes: Long
+)
+
+private fun cacheActions(context: Context): List<CacheAction> = buildList {
+    for (owner in ContainerManager(context).containers) {
+        fun entry(label: String, kind: CacheKind, path: File?) {
+            if (path == null || !path.isDirectory) return
+            val bytes = NativeFileIndex.measure(path, 0, 0L, null).bytes
+            if (bytes > 0) add(CacheAction(owner, label, kind, path, bytes))
+        }
+        entry("All games and desktop", CacheKind.Render, owner.renderCacheRoot)
+        entry("Desktop", CacheKind.Render, owner.renderCacheDir("desktop"))
+        entry("Desktop", CacheKind.Wrapper, owner.desktopPipelineCacheDir)
+        for (name in ShortcutBatch.names(owner.desktopDir).sorted()) {
+            val key = Shortcut.cacheKey(owner, File(owner.desktopDir, name)) ?: continue
+            val title = name.removeSuffix(".desktop")
+            entry(title, CacheKind.Render, owner.renderCacheDir(key))
+            entry(title, CacheKind.Wrapper, owner.getWrapperPipelineCacheDir(key))
+        }
+    }
+}
+
+private fun clearSelectedCache(action: CacheAction): Int? {
+    val id = action.owner.id
+    if (!GuestProcesses.acquireContainerEdit(id)) return R.string.ui_clear_cache_busy
+    return try {
+        val path = action.path
+        val root = if (action.kind == CacheKind.Render) action.owner.renderCacheRoot
+            else action.owner.wrapperPipelineCacheRoot
+        if (root == null || (path != root && path.parentFile != root) ||
+            FileUtils.isSymlink(path) || (path.exists() && !FileUtils.clear(path))) {
+            R.string.ui_clear_cache_failed
+        } else null
+    } finally {
+        GuestProcesses.releaseContainerEdit(id)
+    }
+}
+
+@Composable
+private fun RenderCacheSettings() {
+    val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("xpp_render_cache", true)) }
+    var pending by remember { mutableStateOf<CacheAction?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var actions by remember { mutableStateOf<List<CacheAction>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    suspend fun refresh() {
+        val result = withContext(Dispatchers.IO) { runCatching { cacheActions(context) } }
+        failed = result.isFailure
+        actions = result.getOrDefault(emptyList())
+    }
+    LaunchedEffect(context) { refresh() }
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        SectionTitle("Vulkan")
+        GroupCard {
+            ToggleRow("Render cache", enabled, "Reuse X++ graphics pipelines between sessions. Changes apply on the next launch.") {
+                enabled = it
+                prefs.edit().putBoolean("xpp_render_cache", it).apply()
+            }
+        }
+        if (actions.isNullOrEmpty()) {
+            GroupCard {
+                NavigationRow(TablerIcons.Refresh, "Refresh", when {
+                    failed -> "Could not read the cache. Tap to retry."
+                    actions == null -> "Checking stored pipelines…"
+                    else -> "No cached pipelines yet. Close a game to save its render cache."
+                }, enabled = actions != null && !busy) {
+                    scope.launch { busy = true; refresh(); busy = false }
+                }
+            }
+        }
+        for ((owner, rows) in actions.orEmpty().groupBy { it.owner }) {
+            SectionTitle(owner.name)
+            GroupCard {
+                rows.forEachIndexed { index, action ->
+                    if (index != 0) PreferenceDivider()
+                    val size = Formatter.formatFileSize(context, action.bytes)
+                    NavigationRow(TablerIcons.Database, action.label, "${action.kind.title} · $size", enabled = !busy) {
+                        pending = action
+                    }
+                }
+            }
+        }
+    }
+    pending?.let { action ->
+        ThemedDialog(onDismissRequest = { pending = null }, cardWidth = 320.dp) {
+            ThemedDialogTitle("Clear ${action.kind.title.lowercase()}?", showDivider = false)
+            ThemedDialogScrollBody {
+                ThemedDialogMessage("${action.owner.name} · ${action.label}\nPipelines will be rebuilt when needed. Game files and saves will stay intact.")
+            }
+            Spacer(Modifier.height(18.dp))
+            ThemedDialogActionRow { button ->
+                OutlinedButton(modifier = button, onClick = { pending = null },
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
+                    border = BorderStroke(1.dp, hairlineColor())
+                ) { Text(stringResource(R.string.cancel)) }
+                Button(modifier = button, onClick = {
+                    pending = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            val error = withContext(Dispatchers.IO) {
+                                runCatching { clearSelectedCache(action) }.getOrElse { R.string.ui_clear_cache_failed }
+                            }
+                            if (error != null) Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                            refresh()
+                        } finally { busy = false }
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                    Text("Clear")
+                }
+            }
+        }
+    }
+}

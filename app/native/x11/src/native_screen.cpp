@@ -181,7 +181,7 @@ void NativeScreen::WindowPropertyChanged(WindowNode* window, u32 atom) {
     }
     if (hudWindow != window->id) {
         hudWindow = window->id;
-        hudFrames = 0;
+        hudFrames = 0; frameHistory.reset(); hudLastFrame = {};
     }
 }
 bool NativeScreen::IsWindowFiltered(WindowNode* w) const {
@@ -491,21 +491,22 @@ void NativeScreen::HudFrame(u32 id) {
             ? previous->As<WindowNode>() : nullptr;
     if (active && (!active->IsAllAncestorsMapped() || IsWindowFiltered(active)))
         active = nullptr;
+    const auto now = std::chrono::steady_clock::now();
     if (active && active != anchor) {
-        // Never reset the counter because a background or child window also
-        // presents. Keep the first active Mesa renderer, just as the Java HUD
-        // retains its selected renderer window until it disappears.
-        if (tagged(active)) {
-            if (active->IsAncestorOf(window)) ++hudFrames;
-            return;
-        }
-        if (!candidateTagged) {
-            if (active->IsAncestorOf(window)) ++hudFrames;
+        // Keep counting children of the selected renderer. A mapped GL probe
+        // may publish Mesa properties without ever presenting: allow the real
+        // renderer to take over when the old source has no recent frames.
+        if (active->IsAncestorOf(window)) {
+            anchor = active;
+        } else if (!candidateTagged ||
+                   (hudFrames && now - hudLastFrame < std::chrono::seconds(1))) {
             return;
         }
     }
-    if (hudWindow != anchor->id) { hudWindow = anchor->id; hudFrames = 0; }
+    if (hudWindow != anchor->id) { hudWindow = anchor->id; hudFrames = 0; frameHistory.reset(); hudLastFrame = {}; }
+    if (trackIntervals && hudFrames) frameHistory.record(now - hudLastFrame);
     ++hudFrames;
+    hudLastFrame = now;
 }
 void NativeScreen::Present(sp<PresentTicket> ticket) {
     if (!FenceTriggered(ticket->waitFence)) { waiting.push_back(std::move(ticket)); return; }
@@ -587,8 +588,23 @@ void NativeScreen::WindowGeometryChanged(WindowNode* window, u32 pixmapFlags) {
 void NativeScreen::WindowDestroyed(WindowNode& window) {
     const u32 id = window.id;
     WindowGeometryChanged(&window, 1); // Java PIXMAP_FLAG_WINDOW_DESTROYED.
-    if (hudWindow == id) { hudWindow = 0; hudFrames = 0; }
+    if (hudWindow == id) { hudWindow = 0; hudFrames = 0; frameHistory.reset(); hudLastFrame = {}; }
     { std::lock_guard lock(state); sceneCurrent = false; }
+    // The target no longer exists: these buffers cannot be presented. Release
+    // producer fences before dropping subscriptions, so Mesa/Wine teardown
+    // cannot wait forever on a cancelled Present or the FPS limiter backlog.
+    for (const auto& ticket : waiting) if (ticket->window == id) {
+        ticket->releaseAfter = {};
+        Complete(ticket, true, PresentCompleteModeSkip);
+    }
+    for (const auto& ticket : deferredIdles) if (ticket->window == id && !ticket->idle) {
+        FinishIdle(ticket);
+        SendIdleEvent(ticket);
+    }
+    std::erase_if(deferredIdles, [](const auto& ticket) { return ticket->idle.load(); });
+    nextIdleDeadline = std::chrono::steady_clock::time_point::max();
+    for (const auto& ticket : deferredIdles)
+        nextIdleDeadline = std::min(nextIdleDeadline, ticket->releaseAfter);
     direct.erase(id);
     limiterDeadlines.erase(id);
     waiting.erase(std::remove_if(waiting.begin(), waiting.end(), [id](auto& t) { return t->window == id; }), waiting.end());
@@ -597,7 +613,8 @@ void NativeScreen::WindowDestroyed(WindowNode& window) {
 bool NativeScreen::FenceTriggered(u32 id) const {
     if (!id) return true;
     auto* r = server.GetResource(id);
-    return r && r->GetType() == ObjectKind::Fence && r->As<NativeFence>()->triggered;
+    if (!r || r->GetType() != ObjectKind::Fence) return true;
+    return r->As<NativeFence>()->triggered;
 }
 u64 NativeScreen::MSC() const {
     auto now = std::chrono::steady_clock::now().time_since_epoch();
@@ -679,7 +696,7 @@ int NativeScreen::IdleTimeoutMs() const {
     const auto ms = std::chrono::ceil<std::chrono::milliseconds>(remaining).count();
     return static_cast<int>(std::min<int64_t>(ms, std::numeric_limits<int>::max()));
 }
-void NativeScreen::Complete(const sp<PresentTicket>& t, bool idleFirst) {
+void NativeScreen::Complete(const sp<PresentTicket>& t, bool idleFirst, u8 mode) {
     if (t->complete) return;
     const bool sendIdle = idleFirst && PrepareIdle(t);
     t->complete = true;
@@ -702,7 +719,7 @@ void NativeScreen::Complete(const sp<PresentTicket>& t, bool idleFirst) {
         auto& e = packet.complete;
         e.type = GenericEvent; e.extension = t->opcode; e.sequenceNumber = sub->client->Sequence();
         e.length = (sizeof(e) - 32) / 4; e.evtype = PresentCompleteNotify;
-        e.kind = PresentCompleteKindPixmap; e.mode = PresentCompleteModeCopy;
+        e.kind = PresentCompleteKindPixmap; e.mode = mode;
         e.eid = sub->id; e.window = t->window; e.serial = t->serial;
         if (completeEvent) {
             if (ust == 0) {

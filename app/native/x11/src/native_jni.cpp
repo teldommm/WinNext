@@ -93,13 +93,15 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeWindowListener)(JNIEnv* env, jc
     } catch (const std::exception& e) { fail(env, e.what()); }
 }
 extern "C" JNIEXPORT jlong JNICALL JNI_NAME(nativeCreate)(JNIEnv* env, jclass, jint width, jint height, jboolean validation,
-        jstring driverPath, jstring libraryName, jstring nativeLibDir, jint presentMode, jboolean swapRB) {
+        jstring driverPath, jstring libraryName, jstring nativeLibDir, jint presentMode, jboolean swapRB, jstring cacheDirectory) {
     try {
         if (width < 1 || height < 1 || width > 16384 || height > 16384)
             throw std::runtime_error("Invalid native X11 resolution");
         JavaString path(env, driverPath), library(env, libraryName), nativeLib(env, nativeLibDir);
         if (!path.text || !library.text || !nativeLib.text) return 0;
         x11::NativeRendererConfig config;
+        JavaString cache(env, cacheDirectory);
+        if (cache.text) config.cacheDirectory = cache.text;
         config.driverPath = path.text; config.libraryName = library.text; config.nativeLibDir = nativeLib.text;
         config.swapRB = swapRB == JNI_TRUE; config.presentMode = presentMode >= 0 && presentMode <= 3 ? presentMode : 2;
         auto server = std::make_shared<x11::DisplayRuntime>(x11::DisplayDimensions(width, height),
@@ -264,10 +266,10 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeStartupContent)(JNIEnv*, jc
     auto server = session(handle); if (!server) return JNI_FALSE;
     return server->GetScreen().HasStartupContent() ? JNI_TRUE : JNI_FALSE;
 }
-extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jlong handle, jboolean enabled) {
+extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeHudEnabled)(JNIEnv*, jclass, jlong handle, jboolean enabled, jboolean history) {
     auto server = session(handle); if (!server) return;
     auto lock = server->Lock();
-    server->GetScreen().SetHudEnabled(enabled);
+    server->GetScreen().SetHudEnabled(enabled, history);
 }
 static x11::WindowNode* mappedHudWindow(x11::DisplayRuntime& server) {
     auto& screen = server.GetScreen();
@@ -291,9 +293,9 @@ std::optional<guest::Frame> guest::readFrame(int64_t display) {
 extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
         JNIEnv* env, jclass, jlong handle, jlongArray frames, jbyteArray labels) {
     auto server = session(handle);
-    if (!server || !frames || !labels || env->GetArrayLength(frames) < 4 ||
+    if (!server || !frames || !labels || env->GetArrayLength(frames) < 5 ||
         env->GetArrayLength(labels) < 514) return -1;
-    jlong values[4]{};
+    jlong values[5]{};
     std::array<jbyte,514> names{}, previous{};
     {
         auto lock = server->Lock();
@@ -302,6 +304,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
         const auto visual = screen.VisualState();
         values[0] = window ? window->id : 0;
         values[1] = screen.HudFrames();
+        values[4] = static_cast<jlong>(screen.FrameP99());
         values[2] = (visual[1] & 4) != 0;
         values[3] = values[2] ? visual[2] : 0;
         const char* atoms[] = {"_MESA_DRV_ENGINE_NAME", "_MESA_DRV_GPU_NAME"};
@@ -316,7 +319,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeHudSnapshot)(
             }
         }
     }
-    env->SetLongArrayRegion(frames,0,4,values);
+    env->SetLongArrayRegion(frames,0,5,values);
     if (env->ExceptionCheck()) return -1;
     env->GetByteArrayRegion(labels,0,514,previous.data());
     if (env->ExceptionCheck()) return -1;

@@ -1,4 +1,5 @@
 #pragma once
+#include "frame_intervals.h"
 #include "native_renderer_config.h"
 #include <condition_variable>
 #include <chrono>
@@ -171,11 +172,12 @@ public:
     std::string LastError();
     std::atomic<u64> presentedCount{0};
     // Accessed only under DisplayRuntime::Lock; disabled HUD adds one branch per update.
-    void SetHudEnabled(bool enabled) { hudEnabled = enabled; hudWindow = 0; hudFrames = 0; }
+    void SetHudEnabled(bool enabled, bool history) { trackIntervals = history; hudEnabled = enabled; hudWindow = 0; hudFrames = 0; frameHistory.reset(); hudLastFrame = {}; }
     void HudFrame(u32 drawable);
     void StartupWindowUpdated(u32 window);
     void StartupDrawableUpdated(NativeDrawable* drawable);
     u32 HudWindow() const { return hudWindow; }
+    int64_t FrameP99() const { return frameHistory.p99(); }
     u64 HudFrames() const { return hudFrames; }
     bool HasStartupContent() const { return startupContent.load(std::memory_order_relaxed); }
 private:
@@ -187,6 +189,9 @@ private:
     bool hudEnabled{};
     u32 hudWindow{};
     u64 hudFrames{};
+    std::chrono::steady_clock::time_point hudLastFrame{};
+    bool trackIntervals{};
+    FrameIntervals frameHistory;
     s32 hudEngineAtom{-1}, hudGpuAtom{-1};
     u32 hudAtomCount{};
     // Keep the index with the pending scene. In-flight frames retain their images
@@ -222,7 +227,7 @@ private:
     void SendIdleEvent(const sp<PresentTicket>&);
     void FlushDeferredIdles();
     void UpdateFpsLimit(int requestedLimit);
-    void Complete(const sp<PresentTicket>&, bool idleFirst = false);
+    void Complete(const sp<PresentTicket>&, bool idleFirst = false, u8 mode = 0);
     std::mutex state;
     std::condition_variable cv;
     bool stop{}, dirty{}, surfaceDirty{}, optionsDirty{true}, drawing{}, sceneCurrent{};

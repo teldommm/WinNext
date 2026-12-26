@@ -10,7 +10,7 @@ namespace renderer {
 // callers must finish that slot's fence before recording/resetting any entry.
 inline constexpr size_t NATIVE_COMMAND_MAX_LAYERS = 4;
 struct NativeCommandKey {
-    std::array<uint64_t, 64> words{};
+    std::array<uint64_t, 80> words{};
     size_t size{};
     template<class T> void Add(const T& value) {
         static_assert(std::is_trivially_copyable_v<T> && sizeof(T) <= sizeof(uint64_t));

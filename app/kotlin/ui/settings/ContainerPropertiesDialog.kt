@@ -74,6 +74,8 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
     var loading by remember(container.id) { mutableStateOf(true) }
     var clearing by remember(container.id) { mutableStateOf(false) }
     var driveSize by remember(container.id) { mutableStateOf(0L) }
+    var renderSize by remember(container.id) { mutableStateOf(0L) }
+    var pipelineSize by remember(container.id) { mutableStateOf(0L) }
     var cacheSize by remember(container.id) { mutableStateOf(0L) }
     var totalSize by remember(container.id) { mutableStateOf(0L) }
 
@@ -83,16 +85,14 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
     LaunchedEffect(container.id, refreshKey) {
         loading = true
         val sizes = withContext(Dispatchers.IO) {
-            Triple(
-                driveCDir?.let(::directorySize) ?: 0L,
-                (container.cacheDir?.let(::directorySize) ?: 0L) +
-                    (container.wrapperPipelineCacheRoot?.let(::directorySize) ?: 0L),
-                rootDir?.let(::directorySize) ?: 0L
-            )
+            listOf(driveCDir, container.cacheDir, container.wrapperPipelineCacheRoot,
+                container.renderCacheRoot, rootDir).map { dir -> dir?.takeIf { it.isDirectory }?.let(::directorySize) ?: 0L }
         }
-        driveSize = sizes.first
-        cacheSize = sizes.second
-        totalSize = sizes.third
+        driveSize = sizes[0]
+        cacheSize = sizes[1]
+        pipelineSize = sizes[2]
+        renderSize = sizes[3]
+        totalSize = sizes[4] + renderSize
         loading = false
     }
 
@@ -134,7 +134,9 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))) {
                         StorageValue(uiStr(R.string.ui_drive_c), driveSize)
-                        StorageValue(uiStr(R.string.ui_cache), cacheSize)
+                        StorageValue("Container cache", cacheSize)
+                        StorageValue("Wrapper pipeline cache", pipelineSize)
+                        StorageValue("Render cache", renderSize)
                         StorageValue(uiStr(R.string.ui_total), totalSize, emphasize = true)
                     }
                     Surface(

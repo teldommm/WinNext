@@ -28,6 +28,7 @@ class NativeX11View(
     nativeLibDir: String?,
     presentMode: Int,
     swapRB: Boolean,
+    cacheDirectory: String?,
     private val graphicsFallback: () -> String,
     private val onWindowMapped: (Int, String?, Boolean) -> Unit,
     private val onStartupError: (String) -> Unit,
@@ -78,7 +79,7 @@ class NativeX11View(
     private var threadHintsFrameMeter = false
     private var hudRenderer = ""
     private var hudGpu = ""
-    private val hudSample = LongArray(4)
+    private val hudSample = LongArray(5)
     private val hudNames = ByteArray(514)
 
     private val lsfgCheck = object : Runnable {
@@ -158,7 +159,7 @@ class NativeX11View(
             if (!newSourceBaseline && now > hudTime) {
                 val sourceDelta = sourceFrames - hudSourceFrames
                 val generatedDelta = if (newGeneratedBaseline) 0L else generatedFrames - hudGeneratedFrames
-                modernHud?.onNativeFrames(sourceDelta, generatedDelta)
+                modernHud?.onNativeFrames(sourceDelta, generatedDelta, hudSample[4])
                 if (!newGeneratedBaseline) classicHud?.onNativeFrames(sourceDelta + generatedDelta, now - hudTime)
             }
         } else if (hudWindow != 0L) {
@@ -201,7 +202,7 @@ class NativeX11View(
     init {
         handle = nativeCreate(
             inputProxy.screenInfo.width.toInt(), inputProxy.screenInfo.height.toInt(),
-            validationEnabled, driverPath, libraryName, nativeLibDir, presentMode, swapRB,
+            validationEnabled, driverPath, libraryName, nativeLibDir, presentMode, swapRB, cacheDirectory,
         )
         check(handle != 0L) { "Cannot create native X11 session" }
         try {
@@ -354,7 +355,7 @@ class NativeX11View(
         removeCallbacks(lsfgCheck)
         hudTime = 0L
         modernHud?.pauseNativeFrameSampling()
-        if (handle != 0L) nativeHudEnabled(handle, false)
+        if (handle != 0L) nativeHudEnabled(handle, false, false)
     }
 
     @Synchronized
@@ -534,7 +535,7 @@ class NativeX11View(
 
     private fun startHudPolling() {
         if (handle == 0L || destroyed || paused) return
-        nativeHudEnabled(handle, samplingFrames || threadHintsFrameMeter)
+        nativeHudEnabled(handle, samplingFrames || threadHintsFrameMeter, hudMode == 2)
         if (samplingFrames) post(hudCheck)
     }
 
@@ -542,7 +543,7 @@ class NativeX11View(
     fun setThreadHintsFrameMeterEnabled(enabled: Boolean) {
         if (threadHintsFrameMeter == enabled) return
         threadHintsFrameMeter = enabled
-        if (handle != 0L && !paused && !samplingFrames) nativeHudEnabled(handle, enabled)
+        if (handle != 0L && !paused && !samplingFrames) nativeHudEnabled(handle, enabled, false)
     }
 
     /** Registry ID only. The worker resolves a fresh shared reference for each sample. */
@@ -631,7 +632,7 @@ class NativeX11View(
         @JvmStatic
         private external fun nativeCreate(
             width: Int, height: Int, validationEnabled: Boolean,
-            driverPath: String?, libraryName: String?, nativeLibDir: String?, presentMode: Int, swapRB: Boolean,
+            driverPath: String?, libraryName: String?, nativeLibDir: String?, presentMode: Int, swapRB: Boolean, cacheDirectory: String?,
         ): Long
 
         @JvmStatic private external fun nativeWindowListener(handle: Long, view: NativeX11View)
@@ -640,7 +641,7 @@ class NativeX11View(
         @JvmStatic private external fun nativeKey(handle: Long, code: Int, keysym: Int, down: Boolean)
         @JvmStatic private external fun nativeSetLocalInputEnabled(handle: Long, enabled: Boolean)
         @JvmStatic private external fun nativeStartupContent(handle: Long): Boolean
-        @JvmStatic private external fun nativeHudEnabled(handle: Long, enabled: Boolean)
+        @JvmStatic private external fun nativeHudEnabled(handle: Long, enabled: Boolean, history: Boolean)
         @JvmStatic private external fun nativeHudSnapshot(handle: Long, frames: LongArray, labels: ByteArray): Int
         @JvmStatic private external fun nativeStart(handle: Long, socket: String, shm: String?)
         @JvmStatic private external fun nativeDestroy(handle: Long)

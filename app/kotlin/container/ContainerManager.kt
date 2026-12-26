@@ -137,6 +137,7 @@ class ContainerManager(val context: Context) {
 
     private fun removeContainer(container: Container, root: File): Boolean {
         if (!nativeRemoveContainerDirectory(root.path)) return false
+        container.renderCacheRoot?.let { if (it.exists() && !FileUtils.delete(it)) Log.w(TAG, "Cannot remove $it") }
         synchronized(entries) { entries.remove(container) }
         return true
     }

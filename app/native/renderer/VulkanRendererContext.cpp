@@ -39,13 +39,15 @@ VKAPI_ATTR VkBool32 VKAPI_CALL logValidationMessage(
 }
 
 VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
-                                             void* aHandle, bool enableValidation)
+                                             void* aHandle, bool enableValidation, const char* cacheDirectory)
     : window(win), surfaceWidth(cW), surfaceHeight(cH),
       containerWidth(cW), containerHeight(cH),
       adrenotoolsHandle(aHandle), validationRequested(enableValidation)
 {
     createInstance(); createSurface(); pickPhysicalDevice(); createLogicalDevice();
     createSwapchain(); createRenderPass(); createDSLayout();
+    try { openPipelineCache(cacheDirectory); }
+    catch (const std::bad_alloc&) { /* Optional on memory-constrained devices. */ }
     createPipeline(true, pipeline);
 #ifdef NATIVE_X11_ENABLED
     // Compile once at startup, never while processing a game frame. Keep the
@@ -60,9 +62,61 @@ VulkanRendererContext::VulkanRendererContext(ANativeWindow* win, int cW, int cH,
     createWinTexPool(); createCursorDS(); createCmdBufs(); createSyncObjects();
 }
 
+VkResult VulkanRendererContext::createGraphicsPipeline(const VkGraphicsPipelineCreateInfo& info, VkPipeline* output) {
+    if (pipelineCache) {
+        auto status = vk_.CreateGraphicsPipelines(device, pipelineCache, 1, &info, nullptr, output);
+        if (status == VK_SUCCESS) return status;
+        // Discard a driver-rejected cache before retrying ordinary creation.
+        auto destroy = reinterpret_cast<PFN_vkDestroyPipelineCache>(vk_.GetDeviceProcAddr(device, "vkDestroyPipelineCache"));
+        destroy(device, pipelineCache, nullptr);
+        pipelineCache = VK_NULL_HANDLE;
+    }
+    return vk_.CreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, output);
+}
+
+void VulkanRendererContext::openPipelineCache(const char* directory) {
+    if (!pipelineStore.Open(directory, XPP_PIPELINE_BUILD)) return;
+    VkPhysicalDeviceProperties props{};
+    vk_.GetPhysicalDeviceProperties(physicalDevice, &props);
+    auto data = pipelineStore.Load(props);
+    VkPipelineCacheCreateInfo info{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
+    info.initialDataSize = data.size();
+    info.pInitialData = data.empty() ? nullptr : data.data();
+    auto create = reinterpret_cast<PFN_vkCreatePipelineCache>(vk_.GetDeviceProcAddr(device, "vkCreatePipelineCache"));
+    if (!create) return;
+    if (create(device, &info, nullptr, &pipelineCache) != VK_SUCCESS) {
+        pipelineCache = VK_NULL_HANDLE;
+        if (data.empty()) return;
+        info.initialDataSize = 0;
+        info.pInitialData = nullptr;
+        if (create(device, &info, nullptr, &pipelineCache) != VK_SUCCESS) pipelineCache = VK_NULL_HANDLE;
+    }
+}
+
+void VulkanRendererContext::closePipelineCache() {
+    if (!pipelineCache) return;
+    auto get = reinterpret_cast<PFN_vkGetPipelineCacheData>(vk_.GetDeviceProcAddr(device, "vkGetPipelineCacheData"));
+    size_t size{};
+    if (pipelinePresented && get && get(device, pipelineCache, &size, nullptr) == VK_SUCCESS &&
+        size && size <= NativePipelineStore::maxBytes) {
+        try {
+            std::vector<uint8_t> data(size);
+            if (get(device, pipelineCache, &size, data.data()) == VK_SUCCESS) {
+                data.resize(size);
+                VkPhysicalDeviceProperties props{};
+                vk_.GetPhysicalDeviceProperties(physicalDevice, &props);
+                pipelineStore.Save(data, props.driverVersion);
+            }
+        } catch (const std::bad_alloc&) {} // Disk caching is optional.
+    }
+    auto destroy = reinterpret_cast<PFN_vkDestroyPipelineCache>(vk_.GetDeviceProcAddr(device, "vkDestroyPipelineCache"));
+    destroy(device, pipelineCache, nullptr);
+}
+
 VulkanRendererContext::~VulkanRendererContext() {
     std::lock_guard<std::mutex> lk(renderMutex);
     vk_.DeviceWaitIdle(device);
+    closePipelineCache();
     for (auto& [id, wt] : texMap) destroyWinTex(wt);
     texMap.clear();
 
@@ -728,7 +782,7 @@ void VulkanRendererContext::createPipeline(bool blend, VkPipeline& out) {
     pi.stageCount=2; pi.pStages=stages; pi.pVertexInputState=&vi; pi.pInputAssemblyState=&ia;
     pi.pViewportState=&vp; pi.pRasterizationState=&rast; pi.pMultisampleState=&ms;
     pi.pColorBlendState=&cb; pi.pDynamicState=&ds; pi.layout=pipeLayout; pi.renderPass=renderPass; pi.subpass=0;
-    const VkResult pipelineResult = vk_.CreateGraphicsPipelines(device,VK_NULL_HANDLE,1,&pi,nullptr,&out);
+    const VkResult pipelineResult = createGraphicsPipeline(pi, &out);
     vk_.DestroyShaderModule(device,frag,nullptr); vk_.DestroyShaderModule(device,vert,nullptr);
     if (pipelineResult!=VK_SUCCESS) throw std::runtime_error("pipeline");
 }
@@ -759,7 +813,7 @@ VkPipeline VulkanRendererContext::buildFilterPipeline(const uint32_t* code, size
     pi.pViewportState=&vp; pi.pRasterizationState=&rast; pi.pMultisampleState=&ms;
     pi.pColorBlendState=&cb; pi.pDynamicState=&ds; pi.layout=pipeLayout; pi.renderPass=renderPass; pi.subpass=0;
     VkPipeline out = VK_NULL_HANDLE;
-    const auto result = vk_.CreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pi, nullptr, &out);
+    const auto result = createGraphicsPipeline(pi, &out);
     vk_.DestroyShaderModule(device, frag, nullptr);
     vk_.DestroyShaderModule(device, vert, nullptr);
     if (result != VK_SUCCESS) throw std::runtime_error(name);
@@ -1574,12 +1628,19 @@ void VulkanRendererContext::renderFrame() {
     // A game may have static CPU-origin desktop/overlay textures behind it.
     // Reuse their read-only GPU commands too, but never cache uploads/transitions.
     const bool cacheLayers = !frameDraws.empty() && frameDraws.size() <= NATIVE_COMMAND_MAX_LAYERS;
-    const bool cacheHasAHB = cacheLayers && std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.isAHB; });
-    const bool cacheTexturesReady = cacheLayers && std::all_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) {
-        return d.img != VK_NULL_HANDLE && d.ds != VK_NULL_HANDLE && !d.needsTransition && d.upload == VK_NULL_HANDLE;
-    });
-    const bool cacheEligible = nativeCommandCacheEnabled && !useFrameGeneration && cacheLayers && cacheHasAHB &&
-        cacheTexturesReady && !hasCurUpload && (filterMode == 0 || filterMode == 1) && postFXMode == 0 && stretchMode == 0;
+    bool cacheHasAHB = false;
+    bool cacheEligible = nativeCommandCacheEnabled && !useFrameGeneration && cacheLayers &&
+        !hasCurUpload && postFXMode == 0 && filterMode >= 0 && filterMode <= 4;
+    if (cacheEligible || nativeTrace) {
+        for (const auto& d : frameDraws) {
+            cacheHasAHB |= d.isAHB;
+            if (!d.img || !d.ds || d.needsTransition || d.upload) {
+                cacheEligible = false;
+                if (!nativeTrace) break;
+            }
+        }
+        cacheEligible &= cacheHasAHB;
+    }
     // A secondary scene buffer keeps cursor motion out of the scene cache key.
     // Hidden cursors keep the existing complete-primary replay fast path.
     const bool splitCursor = cacheEligible && curVis && cursorImg != VK_NULL_HANDLE && cursorDS != VK_NULL_HANDLE;
@@ -1595,6 +1656,13 @@ void VulkanRendererContext::renderFrame() {
             commandKey.Add(d.x); commandKey.Add(d.y); commandKey.Add(d.w); commandKey.Add(d.h);
         }
         commandKey.Add(filterMode);
+        commandKey.Add(surfaceTransform);
+        commandKey.Add(swapchainExt.width); commandKey.Add(swapchainExt.height);
+        commandKey.Add(stretchMode);
+        commandKey.Add(stretchStrength); commandKey.Add(stretchProfile);
+        commandKey.Add(sharpness); commandKey.Add(effectStrength);
+        commandKey.Add(sgsrPipeline); commandKey.Add(sgsrPlusPipeline);
+        commandKey.Add(sgsrHqPipeline); commandKey.Add(stretchPipeline);
         commandKey.Add(ox); commandKey.Add(oy); commandKey.Add(sx); commandKey.Add(sy);
         commandKey.Add(cw); commandKey.Add(ch);
         commandKey.Add(effectiveScissor.offset.x); commandKey.Add(effectiveScissor.offset.y);
@@ -1646,7 +1714,7 @@ void VulkanRendererContext::renderFrame() {
         nativeMetrics.bypassUploads += hasCurUpload || std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.upload != VK_NULL_HANDLE; });
         nativeMetrics.bypassTransitions += std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.needsTransition; });
         nativeMetrics.bypassNonAHB += !std::any_of(frameDraws.begin(), frameDraws.end(), [](const auto& d) { return d.isAHB; });
-        nativeMetrics.bypassEffects += useFrameGeneration || (filterMode != 0 && filterMode != 1) || postFXMode != 0 || stretchMode != 0;
+        nativeMetrics.bypassEffects += useFrameGeneration || postFXMode != 0;
     }
 #endif
     if (!reuseCommand) {
@@ -1738,6 +1806,7 @@ void VulkanRendererContext::renderFrame() {
 
     bool recreateSwapchain = res==VK_ERROR_OUT_OF_DATE_KHR || res==VK_ERROR_SURFACE_LOST_KHR || res==VK_SUBOPTIMAL_KHR;
     const bool firstPresented = res==VK_SUCCESS || res==VK_SUBOPTIMAL_KHR;
+    pipelinePresented = firstPresented;
     if (useFrameGeneration && generatedCount > 0 && firstPresented)
         frameGenGeneratedFrames.fetch_add(1, std::memory_order_relaxed);
     auto presentImage = [&](uint32_t index, VkSemaphore semaphore) -> bool {

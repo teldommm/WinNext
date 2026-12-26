@@ -35,7 +35,7 @@ public:
             }
 #endif
             try {
-                context = std::make_unique<VulkanRendererContext>(window, width, height, driver, validation);
+                context = std::make_unique<VulkanRendererContext>(window, width, height, driver, validation, rendererConfig.cacheDirectory.c_str());
                 context->setVerboseLog(false);
             } catch (...) {
                 ANativeWindow_release(window);

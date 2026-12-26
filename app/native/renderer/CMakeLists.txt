@@ -54,3 +54,19 @@ target_sources(x11_server PRIVATE
 )
 add_dependencies(x11_server vulkan_shaders)
 target_include_directories(x11_server PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+# Invalidate on renderer or shader edits, including incremental builds.
+file(GLOB pipeline_inputs CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/VulkanRenderer*"
+    "${CMAKE_CURRENT_SOURCE_DIR}/native_pipeline_store.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${pipeline_inputs})
+set(pipeline_key "")
+foreach(source IN LISTS pipeline_inputs)
+    file(SHA256 "${source}" digest)
+    string(APPEND pipeline_key "${digest}")
+endforeach()
+string(SHA256 pipeline_key "${pipeline_key}")
+string(SUBSTRING "${pipeline_key}" 0 8 pipeline_build)
+target_compile_definitions(x11_server PRIVATE XPP_PIPELINE_BUILD=0x${pipeline_build}u)

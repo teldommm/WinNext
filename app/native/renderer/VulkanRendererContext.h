@@ -1,5 +1,6 @@
 #pragma once
 #include "hint/perf_hint.h"
+#include "native_pipeline_store.h"
 #include <vulkan/vulkan.h>
 #include <array>
 #include <list>
@@ -187,8 +188,8 @@ static_assert(sizeof(WindowPushConstantsPostFX) == 56);
 class VulkanRendererContext {
 public:
     VulkanRendererContext(ANativeWindow* window, int cWidth, int cHeight,
-                          void* adrenotoolsHandle = nullptr,
-                          bool validationEnabled = false);
+                          void* adrenotoolsHandle,
+                          bool validationEnabled, const char* cacheDirectory);
     ~VulkanRendererContext();
 
     void onSurfaceResized(int width, int height);
@@ -284,6 +285,12 @@ public:
     }
 
 private:
+    NativePipelineStore pipelineStore;
+    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+    bool pipelinePresented = false;
+    void openPipelineCache(const char* directory);
+    void closePipelineCache();
+    VkResult createGraphicsPipeline(const VkGraphicsPipelineCreateInfo& info, VkPipeline* output);
     struct WinTex {
         VkImage              img            = VK_NULL_HANDLE;
         VkDeviceMemory       mem            = VK_NULL_HANDLE;

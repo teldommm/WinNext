@@ -193,8 +193,11 @@ class Shortcut internal constructor(
         return false
     }
 
+    val renderCacheDir: File?
+        get() = cacheKey(container, file)?.let(container::renderCacheDir)
+
     val pipelineCacheDir: File?
-        get() = pipelineCacheDir(container, file)
+        get() = cacheKey(container, file)?.let(container::getWrapperPipelineCacheDir)
 
     /** The caller must hold the container's edit lease. */
     fun deleteFileAndPipelineCache(): Boolean = delete(removeLaunchers = false)
@@ -202,6 +205,7 @@ class Shortcut internal constructor(
     private fun delete(removeLaunchers: Boolean): Boolean {
         if (!file.delete()) return false
         if (removeLaunchers) deleteCompanionLaunchers()
+        renderCacheDir?.let { if (it.exists() && !FileUtils.delete(it)) Log.w(TAG, "Cannot remove $it") }
         val cache = pipelineCacheDir
         if (cache != null && Files.exists(cache.toPath(), LinkOption.NOFOLLOW_LINKS) && !FileUtils.delete(cache)) {
             Log.w(TAG, "Could not delete wrapper pipeline cache $cache")
@@ -227,14 +231,19 @@ class Shortcut internal constructor(
     }
 
     fun movePipelineCache(target: Container, targetFile: File) {
-        val source = pipelineCacheDir ?: return
-        val destination = pipelineCacheDir(target, targetFile) ?: return
-        if (!source.isDirectory) return
+        val source = cacheKey(container, file) ?: return
+        val destination = cacheKey(target, targetFile) ?: return
+        moveCache(container.renderCacheDir(source), target.renderCacheDir(destination))
+        moveCache(container.getWrapperPipelineCacheDir(source), target.getWrapperPipelineCacheDir(destination))
+    }
+
+    private fun moveCache(source: File?, destination: File?) {
+        if (source == null || destination == null || !source.isDirectory) return
         try {
             Files.createDirectories(destination.parentFile?.toPath() ?: return)
             Files.move(source.toPath(), destination.toPath())
         } catch (e: IOException) {
-            Log.w(TAG, "Could not move wrapper pipeline cache $source", e)
+            Log.w(TAG, "Could not move cache $source", e)
         }
     }
 
@@ -391,15 +400,14 @@ class Shortcut internal constructor(
         private fun readDesktop(file: File): String =
             String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
 
-        private fun pipelineCacheDir(owner: Container, shortcutFile: File): File? {
+        internal fun cacheKey(owner: Container, shortcutFile: File): String? {
             if (!shortcutFile.name.endsWith(".desktop")) return null
             return try {
                 val desktop = owner.desktopDir.canonicalFile
                 if (desktop != shortcutFile.absoluteFile.parentFile?.canonicalFile) return null
-                val key = UUID.nameUUIDFromBytes(shortcutFile.name.toByteArray(Charsets.UTF_8)).toString()
-                owner.getWrapperPipelineCacheDir(key)
+                UUID.nameUUIDFromBytes(shortcutFile.name.toByteArray(Charsets.UTF_8)).toString()
             } catch (e: IOException) {
-                Log.w(TAG, "Could not resolve wrapper pipeline cache directory", e)
+                Log.w(TAG, "Could not resolve shortcut cache key", e)
                 null
             }
         }
