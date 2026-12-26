@@ -205,6 +205,7 @@ private fun ColumnScope.GameSavesPanel(
     var message by remember { mutableStateOf<String?>(null) }
     val profilesEnabled = remember(shortcut.file.path) { SaveProfiles.isEnabled(shortcut) }
     val profileShared = remember(shortcut.file.path) { SaveProfiles.isShared(shortcut) }
+    var backupDir by remember(shortcut.file.path) { mutableStateOf<File?>(null) }
     var profileDir by remember(shortcut.file.path) { mutableStateOf<File?>(null) }
 
     fun openProfileFolder() {
@@ -286,6 +287,7 @@ private fun ColumnScope.GameSavesPanel(
         if (profilesEnabled) profileDir = withContext(Dispatchers.IO) { SaveProfiles.findProfileDir(shortcut) }
         roots = withContext(Dispatchers.IO) { GameSaveManager.getSaveRoots(shortcut) }
         latest = withContext(Dispatchers.IO) { GameSaveManager.getLatestBackup(shortcut) }
+        backupDir = withContext(Dispatchers.IO) { GameSaveManager.getGameDir(shortcut) }
         loading = false
     }
 
@@ -340,7 +342,7 @@ private fun ColumnScope.GameSavesPanel(
                 }
                 SavesLabel(stringResource(R.string.ui_backup_folder))
                 Text(
-                    GameSaveManager.getGameDir(shortcut)?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
+                    backupDir?.let { "Winlator/backups/${it.name}/" } ?: "Winlator/backups/",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

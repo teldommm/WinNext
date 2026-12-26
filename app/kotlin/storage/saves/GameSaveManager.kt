@@ -10,6 +10,8 @@ import runtime.guest.GuestProcesses
 import runtime.process.ProcessHelper
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -51,17 +53,65 @@ object GameSaveManager {
     @JvmStatic
     fun getBackupsRoot(): File = File(Environment.getExternalStorageDirectory(), "Winlator/backups")
 
-    @JvmStatic
-    fun getGameDir(shortcut: Shortcut): File? {
+    private fun profileId(shortcut: Shortcut): String? {
         val id = shortcut.getExtra(SaveProfiles.EXTRA_ID)
-        if (runCatching { UUID.fromString(id).toString() }.getOrNull() != id) return null
-        return File(getBackupsRoot(), "$id-${SaveProfiles.getMode(shortcut)}")
+        return id.takeIf { runCatching { UUID.fromString(id).toString() }.getOrNull() == id }
     }
 
-    // Only locations discovered locally may authorize writes into a shared Wine user.
-    private fun mapDirectory(shortcut: Shortcut, directory: File): ByteArray {
+    private fun historyKey(shortcut: Shortcut): String? =
+        profileId(shortcut)?.let { "$it-${SaveProfiles.getMode(shortcut)}" }
+
+    private fun folderName(title: String, key: String): String {
+        val safe = SaveProfiles.folderName(title)
+        val suffix = " [$key]"
+        // Keep the suffix intact and never split a UTF-8 character.
+        var budget = 255 - suffix.encodeToByteArray().size
+        var end = 0
+        while (end < safe.length) {
+            val point = safe.codePointAt(end)
+            budget -= when {
+                point < 0x80 -> 1
+                point < 0x800 -> 2
+                point < 0x10000 -> 3
+                else -> 4
+            }
+            if (budget < 0) break
+            end += Character.charCount(point)
+        }
+        return safe.substring(0, end).trimEnd() + suffix
+    }
+
+    // Cloned shortcuts can have different titles and still share the same history.
+    @Synchronized
+    fun getGameDir(shortcut: Shortcut): File? {
+        val key = historyKey(shortcut) ?: return null
+        val root = getBackupsRoot()
+        val wanted = File(root, folderName(shortcut.name, key))
+        if (Files.notExists(root.toPath(), LinkOption.NOFOLLOW_LINKS)) return wanted
+        val matches = root.listFiles { file -> file.name.endsWith(" [$key]") } ?: return null
+        if (matches.isEmpty()) return wanted
+        return matches.singleOrNull()?.takeIf { Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS) }
+    }
+
+    @Synchronized
+    fun onShortcutRenamed(shortcut: Shortcut, newName: String) {
+        val id = profileId(shortcut) ?: return
+        val root = getBackupsRoot()
+        val entries = root.listFiles() ?: return
+        for (mode in listOf(SaveProfiles.MODE_OWN, SaveProfiles.MODE_SHARED, SaveProfiles.MODE_OFF)) {
+            val key = "$id-$mode"
+            val source = entries.singleOrNull { it.name.endsWith(" [$key]") } ?: continue
+            if (!Files.isDirectory(source.toPath(), LinkOption.NOFOLLOW_LINKS)) continue
+            val target = File(root, folderName(newName, key))
+            if (source != target && Files.notExists(target.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+                !source.renameTo(target)) Log.w(TAG, "Could not rename backup folder $source")
+        }
+    }
+
+    private fun mapDirectory(shortcut: Shortcut): ByteArray {
+        val key = historyKey(shortcut) ?: throw IOException("Invalid save profile ID")
         val files = shortcut.container.manager?.context?.filesDir ?: throw IOException("Storage unavailable")
-        return File(files, "backup-roots/${directory.name}").path.utf8()
+        return File(files, "backup-roots/$key").path.utf8()
     }
 
     @JvmStatic
@@ -107,7 +157,7 @@ object GameSaveManager {
     private fun saveRoots(shortcut: Shortcut, rediscover: Boolean): List<String> {
         val directory = try {
             SaveProfiles.ensureId(shortcut)
-            mapDirectory(shortcut, getGameDir(shortcut) ?: return emptyList())
+            mapDirectory(shortcut)
         } catch (error: IOException) {
             Log.w(TAG, "Cannot prepare backup storage", error)
             return emptyList()
@@ -146,11 +196,11 @@ object GameSaveManager {
     }
 
     private fun backup(shortcut: Shortcut, kind: Int, protect: File?, profile: File? = profileDir(shortcut, false)): BackupResult {
-        val directory = getGameDir(shortcut) ?: throw IOException("Invalid save profile ID")
+        val directory = getGameDir(shortcut) ?: throw IOException("Backup folder unavailable or ambiguous")
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val values = nativeBackup(
             profile?.path.orEmpty().utf8(),
-            directory.path.utf8(), mapDirectory(shortcut, directory),
+            directory.path.utf8(), mapDirectory(shortcut),
             SaveProfiles.isOwn(shortcut),
             kind,
             protect?.absolutePath?.utf8(),
@@ -178,7 +228,7 @@ object GameSaveManager {
     private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
         if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
         try {
-            val directory = getGameDir(shortcut) ?: throw IOException("Invalid save profile ID")
+            val directory = getGameDir(shortcut) ?: throw IOException("Backup folder unavailable or ambiguous")
             if (archive.parentFile != directory || archive.canonicalFile != File(directory.canonicalFile, archive.name))
                 return RestoreResult(false, 0, "Invalid backup location")
             val context = shortcut.container.manager?.context
@@ -195,7 +245,7 @@ object GameSaveManager {
             }
             val values = nativeRestore(
                 profile.path.utf8(),
-                directory.path.utf8(), mapDirectory(shortcut, directory),
+                directory.path.utf8(), mapDirectory(shortcut),
                 SaveProfiles.isOwn(shortcut),
                 archive.absolutePath.utf8(),
             )?.decoded() ?: return RestoreResult(false, 0, "Restore failed")

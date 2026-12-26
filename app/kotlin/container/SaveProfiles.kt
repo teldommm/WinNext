@@ -109,7 +109,7 @@ object SaveProfiles {
         val matches = candidates.filterValues { it?.optString("id") == id }.keys
         if (matches.size > 1) return null
         matches.singleOrNull()?.let { return it.takeIf { dir -> readMetaId(dir) == id } }
-        val expected = sanitize(shortcut.name)
+        val expected = folderName(shortcut.name)
         if (candidates.any { (dir, meta) ->
                 dir.name.equals(expected, true) && meta?.optString("id").isNullOrBlank()
             }) return null
@@ -335,7 +335,7 @@ object SaveProfiles {
     }
 
     private fun uniqueName(name: String?, self: File?): String {
-        val sanitized = sanitize(name)
+        val sanitized = folderName(name)
         val base = if (sanitized.equals(COMMON_DIR, ignoreCase = true)) "$sanitized (game)" else sanitized
         var candidate = base
         var index = 2
@@ -345,7 +345,7 @@ object SaveProfiles {
         return candidate
     }
 
-    private fun sanitize(name: String?): String {
+    internal fun folderName(name: String?): String {
         if (name == null) return "Game"
         var safe = unsafeNameChars.replace(name, "_").trim { it <= ' ' }
         while (safe.endsWith(".")) safe = safe.dropLast(1).trim { it <= ' ' }

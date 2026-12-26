@@ -290,7 +290,8 @@ int backup(Saves& saves,const fs::path& target,string_view cache,bool automatic,
     archive_write_set_bytes_per_block(a,Block);
     archive_write_set_bytes_in_last_block(a,1);
     check(archive_write_open_fd(a,output.get())==ARCHIVE_OK,"Cannot open backup");
-    auto index=saves.write(a).json(target.parent_path().filename().string());
+    // The private directory is keyed by UUID and mode. Public folder titles can change.
+    auto index=saves.write(a).json(fs::path(cache).filename().string());
     writeManifest(a,index);
     check(archive_write_close(a)==ARCHIVE_OK,"Cannot finish backup");
     // Timestamps can change while the actual save data remains identical.
@@ -551,7 +552,7 @@ SAVE_ARCHIVE_API int backupSave(std::string_view profile,
 
 SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
                                         const std::vector<std::string>& roots,
-                                        std::string_view input, std::string_view game, std::string_view cache, bool restrictRoots) {
+                                        std::string_view input, std::string_view cache, bool restrictRoots) {
     Locale locale;
     Saves saves{fs::canonical(fs::path(profile)).string()};
     Fd file(open(std::string(input).c_str(), Regular));
@@ -559,7 +560,7 @@ SAVE_ARCHIVE_API int restoreSave(std::string_view profile,
     check(file && !fstat(file.Get(), &st) && S_ISREG(st.st_mode), "Cannot open save ZIP");
     string verified;
     int count = extract(file.Get(), saves.root.Get(), true, {}, restrictRoots ? &roots : nullptr,
-                        fs::path(game).filename().string(), &verified);
+                        fs::path(cache).filename().string(), &verified);
     // Restore merges files. Do not assume unrelated files already on disk were archived.
     try {
         Snapshot(cache).remember(fs::path(input).filename().string(),stamp(st),verified,{});

@@ -482,7 +482,7 @@ RestoreResult restore(const RestoreRequest& request) {
             if (roots.empty()) throw std::runtime_error("No trusted game save locations");
         }
         result.fileCount = archive::restoreSave(request.profile, roots, request.archive,
-                                                request.backupDirectory, request.mapDirectory, !request.ownProfile);
+                                                request.mapDirectory, !request.ownProfile);
         result.ok = true;
         return result;
     } catch (const std::exception& exception) {

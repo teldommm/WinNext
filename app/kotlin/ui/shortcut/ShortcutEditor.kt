@@ -52,6 +52,7 @@ import runtime.RuntimeSelection
 import runtime.TranslatorPresets
 import runtime.guest.GuestProcesses
 import runtime.process.ShortcutCompanionProgram
+import storage.saves.GameSaveManager
 import storage.windows.NativeWindows
 import ui.components.EditorCategoryLayout
 import ui.components.editorCategoryLabel
@@ -203,6 +204,7 @@ internal fun ShortcutEditor(
             val newName = rename.newName
             saveProfileRenames.launch {
                 SaveProfiles.onShortcutRenamed(shortcut, newName)
+                GameSaveManager.onShortcutRenamed(shortcut, newName)
             }
         }
         onShortcutsChanged()
