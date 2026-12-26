@@ -46,7 +46,8 @@ internal fun ContainerCompatibilityPage(
         SettingsCard {
             val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
             SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
-            if (s.wrapper.contains("dxvk", true)) catalog?.let { c ->
+            RevealSection(visible = s.wrapper.contains("dxvk", true)) {
+                val c = catalog ?: return@RevealSection
                 val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
                 SettingsDivider()
                 SettingInstallChoice(uiStr(R.string.ui_dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->

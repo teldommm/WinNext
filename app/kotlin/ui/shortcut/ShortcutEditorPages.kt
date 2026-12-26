@@ -282,12 +282,12 @@ private fun ShortcutInputPage(
                 InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches)
                 val exclusive = (s.launchOverrides["exclusiveXInput"] ?: s.parentOptions["exclusiveXInput"]) == "1"
                 val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
-                if (exclusive) {
+                RevealSection(visible = exclusive) {
                     SettingsDivider()
                     InputChoice(s, "inputType", "Gamepad API", gamepadApis)
                 }
                 val mask = s.launchOverrides["inputType"]?.toIntOrNull() ?: container.inputType
-                if (!exclusive || (mask and x) != 0) {
+                RevealSection(visible = !exclusive || (mask and x) != 0) {
                     SettingsDivider()
                     InputChoice(s, DirectXInput.EXTRA_ENABLED, uiStr(R.string.ui_direct_xinput), switches)
                 }

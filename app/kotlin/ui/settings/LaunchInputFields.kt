@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import input.InputDefaults
 import runtime.guest.WinHandler
 import ui.theme.PreferenceToggle
+import ui.theme.RevealSection
 
 internal val gamepadApis = mapOf(
     "0" to "Off",
@@ -34,7 +35,7 @@ internal fun LaunchInputFields(
     }
     SettingsCard {
         field(InputDefaults.PROFILE, "Controls profile", choices)
-        if (values.getValue(InputDefaults.PROFILE) !in choices || values.getValue(InputDefaults.PROFILE) == "0") {
+        RevealSection(visible = values.getValue(InputDefaults.PROFILE) !in choices || values.getValue(InputDefaults.PROFILE) == "0") {
             Text("Select a profile to display touch controls.", Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -43,7 +44,7 @@ internal fun LaunchInputFields(
     SettingsCard {
         field(InputDefaults.MODE, "Touch mode", mapOf("0" to "Trackpad", "1" to "Touchscreen", "2" to "Off"))
         field(InputDefaults.RELATIVE, "Relative mouse")
-        if (resolved.mode != 2) {
+        RevealSection(visible = resolved.mode != 2) {
             field("hideCursor", "Hide cursor")
             field("tapToClick", "Tap to click")
         }

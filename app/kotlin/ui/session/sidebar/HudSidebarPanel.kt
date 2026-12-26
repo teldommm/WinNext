@@ -152,7 +152,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                     onValueChangeFinished = { callbacks.onHudAlpha(if (state.isModernStyle) state.hudAlphaPercent else state.classicAlphaPercent, true, state.isModernStyle) },
                     valueRange = 0f..100f
                 )
-                if (state.isModernStyle) {
+                RevealSection(visible = state.isModernStyle) {
                     SidebarInlineToggle(
                         label = uiStr(R.string.ui_hud_outline),
                         checked = modernOutline,

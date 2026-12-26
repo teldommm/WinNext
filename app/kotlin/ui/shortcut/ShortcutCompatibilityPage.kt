@@ -45,7 +45,8 @@ internal fun ShortcutCompatibilityPage(
         SettingsCard {
             val shown = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
             SettingChoice(uiStr(R.string.dxwrapper), shown, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it); s.extra("dxwrapper", s.wrapper) }
-            if (s.wrapper.contains("dxvk", true)) {
+            val usesDxvk = s.wrapper.contains("dxvk", true)
+            RevealSection(visible = usesDxvk) {
                 catalog?.let { c ->
                     val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
                     SettingsDivider()
@@ -95,7 +96,8 @@ internal fun ShortcutCompatibilityPage(
                 }
                 SettingsDivider()
                 DDrawWrapperChoice(s.ddrawWrapper, catalog) { s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it) }
-            } else {
+            }
+            RevealSection(visible = !usesDxvk) {
                 SettingsDivider()
                 SettingToggle("CSMT", s.csmt) { s.csmt = it; s.wrapperValue("csmt", if (it) "3" else "0") }
                 SettingsDivider()

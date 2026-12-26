@@ -250,7 +250,7 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
                     cb::onTouchThroughChanged,
                     enabled = !model.swipeable && (!model.swipeableBlocked || model.touchThrough)
                 )
-                if (model.swipeableBlocked) {
+                RevealSection(visible = model.swipeableBlocked) {
                     Text(
                         uiStr(R.string.ui_touch_through_unavailable),
                         style = MaterialTheme.typography.bodySmall,

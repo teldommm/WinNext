@@ -133,14 +133,14 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     valueRange = 0f..100f
                 )
             }
-            if (state.selectedProfileId > 0) {
+            RevealSection(visible = state.selectedProfileId > 0) {
                 Spacer(Modifier.height(6.dp))
                 SidebarInlineToggle(
                     label = stringResource(R.string.show_touchscreen_controls),
                     checked = state.showTouchscreenControls,
                     onCheckedChange = ::touch
                 )
-                if (state.showTouchscreenControls) {
+                RevealSection(visible = state.showTouchscreenControls) {
                     // Fades the controls out after 5 s idle; the next touch only brings them back.
                     SidebarInlineToggle(
                         label = stringResource(R.string.enable_touchscreen_timeout),

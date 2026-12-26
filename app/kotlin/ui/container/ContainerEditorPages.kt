@@ -222,7 +222,7 @@ private fun ContainerInputPage(
         LaunchInputFields(s.launchOptions, emptyMap(), s.controlsProfiles, { key, value -> s.launchOptions[key] = value }) {
             SettingsCard {
                 SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { s.exclusive = it }
-                if (s.exclusive) {
+                RevealSection(visible = s.exclusive) {
                     SettingsDivider()
                     val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
                     val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
@@ -233,7 +233,7 @@ private fun ContainerInputPage(
                         s.dinput = (mask and d) != 0
                     }
                 }
-                if (!s.exclusive || s.xinput) {
+                RevealSection(visible = !s.exclusive || s.xinput) {
                     SettingsDivider()
                     SettingToggle(uiStr(R.string.ui_direct_xinput), s.directXInput) { s.directXInput = it }
                 }

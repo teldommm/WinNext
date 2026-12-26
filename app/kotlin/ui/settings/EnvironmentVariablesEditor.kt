@@ -7,12 +7,14 @@ import ui.theme.SelectionTabs
 import ui.theme.preferenceEdge
 import ui.theme.TablerIcons
 import ui.theme.PreferenceValue
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
+import ui.theme.AppearOnAdd
+import ui.theme.WinZMotion
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -148,6 +150,10 @@ private fun parseCustomInput(nameField: String, valueField: String): List<Editab
     return entries.map { (name, value) -> EditableEnvVariable(name, value) }
 }
 
+private fun AnimatedContentTransitionScope<*>.environmentTransition() =
+    (fadeIn(WinZMotion.enter(220, 40)) togetherWith fadeOut(WinZMotion.exit(140)))
+        .using(SizeTransform { from, to -> WinZMotion.standard(if (to.height < from.height) 210 else 260) })
+
 @Composable
 fun EnvironmentVariablesEditor(
     value: String,
@@ -164,52 +170,54 @@ fun EnvironmentVariablesEditor(
     fun commit() = onChanged(serializeEnvironmentVariables(rows))
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (rows.isEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = WinZShapes.Medium,
-                border = preferenceEdge(),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Text(
-                    uiStr(R.string.ui_no_environment_variables_added),
-                    modifier = Modifier.padding(14.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            SettingsCard {
-                rows.forEachIndexed { index, row ->
-                    // Keyed by name so text-field state follows its row when another row is removed.
-                    key(row.name) {
-                        val startVisible = remember { row.name in seen }
-                        SideEffect { seen.add(row.name) }
-                        val appear = remember { MutableTransitionState(startVisible).apply { targetState = true } }
-                        AnimatedVisibility(
-                            visibleState = appear,
-                            enter = expandVertically(tween(260, easing = FastOutSlowInEasing)) + fadeIn(tween(220, delayMillis = 40))
-                        ) {
-                        Column {
-                        if (index != 0) SettingsDivider()
-                        EnvironmentVariableRow(
-                            row = row,
-                            onValue = { newValue ->
-                                val at = rows.indexOfFirst { it.name == row.name }
-                                if (at >= 0) {
-                                    if (WineVideoSettings.isDisabled(row.name, newValue)) rows.removeAt(at)
-                                    else rows[at] = rows[at].copy(value = newValue)
-                                    commit()
-                                }
-                            },
-                            onRemove = {
-                                val at = rows.indexOfFirst { it.name == row.name }
-                                if (at >= 0) {
-                                    rows.removeAt(at)
-                                    commit()
-                                }
+        // Keep the outgoing rows visible while the last entry gives way to the empty state.
+        AnimatedContent(
+            targetState = rows.toList(),
+            contentKey = { it.isEmpty() },
+            transitionSpec = { environmentTransition() },
+            label = "Environment list"
+        ) { entries ->
+            if (entries.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = WinZShapes.Medium,
+                    border = preferenceEdge(),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        uiStr(R.string.ui_no_environment_variables_added),
+                        modifier = Modifier.padding(14.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                SettingsCard {
+                    entries.forEachIndexed { index, row ->
+                        // Keyed by name so text-field state follows its row when another row is removed.
+                        key(row.name) {
+                            val isNew = remember { row.name !in seen }
+                            SideEffect { seen.add(row.name) }
+                            AppearOnAdd(isNew) {
+                                if (index != 0) SettingsDivider()
+                                EnvironmentVariableRow(
+                                    row = row,
+                                    onValue = { newValue ->
+                                        val at = rows.indexOfFirst { it.name == row.name }
+                                        if (at >= 0) {
+                                            if (WineVideoSettings.isDisabled(row.name, newValue)) rows.removeAt(at)
+                                            else rows[at] = rows[at].copy(value = newValue)
+                                            commit()
+                                        }
+                                    },
+                                    onRemove = {
+                                        val at = rows.indexOfFirst { it.name == row.name }
+                                        if (at >= 0) {
+                                            rows.removeAt(at)
+                                            commit()
+                                        }
+                                    }
+                                )
                             }
-                        )
-                        }
                         }
                     }
                 }
@@ -385,6 +393,31 @@ private fun MultiEnvironmentChoice(options: List<String>, value: String, onChang
     }
 }
 
+@Composable
+private fun VariablePreview(entries: List<EditableEnvVariable>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            uiStr(R.string.ui_pasted_list_variable_s, entries.size),
+            modifier = Modifier.padding(horizontal = 14.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (entries.isNotEmpty()) {
+            SettingsCard {
+                entries.forEachIndexed { index, entry ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(7, 4))) {
+                        Text(entry.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        Text(" = ${entry.value}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    }
+                    if (index != entries.lastIndex) SettingsDivider()
+                }
+            }
+        }
+    }
+}
+
 private enum class AddMode { PRESET, CUSTOM }
 
 @Composable
@@ -416,52 +449,63 @@ private fun AddEnvironmentVariableDialog(
         ThemedDialogTitle(uiStr(R.string.ui_add_environment_variable))
         ModeSwitch(mode, presetEnabled = available.isNotEmpty()) { mode = it }
         Spacer(Modifier.height(10.dp))
-        ThemedDialogScrollBody(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            when (mode) {
-                AddMode.PRESET -> {
-                    SettingChoice(uiStr(R.string.ui_variable), presetName, available.map { it.name }) { presetName = it }
-                    if (presetSpec != null) EnvValueEditor(presetSpec, presetValue) { presetValue = it }
-                }
-                AddMode.CUSTOM -> {
-                    WinZTextField(
-                        value = customName,
-                        onValueChange = { customName = it },
-                        label = { Text(uiStr(R.string.ui_name)) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(6, 3)),
-                        maxLines = 4,
-                        supportingText = if (bulk) { { Text(uiStr(R.string.ui_pasted_list_variable_s, custom.size)) } } else null
-                    )
-                    if (!bulk) {
+        ThemedDialogScrollBody {
+            AnimatedContent(
+                targetState = mode,
+                transitionSpec = { environmentTransition() },
+                label = "Variable entry mode"
+            ) { displayedMode ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (displayedMode == AddMode.PRESET) {
+                        SettingChoice(uiStr(R.string.ui_variable), presetName, available.map { it.name }) { presetName = it }
+                        if (presetSpec != null) EnvValueEditor(presetSpec, presetValue) { presetValue = it }
+                    } else {
                         WinZTextField(
-                            value = customValue,
-                            onValueChange = { customValue = it },
-                            label = { Text(uiStr(R.string.ui_value)) },
+                            value = customName,
+                            onValueChange = { customName = it },
+                            label = { Text(uiStr(R.string.ui_name)) },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(6, 3)),
-                            maxLines = 4,
+                            maxLines = 4
                         )
-                    } else if (custom.isNotEmpty()) {
-                        SettingsCard {
-                            custom.forEachIndexed { i, e ->
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(7, 4))) {
-                                    Text(e.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false))
-                                    Text(" = ${e.value}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                }
-                                if (i != custom.lastIndex) SettingsDivider()
+                        AnimatedContent(
+                            targetState = custom.takeIf { bulk },
+                            contentKey = { it?.size },
+                            transitionSpec = { environmentTransition() },
+                            label = "Variable preview"
+                        ) { preview ->
+                            if (preview == null) {
+                                WinZTextField(
+                                    value = customValue,
+                                    onValueChange = { customValue = it },
+                                    label = { Text(uiStr(R.string.ui_value)) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(6, 3)),
+                                    maxLines = 4
+                                )
+                            } else {
+                                VariablePreview(preview)
                             }
                         }
                     }
                 }
             }
-            if (replacing > 0) {
-                Text(
-                    if (toAdd.size == 1) uiStr(R.string.ui_already_added_its_value_will_be_replaced)
-                    else uiStr(R.string.ui_already_added_their_values_will_be_replac, replacing),
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            val warning = when {
+                replacing == 0 -> null
+                toAdd.size == 1 -> uiStr(R.string.ui_already_added_its_value_will_be_replaced)
+                else -> uiStr(R.string.ui_already_added_their_values_will_be_replac, replacing)
+            }
+            AnimatedContent(
+                targetState = warning,
+                transitionSpec = { environmentTransition() },
+                label = "Variable replacement warning"
+            ) { message ->
+                if (message != null) {
+                    Text(
+                        message,
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
         Spacer(Modifier.height(18.dp))
