@@ -1,5 +1,6 @@
 package ui.filemanager
 
+import androidx.compose.ui.text.font.FontWeight
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
 import ui.theme.PreferenceToggle
@@ -389,7 +390,7 @@ private fun ColumnScope.FilePickerPanel(
                         shape = WinZShapes.Medium,
                         colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
-                        Text(uiStr(R.string.ui_grant_access))
+                        Text(uiStr(R.string.ui_grant_access), fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {

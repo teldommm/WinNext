@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -118,7 +117,7 @@ class SteamActivity : ImmersiveSteamActivity() {
                     } else if (mode == 2) {
                         Text(state.guard, style = MaterialTheme.typography.titleSmall)
                         WinZTextField(code, { code = it }, label = { Text(uiStr(R.string.steam_ui_guard_code)) }, modifier = Modifier.fillMaxWidth())
-                        Button(onClick = { SteamSession.guard.submit(code); code = "" }, enabled = code.isNotBlank(), shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth()) { Text(uiStr(R.string.steam_ui_confirm_code)) }
+                        Button(onClick = { SteamSession.guard.submit(code); code = "" }, enabled = code.isNotBlank(), shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth()) { Text(uiStr(R.string.steam_ui_confirm_code), fontWeight = FontWeight.SemiBold) }
                     } else {
                         WinZTextField(username, { username = it }, label = { Text(uiStr(R.string.steam_ui_account_name)) },
                             leadingIcon = { Icon(TablerIcons.User, null) }, enabled = !state.busy,
@@ -131,7 +130,7 @@ class SteamActivity : ImmersiveSteamActivity() {
                         Button(onClick = { SteamSession.login(username, password); password = ""; visible = false },
                             enabled = state.ready && !state.busy && username.isNotBlank() && password.isNotEmpty(),
                             shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                            if (state.busy) WinZSpinner(22.dp, 2.dp, color = Color.White) else Text(uiStr(R.string.steam_ui_sign_in))
+                            if (state.busy) WinZSpinner(22.dp, 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text(uiStr(R.string.steam_ui_sign_in), fontWeight = FontWeight.SemiBold)
                         }
                     }
                     }

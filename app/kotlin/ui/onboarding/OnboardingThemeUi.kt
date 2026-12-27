@@ -120,7 +120,7 @@ private fun ThemeNavigationButtons(
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
         ) {
-            Text(uiStr(R.string.ui_continue))
+            Text(uiStr(R.string.ui_continue), fontWeight = FontWeight.SemiBold)
         }
     }
 }

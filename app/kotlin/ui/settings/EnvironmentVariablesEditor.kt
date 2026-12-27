@@ -227,7 +227,7 @@ fun EnvironmentVariablesEditor(
         ) {
             Icon(TablerIcons.Plus, null)
             Spacer(Modifier.width(7.dp))
-            Text(uiStr(R.string.ui_add_variable))
+            Text(uiStr(R.string.ui_add_variable), fontWeight = FontWeight.SemiBold)
         }
     }
 
@@ -384,7 +384,7 @@ private fun MultiEnvironmentChoice(options: List<String>, value: String, onChang
                         open = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
-                ) { Text(uiStr(R.string.ui_done)) }
+                ) { Text(uiStr(R.string.ui_done), fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -524,7 +524,8 @@ private fun AddEnvironmentVariableDialog(
                         toAdd.size > 1 -> uiStr(R.string.ui_add, toAdd.size)
                         replacing > 0 -> uiStr(R.string.ui_replace)
                         else -> uiStr(R.string.ui_add_2)
-                    }
+                    },
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }

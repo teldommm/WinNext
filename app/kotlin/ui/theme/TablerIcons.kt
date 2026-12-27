@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 // The app's icon set: Tabler Icons (https://tabler.io/icons, MIT License, (c) Pawel Kuna), outline
-// style - 24 x 24, 2px round-cap strokes - plus the two filled glyphs the favourite / rating states
-// need. It replaces androidx.compose.material.icons everywhere, so a call site reads
+// style - 24 x 24, 2px round-cap strokes - plus filled glyphs for playback and ratings.
+// It replaces androidx.compose.material.icons everywhere, so a call site reads
 // `Icon(TablerIcons.Settings, ...)` and every icon is an ImageVector like before: tint, size and
 // content description work exactly as with the Material ones.
 //
@@ -279,11 +279,6 @@ object TablerIcons {
             "M13 17 a3 3 0 1 0 6 0 a3 3 0 0 0 -6 0",
             "M9 17 v-13 h10 v13",
             "M9 8 h10")
-    }
-
-    val PlayerPlay: ImageVector by lazy {
-        icon("PlayerPlay",
-            "M7 4 v16 l13 -8 l-13 -8")
     }
 
     val PlayerPlayFilled: ImageVector by lazy {

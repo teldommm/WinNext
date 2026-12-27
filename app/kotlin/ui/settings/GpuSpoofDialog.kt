@@ -182,7 +182,7 @@ internal fun GpuSpoofDialog(
                     disabledContainerColor = accent.copy(alpha = 0.35f),
                     disabledContentColor = Color.White.copy(alpha = 0.6f)
                 )
-            ) { Text(uiStr(R.string.ui_done)) }
+            ) { Text(uiStr(R.string.ui_done), fontWeight = FontWeight.SemiBold) }
         }
     }
 }

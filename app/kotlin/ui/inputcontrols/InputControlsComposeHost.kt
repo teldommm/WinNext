@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import androidx.compose.ui.text.font.FontWeight
 import app.resources.R
 import ui.uiStr
 import androidx.compose.foundation.lazy.LazyListScope
@@ -116,10 +117,10 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         item("editor") {
             Button(onClick = callbacks::onOpenEditor, enabled = selected != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = rowDp(52, 48)), shape = WinZShapes.Medium,
-                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor())) {
+                colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)) {
                 Icon(TablerIcons.DeviceGamepad2, null)
                 Spacer(Modifier.width(10.dp))
-                Text(uiStr(R.string.ui_controls_editor))
+                Text(uiStr(R.string.ui_controls_editor), fontWeight = FontWeight.SemiBold)
             }
         }
     }

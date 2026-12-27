@@ -1,5 +1,6 @@
 package ui.settings
 
+import androidx.compose.ui.text.font.FontWeight
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import ui.theme.WinZTextField
@@ -152,7 +153,7 @@ internal fun VulkanExtensionsDialog(
                     onDone(disabledNow.joinToString(","))
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
-            ) { Text(uiStr(R.string.ui_done)) }
+            ) { Text(uiStr(R.string.ui_done), fontWeight = FontWeight.SemiBold) }
         }
     }
 }

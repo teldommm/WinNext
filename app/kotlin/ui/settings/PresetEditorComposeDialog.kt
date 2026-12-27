@@ -319,7 +319,7 @@ private fun ColumnScope.PresetEditorScreen(
             enabled = !readOnly && name.isNotBlank(),
             modifier = button,
             colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-        ) { Text(uiStr(R.string.ui_save)) }
+        ) { Text(uiStr(R.string.ui_save), fontWeight = FontWeight.SemiBold) }
     }
 
     helpText?.let { message ->

@@ -191,11 +191,11 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                 colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 if (clearing) {
-                    WinZSpinner(16.dp, 2.dp, color = androidx.compose.ui.graphics.Color.White)
+                    WinZSpinner(16.dp, 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     Spacer(Modifier.width(8.dp))
-                    Text(uiStr(R.string.ui_clearing))
+                    Text(uiStr(R.string.ui_clearing), fontWeight = FontWeight.SemiBold)
                 } else {
-                    Text(uiStr(R.string.ui_clear_cache))
+                    Text(uiStr(R.string.ui_clear_cache), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

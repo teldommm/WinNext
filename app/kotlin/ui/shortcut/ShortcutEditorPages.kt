@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +65,6 @@ import ui.settings.localeDisplayValue
 import ui.settings.normalizeLocaleValue
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
-import ui.theme.ThemeManager
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
@@ -198,11 +196,11 @@ private fun ShortcutLaunchPage(
                 onClick = enterContainer,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = rowDp(10, 5)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ThemeManager.accent.dark,
-                    contentColor = Color(0xFF071727)
+                    containerColor = controlAccentColor(),
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Icon(TablerIcons.PlayerPlay, contentDescription = null, modifier = Modifier.size(22.dp))
+                Icon(TablerIcons.PlayerPlayFilled, contentDescription = null, modifier = Modifier.size(22.dp))
                 Text(
                     uiStr(R.string.ui_enter_container),
                     modifier = Modifier.padding(start = 8.dp),

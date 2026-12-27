@@ -353,7 +353,7 @@ private fun FileRow(
             if (entry.isExecutable) {
                 DropdownMenuItem(
                     text = { Text(uiStr(R.string.ui_run_open)) },
-                    leadingIcon = { Icon(TablerIcons.PlayerPlay, null) },
+                    leadingIcon = { Icon(TablerIcons.PlayerPlayFilled, null) },
                     onClick = { menuExpanded = false; callbacks.onRunFile(entry.path) }
                 )
                 DropdownMenuItem(

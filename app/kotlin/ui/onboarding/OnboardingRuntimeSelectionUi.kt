@@ -160,7 +160,7 @@ internal fun OnboardingRuntimeSelectionScreen(
                     modifier = Modifier.weight(1f).height(48.dp),
                     shape = WinZShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-                ) { Text(if (preparing) uiStr(R.string.ui_preparing) else uiStr(R.string.ui_continue)) }
+                ) { Text(if (preparing) uiStr(R.string.ui_preparing) else uiStr(R.string.ui_continue), fontWeight = FontWeight.SemiBold) }
             }
         }
     }

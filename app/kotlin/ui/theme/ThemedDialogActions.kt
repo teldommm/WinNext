@@ -1,5 +1,6 @@
 package ui.theme
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,7 +59,7 @@ internal fun ThemedDialogButton(
                 containerColor = if (tone == DialogButtonTone.Destructive) destructiveColor() else controlAccentColor(),
                 contentColor = if (tone == DialogButtonTone.Destructive) Color.White else MaterialTheme.colorScheme.onPrimary
             )
-        ) { Text(label, textAlign = TextAlign.Center) }
+        ) { Text(label, textAlign = TextAlign.Center, fontWeight = if (tone == DialogButtonTone.Accent) FontWeight.SemiBold else null) }
     }
 }
 

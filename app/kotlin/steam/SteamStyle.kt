@@ -160,7 +160,7 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
 @Composable internal fun SteamPrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, destructive: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) =
     Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = if (destructive) steamDestructiveColors() else steamButtonColors()) {
         icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (destructive) null else FontWeight.SemiBold)
     }
 
 /** In-page primary action (Play / Download / Resume): accent fill, contrasting content, WinLite's 14dp button radius. */

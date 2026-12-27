@@ -1,5 +1,6 @@
 package ui.settings
 
+import androidx.compose.ui.text.font.FontWeight
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import ui.theme.WinZTextField
@@ -161,7 +162,7 @@ private fun WineDebugChannelsDialog(
                 modifier = button,
                 onClick = { onApply(allOptions.filter { it in selected }.joinToString(",")) },
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
-            ) { Text(uiStr(R.string.ui_apply)) }
+            ) { Text(uiStr(R.string.ui_apply), fontWeight = FontWeight.SemiBold) }
         }
     }
 }

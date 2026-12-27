@@ -45,7 +45,7 @@ internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {
             ) {
                 Icon(TablerIcons.Bell, null)
                 Spacer(Modifier.size(8.dp))
-                Text(action)
+                Text(action, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(

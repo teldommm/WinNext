@@ -431,7 +431,7 @@ private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local:
     val height = if (compact) 44.dp else 56.dp
     BoxWithConstraints(if (compact) Modifier else Modifier.fillMaxWidth()) {
         val fit = fitSingleLineLabels(
-            listOf(serverLabel, localLabel), MaterialTheme.typography.labelLarge,
+            listOf(serverLabel, localLabel), MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             regularBudget = maxWidth - 104.dp,
             compactBudget = maxWidth - 60.dp,
             maxHeight = height
@@ -450,7 +450,7 @@ private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local:
             Row(Modifier.height(height)) {
                 val serverPart = if (compact) Modifier.width(fit.widths[0] + chrome) else Modifier.weight(weights[0])
                 val localPart = if (compact) Modifier.width(fit.widths[1] + chrome) else Modifier.weight(weights[1])
-                SourcePart(TablerIcons.Server, serverLabel, servers, serverPart, fit.style, iconSize, gap, padding)
+                SourcePart(TablerIcons.Server, serverLabel, servers, serverPart, fit.style.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight), iconSize, gap, padding)
                 SourcePart(TablerIcons.Folder, localLabel, local, localPart, fit.style, iconSize, gap, padding, accent = true)
             }
         }
@@ -583,7 +583,7 @@ private fun CoreComponentCard(
                 ) {
                     Icon(TablerIcons.Download, null)
                     Spacer(Modifier.width(5.dp))
-                    Text(uiStr(R.string.install))
+                    Text(uiStr(R.string.install), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -674,7 +674,7 @@ private fun ComponentCard(
                         onClick = { cb.onInstall(item.id) },
                         enabled = !locked,
                         colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-                    ) { Text(uiStr(R.string.ui_download_2)) }
+                    ) { Text(uiStr(R.string.ui_download_2), fontWeight = FontWeight.SemiBold) }
                 } else {
                     // Built into the app: nothing to download or delete. Shown exactly like an
                     // in-use Wine/Proton row (disabled grey button) instead of a checkmark.
@@ -804,7 +804,7 @@ private fun ComponentsFooter(
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = WinZShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-            ) { Text(nextLabel) }
+            ) { Text(nextLabel, fontWeight = FontWeight.SemiBold) }
         }
     }
 }

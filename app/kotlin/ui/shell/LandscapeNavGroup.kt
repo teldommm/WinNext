@@ -63,7 +63,12 @@ private val landscapeDestinations = listOf(
 )
 
 @Composable
-internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun LandscapeNavGroup(
+    selected: Int,
+    enabled: Boolean,
+    onNavigate: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val compact = ShellChrome.isCompactLandscape()
     val regularIconWidth = if (compact) 34.dp else 38.dp
     val compactIconWidth = 22.dp
@@ -130,6 +135,7 @@ internal fun LandscapeNavGroup(selected: Int, onNavigate: (Int) -> Unit, modifie
                     icon = destination.icon,
                     description = labels[index],
                     selected = selected == destination.id,
+                    enabled = enabled,
                     progress = progress,
                     iconWidth = iconWidth,
                     iconSize = iconSize,
@@ -149,6 +155,7 @@ private fun NavCell(
     icon: ImageVector,
     description: String,
     selected: Boolean,
+    enabled: Boolean,
     progress: Float,
     iconWidth: Dp,
     iconSize: Dp,
@@ -180,7 +187,7 @@ private fun NavCell(
                 this.selected = selected
                 contentDescription = description
             }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick),
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(iconWidth), contentAlignment = Alignment.Center) {

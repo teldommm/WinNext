@@ -131,7 +131,7 @@ internal fun PanelFooter(paused: Boolean, actions: PanelActions) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SessionButton(
-            if (paused) TablerIcons.PlayerPlay else TablerIcons.PlayerPause,
+            if (paused) TablerIcons.PlayerPlayFilled else TablerIcons.PlayerPause,
             if (paused) uiStr(R.string.ui_resume) else uiStr(R.string.ui_pause), controlAccentColor(), actions::onPauseToggle
         )
         SessionButton(TablerIcons.Logout, uiStr(R.string.exit), destructiveListColor(), actions::onExit)

@@ -1,5 +1,6 @@
 package ui.settings
 
+import androidx.compose.ui.text.font.FontWeight
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -380,7 +381,7 @@ internal fun SettingsScreen(
                         callbacks.onReinstallImageFs()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
-                ) { Text(stringResource(R.string.ok)) }
+                ) { Text(stringResource(R.string.ok), fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -478,7 +479,7 @@ private fun SoundFontCard(choices: List<SettingChoice>, onInstall: () -> Unit, o
         ) {
             Icon(TablerIcons.Plus, null)
             Spacer(Modifier.width(7.dp))
-            Text(uiStr(R.string.ui_install_soundfont))
+            Text(uiStr(R.string.ui_install_soundfont), fontWeight = FontWeight.SemiBold)
         }
     }
 }

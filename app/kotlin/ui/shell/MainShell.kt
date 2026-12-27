@@ -235,15 +235,24 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
             )
         }
 
+        // The opaque game detail sits above the header. Keep the header in place
+        // so the game's fade alone reveals it, just like the rest of the library.
+        val details = controller.detailEntries
         AnimatedVisibility(
-            visible = landscape && !controller.detailActive,
+            visible = landscape && details.none { it.active && it.detail !is ShellDetail.GameDetail },
             modifier = Modifier.align(Alignment.TopCenter).zIndex(2f),
             enter = fadeIn(WinZMotion.enter(ENTER_MS)),
             exit = fadeOut(WinZMotion.exit(EXIT_MS))
         ) {
-            Box(Modifier.fillMaxWidth().height(ShellChrome.LandscapeHeaderHeight)) {
+            // Entries stay in the stack until their exit animation finishes.
+            val covered = details.isNotEmpty()
+            Box(
+                Modifier.fillMaxWidth().height(ShellChrome.LandscapeHeaderHeight)
+                    .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
+            ) {
                 LandscapeNavGroup(
                     selected = controller.selectedTab,
+                    enabled = !covered,
                     onNavigate = { listener.onNavigate(it) },
                     modifier = Modifier.align(Alignment.CenterStart)
                         .padding(start = ShellChrome.LandscapeChromeMargin)

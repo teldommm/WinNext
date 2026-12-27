@@ -780,10 +780,11 @@ private fun LibraryArtwork(path: String?, fallback: Bitmap?, modifier: Modifier)
 private val LibraryPreviewActionHeight = 42.dp
 
 @Composable
-private fun LibraryActionLabel(text: String) {
+private fun LibraryActionLabel(text: String, fontWeight: FontWeight? = null) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
+        fontWeight = fontWeight,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
@@ -807,8 +808,8 @@ private fun LibraryPlayButton(item: LibraryItem, cb: LibraryCallbacks, showLabel
             horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(TablerIcons.PlayerPlay, if (showLabel) null else label, modifier = Modifier.size(22.dp))
-            if (showLabel) LibraryActionLabel(label)
+            Icon(TablerIcons.PlayerPlayFilled, if (showLabel) null else label, modifier = Modifier.size(22.dp))
+            if (showLabel) LibraryActionLabel(label, FontWeight.Bold)
         }
     }
 }
@@ -959,6 +960,7 @@ internal fun LibraryActionTile(
                 label,
                 style = if (horizontal) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                 color = tint,
+                fontWeight = if (primary) FontWeight.SemiBold else null,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis
             )
