@@ -17,7 +17,7 @@ std::string_view fileName(std::string_view path);
 bool videoOverrideDisabled(std::string_view value);
 void clearDriverEnvironment(core::Entries& entries);
 void applyDriver(core::Entries& entries, std::string_view driverDirectory, std::string_view fallbackLibraryPath,
-                 bool freedreno);
+                 std::string_view openGlDriver);
 void addGuestDefaults(core::Entries& entries, std::string_view root, std::string_view home, std::string_view user,
                       std::string_view wineBin, std::string_view sharedMemorySocket,
                       std::string_view inputDirectory, std::string_view dns, std::string_view wrapperCache);

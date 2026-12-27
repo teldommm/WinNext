@@ -155,7 +155,7 @@ extern "C" JNIEXPORT jobjectArray JNICALL
 Java_runtime_LaunchEnvironment_nativePrepare(
         JNIEnv* env, jclass, jobjectArray base, jobjectArray container, jobjectArray shortcut,
         jboolean automaticMesa, jstring locale, jstring prefix, jstring debugChannels,
-        jstring driverDirectory, jstring fallbackLibraryPath, jboolean freedreno, jstring cpuTopology) {
+        jstring driverDirectory, jstring fallbackLibraryPath, jstring openGlDriver, jstring cpuTopology) {
     try {
         auto entries = readEntries(env, base);
         entries.put("LC_ALL", UtfChars(env, locale).view());
@@ -178,7 +178,7 @@ Java_runtime_LaunchEnvironment_nativePrepare(
         if (hasShortcut) shortcutEntries = readEntries(env, shortcut);
         entries.overlay(configured(containerEntries, hasShortcut ? &shortcutEntries : nullptr, automaticMesa));
         applyDriver(entries, UtfChars(env, driverDirectory).view(),
-                    UtfChars(env, fallbackLibraryPath).view(), freedreno);
+                    UtfChars(env, fallbackLibraryPath).view(), UtfChars(env, openGlDriver).view());
         UtfChars topology(env, cpuTopology);
         if (!topology.view().empty()) entries.put("WINE_CPU_TOPOLOGY", topology.view());
         entries.setDefault("WINEESYNC", "1");

@@ -66,13 +66,13 @@ internal object LaunchEnvironment {
         debugChannels: String?,
         driverDirectory: String,
         fallbackLibraryPath: String,
-        freedreno: Boolean,
+        openGlDriver: String,
         cpuTopology: String
     ) {
         val config = Configuration(container, shortcut)
         val entries = nativePrepare(
             target.toStringArray(), config.containerEntries, config.shortcutEntries, config.automaticMesa,
-            locale, prefix, debugChannels, driverDirectory, fallbackLibraryPath, freedreno, cpuTopology
+            locale, prefix, debugChannels, driverDirectory, fallbackLibraryPath, openGlDriver, cpuTopology
         )
         target.replaceEntries(entries)
     }
@@ -126,7 +126,7 @@ internal object LaunchEnvironment {
         debugChannels: String?,
         driverDirectory: String,
         fallbackLibraryPath: String,
-        freedreno: Boolean,
+        openGlDriver: String,
         cpuTopology: String
     ): Array<String>
 

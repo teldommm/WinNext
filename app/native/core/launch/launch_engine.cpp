@@ -19,27 +19,32 @@ core::Entries configured(const core::Entries& container, const core::Entries* sh
 }
 
 void applyDriver(core::Entries& entries, std::string_view driverDirectory,
-                 std::string_view fallbackLibraryPath, bool freedreno) {
+                 std::string_view fallbackLibraryPath, std::string_view openGlDriver) {
     auto libraryPath = entries.get("LD_LIBRARY_PATH");
     std::string fullPath(driverDirectory);
     fullPath += ':';
     fullPath += libraryPath.empty() ? fallbackLibraryPath : libraryPath;
     entries.put("LD_LIBRARY_PATH", fullPath);
 
-    if (freedreno) entries.erase("GALLIUM_DRIVER");
-    else entries.put("GALLIUM_DRIVER", "zink");
-    entries.put("MESA_LOADER_DRIVER_OVERRIDE", freedreno ? "kgsl" : "zink");
-
-    if (freedreno) {
-        entries.erase("ZINK_DESCRIPTORS");
-        entries.erase("ZINK_DEBUG");
-        entries.erase("ZINK_INLINE_UNIFORMS");
-        entries.setDefault("FD_MESA_DEBUG", "hiprio");
-        entries.setDefault("vblank_mode", "0");
-    } else {
+    if (openGlDriver == "zink") {
+        entries.put("GALLIUM_DRIVER", "zink");
+        entries.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
         entries.setDefault("ZINK_DESCRIPTORS", "lazy");
         entries.setDefault("ZINK_DEBUG", "compact");
+        return;
     }
+
+    entries.erase("GALLIUM_DRIVER");
+    entries.erase("ZINK_DESCRIPTORS");
+    entries.erase("ZINK_DEBUG");
+    entries.erase("ZINK_INLINE_UNIFORMS");
+    if (openGlDriver == "gladio") {
+        entries.erase("MESA_LOADER_DRIVER_OVERRIDE");
+        return;
+    }
+    entries.put("MESA_LOADER_DRIVER_OVERRIDE", "kgsl");
+    entries.setDefault("FD_MESA_DEBUG", "hiprio");
+    entries.setDefault("vblank_mode", "0");
 }
 
 std::string_view trim(std::string_view text) {

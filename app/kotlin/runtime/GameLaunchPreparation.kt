@@ -68,7 +68,10 @@ internal class GameLaunchPreparation(
 
     private val env = EnvVars()
     private val audioDriver = audioDriver()
-    private val openGlDriver = if (graphics.driver.equals("freedreno", ignoreCase = true)) "freedreno" else "zink"
+    private val openGlDriver = when (val id = graphics.driver.lowercase()) {
+        "freedreno", "gladio" -> id
+        else -> "zink"
+    }
 
     @Throws(Failure::class)
     fun prepare(
@@ -87,7 +90,6 @@ internal class GameLaunchPreparation(
         var companion: String? = null
         var systemVulkan = false
         var launcher: GuestProgramLauncherComponent? = null
-        var freedreno = false
         var driver: File? = null
         var prefix: File? = null
         try {
@@ -127,9 +129,8 @@ internal class GameLaunchPreparation(
                     PreparationStep.DisplayRegistry -> applyDisplayRegistry()
                     PreparationStep.ClearTemporary -> FileUtils.clear(imageFs.tmpDir)
                     PreparationStep.OpenGlDriver -> {
-                        freedreno = openGlDriver == "freedreno"
                         driver = try {
-                            OpenGLDriverLoader.resolve(context, freedreno)
+                            OpenGLDriverLoader.resolve(context, openGlDriver)
                         } catch (error: IOException) {
                             throw Failure(context.getString(R.string.opengl_driver_launch_failed, openGlDriver), error)
                         }
@@ -141,8 +142,11 @@ internal class GameLaunchPreparation(
                         LaunchEnvironment.prepare(
                             env, container, shortcut, option("lc_all", container.lcAll), imageFs.wineprefix,
                             debugChannels, checkNotNull(driver) { "Missing driver for $step" }.absolutePath, "${imageFs.libDir}:/system/lib64",
-                            freedreno, cpuTopology,
+                            openGlDriver, cpuTopology,
                         )
+                        if (openGlDriver == "gladio" && !env.has("GLADIO_X11_SOCKET")) {
+                            env.put("GLADIO_X11_SOCKET", imageFs.rootDir.absolutePath + UnixSocketConfig.XSERVER_PATH)
+                        }
                     }
                     PreparationStep.CreateEnvironment -> {
                         environment = XEnvironment(context, imageFs)

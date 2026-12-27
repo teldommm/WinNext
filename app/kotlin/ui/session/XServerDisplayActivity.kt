@@ -1170,7 +1170,11 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     val hudGraphicsFallback: String
-        get() = if (graphicsDriver.equals("freedreno", ignoreCase = true)) "freedreno" else "Vulkan"
+        get() = when (graphicsDriver.lowercase()) {
+            "freedreno" -> "freedreno"
+            "gladio" -> "Gladio"
+            else -> "Vulkan"
+        }
 
     private fun saveInput(key: String, value: String): Boolean {
         if (container?.saveSessionOptions(this, shortcut, key to value) == true) return true

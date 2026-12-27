@@ -127,7 +127,7 @@ def generateSessionProtocol = tasks.register('generateSessionProtocol', Generate
 
 def graphicsSources = layout.buildDirectory.dir('generated/source/graphics')
 def generateGraphicsVersions = tasks.register('generateGraphicsVersions', GenerateGraphicsVersions) {
-    archives.from(['graphics_driver/wrapper.tzst', 'graphics_driver/extra_libs.tzst', 'graphics_driver/opengl_zink.tzst', 'layers.tzst'].collect { file("assets/${it}") })
+    archives.from(['graphics_driver/wrapper.tzst', 'graphics_driver/extra_libs.tzst', 'graphics_driver/opengl_zink.tzst', 'graphics_driver/opengl_gladio.tzst', 'layers.tzst'].collect { file("assets/${it}") })
     kotlinSource.set(graphicsSources.map { it.file('GraphicsVersions.kt') })
 }
 

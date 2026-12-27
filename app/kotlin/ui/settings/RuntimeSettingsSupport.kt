@@ -391,9 +391,10 @@ internal fun OpenGLDriverChoice(selected: String, onSelected: (String) -> Unit) 
     val driver = when (selected.lowercase()) {
         "wrapper", "zink" -> "Zink"
         "freedreno" -> "Freedreno"
+        "gladio" -> "Gladio"
         else -> selected
     }
-    SettingChoice(uiStr(R.string.ui_opengl_driver), driver, listOf("Zink", "Freedreno"), onSelected)
+    SettingChoice(uiStr(R.string.ui_opengl_driver), driver, listOf("Zink", "Freedreno", "Gladio"), onSelected)
 }
 
 @Composable
