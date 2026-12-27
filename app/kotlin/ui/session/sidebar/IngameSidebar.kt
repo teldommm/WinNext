@@ -14,12 +14,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import app.resources.R
+import ui.components.LocalIngameSidebar
 import ui.theme.ThemeManager
 import ui.theme.ThemeType
 import ui.theme.WinZOverlayTheme
@@ -43,7 +48,11 @@ internal object IngameSidebarHost {
         val controller = IngameSidebarController(preferences)
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
-            WinZOverlayTheme { IngameSidebar(controller, actions) }
+            WinZOverlayTheme {
+                CompositionLocalProvider(LocalIngameSidebar provides true) {
+                    IngameSidebar(controller, actions)
+                }
+            }
         }
         return controller
     }
@@ -90,12 +99,38 @@ private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
         content = {
             val scroll = remember(active) { ScrollState(0) }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 6.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth()
+                    .bottomFade(scroll, sidebarPanelColor())
+                    .verticalScroll(scroll)
+                    .padding(top = 6.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) { content() }
         }
     ) { children, constraints ->
         val page = if (active) children.single().measure(constraints) else null
         layout(constraints.maxWidth, constraints.maxHeight) { page?.place(0, 0) }
+    }
+}
+
+// Draw only the bottom strip, outside the scrolling content and above the footer.
+private fun Modifier.bottomFade(scroll: ScrollState, color: Color) = drawWithCache {
+    val height = 16.dp.toPx().coerceAtMost(size.height)
+    val top = size.height - height
+    val gradient = Brush.verticalGradient(
+        colors = listOf(color.copy(alpha = 0f), color.copy(alpha = 1f)),
+        startY = top,
+        endY = size.height
+    )
+    onDrawWithContent {
+        drawContent()
+        if (height > 0f && scroll.canScrollForward) {
+            val remaining = scroll.maxValue - scroll.value
+            drawRect(
+                brush = gradient,
+                topLeft = Offset(0f, top),
+                size = Size(size.width, height),
+                alpha = (remaining / height).coerceIn(0f, 1f)
+            )
+        }
     }
 }

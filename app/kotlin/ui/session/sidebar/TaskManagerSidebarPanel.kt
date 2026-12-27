@@ -9,13 +9,11 @@ import ui.components.SidebarGap
 import ui.components.SidebarSectionTitle
 import ui.components.SidebarPanelTitle
 import ui.components.SidebarText
-import ui.components.sidebarCardShape
+import ui.components.sidebarCardSurface
 import android.graphics.Bitmap
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,8 +53,6 @@ import ui.settings.CpuSelectorChip
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
 import ui.theme.controlAccentColor
-import ui.theme.hairlineColor
-import ui.theme.sidebarCardFillColor
 import ui.uiStr
 
 // One process row. rawName is the exact name WinHandler/Windows reports (used for the
@@ -213,15 +209,12 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
     var menuExpanded by remember(running) { mutableStateOf(false) }
     var affinityExpanded by remember(running) { mutableStateOf(false) }
     var affinityMask by remember { mutableStateOf(0) }
-    val shape = sidebarCardShape()
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = rowDp(62, 52))
-            .clip(shape)
-            .background(sidebarCardFillColor())
-            .border(BorderStroke(1.dp, hairlineColor()), shape)
+            .sidebarCardSurface()
             .padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

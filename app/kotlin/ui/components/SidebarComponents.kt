@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -113,13 +114,21 @@ internal fun SidebarGap() {
     Spacer(Modifier.height(SidebarDimens.CardGap))
 }
 
+// Video settings share these controls with the full-screen editor.
+internal val LocalIngameSidebar = staticCompositionLocalOf { false }
+
 @Composable
-private fun Modifier.sidebarCardSurface(): Modifier {
+private fun sidebarOutlineColor() = hairlineColor().let { color ->
+    if (LocalIngameSidebar.current) color.copy(alpha = color.alpha * .75f) else color
+}
+
+@Composable
+internal fun Modifier.sidebarCardSurface(): Modifier {
     val shape = sidebarCardShape()
     return this
         .clip(shape)
-        .background(sidebarCardFillColor())
-        .border(BorderStroke(1.dp, hairlineColor()), shape)
+        .background(if (LocalIngameSidebar.current) MaterialTheme.colorScheme.surface.copy(alpha = .95f) else sidebarCardFillColor())
+        .border(BorderStroke(1.dp, sidebarOutlineColor()), shape)
 }
 
 @Composable
@@ -234,7 +243,7 @@ internal fun SidebarToggleRow(
     }
 }
 
-// Accent label + accent value header, then the slider. onValueChangeFinished is optional
+// Label and accented value above the slider. onValueChangeFinished is optional
 // so both "live" sliders (HUD size) and "commit on release" ones (FPS limit) fit.
 @Composable
 internal fun SidebarSlider(
@@ -251,7 +260,7 @@ internal fun SidebarSlider(
             text = label,
             modifier = Modifier.weight(1f),
             style = SidebarText.value(),
-            color = accent,
+            color = if (LocalIngameSidebar.current) MaterialTheme.colorScheme.onSurface else accent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -350,7 +359,7 @@ internal fun SidebarDropdownField(
                 .clip(shape)
                 .then(
                     if (outlined) Modifier.background(MaterialTheme.colorScheme.surface)
-                        .border(BorderStroke(1.dp, hairlineColor()), shape)
+                        .border(BorderStroke(1.dp, sidebarOutlineColor()), shape)
                     else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
                 ),
             anchorPadding = PaddingValues(start = 12.dp, end = 8.dp)
