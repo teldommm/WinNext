@@ -606,7 +606,7 @@
     <string name="ui_rendering_mode">Rendering Mode</string>
     <string name="ui_reset">Reset</string>
     <string name="ui_reset_game_action">Reset game settings</string>
-    <string name="ui_reset_game_description">Restore inherited settings for this game, including controls, graphics, HUD and environment variables? The executable, arguments, companion program and saves will stay unchanged.</string>
+    <string name="ui_reset_game_description">This game will use container defaults. Saves are unaffected.</string>
     <string name="ui_reset_game_settings">Reset game settings?</string>
     <string name="ui_reset_my_images">Reset my images</string>
     <string name="ui_restore_failure">Restore failed</string>

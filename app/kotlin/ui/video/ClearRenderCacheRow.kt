@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import runtime.guest.GuestProcesses
 import storage.FileUtils
 import ui.theme.PreferenceValue
+import ui.theme.TablerIcons
 import ui.toast.WinToast
 import ui.uiStr
 import java.nio.file.Files
@@ -27,7 +28,10 @@ internal fun ClearRenderCacheRow(owner: Container, shortcut: Shortcut? = null) {
     val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     var clearing by remember(owner, shortcut) { mutableStateOf(false) }
-    PreferenceValue(title = uiStr(R.string.ui_clear_render_cache)) {
+    PreferenceValue(
+        title = uiStr(R.string.ui_clear_render_cache),
+        indicator = TablerIcons.Refresh
+    ) {
         if (!clearing) {
             clearing = true
             scope.launch {
