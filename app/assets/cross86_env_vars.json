@@ -1,0 +1,14 @@
+[
+    {"name": "CROSS86_PRESET", "values": ["default", "performance", "compat", "strict"], "defaultValue": "default"},
+    {"name": "CROSS86_TSO_MODE", "values": ["Inherit", "Barriered", "AcqRel", "Relaxed"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_VECTOR_TSO_MODE", "values": ["Inherit", "MatchTso", "Relaxed"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_X87_PRECISION", "values": ["Inherit", "Double", "Extended"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_X87_EXCEPTIONS", "values": ["Inherit", "Precise", "StatusOnly", "Ignore"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_BLOCK_LINK", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_SHARED_CODE_CACHE", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_SCALE_SMALL_TSC", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_SYNC_SPLIT_LOCKS", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_STRICT_SIMD_ALIGNMENT", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_PRECISE_FAULTS", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"},
+    {"name": "CROSS86_ADAPTIVE_TSO", "values": ["Inherit", "0", "1"], "defaultValue": "Inherit"}
+]

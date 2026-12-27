@@ -37,6 +37,7 @@ internal fun ContainerCompatibilityPage(
     arm64: Boolean,
     wrapperEntries: List<String>,
     fexPresets: Map<String, String>,
+    crossPresets: Map<String, String>,
     boxPresets: Map<String, String>,
     catalog: SettingsCatalog?,
     installing: Set<String>,
@@ -106,10 +107,16 @@ internal fun ContainerCompatibilityPage(
         }
         SettingsCard {
             if (arm64) {
-                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64")) { s.emulator = it }
+                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64", Container.EMULATOR_CROSS86)) { s.emulator = it }
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.ui_64_bit_emulator), s.emulator64, emulator64Labels) {
                     s.emulator64 = it
+                }
+                RevealSection(visible = s.emulator == Container.EMULATOR_CROSS86 || s.emulator64 == Container.EMULATOR_CROSS86) {
+                    SettingsDivider()
+                    SettingMappedChoice(uiStr(R.string.cross86_preset), s.crossPreset, crossPresets) {
+                        s.crossPreset = it
+                    }
                 }
                 val fex64 = s.emulator64 == Container.DEFAULT_EMULATOR
                 RevealSection(visible = fex64 || s.emulator == Container.DEFAULT_EMULATOR) {
@@ -137,7 +144,7 @@ internal fun ContainerCompatibilityPage(
                     }) { s.boxVersion = it }
                 }
             }
-            RevealSection(visible = !arm64 || s.emulator == "WOWBox64" || s.emulator64 == Container.EMULATOR64_BOX64EC) {
+            RevealSection(visible = !arm64 || s.emulator == "WOWBox64") {
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.box64_preset), s.boxPreset, boxPresets) { s.boxPreset = it }
             }

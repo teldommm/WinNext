@@ -84,6 +84,7 @@ class Container @JvmOverloads constructor(
     @get:JvmName("getFEXCorePreset")
     @set:JvmName("setFEXCorePreset")
     var fexCorePreset = TranslatorPresets.INTERMEDIATE
+    var cross86Preset = "default"
 
     // Always serialize Force SSBS so an explicit opt-out survives a reload.
     var isForceSsbs = true
@@ -253,6 +254,7 @@ class Container @JvmOverloads constructor(
         put("startupSelection", startupSelection.toInt())
         put("box64Version", box64Version)
         put("fexcorePreset", fexCorePreset)
+        put("cross86Preset", cross86Preset)
         put("forceSsbs", isForceSsbs)
         put("fexcoreVersion", fexCoreVersion)
         put("box64Preset", box64Preset)
@@ -356,6 +358,7 @@ class Container @JvmOverloads constructor(
                 "box64Version" -> box64Version = data.getString(key)
                 "fexcoreVersion" -> fexCoreVersion = data.getString(key)
                 "fexcorePreset" -> fexCorePreset = data.getString(key)
+                "cross86Preset" -> cross86Preset = data.getString(key)
                 "forceSsbs" -> isForceSsbs = data.getBoolean(key)
                 "box64Preset" -> box64Preset = data.getString(key)
                 "audioDriver" -> audioDriver = data.getString(key)
@@ -386,7 +389,7 @@ class Container @JvmOverloads constructor(
         const val DEFAULT_AUDIO_DRIVER = AUDIO_ALSA_OBOE
         const val DEFAULT_EMULATOR = "FEXCore"
         const val EXTRA_EMULATOR64 = "emulator64"
-        const val EMULATOR64_BOX64EC = "Box64EC"
+        const val EMULATOR_CROSS86 = "Cross86"
         const val DEFAULT_DXWRAPPER = "dxvk+vkd3d"
         const val DEFAULT_VKD3D_FEATURE_LEVEL = "Auto"
         const val DEFAULT_DDRAWRAPPER = "none"

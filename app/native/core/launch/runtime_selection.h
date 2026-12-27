@@ -20,7 +20,7 @@ struct X64TranslatorSelection {
 };
 
 // Chooses the ARM64EC x86-64 translator DLL from the current registry value.
-X64TranslatorSelection selectX64Translator(bool box64EC, bool explicitEmulator64, std::string_view current);
+X64TranslatorSelection selectX64Translator(bool cross86, bool explicitEmulator64, std::string_view current);
 
 // Returns 9 or 11 for the matching DirectAudio Proton arm64ec build, or 0.
 int directAudioFlavor(std::string_view wineVersion);

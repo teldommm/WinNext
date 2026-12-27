@@ -45,10 +45,10 @@ Java_runtime_RuntimeSelection_nativeWrapperConfig(
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_runtime_RuntimeSelection_nativeSelectX64Translator(
-        JNIEnv* env, jclass, jboolean box64EC, jboolean explicitEmulator64, jstring current) {
+        JNIEnv* env, jclass, jboolean cross86, jboolean explicitEmulator64, jstring current) {
     try {
         const auto selection = runtime::selectX64Translator(
-                box64EC, explicitEmulator64, UtfChars(env, current).view());
+                cross86, explicitEmulator64, UtfChars(env, current).view());
         auto type = env->FindClass("java/lang/String");
         if (!type) return nullptr;
         auto result = env->NewObjectArray(2, type, nullptr);

@@ -138,6 +138,9 @@ internal fun ShortcutEditor(
     val fexPresets by produceState(emptyMap<String, String>()) {
         value = withContext(Dispatchers.IO) { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
     }
+    val crossPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.CROSS86.list(context).associate { it.id to it.name } }
+    }
     val boxPresets by produceState(emptyMap<String, String>()) {
         value = withContext(Dispatchers.IO) { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
     }
@@ -327,7 +330,7 @@ internal fun ShortcutEditor(
             key(state) {
                 ShortcutCategory(
                     page, state, catalog, screenEntries, graphicsEntries, audioEntries,
-                    wrapperEntries, localeEntries, soundFonts, fexPresets, boxPresets,
+                    wrapperEntries, localeEntries, soundFonts, fexPresets, crossPresets, boxPresets,
                     profiles, containers, ::environmentLabel, ::changeContainer, ::enterContainer, ::changeExecutable,
                     ::installRuntime, ::installDriver, context
                 )

@@ -5,7 +5,7 @@ import graphics.GPUInformation
 object DefaultVersion {
     const val BOX64 = "0.4.4"
     const val WOWBOX64 = "0.4.4"
-    const val BOX64EC = "0.4.5exp"
+    const val CROSS86 = "555a4e28"
     const val FEXCORE = "2612.1"
 
     // Every FEXCore build shipped in assets/fexcore, default first.

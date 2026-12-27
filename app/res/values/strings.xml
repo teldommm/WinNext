@@ -197,6 +197,21 @@
 
 
 
+    <string name="cross86_env_var_help__preset">Choose a base profile. Inherit keeps the base profile setting for each option below.</string>
+    <string name="cross86_env_var_help__tso_mode">Controls memory ordering. Relaxed can improve speed but may break multithreaded games.</string>
+    <string name="cross86_env_var_help__vector_tso_mode">MatchTso applies the selected memory ordering mode to vector operations.</string>
+    <string name="cross86_env_var_help__x87_precision">Extended preserves more precision for legacy floating-point calculations.</string>
+    <string name="cross86_env_var_help__x87_exceptions">Choose how Cross86 handles x87 floating-point exceptions.</string>
+    <string name="cross86_env_var_help__block_link">Link translated blocks directly to reduce dispatch overhead.</string>
+    <string name="cross86_env_var_help__shared_code_cache">Allow processes to reuse translated code through the bundled cache service.</string>
+    <string name="cross86_env_var_help__scale_small_tsc">Adjust scaling of the guest timestamp counter.</string>
+    <string name="cross86_env_var_help__sync_split_locks">Synchronize locked operations that span cache lines.</string>
+    <string name="cross86_env_var_help__strict_simd_alignment">Enforce alignment checks for SIMD instructions that require aligned memory.</string>
+    <string name="cross86_env_var_help__precise_faults">Preserve guest state more precisely when an instruction faults.</string>
+    <string name="cross86_env_var_help__adaptive_tso">Allow Cross86 to adapt memory ordering at runtime.</string>
+    <string name="cross86_preset">Cross86 Preset</string>
+    <string name="cross86_default">Default</string>
+    <string name="cross86_strict">Strict</string>
     <string name="fexcore_preset">FEXCore Preset</string>
     <string name="open_with_android_browser">Open Android Browser in Wine</string>
     <string name="share_android_clipboard">Share Android Clipboard with Wine</string>
@@ -512,7 +527,7 @@
     <string name="ui_local_saves_changed_preview_again">Local saves changed; preview again</string>
     <string name="ui_logs_wine_debug_and_imagefs">Logs, Wine debug and ImageFS</string>
     <string name="ui_longjunyu2_s">"longjunyu2\'s "</string>
-    <string name="ui_manage_box64_and_fexcore_presets">Manage Box64 and FEXCore presets</string>
+    <string name="ui_manage_box64_and_fexcore_presets">Manage Box64, FEXCore and Cross86 presets</string>
     <string name="ui_memory_gb">%1$.1f / %2$.1f GB</string>
     <string name="ui_memory_mb">%1$.0f / %2$.0f MB</string>
     <string name="ui_memory_usage">%1$s GB Used / %2$s Total</string>

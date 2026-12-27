@@ -38,7 +38,7 @@ internal val gameSettingKeys = setOf(
     "graphicsDriver", "dxwrapper", "displayMode", "lc_all", "midiSoundFont",
     "audioDriver", DirectAudioDriver.EXTRA_MIC, AudioOutputSettings.API, AudioOutputSettings.BUFFER,
     AudioOutputSettings.LATENCY, "exclusiveXInput", "inputType", DirectXInput.EXTRA_ENABLED,
-    "emulator", Container.EXTRA_EMULATOR64, "fexcoreVersion", "box64Version", "fexcorePreset",
+    "emulator", Container.EXTRA_EMULATOR64, "fexcoreVersion", "box64Version", "fexcorePreset", "cross86Preset",
     "box64Preset", "forceSsbs", "startupSelection", "syncCpuTopology", "threadPlacement",
     GameThreadHints.EXTRA_ENABLED, GpuTurbo.EXTRA_ENABLED, "cpuList", "sharpnessEffect",
     "sharpnessLevel", "sharpnessDenoise"

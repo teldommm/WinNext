@@ -149,7 +149,9 @@ std::vector<std::string> splitCommand(std::string_view command) {
 
 const char* emulator32(bool arm64, std::string_view selection) {
     if (!arm64) return "Box64";
-    return asciiLower(trim(selection)) == "fexcore" ? "FEXCore" : "WOWBox64";
+    const auto name = asciiLower(trim(selection));
+    if (name == "cross86") return "Cross86";
+    return name == "fexcore" ? "FEXCore" : "WOWBox64";
 }
 
 void removeDisplayX(core::Entries& entries) {

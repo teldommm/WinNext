@@ -132,7 +132,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     LaunchedEffect(selectedWine, editing?.id) {
         if (editing == null && selectedWine != null) {
             if (arm64) {
-                if (state.emulator != "FEXCore" && state.emulator != "WOWBox64") state.emulator = "FEXCore"
+                if (state.emulator != "FEXCore" && state.emulator != "WOWBox64" && state.emulator != Container.EMULATOR_CROSS86) state.emulator = "FEXCore"
                 if (state.boxVersion == DefaultVersion.BOX64) state.boxVersion = DefaultVersion.WOWBOX64
             } else {
                 state.emulator = "Box64"
@@ -151,6 +151,9 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     }
     val fexPresets by produceState(emptyMap<String, String>()) {
         value = withContext(Dispatchers.IO) { TranslatorPresets.FEXCORE.list(context).associate { it.id to it.name } }
+    }
+    val crossPresets by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { TranslatorPresets.CROSS86.list(context).associate { it.id to it.name } }
     }
     val boxPresets by produceState(emptyMap<String, String>()) {
         value = withContext(Dispatchers.IO) { TranslatorPresets.BOX64.list(context).associate { it.id to it.name } }
@@ -274,6 +277,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("box64Preset", state.boxPreset)
                 put("fexcoreVersion", state.fexVersion)
                 put("fexcorePreset", state.fexPreset)
+                put("cross86Preset", state.crossPreset)
                 put("forceSsbs", state.forceSsbs)
                 put("desktopTheme", containerDesktopThemeValue(state.desktopTheme, state.desktopBackground, state.wallpaperStamp))
                 put("wineVersion", state.runtime)
@@ -354,7 +358,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         ) { page ->
             ContainerCategory(
                 page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
-                wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets,
+                wrapperEntries, audioEntries, localeEntries, soundFonts, fexPresets, crossPresets,
                 boxPresets, catalog, installing, ::installWine, ::installDriver, ::installRuntime
             )
         }

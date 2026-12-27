@@ -71,6 +71,7 @@ internal fun ContainerCategory(
     localeEntries: List<String>,
     soundFonts: List<String>,
     fexPresets: Map<String, String>,
+    crossPresets: Map<String, String>,
     boxPresets: Map<String, String>,
     catalog: SettingsCatalog?,
     installing: Set<String>,
@@ -84,7 +85,7 @@ internal fun ContainerCategory(
         "Video" -> ContainerVideoPage(s, screenEntries, graphicsEntries, catalog, installing, installDriver)
 
         "Compatibility" -> ContainerCompatibilityPage(
-            s, arm64, wrapperEntries, fexPresets, boxPresets, catalog, installing, installRuntime
+            s, arm64, wrapperEntries, fexPresets, crossPresets, boxPresets, catalog, installing, installRuntime
         )
 
         "Input" -> ContainerInputPage(s)

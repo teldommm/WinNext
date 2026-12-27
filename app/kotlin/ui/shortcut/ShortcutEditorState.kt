@@ -164,6 +164,7 @@ internal class ShortcutEditorState(
     var fexVersion by mutableStateOf(translators.fexVersion)
     var boxVersion by mutableStateOf(translators.boxVersion)
     var fexPreset by mutableStateOf(translators.fexPreset)
+    var crossPreset by mutableStateOf(translators.crossPreset)
     var forceSsbs by mutableStateOf(
         when (shortcut.getExtra("forceSsbs")) {
             "1" -> true
@@ -254,6 +255,7 @@ internal class ShortcutEditorState(
             "fexcoreVersion" -> parentTranslators.fexVersion
             "box64Version" -> parentTranslators.boxVersion
             "fexcorePreset" -> parentTranslators.fexPreset
+            "cross86Preset" -> parentTranslators.crossPreset
             "box64Preset" -> parentTranslators.boxPreset
             "forceSsbs" -> container.isForceSsbs.flag()
             "syncCpuTopology" -> container.isSyncCpuTopology.flag()

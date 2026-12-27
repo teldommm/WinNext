@@ -152,7 +152,10 @@ class GuestProgramLauncherComponent(
             val usesUnix = if (fexProfile == null) bundledUnix else fexUnixPresent()
             updates["fexcoreUnixLibs"] = if (usesUnix) "1" else "0"
         }
-        if (arm64) configureX64Translator(prefix)
+        if (arm64) {
+            if (usesCross86) installCross86(system32)
+            configureX64Translator(prefix)
+        }
         if (updates.isNotEmpty()) {
             val previous = updates.keys.associateWith { container.getExtra(it, null) }
             updates.forEach(container::putExtra)
@@ -182,20 +185,18 @@ class GuestProgramLauncherComponent(
     }
 
     private fun configureX64Translator(prefix: File) {
-        val box64EC = translators.emulator64 == Container.EMULATOR64_BOX64EC
+        val cross86 = translators.emulator64 == Container.EMULATOR_CROSS86
         val systemReg = File(prefix, "system.reg")
         if (!systemReg.isFile) {
-            if (box64EC) throw IOException("Box64EC requires an initialized Wine prefix: $prefix")
+            if (usesCross86) throw IOException("Cross86 requires an initialized Wine prefix: $prefix")
             return
         }
-
-        if (box64EC) installBox64EC(File(prefix, "drive_c/windows/system32/$BOX64EC_DLL"))
 
         var changed = false
         val selected = WineRegistryEditor(systemReg).use { registry ->
             val current = registry.getStringValue(ARM64EC_TRANSLATOR_KEY, null).orEmpty()
             val choice = RuntimeSelection.selectX64Translator(
-                box64EC, translators.explicitEmulator64, current
+                cross86, translators.explicitEmulator64, current
             )
             if (!choice.second) current
             else {
@@ -216,18 +217,32 @@ class GuestProgramLauncherComponent(
         Log.i(TAG, "Configured x86-64 translator: $selected")
     }
 
-    private fun installBox64EC(dll: File) {
-        val system32 = checkNotNull(dll.parentFile)
-        val staged = File.createTempFile("box64ec-", ".tmp", system32)
+    private val usesCross86: Boolean
+        get() = translators.emulator32 == Container.EMULATOR_CROSS86 ||
+            translators.emulator64 == Container.EMULATOR_CROSS86
+
+    private fun installCross86(system32: File) {
+        val version = DefaultVersion.CROSS86
+        val marker = File(system32, ".winlite-cross86-version")
+        val names = listOf("cross86-arm64ec.dll", "cross86-wow64.dll", "cross86-cache-service.exe")
+        if (FileUtils.readString(marker) == version && names.all { File(system32, it).length() > 0 }) return
+        val stage = Files.createTempDirectory(system32.toPath(), "cross86-").toFile()
         try {
-            val asset = "wowbox64/box64ec-${DefaultVersion.BOX64EC}.tzst"
-            val extracted = TarCompressorUtils.extract(
-                TarCompressorUtils.Type.ZSTD, environment.context, asset, system32,
-            ) { file, _ -> staged.takeIf { file.name == BOX64EC_DLL } }
-            if (!extracted || staged.length() == 0L) throw IOException("Could not extract bundled translator $asset")
-            Files.move(staged.toPath(), dll.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            val asset = "cross86/cross86-$version.tzst"
+            val extracted = TarCompressorUtils.extractRegularAsset(
+                TarCompressorUtils.Type.ZSTD, environment.context, asset, stage,
+            )
+            if (!extracted || names.any { File(stage, it).length() == 0L }) {
+                throw IOException("Incomplete Cross86 package: $asset")
+            }
+            Files.deleteIfExists(marker.toPath())
+            for (name in names) {
+                Files.move(File(stage, name).toPath(), File(system32, name).toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            }
+            if (!FileUtils.writeString(marker, version)) throw IOException("Cannot record Cross86 version")
         } finally {
-            staged.delete()
+            stage.deleteRecursively()
         }
     }
 
@@ -253,8 +268,11 @@ class GuestProgramLauncherComponent(
             root.path, imageFs.home_path, ImageFs.USER, "${imageFs.winePath}/bin", "${imageFs.binDir}/box64",
             root.path + UnixSocketConfig.SYSVSHM_SERVER_PATH, input.absolutePath, preloads,
         )
+        val configured = if (arm64 && usesCross86) {
+            TranslatorPresets.CROSS86.environment(context, translators.crossPreset).apply { putAll(envVars) }
+        } else envVars
         val guest = LaunchEnvironment.guest(
-            envVars,
+            configured,
             TranslatorPresets.BOX64.environment(context, translators.boxPreset),
             TranslatorPresets.FEXCORE.environment(context, translators.fexPreset),
             paths,
@@ -320,7 +338,6 @@ class GuestProgramLauncherComponent(
         init { System.loadLibrary("guest_runtime") }
         const val TAG = "GuestProgramLauncherComponent"
         const val ARM64EC_TRANSLATOR_KEY = "Software\\Microsoft\\Wow64\\amd64"
-        const val BOX64EC_DLL = "box64ec.dll"
         const val INSTALL_BOX = 1
         const val INSTALL_FEX = 2
         val launchLock = Any()

@@ -501,7 +501,7 @@ internal fun SettingMappedChoice(
 
 internal val emulator64Labels: Map<String, String> = linkedMapOf(
     Container.DEFAULT_EMULATOR to Container.DEFAULT_EMULATOR,
-    Container.EMULATOR64_BOX64EC to ("Box64EC " + DefaultVersion.BOX64EC)
+    Container.EMULATOR_CROSS86 to ("Cross86 " + DefaultVersion.CROSS86)
 )
 
 @Composable

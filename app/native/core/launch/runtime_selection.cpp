@@ -116,11 +116,11 @@ std::string compatibleWrapperConfig(std::string_view selected, std::string_view 
     return changed ? serialize(config) : std::string(selected);
 }
 
-X64TranslatorSelection selectX64Translator(bool box64EC, bool explicitEmulator64, std::string_view current) {
+X64TranslatorSelection selectX64Translator(bool cross86, bool explicitEmulator64, std::string_view current) {
     X64TranslatorSelection selection;
-    selection.wanted = box64EC ? "box64ec.dll" : "libarm64ecfex.dll";
-    const bool replaceCandidate = box64EC || explicitEmulator64 || current.empty() ||
-            equalsIgnoreCase(current, "box64ec.dll");
+    selection.wanted = cross86 ? "cross86-arm64ec.dll" : "libarm64ecfex.dll";
+    const bool replaceCandidate = cross86 || explicitEmulator64 || current.empty() ||
+            equalsIgnoreCase(current, "cross86-arm64ec.dll");
     // The registry only needs a write when the desired value differs from the
     // stored value; a case-only match is already the same DLL.
     selection.replace = replaceCandidate && !equalsIgnoreCase(current, selection.wanted);
@@ -171,7 +171,7 @@ std::array<std::string, 7> resolveTranslators(
     }
     return {
         launch::emulator32(arm64, selected(0)),
-        launch::asciiLower(launch::trim(saved64)) == "box64ec" ? "Box64EC" : "FEXCore",
+        launch::asciiLower(launch::trim(saved64)) == "cross86" ? "Cross86" : "FEXCore",
         saved64.empty() ? "0" : "1",
         selected(2), selected(3), selected(4), selected(5)
     };
@@ -267,7 +267,8 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
 }
 
 std::string storedEmulator(bool arm64, std::string_view choice) {
-    return std::string_view(launch::emulator32(arm64, choice)) == "FEXCore" ? "FEXCore" : "Box64";
+    const std::string_view name = launch::emulator32(arm64, choice);
+    return name == "WOWBox64" ? "Box64" : std::string(name);
 }
 
 } // namespace runtime

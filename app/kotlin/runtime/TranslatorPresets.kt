@@ -21,6 +21,12 @@ enum class TranslatorPresets(
         "UNITY_MONO_BLEEDING_EDGE" to R.string.unity_mono_bleeding_edge,
         "DENUVO" to R.string.denuvo,
     )),
+    CROSS86("cross86", R.string.cross86_preset, listOf(
+        "default" to R.string.cross86_default,
+        "performance" to R.string.performance,
+        "compat" to R.string.compatibility,
+        "strict" to R.string.cross86_strict,
+    )),
     FEXCORE("fexcore", R.string.fexcore_preset, listOf(
         "STABILITY" to R.string.stability,
         COMPATIBILITY_ID to R.string.compatibility,
@@ -42,12 +48,16 @@ enum class TranslatorPresets(
     fun environment(context: Context, id: String): EnvVars {
         if (!isCustom(id)) return when (this) {
             BOX64 -> LaunchEnvironment.box64Preset("BOX64", id)
+            CROSS86 -> EnvVars().apply {
+                put("CROSS86_PRESET", builtIns.firstOrNull { it.first == id }?.first ?: "default")
+            }
             FEXCORE -> LaunchEnvironment.fexPreset(id)
         }
 
         val encoded = store(context).entries().firstOrNull { it[0] == id }?.getOrNull(2)
         return EnvVars().apply {
             if (encoded != null) putAll(encoded)
+            else if (this@TranslatorPresets == CROSS86) put("CROSS86_PRESET", "default")
         }
     }
 

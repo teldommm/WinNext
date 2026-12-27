@@ -95,6 +95,9 @@ internal class SettingsScreenState(
     private var selectedFex: String
         get() = preferences.getString("fexcore_preset", null) ?: TranslatorPresets.INTERMEDIATE
         set(value) { preferences.edit().putString("fexcore_preset", value).apply() }
+    private var selectedCross: String
+        get() = preferences.getString("cross86_preset", null) ?: "default"
+        set(value) { preferences.edit().putString("cross86_preset", value).apply() }
 
     private var reloadJob: Job? = null
 
@@ -118,6 +121,7 @@ internal class SettingsScreenState(
     private fun buildModel(): SettingsModel {
         val box64Choices = TranslatorPresets.BOX64.list(activity).map { SettingChoice(it.id, it.name) }
         val fexChoices = TranslatorPresets.FEXCORE.list(activity).map { SettingChoice(it.id, it.name) }
+        val crossChoices = TranslatorPresets.CROSS86.list(activity).map { SettingChoice(it.id, it.name) }
 
         val soundFontChoices = ArrayList<SettingChoice>()
         soundFontChoices.add(SettingChoice(MidiManager.DEFAULT_SF2_FILE, MidiManager.DEFAULT_SF2_FILE))
@@ -143,6 +147,8 @@ internal class SettingsScreenState(
             selectedBox,
             fexChoices,
             selectedFex,
+            crossChoices,
+            selectedCross,
             soundFontChoices,
             resolveStoredPath("winlator_path_uri", AppDefaults.DEFAULT_USER_DATA_PATH),
             resolveStoredPath("shortcuts_export_path_uri", AppDefaults.DEFAULT_SHORTCUT_EXPORT_PATH),
@@ -231,6 +237,11 @@ internal class SettingsScreenState(
 
     override fun onFexPresetSelected(id: String) {
         selectedFex = id
+        rebuild()
+    }
+
+    override fun onCrossPresetSelected(id: String) {
+        selectedCross = id
         rebuild()
     }
 
@@ -356,7 +367,8 @@ internal class SettingsScreenState(
     }
 
     override fun onPresetAction(kind: String, id: String, action: String) {
-        val translator = if (kind == "box64") TranslatorPresets.BOX64 else TranslatorPresets.FEXCORE
+        val translator = TranslatorPresets.entries.firstOrNull { it.prefix == kind } ?: return
+        if (translator == TranslatorPresets.CROSS86 && action == "import") return
         when (action) {
             "add", "edit" -> {
                 val presetId = if (action == "edit") id else null
@@ -390,7 +402,8 @@ internal class SettingsScreenState(
                     {
                         translator.store(activity).remove(id)
                         if (kind == "box64" && selectedBox == id) selectedBox = TranslatorPresets.COMPATIBILITY
-                        if (kind != "box64" && selectedFex == id) selectedFex = TranslatorPresets.INTERMEDIATE
+                        if (kind == "cross86" && selectedCross == id) selectedCross = "default"
+                        if (kind == "fexcore" && selectedFex == id) selectedFex = TranslatorPresets.INTERMEDIATE
                         rebuild()
                         WinToast.show(activity, uiStr(R.string.ui_preset_removed), Toast.LENGTH_SHORT)
                     },

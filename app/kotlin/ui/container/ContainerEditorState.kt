@@ -27,6 +27,7 @@ import input.xinput.DirectXInput
 import platform.DefaultVersion
 import runtime.LaunchEnvironment
 import runtime.RuntimeSelection
+import androidx.preference.PreferenceManager
 import runtime.TranslatorPresets
 import runtime.cpu.GameThreadHints
 import runtime.guest.WinHandler
@@ -132,6 +133,8 @@ internal class ContainerEditorState(
     var fexVersion by mutableStateOf(translators?.fexVersion ?: DefaultVersion.FEXCORE)
     var boxVersion by mutableStateOf(translators?.boxVersion ?: DefaultVersion.BOX64)
     var fexPreset by mutableStateOf(translators?.fexPreset ?: TranslatorPresets.INTERMEDIATE)
+    var crossPreset by mutableStateOf(translators?.crossPreset ?:
+        PreferenceManager.getDefaultSharedPreferences(context).getString("cross86_preset", null) ?: "default")
     var forceSsbs by mutableStateOf(editing?.isForceSsbs ?: true)
     var boxPreset by mutableStateOf(translators?.boxPreset ?: TranslatorPresets.COMPATIBILITY)
 

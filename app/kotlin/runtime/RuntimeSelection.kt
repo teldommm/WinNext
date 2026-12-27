@@ -23,7 +23,8 @@ internal object RuntimeSelection {
         val boxVersion: String,
         val fexVersion: String,
         val boxPreset: String,
-        val fexPreset: String
+        val fexPreset: String,
+        val crossPreset: String
     )
 
     data class Graphics(
@@ -95,7 +96,8 @@ internal object RuntimeSelection {
             }
         )
         return Translators(resolved[0], resolved[1], resolved[2] == "1",
-            resolved[3], resolved[4], resolved[5], resolved[6])
+            resolved[3], resolved[4], resolved[5], resolved[6],
+            shortcut?.getExtra("cross86Preset").orEmpty().ifBlank { container.cross86Preset })
     }
 
     fun storedEmulator(arm64: Boolean, choice: String): String = nativeStoredEmulator(arm64, choice)
@@ -123,8 +125,8 @@ internal object RuntimeSelection {
 
     /** ARM64EC x86-64 translator choice: the wanted DLL and whether the current value must change. */
     @JvmStatic
-    fun selectX64Translator(box64EC: Boolean, explicitEmulator64: Boolean, current: String): Pair<String, Boolean> {
-        val resolved = nativeSelectX64Translator(box64EC, explicitEmulator64, current)
+    fun selectX64Translator(cross86: Boolean, explicitEmulator64: Boolean, current: String): Pair<String, Boolean> {
+        val resolved = nativeSelectX64Translator(cross86, explicitEmulator64, current)
         return resolved[0] to (resolved[1] == "1")
     }
 
@@ -162,7 +164,7 @@ internal object RuntimeSelection {
 
     @JvmStatic
     private external fun nativeSelectX64Translator(
-        box64EC: Boolean, explicitEmulator64: Boolean, current: String
+        cross86: Boolean, explicitEmulator64: Boolean, current: String
     ): Array<String>
 
     @JvmStatic

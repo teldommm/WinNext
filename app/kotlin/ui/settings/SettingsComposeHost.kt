@@ -84,6 +84,8 @@ data class SettingsModel(
     val selectedBox64Preset: String,
     val fexPresets: List<SettingChoice>,
     val selectedFexPreset: String,
+    val crossPresets: List<SettingChoice>,
+    val selectedCrossPreset: String,
     val soundFonts: List<SettingChoice>,
     val userDataPath: String,
     val shortcutPath: String,
@@ -119,6 +121,7 @@ interface SettingsCallbacks {
     fun onOpenFileManager()
     fun onBox64PresetSelected(id: String)
     fun onFexPresetSelected(id: String)
+    fun onCrossPresetSelected(id: String)
     fun onInstallSoundFont()
     fun onRemoveSoundFont(name: String)
     fun onChooseUserDataPath()
@@ -237,6 +240,16 @@ internal fun SettingsScreen(
                                     selectedId = model.selectedFexPreset,
                                     kind = "fexcore",
                                     onSelected = callbacks::onFexPresetSelected,
+                                    onAction = callbacks::onPresetAction
+                                )
+                                PreferenceDivider()
+                                PresetChoiceRow(
+                                    icon = TablerIcons.Cpu,
+                                    title = stringResource(R.string.cross86_preset),
+                                    choices = model.crossPresets,
+                                    selectedId = model.selectedCrossPreset,
+                                    kind = "cross86",
+                                    onSelected = callbacks::onCrossPresetSelected,
                                     onAction = callbacks::onPresetAction
                                 )
                             }

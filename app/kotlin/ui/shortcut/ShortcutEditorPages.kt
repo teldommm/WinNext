@@ -100,6 +100,7 @@ internal fun ShortcutCategory(
     localeEntries: List<String>,
     soundFonts: List<String>,
     fexPresets: Map<String, String>,
+    crossPresets: Map<String, String>,
     boxPresets: Map<String, String>,
     profiles: Map<String, String>,
     containers: List<Container>,
@@ -120,7 +121,7 @@ internal fun ShortcutCategory(
 
         "Video" -> ShortcutVideoPage(s, catalog, screenEntries, graphicsEntries, installDriver, context)
 
-        "Compatibility" -> ShortcutCompatibilityPage(s, catalog, wrapperEntries, fexPresets, boxPresets, installRuntime)
+        "Compatibility" -> ShortcutCompatibilityPage(s, catalog, wrapperEntries, fexPresets, crossPresets, boxPresets, installRuntime)
 
         "Input" -> ShortcutInputPage(s, profiles)
 

@@ -112,7 +112,10 @@ object PresetEditorComposeDialog {
             loadVariables(context, translator, preset?.id),
         ) { editedName, values ->
             val environment = EnvVars()
-            for ((key, value) in values) environment.put(key, value)
+            for ((key, value) in values) {
+                if (translator == TranslatorPresets.CROSS86 && value == "Inherit") continue
+                environment.put(key, value)
+            }
             store.edit(preset?.id, editedName, environment)
             onSaved()
         }
@@ -129,7 +132,11 @@ object PresetEditorComposeDialog {
             val data = JSONArray(FileUtils.readString(context, "${translator.prefix}_env_vars.json"))
             val environment = presetId?.let { translator.environment(context, it) }
             val isFex = translator == TranslatorPresets.FEXCORE
-            val envPrefix = if (isFex) "FEX_" else "BOX64_"
+            val envPrefix = when (translator) {
+                TranslatorPresets.FEXCORE -> "FEX_"
+                TranslatorPresets.CROSS86 -> "CROSS86_"
+                TranslatorPresets.BOX64 -> "BOX64_"
+            }
             for (index in 0 until data.length()) {
                 val item = data.getJSONObject(index)
                 val name = item.getString("name")

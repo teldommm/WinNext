@@ -262,10 +262,11 @@ Java_runtime_LaunchEnvironment_nativeGuest(
             if (shortcutArguments) command += UtfChars(env, shortcutArguments).view();
             else command += "\"wfm.exe\"";
 
-            if (arm64) {
-                auto fex = UtfChars(env, emulator).view() == "FEXCore";
-                entries.put("HODLL", fex ? "libwow64fex.dll" : "wowbox64.dll");
-            }
+        }
+        if (arm64) {
+            const UtfChars selected(env, emulator);
+            entries.put("HODLL", selected.view() == "Cross86" ? "cross86-wow64.dll" :
+                    selected.view() == "FEXCore" ? "libwow64fex.dll" : "wowbox64.dll");
         }
         return toJava(env, entries, &command);
     } catch (const std::bad_alloc&) {

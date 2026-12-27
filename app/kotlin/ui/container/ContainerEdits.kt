@@ -74,6 +74,7 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
         field("boxPreset", s.boxPreset) { box64Preset = it }
         field("fexVersion", s.fexVersion) { fexCoreVersion = it }
         field("fexPreset", s.fexPreset) { fexCorePreset = it }
+        field("crossPreset", s.crossPreset) { cross86Preset = it }
         field("ssbs", s.forceSsbs) { isForceSsbs = it }
         field("desktop", containerDesktopThemeValue(s.desktopTheme, s.desktopBackground, s.wallpaperStamp)) { desktopTheme = it }
         field("midi", s.soundFont) { midiSoundFont = it }
