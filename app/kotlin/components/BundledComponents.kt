@@ -13,7 +13,6 @@ object BundledComponents {
             .filterNot { it.equals("None", ignoreCase = true) }
         "FEXCore" -> DefaultVersion.FEXCORE_BUNDLED.asList()
         "Box64" -> listOf(DefaultVersion.BOX64)
-        "WOWBox64" -> listOf(DefaultVersion.WOWBOX64)
         else -> emptyList()
     }
 

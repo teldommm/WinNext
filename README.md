@@ -4,7 +4,7 @@
 
 # WinLite
 
-WinLite is a fork of Winlator-Ludashi that runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or optional WowBox64.
+WinLite is a fork of Winlator-Ludashi that runs Windows games and apps on ARM64 Android devices using Wine and Proton. Choose between x86_64 containers powered by Box86/Box64 and Arm64EC containers with FEXCore or cross86.
 
 ## Features
 

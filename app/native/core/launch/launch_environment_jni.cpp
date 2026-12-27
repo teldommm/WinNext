@@ -203,20 +203,23 @@ Java_runtime_LaunchEnvironment_nativeGuest(
         jstring ssbs, jstring ssbsPreload, jobject pipelineCache) {
     try {
         Entries entries;
-        entries.put("BOX64_NOBANNER", boxLogs && printDebug ? "0" : "1");
-        entries.put("BOX64_DYNAREC", "1");
-        if (boxLogs) {
-            entries.put("BOX64_LOG", "1");
-            entries.put("BOX64_DYNAREC_MISSING", "1");
+        if (arm64) {
+            entries.overlay(readEntries(env, fexPreset));
+        } else {
+            entries.put("BOX64_NOBANNER", boxLogs && printDebug ? "0" : "1");
+            entries.put("BOX64_DYNAREC", "1");
+            if (boxLogs) {
+                entries.put("BOX64_LOG", "1");
+                entries.put("BOX64_DYNAREC_MISSING", "1");
+            }
+            entries.overlay(readEntries(env, boxPreset));
+            entries.put("BOX64_X11GLX", "1");
+            entries.put("BOX64_NORCFILES", "1");
+            if (UtfChars(env, renderer).view().find("Mali") != std::string_view::npos) {
+                entries.put("BOX64_MMAP32", "0");
+            }
+            if (entries.get("BOX64_MMAP32") == "1") entries.put("WRAPPER_DISABLE_PLACED", "1");
         }
-        entries.overlay(readEntries(env, boxPreset));
-        entries.put("BOX64_X11GLX", "1");
-        entries.put("BOX64_NORCFILES", "1");
-        entries.overlay(readEntries(env, fexPreset));
-        if (UtfChars(env, renderer).view().find("Mali") != std::string_view::npos) {
-            entries.put("BOX64_MMAP32", "0");
-        }
-        if (!arm64 && entries.get("BOX64_MMAP32") == "1") entries.put("WRAPPER_DISABLE_PLACED", "1");
 
         const UtfChars rootPath(env, root);
         const auto wrapperCache = rootPath.view() == "/" ? "/usr/var/cache"
@@ -265,8 +268,7 @@ Java_runtime_LaunchEnvironment_nativeGuest(
         }
         if (arm64) {
             const UtfChars selected(env, emulator);
-            entries.put("HODLL", selected.view() == "cross86" ? "cross86-wow64.dll" :
-                    selected.view() == "FEXCore" ? "libwow64fex.dll" : "wowbox64.dll");
+            entries.put("HODLL", selected.view() == "cross86" ? "cross86-wow64.dll" : "libwow64fex.dll");
         }
         return toJava(env, entries, &command);
     } catch (const std::bad_alloc&) {

@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import app.resources.R
 import container.Container
 import platform.util.StringUtils
-import runtime.RuntimeSelection
 import runtime.cpu.ForceSsbs
 import ui.settings.DDrawWrapperChoice
 import ui.settings.DxvkAsyncMode
@@ -113,8 +112,8 @@ internal fun ShortcutCompatibilityPage(
         }
         SettingsCard {
             if (s.arm64) {
-                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64", Container.EMULATOR_CROSS86)) {
-                    s.emulator = it; s.extra("emulator", RuntimeSelection.storedEmulator(s.arm64, it))
+                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf(Container.DEFAULT_EMULATOR, Container.EMULATOR_CROSS86)) {
+                    s.emulator = it; s.extra("emulator", it)
                 }
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.ui_64_bit_emulator), s.emulator64, emulator64Labels) {
@@ -146,19 +145,14 @@ internal fun ShortcutCompatibilityPage(
                         s.extra("forceSsbs", if (enabled) "1" else "0")
                     }
                 }
-            }
-            RevealSection(visible = !s.arm64 || s.emulator == "WOWBox64") {
+            } else {
                 catalog?.let { c ->
-                    val versionCatalog = if (s.arm64) c.wow else c.box
-                    val type = if (s.arm64) "WOWBox64" else "Box64"
-                    SettingsDivider()
-                    SettingInstallChoice(uiStr(R.string.ui_version, type), s.boxVersion, versionCatalog, s.installing, type,
+                    val type = "Box64"
+                    SettingInstallChoice(uiStr(R.string.ui_version, type), s.boxVersion, c.box, s.installing, type,
                         { v -> installRuntime(type, v) { installed -> s.boxVersion = installed; s.extra("box64Version", installed) } }) {
                         s.boxVersion = it; s.extra("box64Version", it)
                     }
                 }
-            }
-            RevealSection(visible = !s.arm64 || s.emulator == "WOWBox64") {
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.box64_preset), s.boxPreset, boxPresets) { s.boxPreset = it; s.extra("box64Preset", it) }
             }

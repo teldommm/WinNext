@@ -86,6 +86,4 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
                                  std::string_view defaultConfig, std::string_view dxvkDefault,
                                  std::string_view vkd3dDefault);
 
-std::string storedEmulator(bool arm64, std::string_view choice);
-
 } // namespace runtime

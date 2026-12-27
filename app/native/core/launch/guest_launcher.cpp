@@ -46,7 +46,7 @@ std::int32_t translatorInstallPlan(bool arm64EC, std::string_view storedBox, std
                                    bool boxPresent, std::string_view storedFex, std::string_view requestedFex,
                                    bool fexPrefixReady, bool fexUnixReady) {
     std::int32_t actions = 0;
-    if (!boxPresent || storedBox != requestedBox) actions |= InstallBox;
+    if (!arm64EC && (!boxPresent || storedBox != requestedBox)) actions |= InstallBox;
     if (arm64EC && (!fexPrefixReady || !fexUnixReady || storedFex != requestedFex)) actions |= InstallFex;
     return actions;
 }

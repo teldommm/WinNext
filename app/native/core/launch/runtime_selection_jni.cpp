@@ -228,14 +228,3 @@ Java_runtime_RuntimeSelection_nativeSelectGraphics(
     }
     return nullptr;
 }
-
-extern "C" JNIEXPORT jstring JNICALL
-Java_runtime_RuntimeSelection_nativeStoredEmulator(
-        JNIEnv* env, jclass, jboolean arm64, jstring choiceArg) {
-    try {
-        const UtfChars choice(env, choiceArg);
-        return env->NewStringUTF(runtime::storedEmulator(arm64, choice.view()).c_str());
-    } catch (const JniFailure&) {
-        return nullptr;
-    }
-}

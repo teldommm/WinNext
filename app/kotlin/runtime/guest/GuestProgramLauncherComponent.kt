@@ -90,7 +90,7 @@ class GuestProgramLauncherComponent(
         val fexVersion = translators.fexVersion
         val boxMarker = File(root, "usr/bin/.winlite-box64-version")
         val fexMarker = File(fexcoreUnixLibDir(), ".winlite-fexcore-version")
-        val boxFile = if (arm64) File(system32, "wowbox64.dll") else File(root, "usr/bin/box64")
+        val boxFile = File(root, "usr/bin/box64")
         val pending = File(prefix, ".winlite-translators-pending")
         val recovering = pending.exists()
         val fexProfile = if (arm64) {
@@ -109,8 +109,8 @@ class GuestProgramLauncherComponent(
         }
 
         val actions = nativeTranslatorInstallPlan(
-            arm64, if (arm64) container.getExtra("box64Version") else FileUtils.readString(boxMarker),
-            boxVersion, boxFile.isFile && !recovering, container.getExtra("fexcoreVersion"), fexVersion,
+            arm64, if (arm64) "" else FileUtils.readString(boxMarker),
+            boxVersion, !arm64 && boxFile.isFile && !recovering, container.getExtra("fexcoreVersion"), fexVersion,
             fexPrefixReady && !recovering, fexUnixReady,
         )
         if (actions != 0 && !FileUtils.writeString(pending, "preparing")) {
@@ -118,23 +118,17 @@ class GuestProgramLauncherComponent(
         }
         val updates = linkedMapOf<String, String>()
         if (actions and INSTALL_BOX != 0) {
-            if (!arm64 && boxMarker.exists() && !FileUtils.delete(boxMarker)) {
+            if (boxMarker.exists() && !FileUtils.delete(boxMarker)) {
                 throw IOException("Cannot clear Box64 installation status")
             }
-            val installed = if (arm64) {
-                applyRuntimeContent(ContentType.CONTENT_TYPE_WOWBOX64, boxVersion,
-                    "wowbox64/wowbox64-$boxVersion.tzst", system32)
-            } else {
-                applyRuntimeContent(ContentType.CONTENT_TYPE_BOX64, boxVersion, "box64/box64-$boxVersion.tzst", root)
-            }
+            val installed = applyRuntimeContent(
+                ContentType.CONTENT_TYPE_BOX64, boxVersion, "box64/box64-$boxVersion.tzst", root
+            )
             if (!installed || !boxFile.isFile) throw IOException("Cannot install Box64 version $boxVersion")
-            if (!arm64) {
-                makeBox64Executable(root)
-                if (!boxFile.canExecute() || !FileUtils.writeString(boxMarker, boxVersion)) {
-                    throw IOException("Cannot finish installing Box64 version $boxVersion")
-                }
+            makeBox64Executable(root)
+            if (!boxFile.canExecute() || !FileUtils.writeString(boxMarker, boxVersion)) {
+                throw IOException("Cannot finish installing Box64 version $boxVersion")
             }
-            updates["box64Version"] = boxVersion
         }
         if (actions and INSTALL_FEX != 0) {
             if ((bundledUnix || fexProfile != null) && fexMarker.exists() && !FileUtils.delete(fexMarker)) {
@@ -282,7 +276,7 @@ class GuestProgramLauncherComponent(
         } else envVars
         val guest = LaunchEnvironment.guest(
             configured,
-            TranslatorPresets.BOX64.environment(context, translators.boxPreset),
+            if (arm64) EnvVars() else TranslatorPresets.BOX64.environment(context, translators.boxPreset),
             TranslatorPresets.FEXCORE.environment(context, translators.fexPreset),
             paths,
             arm64,

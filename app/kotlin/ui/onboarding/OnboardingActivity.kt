@@ -180,8 +180,10 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
                     put("emulator", if (wineInfo.isArm64EC) "FEXCore" else "Box64")
                     put("wincomponents", Container.DEFAULT_WINCOMPONENTS)
                     put("drives", Container.DEFAULT_DRIVES)
-                    put("box64Version", if (wineInfo.isArm64EC) DefaultVersion.WOWBOX64 else DefaultVersion.BOX64)
-                    put("box64Preset", TranslatorPresets.COMPATIBILITY)
+                    if (!wineInfo.isArm64EC) {
+                        put("box64Version", DefaultVersion.BOX64)
+                        put("box64Preset", TranslatorPresets.COMPATIBILITY)
+                    }
                     put("fexcoreVersion", DefaultVersion.FEXCORE)
                     put("fexcorePreset", TranslatorPresets.INTERMEDIATE)
                     put("wineVersion", runtime)

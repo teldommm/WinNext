@@ -227,7 +227,6 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
         fun displayType(type: ContentType): String {
             val key = type.toString().lowercase(Locale.ENGLISH).replace("content_type_", "").replace("_", "")
             return when {
-                "wowbox64" in key -> "WOWBox64"
                 "box64" in key -> "Box64"
                 "fexcore" in key -> "FEXCore"
                 "vkd3d" in key -> "VKD3D"

@@ -11,7 +11,6 @@ import graphics.VulkanPacer
 import input.xinput.DirectXInput
 import org.json.JSONObject
 import runtime.LaunchEnvironment
-import runtime.RuntimeSelection
 import runtime.cpu.GameThreadHints
 import runtime.guest.GuestProcesses
 import runtime.guest.WinHandler
@@ -60,7 +59,7 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
         field("audio", s.audio) { audioDriver = it }
         s.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) extra(key, value) }
         flag(DirectAudioDriver.EXTRA_MIC, s.directAudioMic)
-        field("emulator", s.emulator) { emulator = RuntimeSelection.storedEmulator(arm64, it) }
+        field("emulator", s.emulator) { emulator = if (arm64) it else "Box64" }
         field("components", serializeContainerComponents(s.components)) { winComponents = it }
         field("display", s.displayMode) { displayMode = it }
         s.launchOptions.forEach(::extra)
@@ -70,8 +69,10 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
             (if (s.dinput) WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt() else 0)
         field("input", mask) { inputType = it }
         field("startup", s.startup.toByte()) { startupSelection = it }
-        field("boxVersion", s.boxVersion) { box64Version = it }
-        field("boxPreset", s.boxPreset) { box64Preset = it }
+        if (!arm64) {
+            field("boxVersion", s.boxVersion) { box64Version = it }
+            field("boxPreset", s.boxPreset) { box64Preset = it }
+        }
         field("fexVersion", s.fexVersion) { fexCoreVersion = it }
         field("fexPreset", s.fexPreset) { fexCorePreset = it }
         field("crossPreset", s.crossPreset) { cross86Preset = it }

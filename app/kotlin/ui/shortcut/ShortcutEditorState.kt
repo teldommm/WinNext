@@ -251,7 +251,7 @@ internal class ShortcutEditorState(
             "audioDriver" -> container.audioDriver
             "graphicsDriver" -> StringUtils.parseIdentifier(container.graphicsDriver)
             "dxwrapper" -> StringUtils.parseIdentifier(container.dxWrapper)
-            "emulator" -> RuntimeSelection.storedEmulator(arm64, parentTranslators.emulator32)
+            "emulator" -> parentTranslators.emulator32
             "fexcoreVersion" -> parentTranslators.fexVersion
             "box64Version" -> parentTranslators.boxVersion
             "fexcorePreset" -> parentTranslators.fexPreset

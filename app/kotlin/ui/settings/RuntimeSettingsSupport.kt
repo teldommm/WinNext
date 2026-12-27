@@ -73,7 +73,7 @@ import ui.uiStr
 
 internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
 
-/** Newest version first, so every DXVK / VKD3D / FEXCore / Box64 / WOWBox64 list reads the same way. */
+/** Newest version first, so every DXVK / VKD3D / FEXCore / Box64 list reads the same way. */
 internal fun List<String>.newestFirst(): List<String> =
     sortedWith { left, right -> VersionOrder.compareNewestFirst(left, right) }
 
@@ -108,7 +108,6 @@ internal data class SettingsCatalog(
     val vkd3d: VersionCatalog,
     val fex: VersionCatalog,
     val box: VersionCatalog,
-    val wow: VersionCatalog,
     val drivers: List<DriverOption>,
     val rendererDrivers: Map<String, String>,
     val ddrawEntries: Map<String, String> = emptyMap()
@@ -196,8 +195,7 @@ internal fun initialSettingsCatalog(
             dxvk = cached.dxvk.with(selectedDxvk),
             vkd3d = cached.vkd3d.with(selectedVkd3d),
             fex = cached.fex.with(selectedFex),
-            box = cached.box.with(selectedBox),
-            wow = cached.wow.with(selectedBox)
+            box = cached.box.with(selectedBox)
         )
     }
 
@@ -233,7 +231,6 @@ internal fun initialSettingsCatalog(
         vkd3d = versions(listOf("None") + BundledComponents.names(context, "VKD3D"), selectedVkd3d),
         fex = versions(BundledComponents.names(context, "FEXCore"), selectedFex, false),
         box = versions(BundledComponents.names(context, "Box64"), selectedBox, false),
-        wow = versions(BundledComponents.names(context, "WOWBox64"), selectedBox, false),
         drivers = drivers.values.toList(),
         rendererDrivers = rendererDrivers
     )
@@ -334,10 +331,6 @@ private suspend fun loadSettingsCatalogUncached(
         box = versions(
             ContentProfile.ContentType.CONTENT_TYPE_BOX64,
             BundledComponents.names(context, "Box64"), selectedBox, false
-        ),
-        wow = versions(
-            ContentProfile.ContentType.CONTENT_TYPE_WOWBOX64,
-            BundledComponents.names(context, "WOWBox64"), selectedBox, false
         ),
         drivers = driverOptions.values.toList(),
         rendererDrivers = rendererDrivers,

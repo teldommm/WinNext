@@ -86,11 +86,10 @@ private val componentCategories = listOf(
     CategoryNavEntry("VKD3D", icon = TablerIcons.Layers),
     CategoryNavEntry("FEXCore", icon = TablerIcons.Cpu),
     CategoryNavEntry("Box64", icon = TablerIcons.Terminal),
-    CategoryNavEntry("WOWBox64", icon = TablerIcons.StackFront),
     CategoryNavEntry("AdrenoTools", icon = TablerIcons.DeviceDesktop)
 )
 
-private val latestRecommendedTypes = setOf("DXVK", "VKD3D", "FEXCore", "Box64", "WOWBox64")
+private val latestRecommendedTypes = setOf("DXVK", "VKD3D", "FEXCore", "Box64")
 
 private fun compareVersionParts(left: List<Int>, right: List<Int>): Int {
     val count = maxOf(left.size, right.size)
@@ -126,7 +125,7 @@ private fun componentVersionParts(type: String, name: String): List<Int> {
         }
     }
 
-    if ((type == "Box64" || type == "WOWBox64") && Regex("^0?\\d{3}(?:\\D|$)").containsMatchIn(clean)) {
+    if (type == "Box64" && Regex("^0?\\d{3}(?:\\D|$)").containsMatchIn(clean)) {
         val digits = Regex("\\d{3}").find(clean)?.value.orEmpty()
         if (digits.length == 3) {
             return listOf(

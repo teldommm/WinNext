@@ -100,8 +100,6 @@ internal object RuntimeSelection {
             shortcut?.getExtra("cross86Preset").orEmpty().ifBlank { container.cross86Preset })
     }
 
-    fun storedEmulator(arm64: Boolean, choice: String): String = nativeStoredEmulator(arm64, choice)
-
     @JvmStatic
     fun graphics(arm64: Boolean, container: Container, shortcut: Shortcut?): Graphics {
         val resolved = nativeSelectGraphics(
@@ -199,7 +197,4 @@ internal object RuntimeSelection {
         shortcutDriver: String?, shortcutDriverConfig: String?, shortcutWrapper: String?, shortcutWrapperConfig: String?,
         defaultConfig: String, dxvkDefault: String, vkd3dDefault: String
     ): Array<String>
-
-    @JvmStatic
-    private external fun nativeStoredEmulator(arm64: Boolean, choice: String): String
 }

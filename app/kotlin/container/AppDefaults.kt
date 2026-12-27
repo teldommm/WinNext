@@ -14,7 +14,6 @@ object AppDefaults {
     fun resetEmulatorsVersion(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).edit()
             .remove("current_box64_version")
-            .remove("current_wowbox64_version")
             .remove("current_fexcore_version")
             .commit()
 }

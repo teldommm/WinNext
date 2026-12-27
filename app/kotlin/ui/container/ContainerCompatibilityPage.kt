@@ -107,7 +107,7 @@ internal fun ContainerCompatibilityPage(
         }
         SettingsCard {
             if (arm64) {
-                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64", Container.EMULATOR_CROSS86)) { s.emulator = it }
+                SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf(Container.DEFAULT_EMULATOR, Container.EMULATOR_CROSS86)) { s.emulator = it }
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.ui_64_bit_emulator), s.emulator64, emulator64Labels) {
                     s.emulator64 = it
@@ -133,18 +133,13 @@ internal fun ContainerCompatibilityPage(
                     SettingsDivider()
                     SettingToggle(uiStr(R.string.ui_force_ssbs), s.forceSsbs) { s.forceSsbs = it }
                 }
-            }
-            RevealSection(visible = !arm64 || s.emulator == "WOWBox64") {
+            } else {
                 catalog?.let { c ->
-                    val type = if (arm64) "WOWBox64" else "Box64"
-                    val versions = if (arm64) c.wow else c.box
-                    if (arm64) SettingsDivider()
-                    SettingInstallChoice(uiStr(R.string.ui_version, type), s.boxVersion, versions, installing, type, { v ->
+                    val type = "Box64"
+                    SettingInstallChoice(uiStr(R.string.ui_version, type), s.boxVersion, c.box, installing, type, { v ->
                         installRuntime(type, v) { installed -> s.boxVersion = installed }
                     }) { s.boxVersion = it }
                 }
-            }
-            RevealSection(visible = !arm64 || s.emulator == "WOWBox64") {
                 SettingsDivider()
                 SettingMappedChoice(uiStr(R.string.box64_preset), s.boxPreset, boxPresets) { s.boxPreset = it }
             }

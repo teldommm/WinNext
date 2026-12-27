@@ -266,9 +266,4 @@ GraphicsSelection selectGraphics(bool arm64, std::string_view containerDriver,
     return selection;
 }
 
-std::string storedEmulator(bool arm64, std::string_view choice) {
-    const std::string_view name = launch::emulator32(arm64, choice);
-    return name == "WOWBox64" ? "Box64" : std::string(name);
-}
-
 } // namespace runtime

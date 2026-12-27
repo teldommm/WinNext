@@ -50,7 +50,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import platform.DefaultVersion
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
@@ -132,11 +131,9 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     LaunchedEffect(selectedWine, editing?.id) {
         if (editing == null && selectedWine != null) {
             if (arm64) {
-                if (state.emulator != "FEXCore" && state.emulator != "WOWBox64" && state.emulator != Container.EMULATOR_CROSS86) state.emulator = "FEXCore"
-                if (state.boxVersion == DefaultVersion.BOX64) state.boxVersion = DefaultVersion.WOWBOX64
+                if (state.emulator != "FEXCore" && state.emulator != Container.EMULATOR_CROSS86) state.emulator = "FEXCore"
             } else {
                 state.emulator = "Box64"
-                if (state.boxVersion == DefaultVersion.WOWBOX64) state.boxVersion = DefaultVersion.BOX64
             }
         }
     }
@@ -263,7 +260,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 put("dxwrapper", state.wrapper)
                 put("dxwrapperConfig", state.wrapperConfig)
                 put("audioDriver", state.audio)
-                put("emulator", RuntimeSelection.storedEmulator(arm64, state.emulator))
+                put("emulator", if (arm64) state.emulator else "Box64")
                 put("wincomponents", serializeContainerComponents(state.components))
                 put("drives", state.drives)
                 put("displayMode", state.displayMode)
@@ -273,8 +270,10 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
                 if (state.dinput) inputType = inputType or WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
                 put("inputType", inputType)
                 put("startupSelection", state.startup)
-                put("box64Version", state.boxVersion)
-                put("box64Preset", state.boxPreset)
+                if (!arm64) {
+                    put("box64Version", state.boxVersion)
+                    put("box64Preset", state.boxPreset)
+                }
                 put("fexcoreVersion", state.fexVersion)
                 put("fexcorePreset", state.fexPreset)
                 put("cross86Preset", state.crossPreset)
