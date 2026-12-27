@@ -1,7 +1,7 @@
 package ui.session.sidebar
 
 import ui.video.VideoInputFocus
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.focusProperties
@@ -30,6 +30,7 @@ class IngameSidebarController internal constructor(internal val preferences: Pan
     var paused by mutableStateOf(false)
     var openFromLeft by mutableStateOf(preferences.left)
     var configuring by mutableStateOf(false)
+    internal val activeTab: Int? get() = if (configuring) null else selected
     internal val panels = mutableStateMapOf<Int, @Composable () -> Unit>()
 
     internal fun setPanel(panelId: Int, content: @Composable () -> Unit) {
@@ -56,7 +57,7 @@ internal fun sidebarPanelColor(): Color =
 @Composable
 private fun IngameSidebar(controller: IngameSidebarController, actions: PanelActions) {
     val shape = RoundedCornerShape(18.dp)
-    val selected = if (controller.configuring) 0 else controller.selected
+    val selected = controller.activeTab
     val settings = controller.preferences
     Column(
         Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 4.dp)
@@ -66,7 +67,7 @@ private fun IngameSidebar(controller: IngameSidebarController, actions: PanelAct
             .background(sidebarPanelColor().copy(alpha = settings.opacity / 100f))
     ) {
         PanelHeader(controller, actions)
-        // Keep drafts and scroll positions, but only measure and place the current page.
+        // Keep drafts composed, but only measure and place the current page.
         Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp)) {
             controller.panels.forEach { (id, panel) ->
                 key(id) {
@@ -87,8 +88,9 @@ private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
                 .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
         ),
         content = {
+            val scroll = remember(active) { ScrollState(0) }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 6.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) { content() }
         }

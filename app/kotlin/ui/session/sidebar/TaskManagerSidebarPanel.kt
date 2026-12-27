@@ -82,44 +82,19 @@ interface TaskManagerCallbacks {
 class TaskManagerPanelState {
     var memoryFraction by mutableStateOf(0f)
     var memoryLabel: String by mutableStateOf("-- / --")
-    var processes: List<ProcessRowData>? by mutableStateOf(null)
-}
+    internal var processCount by mutableStateOf<Int?>(null)
+        private set
+    internal val entries = mutableStateListOf<ProcessListEntry>()
 
-object TaskManagerPanelHost {
-    @JvmStatic
-    fun attach(sidebar: IngameSidebarController, panelId: Int, callbacks: TaskManagerCallbacks): TaskManagerPanelState {
-        val state = TaskManagerPanelState()
-        sidebar.setPanel(panelId) { TaskManagerPanel(state, callbacks) }
-        return state
-    }
-}
-
-private class ProcessListEntry(row: ProcessRowData, initiallyVisible: Boolean) {
-    val identity = row.pid to row.rawName
-    var row by mutableStateOf(row)
-    val visibility = MutableTransitionState(initiallyVisible).apply { targetState = true }
-}
-
-@Composable
-private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManagerCallbacks) {
-    val snapshot = state.processes
-    val processes = snapshot.orEmpty()
-    var receivedSnapshot by remember { mutableStateOf(snapshot != null) }
-    val entries = remember {
-        mutableStateListOf<ProcessListEntry>().apply {
-            addAll(processes.map { ProcessListEntry(it, initiallyVisible = true) })
-        }
-    }
-    LaunchedEffect(snapshot) {
-        if (snapshot == null) return@LaunchedEffect
+    // Publish rows and count together on the UI thread, before the next composition.
+    internal fun updateProcesses(snapshot: List<ProcessRowData>) {
         val existing = entries.associateBy { it.identity }
         val updated = snapshot.map { row ->
             existing[row.pid to row.rawName]?.apply {
                 this.row = row
                 visibility.targetState = true
-            } ?: ProcessListEntry(row, initiallyVisible = !receivedSnapshot)
+            } ?: ProcessListEntry(row, initiallyVisible = processCount == null)
         }.toMutableList()
-        receivedSnapshot = true
         val active = updated.toSet()
         // Keep stopped processes in place until the exit transition finishes.
         entries.forEachIndexed { index, entry ->
@@ -132,7 +107,29 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
             entries.clear()
             entries.addAll(updated)
         }
+        processCount = snapshot.size
     }
+}
+
+object TaskManagerPanelHost {
+    @JvmStatic
+    fun attach(sidebar: IngameSidebarController, panelId: Int, callbacks: TaskManagerCallbacks): TaskManagerPanelState {
+        val state = TaskManagerPanelState()
+        sidebar.setPanel(panelId) { TaskManagerPanel(state, callbacks) }
+        return state
+    }
+}
+
+internal class ProcessListEntry(row: ProcessRowData, initiallyVisible: Boolean) {
+    val identity = row.pid to row.rawName
+    var row by mutableStateOf(row)
+    val visibility = MutableTransitionState(initiallyVisible).apply { targetState = true }
+}
+
+@Composable
+private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManagerCallbacks) {
+    val entries = state.entries
+    val processCount = state.processCount
 
     Column(
         modifier = Modifier
@@ -156,7 +153,7 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
         }
 
         Spacer(Modifier.height(14.dp))
-        SidebarSectionTitle(uiStr(R.string.ui_processes, processes.size))
+        SidebarSectionTitle(uiStr(R.string.ui_processes, processCount ?: 0))
         Spacer(Modifier.height(8.dp))
 
         entries.forEach { entry ->
@@ -171,7 +168,7 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
                 }
             }
         }
-        RevealSection(visible = entries.isEmpty()) {
+        if (processCount == 0 && entries.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(160.dp),
                 contentAlignment = Alignment.Center

@@ -71,19 +71,12 @@ internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) 
         }.padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (state.configuring) {
-            IconButton(onClick = actions::onSettings) {
-                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back))
-            }
-            Text(uiStr(R.string.ui_game_panel), style = MaterialTheme.typography.titleMedium)
-        } else {
-            PanelTabs(state.selected, actions, Modifier.weight(1f))
-        }
+        PanelTabs(state.activeTab, actions, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun PanelTabs(selected: Int, actions: PanelActions, modifier: Modifier) {
+private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier) {
     val accent = controlAccentColor()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     BoxWithConstraints(modifier) {

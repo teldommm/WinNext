@@ -1000,7 +1000,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
             override fun onSettings() {
                 clearSidebarTextInputFocus()
-                ingameSidebar?.let { it.configuring = !it.configuring }
+                ingameSidebar?.configuring = true
                 syncTaskManagerPolling()
             }
 
@@ -1154,7 +1154,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     private fun syncTaskManagerPolling() {
         val taskManager = taskManagerSidebar ?: return
-        if (gameInForeground && !exiting.get() && ingameSidebar?.selected == R.id.LLSubTaskManager && ingameSidebar?.configuring == false && isSidebarOpen()) {
+        if (gameInForeground && !exiting.get() && ingameSidebar?.activeTab == R.id.LLSubTaskManager && isSidebarOpen()) {
             taskManager.start()
         } else {
             taskManager.stop()
@@ -1162,8 +1162,10 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun openSidebarPanel(panelId: Int) {
-        if (panelId != ingameSidebar?.selected) clearSidebarTextInputFocus()
-        ingameSidebar?.selected = panelId
+        val sidebar = ingameSidebar ?: return
+        if (panelId != sidebar.activeTab) clearSidebarTextInputFocus()
+        sidebar.selected = panelId
+        sidebar.configuring = false
         syncTaskManagerPolling()
     }
 

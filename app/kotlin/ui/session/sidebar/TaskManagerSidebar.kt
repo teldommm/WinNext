@@ -120,7 +120,7 @@ class TaskManagerSidebar(
             if (next == previous) return
             previous = next
             activity.runOnUiThread {
-                if (active === this) state.processes = next
+                if (active === this) state.updateProcesses(next)
             }
         }
     }

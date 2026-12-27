@@ -59,6 +59,6 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
         SidebarGap()
         SidebarActionRow(label = uiStr(R.string.ui_magnifier), onClick = callbacks::onMagnifier)
         SidebarGap()
-        SidebarActionRow(label = uiStr(R.string.ui_game_panel), showChevron = true, onClick = callbacks::onGamePanel)
+        SidebarActionRow(label = uiStr(R.string.ui_game_panel), onClick = callbacks::onGamePanel)
     }
 }
