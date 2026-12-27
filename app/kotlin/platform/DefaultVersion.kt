@@ -6,10 +6,10 @@ object DefaultVersion {
     const val BOX64 = "0.4.4"
     const val WOWBOX64 = "0.4.4"
     const val BOX64EC = "0.4.5exp"
-    const val FEXCORE = "2610"
+    const val FEXCORE = "2612.1"
 
     // Every FEXCore build shipped in assets/fexcore, default first.
-    @JvmField val FEXCORE_BUNDLED = arrayOf(FEXCORE, "2610-unix")
+    @JvmField val FEXCORE_BUNDLED = arrayOf(FEXCORE, "$FEXCORE-unix")
 
     const val WRAPPER = "System"
     const val WRAPPER_ADRENO = "turnip26.2-v2"

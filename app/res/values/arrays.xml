@@ -55,6 +55,8 @@
         <item>None</item>
         <item>2.8</item>
         <item>2.14.1</item>
+        <item>3.2</item>
+        <item>3.2-arm64ec</item>
     </string-array>
     <string-array name="some_lc_all">
         <item>ar_EG</item>
