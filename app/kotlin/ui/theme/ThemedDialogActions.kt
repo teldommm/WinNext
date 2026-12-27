@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -113,4 +115,18 @@ internal fun ThemedDialogMessage(
         color = color,
         textAlign = TextAlign.Center
     )
+}
+
+@Composable
+internal fun ColumnScope.ThemedConfirmationBody(
+    title: String?,
+    message: String,
+    status: @Composable ColumnScope.() -> Unit = {}
+) {
+    if (title != null) ThemedDialogTitle(title, showDivider = false)
+    ThemedDialogScrollBody {
+        ThemedDialogMessage(message)
+        status()
+    }
+    Spacer(Modifier.height(16.dp))
 }

@@ -13,14 +13,13 @@ import app.resources.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.theme.ThemedConfirmationBody
 import ui.theme.DialogButtonTone
 import ui.theme.DialogSystemBarsPolicy
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogButton
 import ui.theme.ThemedDialogMessage
-import ui.theme.ThemedDialogScrollBody
-import ui.theme.ThemedDialogTitle
 import ui.theme.WinZProgressBar
 import ui.theme.WinZTheme
 
@@ -38,16 +37,13 @@ object ConfirmActionDialog {
             val scope = rememberCoroutineScope()
             ThemedDialog(onDismissRequest = { if (!busy) close() }, cardWidth = 320.dp) {
                 DialogSystemBarsPolicy()
-                ThemedDialogTitle(title, showDivider = false)
-                ThemedDialogScrollBody {
-                    ThemedDialogMessage(message)
+                ThemedConfirmationBody(title, message) {
                     if (busy) { Spacer(Modifier.height(10.dp)); WinZProgressBar(null) }
                     if (error.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         ThemedDialogMessage(error, color = MaterialTheme.colorScheme.error)
                     }
                 }
-                Spacer(Modifier.height(12.dp))
                 ThemedDialogActionRow { button ->
                     ThemedDialogButton(uiStr(R.string.steam_ui_cancel), button, enabled = !busy, onClick = close)
                     ThemedDialogButton(confirm, button, DialogButtonTone.Destructive, enabled = !busy) {

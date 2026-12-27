@@ -1,5 +1,6 @@
 package steam
 
+import ui.theme.ThemedConfirmationBody
 import ui.theme.rowDp
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -37,9 +38,6 @@ import storage.FileUtils
 import ui.library.LibraryImageCache
 import ui.theme.RevealSection
 import ui.theme.TablerIcons
-import ui.theme.ThemedDialogMessage
-import ui.theme.ThemedDialogScrollBody
-import ui.theme.ThemedDialogTitle
 import ui.theme.WinZMotion
 import ui.theme.WinZProgressBar
 import ui.theme.WinZShapes
@@ -294,9 +292,10 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
     }
     if (confirmRemove && state.id > 0 && !installed && !state.downloading) {
         SteamDialog(onDismissRequest = { confirmRemove = false }, cardWidth = 320.dp) {
-            ThemedDialogTitle(uiStr(R.string.steam_download_cancel_delete), showDivider = false)
-            ThemedDialogScrollBody { ThemedDialogMessage(uiStr(R.string.steam_download_cancel_confirm)) }
-            Spacer(Modifier.height(12.dp))
+            ThemedConfirmationBody(
+                uiStr(R.string.steam_download_cancel_delete),
+                uiStr(R.string.steam_download_cancel_confirm)
+            )
             SteamDialogButtons { button ->
                 SteamSecondaryButton(uiStr(R.string.steam_ui_cancel), button) { confirmRemove = false }
                 SteamPrimaryButton(uiStr(R.string.steam_download_cancel_delete), button, destructive = true) {

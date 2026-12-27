@@ -2,6 +2,7 @@ package ui.settings
 
 import ui.components.scrollEdgeFade
 import androidx.compose.ui.text.font.FontWeight
+import ui.theme.ThemedConfirmationBody
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,9 +69,6 @@ import ui.theme.TablerIcons
 import ui.theme.ThemeManager
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
-import ui.theme.ThemedDialogMessage
-import ui.theme.ThemedDialogScrollBody
-import ui.theme.ThemedDialogTitle
 import ui.theme.WinZSectionTitle
 import ui.theme.controlAccentColor
 import ui.theme.findActivity
@@ -366,11 +363,10 @@ internal fun SettingsScreen(
 
     if (confirmReinstallImageFs) {
         ThemedDialog(onDismissRequest = { confirmReinstallImageFs = false }, cardWidth = 320.dp) {
-            ThemedDialogTitle(stringResource(R.string.reinstall_imagefs), showDivider = false)
-            ThemedDialogScrollBody {
-                ThemedDialogMessage(stringResource(R.string.do_you_want_to_reinstall_imagefs))
-            }
-            Spacer(Modifier.height(18.dp))
+            ThemedConfirmationBody(
+                stringResource(R.string.reinstall_imagefs),
+                stringResource(R.string.do_you_want_to_reinstall_imagefs)
+            )
             ThemedDialogActionRow { button ->
                 OutlinedButton(
                     modifier = button,

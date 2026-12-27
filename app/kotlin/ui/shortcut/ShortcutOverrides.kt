@@ -3,6 +3,7 @@ package ui.shortcut
 import app.resources.R
 import ui.uiStr
 import ui.session.launchKeys
+import ui.theme.ThemedConfirmationBody
 import ui.theme.PreferenceValue
 import ui.theme.TablerIcons
 import androidx.compose.runtime.Composable
@@ -22,9 +23,6 @@ import ui.theme.DialogButtonTone
 import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogActionRow
 import ui.theme.ThemedDialogButton
-import ui.theme.ThemedDialogMessage
-import ui.theme.ThemedDialogScrollBody
-import ui.theme.ThemedDialogTitle
 import ui.settings.SettingsCard
 
 // Only launch options belong here. Never infer reset targets from arbitrary .desktop metadata.
@@ -49,10 +47,10 @@ internal fun ResetGameSettings(state: ShortcutEditorState) {
     var confirming by remember { mutableStateOf(false) }
     if (confirming) {
         ThemedDialog(onDismissRequest = { confirming = false }) {
-            ThemedDialogTitle(uiStr(R.string.ui_reset_game_settings))
-            ThemedDialogScrollBody {
-                ThemedDialogMessage(uiStr(R.string.ui_reset_game_description))
-            }
+            ThemedConfirmationBody(
+                uiStr(R.string.ui_reset_game_settings),
+                uiStr(R.string.ui_reset_game_description)
+            )
             ThemedDialogActionRow { button ->
                 ThemedDialogButton(uiStr(R.string.cancel), button) { confirming = false }
                 ThemedDialogButton(uiStr(R.string.ui_reset), button, DialogButtonTone.Destructive) {

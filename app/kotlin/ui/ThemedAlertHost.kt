@@ -1,5 +1,6 @@
 package ui
 
+import ui.theme.ThemedConfirmationBody
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.view.ViewGroup
@@ -95,7 +96,7 @@ object ThemedAlertHost {
         destructive: Boolean = false
     ) {
         showOverlay(activity, 320.dp) { dismiss ->
-            DialogBody(title, message)
+            ThemedConfirmationBody(title, message)
             ThemedDialogActionRow { button ->
                 ThemedDialogButton(stringResource(R.string.cancel), button, onClick = dismiss)
                 ThemedDialogButton(
@@ -121,7 +122,7 @@ object ThemedAlertHost {
 
     private fun showInfo(activity: AppCompatActivity, title: String?, message: String, onConfirm: Runnable?) {
         showOverlay(activity, 300.dp, dismissible = onConfirm == null) { dismiss ->
-            DialogBody(title, message)
+            ThemedConfirmationBody(title, message)
             if (onConfirm == null) {
                 ThemedDialogDismissAction(onDismiss = dismiss)
             } else {
@@ -443,11 +444,4 @@ object ThemedAlertHost {
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
     }
-}
-
-@Composable
-private fun ColumnScope.DialogBody(title: String?, message: String) {
-    if (title != null) ThemedDialogTitle(title, showDivider = false)
-    ThemedDialogScrollBody { ThemedDialogMessage(message) }
-    Spacer(Modifier.height(16.dp))
 }
