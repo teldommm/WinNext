@@ -51,7 +51,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
 import runtime.RuntimeSelection
 import runtime.TranslatorPresets
@@ -120,12 +119,12 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         }
     }
 
-    val selectedWine by produceState<runtime.wine.WineInfo?>(null, state.runtime, revision) {
+    val selectedWine = state.editingWine ?: produceState<runtime.wine.WineInfo?>(null, state.runtime, revision) {
         val id = state.runtime
         value = withContext(Dispatchers.IO) {
             id.takeIf { it.isNotBlank() }?.let { RuntimeSelection.wine(context, contents, it) }
         }
-    }
+    }.value
     val arm64 = selectedWine?.isArm64EC == true
 
     LaunchedEffect(selectedWine, editing?.id) {
@@ -223,15 +222,14 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
     }
 
     if (editing != null) {
-        val edits = ContainerEdits(state, arm64)
+        val edits = ContainerEdits(state)
         val writer = remember(state) { ContainerWriter(editing, edits) }
-        val latestArm by rememberUpdatedState(arm64)
-        LaunchedEffect(writer, edits.values, arm64) {
+        LaunchedEffect(writer, edits.values) {
             delay(300)
             withContext(Dispatchers.IO) { writer.flush(edits) }
         }
         DisposableEffect(writer) {
-            onDispose { writer.flush(ContainerEdits(state, latestArm), closing = true) }
+            onDispose { writer.flush(ContainerEdits(state), closing = true) }
         }
     }
 

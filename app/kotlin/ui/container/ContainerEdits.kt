@@ -19,7 +19,7 @@ import ui.settings.normalizeResolution
 import ui.toast.WinToast
 
 // Capture immutable values on the UI thread. The writer never reads Compose state.
-internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
+internal class ContainerEdits(s: ContainerEditorState) {
     val values = linkedMapOf<String, Any>()
     private val writes = linkedMapOf<String, Container.() -> Unit>()
 
@@ -59,7 +59,7 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
         field("audio", s.audio) { audioDriver = it }
         s.audioOptions.forEach { (key, value) -> if (value.isNotEmpty()) extra(key, value) }
         flag(DirectAudioDriver.EXTRA_MIC, s.directAudioMic)
-        field("emulator", s.emulator) { emulator = if (arm64) it else "Box64" }
+        field("emulator", s.emulator) { emulator = it }
         field("components", serializeContainerComponents(s.components)) { winComponents = it }
         field("display", s.displayMode) { displayMode = it }
         s.launchOptions.forEach(::extra)
@@ -69,7 +69,7 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
             (if (s.dinput) WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt() else 0)
         field("input", mask) { inputType = it }
         field("startup", s.startup.toByte()) { startupSelection = it }
-        if (!arm64) {
+        if (!requireNotNull(s.editingWine).isArm64EC) {
             field("boxVersion", s.boxVersion) { box64Version = it }
             field("boxPreset", s.boxPreset) { box64Preset = it }
         }

@@ -124,9 +124,10 @@ internal class ContainerEditorState(
     var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
     var ddrawWrapper by mutableStateOf(readConfig(wrapperConfig, "ddrawrapper", ',').ifBlank { "none" })
 
+    // Resolve the existing container once, before the editor takes its first save snapshot.
+    val editingWine = editing?.let { RuntimeSelection.wine(context, contents, it.wineVersion) }
     private val translators = editing?.let {
-        val wine = RuntimeSelection.wine(context, contents, it.wineVersion)
-        RuntimeSelection.translators(wine.isArm64EC, it, null)
+        RuntimeSelection.translators(requireNotNull(editingWine).isArm64EC, it, null)
     }
     var emulator by mutableStateOf(translators?.emulator32 ?: "FEXCore")
     var emulator64 by mutableStateOf(translators?.emulator64 ?: Container.DEFAULT_EMULATOR)
