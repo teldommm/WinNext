@@ -2,11 +2,7 @@ package ui.settings
 
 import app.resources.R
 import ui.uiStr
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import input.InputDefaults
 import runtime.guest.WinHandler
 import ui.theme.PreferenceToggle
@@ -37,10 +33,6 @@ internal fun LaunchInputFields(
     }
     SettingsCard {
         field(InputDefaults.PROFILE, uiStr(R.string.ui_launch_controls_profile), choices)
-        RevealSection(visible = values.getValue(InputDefaults.PROFILE) !in choices || values.getValue(InputDefaults.PROFILE) == "0") {
-            Text(uiStr(R.string.ui_select_a_profile_to_display_touch_controls), Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
     gamepad()
     SettingsCard {
