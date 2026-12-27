@@ -1,5 +1,7 @@
 package ui.shortcut
 
+import ui.shell.EditorLoading
+import steam.SteamGames
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.ViewGroup
@@ -16,11 +18,10 @@ import ui.theme.WinZTheme
 object ShortcutSettingsComposeDialog {
     // onShortcutsChanged: called after an edit that changes what the Library shows (rename,
     // container switch) — the Library reloads, GameDetail asks MainActivity to.
-    // onMoved: the shortcut moved to another container; gets the new .desktop path (the game page
-    // reopens on it). Optional.
+    // The game page can switch to the relocated shortcut without a second disk scan.
     @JvmStatic
     @JvmOverloads
-    fun show(activity: AppCompatActivity, shortcut: Shortcut, onShortcutsChanged: Runnable, onMoved: ((String) -> Unit)? = null) {
+    fun show(activity: AppCompatActivity, shortcut: Shortcut, onShortcutsChanged: Runnable, onMoved: ((Shortcut) -> Unit)? = null) {
         val dialog = ComponentDialog(activity)
         dialog.show()
         dialog.window?.apply {
@@ -42,11 +43,14 @@ object ShortcutSettingsComposeDialog {
         }
         dialog.setContentView(ComposeView(activity).apply {
             setContent {
-                // Keep the game visible until the editor can paint its first frame.
-                val (contents, state) = rememberShortcutEditorData(activity, shortcut) ?: return@setContent
+                val data = rememberShortcutEditorData(activity, shortcut)
                 WinZTheme {
                     ApplySystemBarsPolicy(dialog.window)
-                    ShortcutEditor(activity, shortcut, contents, state, { onShortcutsChanged.run() }, dialog::dismiss, onMoved)
+                    if (data == null) {
+                        EditorLoading(SteamGames.displayName(shortcut), dialog::dismiss)
+                    } else {
+                        ShortcutEditor(activity, shortcut, data.first, data.second, { onShortcutsChanged.run() }, dialog::dismiss, onMoved)
+                    }
                 }
             }
         })

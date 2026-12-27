@@ -5,17 +5,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.resources.R
-import container.ContainerManager
 import container.Shortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,51 +20,22 @@ import steam.artwork.ArtworkRepository
 import storage.FileUtils
 import ui.ThemedAlertHost
 import ui.session.XServerDisplayActivity
-import ui.shell.MainActivity
 import ui.shortcut.ShortcutSettingsComposeDialog
 import ui.theme.findActivity
 import ui.toast.WinToast
 
-// Game detail as a MainShell detail entry (replaces GameDetailFragment). Same actions; the
-// runtime subtitle (which syncs ContentsManager — disk work) is now resolved off the main thread
-// instead of blocking the screen's creation.
-//
-// The Shortcut comes from the Library (preloaded: already in memory) whenever the page is opened
-// from a tile. Only otherwise (reopened on a new path after a container switch) is it looked up
-// on disk - off the main thread now: it used to scan every container's shortcuts right here in
-// composition, freezing the first frame of the page's entrance for as long as that took.
-@Composable
-fun GameDetailRoute(shortcutPath: String, preloaded: Shortcut? = null, onClose: () -> Unit, onLibraryChanged: () -> Unit) {
-    val activity = LocalContext.current.findActivity() as AppCompatActivity
-    var missing by remember(shortcutPath) { mutableStateOf(false) }
-    val shortcut by produceState(preloaded?.takeIf { it.file?.path == shortcutPath }, shortcutPath) {
-        if (value != null) return@produceState
-        val found = withContext(Dispatchers.IO) {
-            ContainerManager(activity).loadShortcuts().firstOrNull { it?.file?.path == shortcutPath }
-        }
-        if (found == null) missing = true else value = found
-    }
-    if (missing) {
-        // Shortcut vanished (deleted elsewhere) — nothing to show.
-        LaunchedEffect(Unit) { onClose() }
-        return
-    }
-    // Still loading (only without a preloaded Shortcut): the page's plain background meanwhile.
-    val loaded = shortcut ?: return
-    GameDetailLoaded(shortcutPath, loaded, activity, onClose, onLibraryChanged)
-}
-
-// Stats of the games whose page was opened in this process, by shortcut path.
+// A move changes the shortcut in the existing entry, without replaying navigation.
 private val gameStatsCache = java.util.concurrent.ConcurrentHashMap<String, GameStats>()
 
 @Composable
-private fun GameDetailLoaded(
-    shortcutPath: String,
+fun GameDetailRoute(
     shortcut: Shortcut,
-    activity: AppCompatActivity,
+    onMoved: (Shortcut) -> Unit,
     onClose: () -> Unit,
     onLibraryChanged: () -> Unit
 ) {
+    val activity = LocalContext.current.findActivity() as AppCompatActivity
+    val shortcutPath = shortcut.file.path
     val baseName = remember(shortcut) { FileUtils.getBasename(shortcut.file.path) }
 
     // Bumped whenever the screen comes back to the front (after a game, after the launcher's
@@ -148,12 +116,7 @@ private fun GameDetailLoaded(
             }
 
             override fun onConfigure() {
-                // Edits made here (rename, copy to container) must show up in the Library tab.
-                // After a container switch the shortcut lives at a new path: reopen the page on it.
-                ShortcutSettingsComposeDialog.show(activity, shortcut, Runnable { onLibraryChanged() }) { newPath ->
-                    onClose()
-                    (activity as? MainActivity)?.openGameDetail(newPath)
-                }
+                ShortcutSettingsComposeDialog.show(activity, shortcut, Runnable { onLibraryChanged() }, onMoved)
             }
 
             override fun onArguments() {

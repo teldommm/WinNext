@@ -1,13 +1,9 @@
 package ui.settings
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import ui.theme.rowDp
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,48 +106,32 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                 overflow = TextOverflow.Ellipsis
             )
             HorizontalDivider(color = dividerColor())
-            // Spinner -> values cross-fade (and the dialog eases to the new height) instead of swapping.
-            AnimatedContent(
-                targetState = loading,
-                transitionSpec = {
-                    fadeIn(tween(240, delayMillis = 60)) togetherWith fadeOut(tween(120)) using SizeTransform()
-                },
-                label = "containerStorage"
-            ) { isLoading ->
-            if (isLoading) {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WinZSpinner(28.dp, 3.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Text(uiStr(R.string.ui_calculating_storage), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Reserve the final rows while disk usage is being measured.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))) {
+                    StorageValue(uiStr(R.string.ui_drive_c), driveSize.takeUnless { loading })
+                    StorageValue(uiStr(R.string.ui_container_cache), cacheSize.takeUnless { loading })
+                    StorageValue(uiStr(R.string.ui_wrapper_pipeline_cache), pipelineSize.takeUnless { loading })
+                    StorageValue(uiStr(R.string.ui_render_cache), renderSize.takeUnless { loading })
+                    StorageValue(uiStr(R.string.ui_total), totalSize.takeUnless { loading }, emphasize = true)
                 }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))) {
-                        StorageValue(uiStr(R.string.ui_drive_c), driveSize)
-                        StorageValue(uiStr(R.string.ui_container_cache), cacheSize)
-                        StorageValue(uiStr(R.string.ui_wrapper_pipeline_cache), pipelineSize)
-                        StorageValue(uiStr(R.string.ui_render_cache), renderSize)
-                        StorageValue(uiStr(R.string.ui_total), totalSize, emphasize = true)
-                    }
-                    Surface(
-                        modifier = Modifier.size(90.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, hairlineColor())
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(uiStr(R.string.ui_percent_value, usedPercent), style = MaterialTheme.typography.headlineSmall.tabularNumbers(), fontWeight = FontWeight.SemiBold)
-                                Text(uiStr(R.string.ui_storage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                Surface(
+                    modifier = Modifier.size(90.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, hairlineColor())
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (loading) {
+                            WinZSpinner(28.dp, 3.dp, Modifier.semantics {
+                                contentDescription = uiStr(R.string.ui_calculating_storage)
+                            })
+                        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(uiStr(R.string.ui_percent_value, usedPercent), style = MaterialTheme.typography.headlineSmall.tabularNumbers(), fontWeight = FontWeight.SemiBold)
+                            Text(uiStr(R.string.ui_storage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-            }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -203,11 +181,12 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
 }
 
 @Composable
-private fun StorageValue(label: String, bytes: Long, emphasize: Boolean = false) {
+private fun StorageValue(label: String, bytes: Long?, emphasize: Boolean = false) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            StringUtils.formatBytes(bytes),
+            if (bytes == null) "—" else StringUtils.formatBytes(bytes),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
             fontWeight = if (emphasize) FontWeight.Bold else FontWeight.SemiBold
         )

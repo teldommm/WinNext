@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.shell.MainTabLoading
 import ui.theme.ThemeManager
 import android.content.Intent
 import android.app.Activity
@@ -8,10 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.input.InputManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,8 +92,7 @@ fun InputControlsRoute(initialProfileId: Int, shownSerial: Int) {
     if (model != null) {
         InputControlsScreen(model, state)
     } else {
-        // First load is in flight (a few ms of disk IO off the main thread).
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        MainTabLoading(uiStr(R.string.ui_input_controls))
     }
 }
 

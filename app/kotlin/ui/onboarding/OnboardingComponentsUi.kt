@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.shell.DetailHeader
 import ui.theme.rowDp
 import ui.theme.CategoryNavEntry
 import ui.theme.CategoryNavRow
@@ -31,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -277,7 +277,7 @@ internal fun OnboardingComponentsScreen(
         } else {
             // Opened from Settings (manager mode): a top bar with a back arrow, like Containers,
             // instead of the first-run wizard's Back/Done footer.
-            if (managerMode) ManagerTopBar(onBack)
+            if (managerMode) DetailHeader(uiStr(R.string.ui_components), onBack)
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 // Manager mode: 12dp under the 64dp top bar, same as the Containers list, so the
@@ -489,7 +489,7 @@ private fun SourcePart(
 }
 
 // Landscape header: [back] Title / subtitle ............ [WinLite servers | Local package]
-// Manager mode gets the back arrow (same slot as ManagerTopBar); first-run onboarding has its
+// Manager mode gets the back arrow (same slot as DetailHeader); first-run onboarding has its
 // own Back in the footer, so it just starts at the content inset.
 @Composable
 private fun LandscapeComponentsHeader(
@@ -500,24 +500,21 @@ private fun LandscapeComponentsHeader(
     onBrowseLocal: () -> Unit,
     onOpenServers: () -> Unit
 ) {
+    if (managerMode) {
+        DetailHeader(title, onBack, Modifier.padding(end = 14.dp), subtitle) {
+            SourceSelector(compact = true, servers = onOpenServers, local = onBrowseLocal)
+        }
+        return
+    }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .padding(start = if (managerMode) 4.dp else 22.dp, end = 22.dp),
+        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (managerMode) {
-            IconButton(onClick = onBack) {
-                Icon(TablerIcons.ArrowLeft, contentDescription = uiStr(R.string.ui_back))
-            }
-            Spacer(Modifier.width(4.dp))
-        }
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                style = if (managerMode) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-                fontWeight = if (managerMode) null else FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -751,27 +748,6 @@ private fun CatalogLoadingIndicator() {
 }
 
 // Same shape as the Containers screen's top app bar: 64dp, back arrow, title.
-@Composable
-private fun ManagerTopBar(onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .padding(start = 4.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(TablerIcons.ArrowLeft, contentDescription = uiStr(R.string.ui_back))
-        }
-        Spacer(Modifier.width(4.dp))
-        Text(
-            uiStr(R.string.ui_components),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
-}
-
 @Composable
 private fun ComponentsFooter(
     back: () -> Unit,

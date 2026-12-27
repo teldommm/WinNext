@@ -2,8 +2,9 @@
 
 package ui.container
 
+import ui.shell.EditorLoading
+import ui.shell.DetailHeader
 import android.widget.Toast
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,16 +12,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,12 +26,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import audio.direct.DirectAudioDriver
@@ -71,14 +65,13 @@ import ui.settings.loadSettingsCatalog
 import ui.settings.loadWineRuntimeOptions
 import ui.settings.normalizeResolution
 import ui.theme.CategoryNavEntry
-import ui.theme.TablerIcons
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.toast.WinToast
 import ui.uiStr
 
 @Composable
-internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> Unit) {
+internal fun ContainerEditor(editId: Int?, initialName: String?, onBack: () -> Unit, onCreated: () -> Unit) {
     val context = LocalContext.current
     var loaded by remember(context, editId) { mutableStateOf<Triple<ContainerManager, ContentsManager, ContainerEditorState>?>(null) }
     LaunchedEffect(context, editId) {
@@ -90,9 +83,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         }
     }
     if (loaded == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        EditorLoading(initialName ?: uiStr(R.string.ui_new_container), onBack)
         return
     }
     val (manager, contents, state) = loaded ?: return
@@ -315,14 +306,7 @@ internal fun ContainerEditor(editId: Int?, onBack: () -> Unit, onCreated: () -> 
         modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(if (editing == null) uiStr(R.string.ui_new_container) else state.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground) } },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
+            DetailHeader(if (editing == null) uiStr(R.string.ui_new_container) else state.name, onBack)
         },
         bottomBar = {
             if (editing == null) {

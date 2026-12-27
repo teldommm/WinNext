@@ -1,5 +1,6 @@
 package steam
 
+import ui.shell.DetailHeader
 import ui.theme.rowDp
 import ui.theme.WinZSearchField
 import androidx.compose.material3.MaterialTheme
@@ -123,14 +124,7 @@ import ui.uiStr
 
 /** Header of a pushed screen: back arrow, title/subtitle and trailing actions. */
 @Composable internal fun SteamTopBar(title: String, subtitle: String? = null, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.steam_ui_back)) }
-        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        actions()
-    }
+    DetailHeader(title, onBack, modifier, subtitle, actions)
 }
 
 /** Progress bar that glides to its new value instead of stepping. */

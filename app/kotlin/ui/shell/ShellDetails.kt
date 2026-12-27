@@ -1,5 +1,18 @@
 package ui.shell
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import ui.theme.WinZSpinner
+import ui.PortraitMainHeader
+import ui.LandscapeScreenHeader
+import kotlinx.coroutines.delay
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -61,17 +74,13 @@ import ui.uiStr
 //    fragments used;
 //  - system back pops the top entry (MainShell's BackHandler).
 sealed class ShellDetail {
-    // preloaded: the Shortcut the Library already has in memory for this game, so the page can
-    // draw its first frame without reading every container's shortcuts from disk (it used to, on
-    // the main thread, in composition - during its own entrance animation). Null = load it.
-    data class GameDetail @JvmOverloads constructor(
-        val shortcutPath: String,
-        val preloaded: Shortcut? = null
-    ) : ShellDetail()
+    class GameDetail(shortcut: Shortcut) : ShellDetail() {
+        var shortcut by mutableStateOf(shortcut)
+    }
     internal class SettingsPage(val page: PreferencePage, val state: SettingsScreenState) : ShellDetail()
     data class FileManager(val directory: File?) : ShellDetail()
     object Containers : ShellDetail()
-    data class ContainerEditor(val editContainerId: Int?) : ShellDetail()
+    data class ContainerEditor(val editContainerId: Int?, val initialName: String?) : ShellDetail()
     object ComponentManager : ShellDetail()
 }
 
@@ -95,10 +104,15 @@ internal fun DetailLayer(controller: MainShellController) {
     entries.forEachIndexed { index, entry ->
         key(entry.id) {
             val isTop = index == topActiveIndex
-            val enter = if (ThemeManager.reducedMotion) EnterTransition.None else
+            // Both container screens use the same back arrow and title origin.
+            val editor = entry.detail is ShellDetail.ContainerEditor
+            val enter = if (ThemeManager.reducedMotion) EnterTransition.None
+            else if (editor) fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing))
+            else
                 fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) +
                     slideInHorizontally(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) { it / 10 }
             val exit = if (ThemeManager.reducedMotion) ExitTransition.None
+            else if (editor) fadeOut(tween(DETAIL_EXIT_MS, easing = FastOutLinearInEasing))
             else if (landscape && entry.detail is ShellDetail.GameDetail)
                 fadeOut(tween(LANDSCAPE_GAME_EXIT_MS, easing = FastOutSlowInEasing))
             else
@@ -152,18 +166,21 @@ private fun DetailContent(
             SettingsScreen(model, detail.state, currentPage = detail.page, onBack = close)
         }
         is ShellDetail.GameDetail -> GameDetailRoute(
-            shortcutPath = detail.shortcutPath,
-            preloaded = detail.preloaded,
+            shortcut = detail.shortcut,
+            onMoved = { detail.shortcut = it },
             onClose = close,
             onLibraryChanged = { controller.requestRefresh(R.id.main_menu_shortcuts) }
         )
         ShellDetail.Containers -> ContainersSettingsRoute(
-            isTop = isTop,
+            // The editor flushes pending edits on disposal. Refresh after that
+            // entry has left composition, not when its exit animation starts.
+            isTop = isTop && controller.detailEntries.lastOrNull()?.detail == detail,
             onBack = close,
-            onOpenEditor = { editId -> controller.pushDetail(ShellDetail.ContainerEditor(editId)) }
+            onOpenEditor = { item -> controller.pushDetail(ShellDetail.ContainerEditor(item?.id, item?.name)) }
         )
         is ShellDetail.ContainerEditor -> ContainerEditor(
             editId = detail.editContainerId,
+            initialName = detail.initialName,
             onBack = close,
             onCreated = close
         )
@@ -172,16 +189,59 @@ private fun DetailContent(
 }
 
 @Composable
-internal fun DetailHeader(title: String, onBack: () -> Unit) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+internal fun DetailHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val tint = MaterialTheme.colorScheme.onBackground
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (landscape) 0.dp else 5.dp),
+        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tint = MaterialTheme.colorScheme.onBackground
         IconButton(onClick = onBack) {
             Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = tint)
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = tint)
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        actions()
+    }
+}
+
+// Fast reads finish during the transition. Only show progress for slower ones.
+@Composable
+internal fun LoadingBody(modifier: Modifier = Modifier) {
+    val show by produceState(false) {
+        delay(220)
+        value = true
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (show) WinZSpinner(28.dp, 3.dp)
+    }
+}
+
+@Composable
+internal fun EditorLoading(title: String, onBack: () -> Unit) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { DetailHeader(title, onBack) }
+    ) { padding -> LoadingBody(Modifier.padding(padding)) }
+}
+
+@Composable
+internal fun MainTabLoading(title: String) {
+    val config = LocalConfiguration.current
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (config.screenWidthDp > config.screenHeightDp) LandscapeScreenHeader()
+        else PortraitMainHeader(title)
+        LoadingBody()
     }
 }

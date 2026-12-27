@@ -2,23 +2,15 @@ package ui.library
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import ui.applyAppFullscreen
 import ui.shell.MainActivity
-import ui.theme.FadeInOnShow
 
 @Immutable
 data class LibraryItem(
@@ -134,24 +126,8 @@ internal val LocalLibrarySearchActive = staticCompositionLocalOf<MutableState<Bo
 
 @Composable
 internal fun LibraryContent(controller: LibraryComposeController, callbacks: LibraryCallbacks, active: Boolean) {
-    if (!controller.loaded.value) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        return
-    }
-    // Fades in once when the first item list replaces the blank loading frame.
-    // The controller outlives the composition (tab switches), so only the first reveal animates.
-    val animateReveal = remember { !controller.revealedOnce }
-    LaunchedEffect(Unit) { controller.revealedOnce = true }
-    FadeInOnShow(enabled = animateReveal) {
-        CompositionLocalProvider(LocalLibrarySearchActive provides controller.searchActive) {
-            LibraryRoot(
-                controller.items.value,
-                controller.grid.value,
-                controller.query.value,
-                controller.selectedShortcutPath,
-                callbacks, active
-            )
-        }
+    CompositionLocalProvider(LocalLibrarySearchActive provides controller.searchActive) {
+        LibraryRoot(controller, callbacks, active)
     }
 }
 

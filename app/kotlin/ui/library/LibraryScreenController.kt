@@ -50,7 +50,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     val callbacks: LibraryCallbacks = object : LibraryCallbacks {
         override fun onOpen(shortcutPath: String) {
             val shortcut = findShortcut(shortcutPath) ?: return
-            (activity as? MainActivity)?.openGameDetail(shortcut.file.path, shortcut)
+            (activity as? MainActivity)?.openGameDetail(shortcut)
         }
 
         override fun onRun(shortcutPath: String) {

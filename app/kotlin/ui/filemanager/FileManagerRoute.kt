@@ -1,5 +1,12 @@
 package ui.filemanager
 
+import app.resources.R
+import ui.uiStr
+import ui.shell.LoadingBody
+import ui.shell.DetailHeader
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,5 +41,10 @@ internal fun FileManagerRoute(controller: FileManagerController, directory: File
         controller.refresh(directory)
         loaded = true
     }
-    if (loaded) controller.model?.let { FileManagerScreen(it, callbacks, onBack) }
+    val model = controller.model
+    if (loaded && model != null) FileManagerScreen(model, callbacks, onBack)
+    else Column(Modifier.fillMaxSize()) {
+        DetailHeader(uiStr(R.string.ui_file_manager), onBack)
+        LoadingBody()
+    }
 }

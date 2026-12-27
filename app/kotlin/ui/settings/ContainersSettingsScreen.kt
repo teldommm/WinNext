@@ -1,5 +1,8 @@
 package ui.settings
 
+import androidx.compose.runtime.mutableIntStateOf
+import ui.shell.LoadingBody
+import ui.shell.DetailHeader
 import ui.theme.rowDp
 import ui.theme.PreferenceIcon
 import ui.theme.preferenceEdge
@@ -25,13 +28,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,28 +76,29 @@ import ui.uiStr
 fun ContainersSettingsRoute(
     isTop: Boolean,
     onBack: (() -> Unit)?,
-    onOpenEditor: (Int?) -> Unit,
+    onOpenEditor: (Container?) -> Unit,
     query: String = "",
     bottomPadding: Dp = 12.dp,
     onCountChanged: (Int) -> Unit = {}
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
-    // Read up front (not from emptyList() + an effect): the list used to start empty, which put
-    // the "No containers" state on screen for a frame before the real cards popped in.
-    var containers by remember { mutableStateOf(ContainerManager(activity).containers.toList()) }
-    var propertiesContainer by remember { mutableStateOf<Container?>(null) }
-    val refresh = { containers = ContainerManager(activity).containers.toList() }
-
-    LaunchedEffect(containers.size) { onCountChanged(containers.size) }
-    LaunchedEffect(isTop) { if (isTop) refresh() }
-    LifecycleResumeEffect(Unit) {
-        if (isTop) refresh()
-        onPauseOrDispose { }
-    }
-
     val scope = rememberCoroutineScope()
+    var containers by remember(activity) { mutableStateOf<List<Container>?>(null) }
+    var propertiesContainer by remember { mutableStateOf<Container?>(null) }
+    var revision by remember { mutableIntStateOf(0) }
+    val refresh: () -> Unit = { revision++ }
+
+    // One read per visible resume or mutation. Retain the last list during refresh.
+    LifecycleResumeEffect(isTop, revision) {
+        val job = if (isTop) scope.launch {
+            containers = withContext(Dispatchers.IO) { ContainerManager(activity).containers }
+        } else null
+        onPauseOrDispose { job?.cancel() }
+    }
+    val items = containers
+    LaunchedEffect(items?.size) { if (items != null) onCountChanged(items.size) }
     ContainersSettingsScreen(
-        containers = if (query.isBlank()) containers else containers.filter { it.name.contains(query, true) },
+        containers = if (query.isBlank()) items else items?.filter { it.name.contains(query, true) },
         searching = query.isNotBlank(),
         bottomPadding = bottomPadding,
         propertiesContainer = propertiesContainer,
@@ -109,9 +109,9 @@ fun ContainersSettingsRoute(
         },
         onEdit = { id ->
             propertiesContainer = null
-            onOpenEditor(id)
+            items?.firstOrNull { it.id == id }?.let(onOpenEditor)
         },
-        onProperties = { id -> propertiesContainer = ContainerManager(activity).getContainerById(id) },
+        onProperties = { id -> propertiesContainer = items?.firstOrNull { it.id == id } },
         onDismissProperties = { propertiesContainer = null },
         onRun = { id ->
             activity.startActivity(Intent(activity, XServerDisplayActivity::class.java).putExtra("container_id", id))
@@ -219,7 +219,7 @@ private fun confirmRemoval(
 
 @Composable
 private fun ContainersSettingsScreen(
-    containers: List<Container>,
+    containers: List<Container>?,
     propertiesContainer: Container?,
     onBack: (() -> Unit)?,
     searching: Boolean,
@@ -237,11 +237,7 @@ private fun ContainersSettingsScreen(
             else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            if (onBack != null) TopAppBar(
-                title = { Text(uiStr(R.string.ui_containers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background)
-            )
+            if (onBack != null) DetailHeader(uiStr(R.string.ui_containers), onBack)
         },
         floatingActionButton = {
             if (onBack != null) FloatingActionButton(
@@ -251,7 +247,9 @@ private fun ContainersSettingsScreen(
             ) { Icon(TablerIcons.Plus, uiStr(R.string.ui_new_container)) }
         }
     ) { padding ->
-        if (containers.isEmpty()) {
+        if (containers == null) {
+            LoadingBody(Modifier.padding(padding))
+        } else if (containers.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(

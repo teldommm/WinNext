@@ -1,12 +1,9 @@
 package ui.settings
 
+import ui.shell.MainTabLoading
 import android.net.Uri
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,7 +75,7 @@ internal fun SettingsRoute(
     if (model != null) {
         SettingsScreen(model, state, onOpenPage = { onOpenPage(it, state) })
     } else {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        MainTabLoading(uiStr(R.string.settings))
     }
 }
 

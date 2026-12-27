@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.shell.LoadingBody
 import ui.uiStr
 import ui.theme.rowDp
 import ui.theme.WinZSearchField
@@ -66,7 +67,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -131,14 +131,11 @@ import androidx.compose.ui.graphics.asImageBitmap as composeAsImageBitmap
 internal fun Bitmap.asImageBitmap(): ImageBitmap = this.composeAsImageBitmap()
 
 @Composable
-internal fun LibraryRoot(
-    items: List<LibraryItem>,
-    grid: Boolean,
-    query: String,
-    selectedShortcutPath: MutableState<String?>,
-    cb: LibraryCallbacks,
-    active: Boolean
-) {
+internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallbacks, active: Boolean) {
+    val items = controller.items.value
+    val grid = controller.grid.value
+    val query = controller.query.value
+    val selectedShortcutPath = controller.selectedShortcutPath
     var searching by LocalLibrarySearchActive.current
     fun closeSearch() {
         searching = false
@@ -178,152 +175,162 @@ internal fun LibraryRoot(
                 gridState.requestScrollToItem(0)
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.ui_my_games),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                stringResource(
-                    if (visible.size == 1) R.string.ui_one_game else R.string.ui_games_count,
-                    visible.size
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (!controller.loaded.value) {
+            LoadingBody()
+            return@Column
         }
-        if (visible.isEmpty()) {
-            if (query.isNotBlank() || items.isNotEmpty()) {
-                FadeInOnShow {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            stringResource(if (query.isNotBlank()) R.string.ui_no_games_match_search
-                                else R.string.ui_no_games_in_section),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        val animateReveal = remember { !controller.revealedOnce }
+        LaunchedEffect(Unit) { controller.revealedOnce = true }
+        FadeInOnShow(enabled = animateReveal) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.ui_my_games),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        stringResource(
+                            if (visible.size == 1) R.string.ui_one_game else R.string.ui_games_count,
+                            visible.size
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(
-                        Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(stringResource(R.string.ui_no_games_yet), style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(R.string.ui_add_first_game), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(18.dp))
-                        Surface(
-                            onClick = cb::onOpenFileManager,
-                            modifier = Modifier.offset(y = (-6).dp),
-                            shape = CircleShape,
-                            color = controlAccentColor(),
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Row(
-                                Modifier.heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                if (visible.isEmpty()) {
+                    if (query.isNotBlank() || items.isNotEmpty()) {
+                        FadeInOnShow {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    stringResource(if (query.isNotBlank()) R.string.ui_no_games_match_search
+                                        else R.string.ui_no_games_in_section),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(
+                                Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(TablerIcons.Plus, null, Modifier.size(21.dp))
-                                Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.ui_no_games_yet), style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.height(6.dp))
+                                Text(stringResource(R.string.ui_add_first_game), style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(18.dp))
+                                Surface(
+                                    onClick = cb::onOpenFileManager,
+                                    modifier = Modifier.offset(y = (-6).dp),
+                                    shape = CircleShape,
+                                    color = controlAccentColor(),
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ) {
+                                    Row(
+                                        Modifier.heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(TablerIcons.Plus, null, Modifier.size(21.dp))
+                                        Text(stringResource(R.string.ui_add_games), style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-        } else {
-            var previousLandscape by remember { mutableStateOf(landscape) }
-            val rotationAlpha = remember { Animatable(1f) }
-            LaunchedEffect(landscape) {
-                if (landscape != previousLandscape && !ThemeManager.reducedMotion) {
-                    previousLandscape = landscape
-                    rotationAlpha.snapTo(.8f)
-                    rotationAlpha.animateTo(1f, tween(180))
-                }
-            }
-            val gamesModifier = Modifier.weight(1f).graphicsLayer { alpha = rotationAlpha.value }
-            val reduceMotion = ThemeManager.reducedMotion
-            if (grid && selection != null) {
-                if (landscape || visible.size > 1) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(172.dp),
-                        state = gridState,
-                        modifier = gamesModifier,
-                        contentPadding = PaddingValues(bottom = bottomPadding),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(visible, key = { it.id }) { item ->
-                            GridArtworkCard(item, cb, if (reduceMotion) Modifier else Modifier.animateItem())
-                        }
-                    }
                 } else {
-                    Column(gamesModifier.verticalScroll(rememberScrollState()).padding(bottom = bottomPadding)) {
-                        LibraryPreviewCard(selection, cb, bannerHeight = 155.dp)
-                    }
-                }
-            } else {
-                val selectionPosition = if (landscape && selection != null) {
-                    val selectedIndex = remember(visible, selection.id) {
-                        visible.indexOfFirst { it.id == selection.id }
-                    }
-                    key(query) {
-                        animateFloatAsState(
-                            targetValue = selectedIndex.toFloat(),
-                            animationSpec = WinZMotion.selection(),
-                            label = "librarySelectionPosition"
-                        )
-                    }
-                } else null
-                Row(gamesModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(if (landscape) .38f else 1f),
-                        contentPadding = PaddingValues(bottom = bottomPadding),
-                        verticalArrangement = Arrangement.spacedBy(LibraryRowSpacing)
-                    ) {
-                        itemsIndexed(visible, key = { _, item -> item.id }) { index, item ->
-                            CompactArtworkCard(
-                                item = item,
-                                cb = cb,
-                                modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
-                                showPlay = !landscape,
-                                selected = landscape && item.id == selection?.id,
-                                index = index,
-                                hasNextRow = index < visible.lastIndex,
-                                selectionPosition = selectionPosition,
-                                onClick = {
-                                    if (landscape) cb.onPreviewSelected(item.shortcutPath)
-                                    else cb.onOpen(item.shortcutPath)
-                                }
-                            )
+                    var previousLandscape by remember { mutableStateOf(landscape) }
+                    val rotationAlpha = remember { Animatable(1f) }
+                    LaunchedEffect(landscape) {
+                        if (landscape != previousLandscape && !ThemeManager.reducedMotion) {
+                            previousLandscape = landscape
+                            rotationAlpha.snapTo(.8f)
+                            rotationAlpha.animateTo(1f, tween(180))
                         }
                     }
-                    if (landscape && selection != null) {
-                        BoxWithConstraints(Modifier.weight(.62f).padding(bottom = bottomPadding)) {
-                            // A wide tablet can show a 16:9 banner. Leave room beneath it for
-                            // the game title, runtime and both actions on shorter displays.
-                            val bannerWidth = (maxWidth - 16.dp).coerceAtLeast(0.dp)
-                            val bannerHeight = minOf(bannerWidth * (9f / 16f), (maxHeight - 136.dp).coerceAtLeast(72.dp))
-                            AnimatedContent(
-                                targetState = selection,
-                                contentKey = { it.id },
-                                transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(90)) },
-                                label = "libraryPreview"
-                            ) { item ->
-                                Column(Modifier.verticalScroll(rememberScrollState())) {
-                                    LibraryPreviewCard(
-                                        item, cb, bannerHeight,
-                                        offlineIconSize = (bannerHeight * 0.36f).coerceIn(40.dp, 144.dp)
+                    val gamesModifier = Modifier.weight(1f).graphicsLayer { alpha = rotationAlpha.value }
+                    val reduceMotion = ThemeManager.reducedMotion
+                    if (grid && selection != null) {
+                        if (landscape || visible.size > 1) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(172.dp),
+                                state = gridState,
+                                modifier = gamesModifier,
+                                contentPadding = PaddingValues(bottom = bottomPadding),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(visible, key = { it.id }) { item ->
+                                    GridArtworkCard(item, cb, if (reduceMotion) Modifier else Modifier.animateItem())
+                                }
+                            }
+                        } else {
+                            Column(gamesModifier.verticalScroll(rememberScrollState()).padding(bottom = bottomPadding)) {
+                                LibraryPreviewCard(selection, cb, bannerHeight = 155.dp)
+                            }
+                        }
+                    } else {
+                        val selectionPosition = if (landscape && selection != null) {
+                            val selectedIndex = remember(visible, selection.id) {
+                                visible.indexOfFirst { it.id == selection.id }
+                            }
+                            key(query) {
+                                animateFloatAsState(
+                                    targetValue = selectedIndex.toFloat(),
+                                    animationSpec = WinZMotion.selection(),
+                                    label = "librarySelectionPosition"
+                                )
+                            }
+                        } else null
+                        Row(gamesModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.weight(if (landscape) .38f else 1f),
+                                contentPadding = PaddingValues(bottom = bottomPadding),
+                                verticalArrangement = Arrangement.spacedBy(LibraryRowSpacing)
+                            ) {
+                                itemsIndexed(visible, key = { _, item -> item.id }) { index, item ->
+                                    CompactArtworkCard(
+                                        item = item,
+                                        cb = cb,
+                                        modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
+                                        showPlay = !landscape,
+                                        selected = landscape && item.id == selection?.id,
+                                        index = index,
+                                        hasNextRow = index < visible.lastIndex,
+                                        selectionPosition = selectionPosition,
+                                        onClick = {
+                                            if (landscape) cb.onPreviewSelected(item.shortcutPath)
+                                            else cb.onOpen(item.shortcutPath)
+                                        }
                                     )
+                                }
+                            }
+                            if (landscape && selection != null) {
+                                BoxWithConstraints(Modifier.weight(.62f).padding(bottom = bottomPadding)) {
+                                    // A wide tablet can show a 16:9 banner. Leave room beneath it for
+                                    // the game title, runtime and both actions on shorter displays.
+                                    val bannerWidth = (maxWidth - 16.dp).coerceAtLeast(0.dp)
+                                    val bannerHeight = minOf(bannerWidth * (9f / 16f), (maxHeight - 136.dp).coerceAtLeast(72.dp))
+                                    AnimatedContent(
+                                        targetState = selection,
+                                        contentKey = { it.id },
+                                        transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(90)) },
+                                        label = "libraryPreview"
+                                    ) { item ->
+                                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                                            LibraryPreviewCard(
+                                                item, cb, bannerHeight,
+                                                offlineIconSize = (bannerHeight * 0.36f).coerceIn(40.dp, 144.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

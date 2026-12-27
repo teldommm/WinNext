@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.shell.DetailHeader
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import android.content.Context
@@ -31,8 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,21 +131,7 @@ private fun ExternalControllerBindingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = callbacks::onBack) {
-                        Icon(
-                            TablerIcons.ArrowLeft,
-                            stringResource(androidx.appcompat.R.string.abc_action_bar_up_description)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
+            DetailHeader(title, callbacks::onBack)
         }
     ) { padding ->
         if (state.items.isEmpty()) {

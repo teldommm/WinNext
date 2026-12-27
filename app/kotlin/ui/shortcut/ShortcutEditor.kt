@@ -2,7 +2,7 @@
 
 package ui.shortcut
 
-import androidx.compose.ui.text.font.FontWeight
+import ui.shell.DetailHeader
 import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.content.Intent
@@ -11,13 +11,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -31,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import components.content.ContentsManager
@@ -68,7 +63,6 @@ import ui.settings.installRuntimeComponent
 import ui.settings.loadSettingsCatalog
 import ui.settings.loadWineRuntimeOptions
 import ui.theme.CategoryNavEntry
-import ui.theme.TablerIcons
 import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
@@ -106,7 +100,7 @@ internal fun ShortcutEditor(
     state: ShortcutEditorState,
     onShortcutsChanged: () -> Unit,
     close: () -> Unit,
-    onMoved: ((String) -> Unit)? = null
+    onMoved: ((Shortcut) -> Unit)? = null
 ) {
     val context: android.content.Context = activity
     val dialogView = LocalView.current
@@ -296,7 +290,7 @@ internal fun ShortcutEditor(
         onShortcutsChanged()
         close()
         WinToast.show(context, uiStr(R.string.ui_moved_to, target.name), Toast.LENGTH_SHORT)
-        onMoved?.invoke(moved.path)
+        onMoved?.invoke(relocated)
     }
 
     var category by remember { mutableStateOf("General") }
@@ -307,14 +301,7 @@ internal fun ShortcutEditor(
         modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = ::closeEditor) { Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back), tint = MaterialTheme.colorScheme.onBackground) } },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
+            DetailHeader(state.name, ::closeEditor)
         }
     ) { padding ->
         EditorCategoryLayout(

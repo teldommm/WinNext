@@ -1,5 +1,7 @@
 package ui.filemanager
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import ui.uiStr
 import android.content.Intent
 import android.os.Environment
@@ -43,8 +45,8 @@ class FileManagerController(
     private class ClipboardEntry(val file: File, val move: Boolean)
 
     private lateinit var containerManager: ContainerManager
-    private var currentDir = downloadsOrPrimary()
-    private var currentDriveRoot = inferDriveRoot(currentDir)
+    private lateinit var currentDir: File
+    private lateinit var currentDriveRoot: File
     private var discoveredExternalStorageRoots: List<File>? = null
     private var clipboard: ClipboardEntry? = null
     private var tasks: ScreenTasks? = null
@@ -60,14 +62,25 @@ class FileManagerController(
         }
     }
 
-    fun refresh(directory: File?) {
-        containerManager = ContainerManager(activity)
-        val requested = directory?.takeIf(File::isDirectory)
-        if (requested != null || !currentDir.isDirectory) {
-            currentDir = requested ?: downloadsOrPrimary()
-            currentDriveRoot = inferDriveRoot(currentDir)
+    // Publish a complete snapshot on the UI thread. Leaving the route cancels
+    // the caller before a late directory scan can overwrite a newer selection.
+    suspend fun refresh(directory: File?) {
+        val previous = if (::currentDir.isInitialized) currentDir else null
+        val previousRoot = if (::currentDriveRoot.isInitialized) currentDriveRoot else null
+        val roots = discoveredExternalStorageRoots
+        val canPaste = clipboard != null
+        val manager = withContext(Dispatchers.IO) { ContainerManager(activity) }
+        val (dir, root, snapshot) = withContext(Dispatchers.IO) {
+            val requested = directory?.takeIf(File::isDirectory)
+            val dir = requested ?: previous?.takeIf(File::isDirectory) ?: downloadsOrPrimary()
+            val root = if (requested == null && dir == previous && previousRoot != null) previousRoot
+                else inferDriveRoot(dir)
+            Triple(dir, root, buildModel(dir, root, manager, roots, canPaste))
         }
-        pushState()
+        containerManager = manager
+        currentDir = dir
+        currentDriveRoot = root
+        model = snapshot
     }
 
     fun createCallbacks(): FileManagerCallbacks = object : FileManagerCallbacks {
@@ -91,10 +104,17 @@ class FileManagerController(
     }
 
     private fun pushState() {
-        if (tasks != null) model = buildModel()
+        if (tasks != null) model = buildModel(currentDir, currentDriveRoot, containerManager,
+            discoveredExternalStorageRoots, clipboard != null)
     }
 
-    private fun buildModel(): FileManagerModel {
+    private fun buildModel(
+        currentDir: File,
+        currentDriveRoot: File,
+        containerManager: ContainerManager,
+        roots: List<File>?,
+        canPaste: Boolean
+    ): FileManagerModel {
         val path = currentDir.absolutePath
         val normalized = canonicalPath(currentDriveRoot)
         val owner = if (normalized.endsWith(WINE_DRIVE_C)) containerManager.containers.firstOrNull {
@@ -128,20 +148,20 @@ class FileManagerController(
         val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = ::fileIconCachePath) else null
         val crumbs = directoryCrumbs(currentDir, currentDriveRoot)
         return FileManagerModel(
-            path, crumbs, entries, driveTitle, buildDriveOptions(owner?.name),
-            storageUsedText, storagePercent, clipboard != null && entries != null,
+            path, crumbs, entries, driveTitle, buildDriveOptions(owner?.name, currentDriveRoot, roots),
+            storageUsedText, storagePercent, canPaste && entries != null,
         )
     }
 
-    private fun buildDriveOptions(owner: String?): List<DriveOptionUiModel> = buildList {
+    private fun buildDriveOptions(owner: String?, currentDriveRoot: File, roots: List<File>?): List<DriveOptionUiModel> = buildList {
         val primary = Environment.getExternalStorageDirectory()
         add(DriveOptionUiModel("D", uiStr(R.string.ui_drive_d), uiStr(R.string.steam_ui_downloads), samePath(currentDriveRoot, primary)))
         add(DriveOptionUiModel("C", uiStr(R.string.ui_drive_c_label), owner ?: uiStr(R.string.ui_wine_system), owner != null))
         add(DriveOptionUiModel("Z", uiStr(R.string.ui_drive_z), uiStr(R.string.ui_rootfs), samePath(currentDriveRoot, imageFsDir)))
-        discoveredExternalStorageRoots?.forEach { external ->
+        roots?.forEach { external ->
             add(DriveOptionUiModel(external.absolutePath, uiStr(R.string.ui_external_storage), external.name, samePath(currentDriveRoot, external)))
         }
-        val scanHint = if (discoveredExternalStorageRoots == null) uiStr(R.string.ui_find_sd_card_or_usb_storage) else uiStr(R.string.ui_scan_again)
+        val scanHint = if (roots == null) uiStr(R.string.ui_find_sd_card_or_usb_storage) else uiStr(R.string.ui_scan_again)
         add(DriveOptionUiModel(DRIVE_OPTION_SCAN_ID, uiStr(R.string.ui_add_external_storage), scanHint, false))
     }
 

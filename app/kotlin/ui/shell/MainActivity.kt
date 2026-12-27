@@ -221,9 +221,8 @@ class MainActivity : AppCompatActivity() {
         shell.select(menuItemId)
     }
 
-    @JvmOverloads
-    fun openGameDetail(shortcutPath: String, preloaded: Shortcut? = null) {
-        mainShell?.pushDetail(ShellDetail.GameDetail(shortcutPath, preloaded))
+    fun openGameDetail(shortcut: Shortcut) {
+        mainShell?.pushDetail(ShellDetail.GameDetail(shortcut))
     }
 
     fun openFileManager(directory: File? = null) {
