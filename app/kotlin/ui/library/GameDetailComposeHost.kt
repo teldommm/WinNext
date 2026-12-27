@@ -310,7 +310,7 @@ internal fun ArtPlateButton(
         onClick = onClick,
         modifier = modifier.size(size),
         shape = WinZShapes.Medium,
-        color = fill.copy(alpha = 0.06f),
+        color = fill,
         contentColor = colors.onSurface,
         border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.16f))
     ) { Box(contentAlignment = Alignment.Center) { content() } }
