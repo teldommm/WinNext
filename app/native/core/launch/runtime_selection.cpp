@@ -171,7 +171,7 @@ std::array<std::string, 7> resolveTranslators(
     }
     return {
         launch::emulator32(arm64, selected(0)),
-        launch::asciiLower(launch::trim(saved64)) == "cross86" ? "Cross86" : "FEXCore",
+        launch::asciiLower(launch::trim(saved64)) == "cross86" ? "cross86" : "FEXCore",
         saved64.empty() ? "0" : "1",
         selected(2), selected(3), selected(4), selected(5)
     };

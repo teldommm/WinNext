@@ -61,7 +61,6 @@ import container.Container
 import graphics.GPUInformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.DefaultVersion
 import runtime.wine.WineInfo
 import runtime.wine.WineRuntimeGuard
 import runtime.wine.WineThemeManager
@@ -501,7 +500,7 @@ internal fun SettingMappedChoice(
 
 internal val emulator64Labels: Map<String, String> = linkedMapOf(
     Container.DEFAULT_EMULATOR to Container.DEFAULT_EMULATOR,
-    Container.EMULATOR_CROSS86 to ("Cross86 " + DefaultVersion.CROSS86)
+    Container.EMULATOR_CROSS86 to Container.EMULATOR_CROSS86
 )
 
 @Composable

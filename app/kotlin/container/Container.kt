@@ -389,7 +389,7 @@ class Container @JvmOverloads constructor(
         const val DEFAULT_AUDIO_DRIVER = AUDIO_ALSA_OBOE
         const val DEFAULT_EMULATOR = "FEXCore"
         const val EXTRA_EMULATOR64 = "emulator64"
-        const val EMULATOR_CROSS86 = "Cross86"
+        const val EMULATOR_CROSS86 = "cross86"
         const val DEFAULT_DXWRAPPER = "dxvk+vkd3d"
         const val DEFAULT_VKD3D_FEATURE_LEVEL = "Auto"
         const val DEFAULT_DDRAWRAPPER = "none"

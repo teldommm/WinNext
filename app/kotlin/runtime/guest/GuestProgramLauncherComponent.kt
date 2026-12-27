@@ -11,7 +11,6 @@ import container.Container
 import container.Shortcut
 import graphics.GPUInformation
 import platform.Callback
-import platform.DefaultVersion
 import runtime.EnvVars
 import runtime.LaunchEnvironment
 import runtime.RuntimeSelection
@@ -27,6 +26,7 @@ import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 class GuestProgramLauncherComponent(
     private val contentsManager: ContentsManager,
@@ -188,7 +188,7 @@ class GuestProgramLauncherComponent(
         val cross86 = translators.emulator64 == Container.EMULATOR_CROSS86
         val systemReg = File(prefix, "system.reg")
         if (!systemReg.isFile) {
-            if (usesCross86) throw IOException("Cross86 requires an initialized Wine prefix: $prefix")
+            if (usesCross86) throw IOException("cross86 requires an initialized Wine prefix: $prefix")
             return
         }
 
@@ -222,25 +222,34 @@ class GuestProgramLauncherComponent(
             translators.emulator64 == Container.EMULATOR_CROSS86
 
     private fun installCross86(system32: File) {
-        val version = DefaultVersion.CROSS86
+        val asset = "cross86/cross86.tzst"
+        val digest = MessageDigest.getInstance("SHA-256")
+        environment.context.assets.open(asset).use { input ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val version = digest.digest().joinToString("") { "%02x".format(it) }
         val marker = File(system32, ".winlite-cross86-version")
         val names = listOf("cross86-arm64ec.dll", "cross86-wow64.dll", "cross86-cache-service.exe")
         if (FileUtils.readString(marker) == version && names.all { File(system32, it).length() > 0 }) return
         val stage = Files.createTempDirectory(system32.toPath(), "cross86-").toFile()
         try {
-            val asset = "cross86/cross86-$version.tzst"
             val extracted = TarCompressorUtils.extractRegularAsset(
                 TarCompressorUtils.Type.ZSTD, environment.context, asset, stage,
             )
             if (!extracted || names.any { File(stage, it).length() == 0L }) {
-                throw IOException("Incomplete Cross86 package: $asset")
+                throw IOException("Incomplete cross86 package: $asset")
             }
             Files.deleteIfExists(marker.toPath())
             for (name in names) {
                 Files.move(File(stage, name).toPath(), File(system32, name).toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             }
-            if (!FileUtils.writeString(marker, version)) throw IOException("Cannot record Cross86 version")
+            if (!FileUtils.writeString(marker, version)) throw IOException("Cannot record cross86 version")
         } finally {
             stage.deleteRecursively()
         }

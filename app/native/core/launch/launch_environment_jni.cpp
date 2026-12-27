@@ -265,7 +265,7 @@ Java_runtime_LaunchEnvironment_nativeGuest(
         }
         if (arm64) {
             const UtfChars selected(env, emulator);
-            entries.put("HODLL", selected.view() == "Cross86" ? "cross86-wow64.dll" :
+            entries.put("HODLL", selected.view() == "cross86" ? "cross86-wow64.dll" :
                     selected.view() == "FEXCore" ? "libwow64fex.dll" : "wowbox64.dll");
         }
         return toJava(env, entries, &command);
