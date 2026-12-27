@@ -83,6 +83,8 @@ import ui.KeepLandscapeChromeHidden
 import ui.shell.MainActivity
 import ui.theme.OnArtwork
 import ui.theme.TablerIcons
+import ui.theme.ThemeManager
+import ui.theme.ThemeType
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
@@ -291,18 +293,26 @@ private fun LandscapeDetailMenu(items: List<DetailActionItem>, size: Dp) {
     }
 }
 
-// Round plate for a control that sits on the artwork (back, favorite). Same translucent look as the
-// selected Shortcuts / Containers chip, but always light-on-dark: the artwork under it is darkened
-// by a scrim in every theme, so the White theme's dark glyph would vanish.
 @Composable
-internal fun ArtPlateButton(onClick: () -> Unit, modifier: Modifier, size: Dp = 44.dp, content: @Composable () -> Unit) {
+internal fun ArtPlateButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    size: Dp = 44.dp,
+    content: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val fill = when (ThemeManager.currentTheme()) {
+        ThemeType.WHITE -> colors.surface
+        ThemeType.BLACK -> colors.surfaceVariant
+        ThemeType.AMOLED -> colors.background
+    }
     Surface(
         onClick = onClick,
         modifier = modifier.size(size),
         shape = WinZShapes.Medium,
-        color = OnArtwork.PlateFill,
-        contentColor = Color.White,
-        border = BorderStroke(1.dp, OnArtwork.PlateBorder)
+        color = fill.copy(alpha = 0.06f),
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.16f))
     ) { Box(contentAlignment = Alignment.Center) { content() } }
 }
 
@@ -586,7 +596,7 @@ private fun DetailStats(entries: List<StatEntry>, columns: Int, onArtwork: Boole
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (index > 0) {
-                                Box(Modifier.width(1.dp).height(34.dp).background(OnArtwork.PlateBorder))
+                                Box(Modifier.width(1.dp).height(34.dp).background(OnArtwork.StatsDivider))
                                 Spacer(Modifier.width(10.dp))
                             }
                             DetailStatContent(entry, labelColor, valueColor, 20.sp)

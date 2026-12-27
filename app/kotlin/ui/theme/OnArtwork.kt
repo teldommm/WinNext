@@ -2,10 +2,7 @@ package ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Colours for everything drawn on top of game artwork (Library pager, game page, launch screen,
-// cover tiles). Artwork is always darkened by a scrim first, in every theme, so these are fixed
-// light-on-dark values rather than theme colours. They used to be ~20 ad-hoc alphas spread over
-// the screens; values that were within a few percent of each other are merged here.
+// Fixed colours for content drawn directly on darkened game artwork.
 object OnArtwork {
     // Text
     val Text = Color.White
@@ -13,9 +10,8 @@ object OnArtwork {
     val TextTertiary = Color.White.copy(alpha = 0.62f)    // small caps captions (stat labels)
     val TextShadow = Color.Black.copy(alpha = 0.6f)
 
-    // Glass plates: back / favourite buttons, the game page's action tiles.
-    val PlateFill = Color.White.copy(alpha = 0.10f)
-    val PlateBorder = Color.White.copy(alpha = 0.16f)
+    // Separators between landscape game statistics.
+    val StatsDivider = Color.White.copy(alpha = 0.16f)
 
     // A secondary button on artwork ("View details" in the pager).
     val ButtonFill = Color.White.copy(alpha = 0.20f)
