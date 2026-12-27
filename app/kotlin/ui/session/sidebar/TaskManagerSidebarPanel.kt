@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -185,6 +186,28 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
     }
 }
 
+// Wine can host multiple services in one executable. Match the raw process name,
+// independent of startup mode and the display-only WOW64 suffix.
+private fun fallbackProcessIcon(rawName: String): ImageVector {
+    val executable = rawName.substringAfterLast('\\').substringAfterLast('/').lowercase()
+    return when (executable) {
+        "start.exe" -> TablerIcons.PlayerPlay
+        "winedevice.exe" -> TablerIcons.Cpu
+        "plugplay.exe" -> TablerIcons.Plug
+        "rpcss.exe" -> TablerIcons.Network
+        "explorer.exe", "winefile.exe", "wfm.exe" -> TablerIcons.Folder
+        "wineboot.exe" -> TablerIcons.Power
+        "conhost.exe", "cmd.exe", "wineconsole.exe" -> TablerIcons.Terminal
+        "spoolsv.exe" -> TablerIcons.Printer
+        "msiexec.exe", "winemsibuilder.exe" -> TablerIcons.Package
+        "taskhost.exe", "taskhostw.exe", "taskmgr.exe" -> TablerIcons.ListDetails
+        "services.exe", "svchost.exe", "winhandler.exe", "dllhost.exe", "termsv.exe",
+        "winmgmt.exe", "wuauserv.exe", "presentationfontcache.exe",
+        "cross86-cache-service.exe", "wineserver", "wineserver.exe" -> TablerIcons.Settings
+        else -> TablerIcons.AppWindow
+    }
+}
+
 @Composable
 private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, running: Boolean) {
     var menuExpanded by remember(running) { mutableStateOf(false) }
@@ -211,7 +234,7 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
             )
         } else {
             Icon(
-                imageVector = TablerIcons.Apps,
+                imageVector = remember(row.rawName) { fallbackProcessIcon(row.rawName) },
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant

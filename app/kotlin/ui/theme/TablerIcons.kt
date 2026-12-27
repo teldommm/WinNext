@@ -192,6 +192,45 @@ object TablerIcons {
             "M17 4 l0 6")
     }
 
+    val AppWindow: ImageVector by lazy {
+        icon("AppWindow",
+            "M3 6 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 h-14 a2 2 0 0 1 -2 -2 Z",
+            "M3 9 h18",
+            "M6 6.5 h0.01",
+            "M9 6.5 h0.01")
+    }
+
+    val Plug: ImageVector by lazy {
+        icon("Plug",
+            "M9 3 v5",
+            "M15 3 v5",
+            "M5 8 h14",
+            "M6 8 v3 a6 6 0 0 0 12 0 v-3",
+            "M12 17 v4")
+    }
+
+    val Power: ImageVector by lazy {
+        icon("Power",
+            "M12 3 v9",
+            "M7 5 a9 9 0 1 0 10 0")
+    }
+
+    val Printer: ImageVector by lazy {
+        icon("Printer",
+            "M7 8 v-5 h10 v5",
+            "M7 17 h-2 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-2",
+            "M7 14 h10 v7 h-10 Z",
+            "M17 11 h0.01")
+    }
+
+    val Package: ImageVector by lazy {
+        icon("Package",
+            "M12 3 l9 5 v8 l-9 5 l-9 -5 v-8 Z",
+            "M3 8 l9 5 l9 -5",
+            "M12 13 v8",
+            "M7.5 5.5 l9 5")
+    }
+
     val LayoutGrid: ImageVector by lazy {
         icon("LayoutGrid",
             "M4 5 a1 1 0 0 1 1 -1 h4 a1 1 0 0 1 1 1 v4 a1 1 0 0 1 -1 1 h-4 a1 1 0 0 1 -1 -1 l0 -4",
