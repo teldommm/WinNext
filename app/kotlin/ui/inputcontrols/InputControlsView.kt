@@ -12,7 +12,6 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Point
-import android.graphics.Rect
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -242,10 +241,6 @@ class InputControlsView(context: Context) : View(context), SessionInput {
             return null
         }
         return if (profileScope || element === selectedElement) appearanceDraftColor else null
-    }
-
-    fun invalidateElement(rect: Rect?) {
-        if (rect == null) invalidate() else invalidate(rect.left, rect.top, rect.right, rect.bottom)
     }
 
     @Synchronized

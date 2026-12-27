@@ -694,7 +694,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
     }
 
     fun toggleFullscreen() {
-        Handler().postDelayed(::refreshTransform, UPDATE_FORM_DELAYED_TIME)
+        longPressHandler.postDelayed(::refreshTransform, UPDATE_FORM_DELAYED_TIME)
     }
 
     fun setMouseEnabled(enabled: Boolean) {

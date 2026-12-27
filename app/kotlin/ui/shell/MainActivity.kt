@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -97,8 +96,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.main_activity)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
 
         val userDataDir = File(AppDefaults.DEFAULT_USER_DATA_PATH)
         if (!userDataDir.exists()) userDataDir.mkdirs()

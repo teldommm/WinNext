@@ -3,6 +3,7 @@ package ui.onboarding
 import ui.uiStr
 import android.Manifest
 import android.content.Context
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -91,10 +92,9 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
     override fun isAlive(): Boolean = !isFinishing
     override fun close() = finish()
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_ALL_FILES) continuePermissionFlow()
-    }
+    private val allFilesPermission = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { continuePermissionFlow() }
 
     private fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
@@ -117,7 +117,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
     private fun continuePermissionFlow() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
-            startActivityForResult(intent, REQUEST_ALL_FILES)
+            allFilesPermission.launch(intent)
             return
         }
         if (Build.VERSION.SDK_INT >= 33 && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
@@ -236,8 +236,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
             .putBoolean(PREF_ONBOARDING_COMPLETE, true)
             .putString(PREF_INITIAL_WINE, selectedInitialWine.orEmpty())
             .apply()
-        startActivity(Intent(this, MainActivity::class.java))
-        overridePendingTransition(0, 0)
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         finish()
     }
 
@@ -251,6 +250,5 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
         private const val PREF_INITIAL_WINE = "winz_initial_wine_version"
         private const val REQUEST_STORAGE = 820
         private const val REQUEST_NOTIFICATIONS = 821
-        private const val REQUEST_ALL_FILES = 823
     }
 }

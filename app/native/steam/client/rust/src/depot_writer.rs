@@ -471,7 +471,6 @@ struct FetchScheduler {
     server_host: Vec<usize>,
     /// one semaphore per distinct host, each with `per_host_cap` permits.
     host_sems: Vec<Arc<Semaphore>>,
-    host_count: usize,
     dispatch_counter: u64,
 }
 
@@ -499,7 +498,6 @@ impl FetchScheduler {
             health: servers.iter().map(|_| ServerHealth::default()).collect(),
             server_host,
             host_sems,
-            host_count: host_keys.len().max(1),
             dispatch_counter: 0,
         }
     }
@@ -3045,7 +3043,7 @@ mod tests {
         // Two directory entries share hostA; hostB is separate → 2 distinct hosts, per-host cap 2.
         let servers = vec![srv("hostA"), srv("hostA"), srv("hostB")];
         let mut sched = FetchScheduler::new(&servers, 2);
-        assert_eq!(sched.host_count, 2);
+        assert_eq!(sched.host_sems.len(), 2);
         let now = Instant::now();
         // Exhaust hostA's shared 2 permits (servers 0 and 1 map to the same semaphore).
         let p1 = sched.host_sem(0).clone().try_acquire_owned().unwrap();

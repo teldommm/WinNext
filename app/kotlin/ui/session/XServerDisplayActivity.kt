@@ -16,6 +16,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.util.DisplayMetrics
+import android.view.Display
+import androidx.activity.addCallback
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
@@ -197,6 +202,7 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) { handleSessionBack() }
         AppUtils.hideSystemUI(this)
         AppUtils.keepScreenOn(this)
         setContentView(R.layout.xserver_display_activity)
@@ -210,7 +216,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 window.attributes = attributes
             }
         } else {
-            windowManager.defaultDisplay.refreshRate
+            sessionDisplay().refreshRate
         }
         handler = Handler(Looper.getMainLooper())
 
@@ -389,7 +395,11 @@ class XServerDisplayActivity : AppCompatActivity() {
     }
 
     private fun configureDrawer(drawer: DrawerLayout) {
-        drawer.setOnApplyWindowInsetsListener { _, insets -> insets.replaceSystemWindowInsets(0, 0, 0, 0) }
+        ViewCompat.setOnApplyWindowInsetsListener(drawer) { _, insets ->
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .build()
+        }
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         drawer.setDrawerElevation(0f)
         drawer.setScrimColor(0x52000000)
@@ -446,8 +456,14 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
     }
 
+    private fun sessionDisplay(): Display {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return checkNotNull(display)
+        @Suppress("DEPRECATION")
+        return windowManager.defaultDisplay
+    }
+
     private fun pickHighestRefreshRate(): Float {
-        val rate = windowManager.defaultDisplay.supportedModes.maxOfOrNull { it.refreshRate } ?: 0f
+        val rate = sessionDisplay().supportedModes.maxOfOrNull { it.refreshRate } ?: 0f
         Log.d(TAG, "Picking refresh rate $rate")
         return rate
     }
@@ -575,7 +591,13 @@ class XServerDisplayActivity : AppCompatActivity() {
             finishAndRemoveTask()
         } else {
             val tasks = getSystemService(ActivityManager::class.java)?.appTasks.orEmpty()
-            if (tasks.any { it.taskInfo.let { info -> info.id == taskId && info.baseActivity?.packageName == packageName } }) {
+            val ownsTask = tasks.any { task ->
+                val info = task.taskInfo
+                @Suppress("DEPRECATION")
+                val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else info.id
+                id == taskId && info.baseActivity?.packageName == packageName
+            }
+            if (ownsTask) {
                 moveTaskToBack(true)
             }
             finish()
@@ -725,7 +747,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    override fun onBackPressed() {
+    private fun handleSessionBack() {
         val editor = controlsEditor
         if (editor != null) {
             if (!editor.dismissSettings()) closeInGameControlsEditor()
@@ -1354,10 +1376,17 @@ class XServerDisplayActivity : AppCompatActivity() {
     private fun autoTextureLodBias(server: XServer): Float {
         if (!sessionGraphics.isConfiguredUpscalerEnabled()) return 0f
         return try {
-            val metrics = DisplayMetrics()
-            windowManager.defaultDisplay.getRealMetrics(metrics)
+            val (width, height) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bounds = windowManager.maximumWindowMetrics.bounds
+                bounds.width() to bounds.height()
+            } else {
+                val metrics = DisplayMetrics()
+                @Suppress("DEPRECATION")
+                sessionDisplay().getRealMetrics(metrics)
+                metrics.widthPixels to metrics.heightPixels
+            }
             DXVKConfig.autoLodBias(server.screenInfo.width.toInt(), server.screenInfo.height.toInt(),
-                metrics.widthPixels, metrics.heightPixels)
+                width, height)
         } catch (_: Exception) {
             0f
         }
@@ -1489,7 +1518,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         if (ExternalController.isBlockedControllerKeyEvent(event)) return true
         if (panelOwnsInput || isSidebarOpen()) {
             if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) onBackPressed()
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) onBackPressedDispatcher.onBackPressed()
                 return true
             }
             return super.dispatchKeyEvent(event)

@@ -3,6 +3,7 @@
 #include "agent_channel.h"
 #include "agent_friends.h"
 #include "clean_shutdown.h"
+#include "load_proc.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -171,45 +172,6 @@ static uint64_t env_u64(const char* name) {
     return (uint64_t) _strtoui64(v, NULL, 10);
 }
 
-static int b64url_val(unsigned char c) {
-    if (c >= 'A' && c <= 'Z') return c - 'A';
-    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
-    if (c >= '0' && c <= '9') return c - '0' + 52;
-    if (c == '-') return 62;
-    if (c == '_') return 63;
-    return -1;
-}
-
-static void log_token_claims(const char* token) {
-    if (!token || !*token) { log_line("[winlite-launcher] token: (empty)"); return; }
-    const char* dot1 = strchr(token, '.');
-    if (!dot1) { log_line("[winlite-launcher] token: not a JWT (no '.')"); return; }
-    const char* dot2 = strchr(dot1 + 1, '.');
-    if (!dot2) { log_line("[winlite-launcher] token: not a JWT (one '.')"); return; }
-    size_t seglen = (size_t)(dot2 - (dot1 + 1));
-    if (seglen == 0 || seglen > 2000) {
-        log_line("[winlite-launcher] token: payload segment size unusable (%zu)", seglen);
-        return;
-    }
-    char out[1536];
-    size_t op = 0;
-    uint32_t acc = 0;
-    int bits = 0;
-    for (size_t i = 0; i < seglen && op < sizeof(out) - 1; ++i) {
-        unsigned char c = (unsigned char) (dot1 + 1)[i];
-        int v = b64url_val(c);
-        if (v < 0) continue;
-        acc = (acc << 6) | (uint32_t) v;
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            out[op++] = (char)((acc >> bits) & 0xFF);
-        }
-    }
-    out[op] = '\0';
-    log_line("[winlite-launcher] token JWT payload: %s", out);
-}
-
 static void seed_active_process_registry(uint32_t our_pid, uint32_t steam_account_id) {
     HKEY h = NULL;
     LONG rc = RegCreateKeyExA(HKEY_CURRENT_USER,
@@ -221,7 +183,6 @@ static void seed_active_process_registry(uint32_t our_pid, uint32_t steam_accoun
     }
     const char* clientDll   = "C:\\Program Files (x86)\\Steam\\steamclient.dll";
     const char* clientDll64 = "C:\\Program Files (x86)\\Steam\\steamclient64.dll";
-    const char* installPath = "C:\\Program Files (x86)\\Steam";
     DWORD universe = 1;  // k_EUniversePublic
     DWORD pid_dw = (DWORD) our_pid;
     DWORD active_user = (DWORD) steam_account_id;
@@ -1912,11 +1873,6 @@ static std::vector<std::filesystem::path> collect_redist_installers(const std::f
     return out;
 }
 
-static bool marker_has_path(const std::string& line) {
-    DWORD attr = GetFileAttributesA(line.c_str());
-    return attr != INVALID_FILE_ATTRIBUTES;
-}
-
 static bool load_installed_redists(std::vector<std::string>& lines) {
     FILE* f = fopen(kRedistsMarkerPath, "r");
     if (!f) return false;
@@ -2179,9 +2135,9 @@ static bool file_exists_plain(const std::string& path) {
 static bool file_exists_unredirected(const std::string& path) {
     HMODULE k32 = GetModuleHandleA("kernel32.dll");
     Wow64DisableFsRedirFn disable = k32
-        ? (Wow64DisableFsRedirFn) GetProcAddress(k32, "Wow64DisableWow64FsRedirection") : NULL;
+        ? load_proc<Wow64DisableFsRedirFn>(k32, "Wow64DisableWow64FsRedirection") : NULL;
     Wow64RevertFsRedirFn revert = k32
-        ? (Wow64RevertFsRedirFn) GetProcAddress(k32, "Wow64RevertWow64FsRedirection") : NULL;
+        ? load_proc<Wow64RevertFsRedirFn>(k32, "Wow64RevertWow64FsRedirection") : NULL;
     PVOID old = NULL;
     bool disabled = disable && revert && disable(&old);
     bool exists = file_exists_plain(path);
@@ -2829,17 +2785,17 @@ int main(int argc, char** argv) {
     }
 
     CreateInterfaceFn createInterface =
-        (CreateInterfaceFn) GetProcAddress(lsc, "CreateInterface");
+        load_proc<CreateInterfaceFn>(lsc, "CreateInterface");
     Steam_CreateGlobalUser_fn createGlobalUser =
-        (Steam_CreateGlobalUser_fn) GetProcAddress(lsc, "Steam_CreateGlobalUser");
+        load_proc<Steam_CreateGlobalUser_fn>(lsc, "Steam_CreateGlobalUser");
     Steam_BLoggedOn_fn bLoggedOn =
-        (Steam_BLoggedOn_fn) GetProcAddress(lsc, "Steam_BLoggedOn");
+        load_proc<Steam_BLoggedOn_fn>(lsc, "Steam_BLoggedOn");
     Steam_BGetCallback_fn bGetCallback =
-        (Steam_BGetCallback_fn) GetProcAddress(lsc, "Steam_BGetCallback");
+        load_proc<Steam_BGetCallback_fn>(lsc, "Steam_BGetCallback");
     Steam_FreeLastCallback_fn freeLastCallback =
-        (Steam_FreeLastCallback_fn) GetProcAddress(lsc, "Steam_FreeLastCallback");
+        load_proc<Steam_FreeLastCallback_fn>(lsc, "Steam_FreeLastCallback");
     Breakpad_SteamSetAppID_fn breakpadSetAppId =
-        (Breakpad_SteamSetAppID_fn) GetProcAddress(lsc, "Breakpad_SteamSetAppID");
+        load_proc<Breakpad_SteamSetAppID_fn>(lsc, "Breakpad_SteamSetAppID");
 
     log_line("[winlite-launcher] exports CreateInterface=%p CreateGlobalUser=%p "
              "BLoggedOn=%p BGetCallback=%p FreeLastCallback=%p Breakpad=%p",

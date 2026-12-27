@@ -26,7 +26,6 @@ import org.json.JSONObject
 import runtime.guest.MouseEventFlags
 import ui.inputcontrols.InputControlsView
 import kotlin.math.abs
-import kotlin.math.ceil
 
 class ControlElement(private val inputControlsView: InputControlsView) {
     enum class Type {
@@ -467,18 +466,6 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         if (inputControlsView.isAppearancePreview) inputControlsView.isAppearancePreviewPressed(this)
         else isSelected || currentPointerId != -1
 
-    private fun invalidateSelf() {
-        val rect = boundingBox
-        var pad = maxOf(4, inputControlsView.snappingSize * 2)
-        if (type == Type.STICK) {
-            val thumbRadius = rect.height() * 0.5f * STICK_THUMB_RADIUS_RATIO
-            pad = maxOf(pad, ceil(thumbRadius + outlineWidth() * 0.5f).toInt() + 1)
-        }
-        inputControlsView.invalidateElement(
-            Rect(rect.left - pad, rect.top - pad, rect.right + pad, rect.bottom + pad)
-        )
-    }
-
     private fun setupPaint(paint: Paint, style: Paint.Style, color: Int, strokeWidth: Float = 0f) {
         paint.style = style
         paint.color = color
@@ -816,7 +803,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
     fun handleTouchDown(pointerId: Int, x: Float, y: Float): Boolean {
         if (currentPointerId != -1 || !containsPoint(x, y)) return false
         currentPointerId = pointerId
-        invalidateSelf()
+        inputControlsView.invalidate()
         when (type) {
             Type.BUTTON -> {
                 if (isMouseMoveMode) {
@@ -833,11 +820,11 @@ class ControlElement(private val inputControlsView: InputControlsView) {
                     trackpadMotion.begin(SystemClock.uptimeMillis())
                     resetTrackpadVelocity()
                 }
-                invalidateSelf()
+                inputControlsView.invalidate()
                 return handleTouchMove(pointerId, x, y)
             }
         }
-        invalidateSelf()
+        inputControlsView.invalidate()
         return true
     }
 
@@ -921,7 +908,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
             }
             Type.RANGE_BUTTON -> {
                 checkNotNull(scroller).handleTouchMove(x, y)
-                invalidateSelf()
+                inputControlsView.invalidate()
             }
             Type.STICK -> moveStick(x, y)
             Type.TRACKPAD -> moveTrackpad(x, y)
@@ -968,7 +955,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
                 states[index] = state
             }
         }
-        if (redraw) invalidateSelf()
+        if (redraw) inputControlsView.invalidate()
     }
 
     private fun moveTrackpad(x: Float, y: Float) {
@@ -1059,7 +1046,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         if (newDirection) {
             inputControlsView.playTouchHaptic(if (hadDirection) TouchHaptics.TICK else TouchHaptics.PRESS)
         }
-        if (changed) invalidateSelf()
+        if (changed) inputControlsView.invalidate()
     }
 
     fun handleTouchUp(pointerId: Int): Boolean = finishTouch(pointerId, false)
@@ -1074,7 +1061,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         if (type == Type.BUTTON && isSelected) {
             setButtonBindingsActive(false)
             isSelected = false
-            invalidateSelf()
+            inputControlsView.invalidate()
         }
     }
 
@@ -1082,7 +1069,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
         if (pointerId != currentPointerId) return false
         if (type == Type.BUTTON) finishButtonTouch(cancelled) else finishDirectionalTouch(cancelled)
         currentPointerId = -1
-        invalidateSelf()
+        inputControlsView.invalidate()
         return true
     }
 
@@ -1092,7 +1079,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
             isMouseMoveMode -> {
                 val action = if (cancelled) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
                 inputControlsView.touchpadView?.mouseMove(0f, 0f, action)
-                invalidateSelf()
+                inputControlsView.invalidate()
             }
             cancelled -> {
                 if (!isSelected) setButtonBindingsActive(false)
@@ -1102,13 +1089,13 @@ class ControlElement(private val inputControlsView: InputControlsView) {
                 isSelected = System.currentTimeMillis() - pressedAt > BUTTON_MIN_TIME_TO_KEEP_PRESSED
                 if (!isSelected) setButtonBindingsActive(false)
                 touchTime = null
-                invalidateSelf()
+                inputControlsView.invalidate()
             }
             !isToggleSwitch || isSelected -> setButtonBindingsActive(false)
         }
         if (!cancelled && !isMouseMoveMode && isToggleSwitch) {
             isSelected = !isSelected
-            invalidateSelf()
+            inputControlsView.invalidate()
         }
     }
 
@@ -1148,7 +1135,7 @@ class ControlElement(private val inputControlsView: InputControlsView) {
                     inputControlsView.removeCallbacks(anchorTick)
                     anchorTickScheduled = false
                 }
-                invalidateSelf()
+                inputControlsView.invalidate()
             }
             else -> Unit
         }

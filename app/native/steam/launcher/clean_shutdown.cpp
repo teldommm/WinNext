@@ -1,4 +1,5 @@
 #include "clean_shutdown.h"
+#include "load_proc.h"
 
 #include <windows.h>
 #include <tlhelp32.h>
@@ -135,8 +136,7 @@ bool process_image_path(DWORD pid, char* out, DWORD outSize) {
         resolved = true;
         HMODULE k32 = ::GetModuleHandleA("kernel32.dll");
         if (k32) {
-            queryImageName = reinterpret_cast<QueryFullProcessImageNameA_fn>(
-                ::GetProcAddress(k32, "QueryFullProcessImageNameA"));
+            queryImageName = load_proc<QueryFullProcessImageNameA_fn>(k32, "QueryFullProcessImageNameA");
         }
     }
     if (!queryImageName) return false;
@@ -489,18 +489,12 @@ extern "C" void winlite_launcher_arm_clean_shutdown(void* hSteamClient, int pipe
 
     HMODULE h = reinterpret_cast<HMODULE>(hSteamClient);
     if (h) {
-        g_logoff = reinterpret_cast<Steam_LogOff_fn>(
-            ::GetProcAddress(h, "Steam_LogOff"));
-        g_release_user = reinterpret_cast<Steam_ReleaseUser_fn>(
-            ::GetProcAddress(h, "Steam_ReleaseUser"));
-        g_release_pipe = reinterpret_cast<Steam_BReleaseSteamPipe_fn>(
-            ::GetProcAddress(h, "Steam_BReleaseSteamPipe"));
-        g_bloggedon = reinterpret_cast<Steam_BLoggedOn_fn>(
-            ::GetProcAddress(h, "Steam_BLoggedOn"));
-        g_bgetcallback = reinterpret_cast<Steam_BGetCallback_fn>(
-            ::GetProcAddress(h, "Steam_BGetCallback"));
-        g_freelastcallback = reinterpret_cast<Steam_FreeLastCallback_fn>(
-            ::GetProcAddress(h, "Steam_FreeLastCallback"));
+        g_logoff = load_proc<Steam_LogOff_fn>(h, "Steam_LogOff");
+        g_release_user = load_proc<Steam_ReleaseUser_fn>(h, "Steam_ReleaseUser");
+        g_release_pipe = load_proc<Steam_BReleaseSteamPipe_fn>(h, "Steam_BReleaseSteamPipe");
+        g_bloggedon = load_proc<Steam_BLoggedOn_fn>(h, "Steam_BLoggedOn");
+        g_bgetcallback = load_proc<Steam_BGetCallback_fn>(h, "Steam_BGetCallback");
+        g_freelastcallback = load_proc<Steam_FreeLastCallback_fn>(h, "Steam_FreeLastCallback");
     }
 
     char buf[256];

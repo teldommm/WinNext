@@ -199,6 +199,7 @@ class WinHandler(
             }
             if (ids?.size == 1) manager.getVibrator(ids[0]) else null
         } else {
+            @Suppress("DEPRECATION") // InputDevice.vibratorManager requires API 31.
             device.vibrator
         }
         if (vibrator != null && vibrator.hasVibrator()) {

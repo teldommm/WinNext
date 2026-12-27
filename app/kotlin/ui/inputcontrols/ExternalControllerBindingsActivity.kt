@@ -1,12 +1,10 @@
 package ui.inputcontrols
 
-import ui.theme.ThemeManager
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.appcompat.app.AppCompatActivity
-import app.resources.R
 import input.controls.Binding
 import input.controls.ControlsProfile
 import input.controls.InputControlsManager
@@ -180,8 +178,6 @@ class ExternalControllerBindingsActivity : AppCompatActivity() {
         }
 
     override fun finish() {
-        super.finish()
-        if (ThemeManager.reducedMotion) overridePendingTransition(0, 0)
-        else overridePendingTransition(R.anim.shared_axis_pop_enter, R.anim.shared_axis_pop_exit)
+        finishWithControlsTransition { super.finish() }
     }
 }

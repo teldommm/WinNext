@@ -11,6 +11,7 @@
 #include "fakeinput_wait.h"
 
 #include <fcntl.h>
+#include <limits.h>
 #include <dirent.h>
 #include <stdio.h>
 #include <sys/resource.h>
@@ -575,12 +576,12 @@ EXPORT ssize_t write(int fd, const void *buf, size_t count) {
 
 EXPORT ssize_t writev(int fd, const struct iovec *iov, int iovcnt) {
   auto controller = controller_event(fd);
-  if (controller != nullptr) {
+  if (controller != nullptr && iovcnt > 0 && iovcnt <= IOV_MAX) {
     uint16_t slot = (uint16_t)get_event_number(controller->c_str());
     // Separate FF control events from regular input events.
     // FF events must not be written to the fake evdev file (see write() above).
-    struct iovec filtered[iovcnt];
-    int filtered_count = 0;
+    std::vector<iovec> filtered;
+    filtered.reserve(iovcnt);
     for (int i = 0; i < iovcnt; i++) {
       if (iov[i].iov_len == sizeof(struct input_event)) {
         const struct input_event *ev = (const struct input_event *)iov[i].iov_base;
@@ -588,11 +589,11 @@ EXPORT ssize_t writev(int fd, const struct iovec *iov, int iovcnt) {
         if (ev->type == EV_FF)
           continue;
       }
-      filtered[filtered_count++] = iov[i];
+      filtered.push_back(iov[i]);
     }
-    if (filtered_count == 0)
+    if (filtered.empty())
       return (ssize_t)(iovcnt * sizeof(struct input_event));
-    return syscall(SYS_writev, fd, filtered, filtered_count);
+    return syscall(SYS_writev, fd, filtered.data(), filtered.size());
   }
   return syscall(SYS_writev, fd, iov, iovcnt);
 }
