@@ -1,23 +1,21 @@
 package ui.session.sidebar
 
-import app.resources.R
-import ui.uiStr
-import androidx.preference.PreferenceManager
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import ui.components.SidebarPanelTitle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import ui.components.sidebarFieldShape
-import ui.settings.SettingMappedChoice
-import ui.theme.PreferencePercent
-import ui.theme.PreferenceToggle
+import androidx.compose.ui.unit.dp
+import androidx.preference.PreferenceManager
+import app.resources.R
+import ui.components.SidebarCard
+import ui.components.SidebarDropdownField
+import ui.components.SidebarGap
+import ui.components.SidebarPanelTitle
+import ui.components.SidebarSlider
+import ui.components.SidebarToggleRow
+import ui.uiStr
 import kotlin.math.roundToInt
 
 internal class PanelPreferences(context: Context) {
@@ -36,27 +34,47 @@ internal class PanelPreferences(context: Context) {
     fun Controls() {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             SidebarPanelTitle(uiStr(R.string.ui_game_panel))
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.clip(sidebarFieldShape())) {
-                    SettingMappedChoice(uiStr(R.string.ui_panel_position), if (left) "1" else "0", mapOf(
-                        "1" to uiStr(R.string.ui_left), "0" to uiStr(R.string.ui_right)
-                    )) { position ->
-                        val newLeft = position == "1"
-                        if (left != newLeft) {
-                            left = newLeft
-                            save("panelLeft", if (left) 1 else 0)
-                        }
+
+            SidebarCard {
+                SidebarDropdownField(
+                    caption = uiStr(R.string.ui_panel_position),
+                    options = listOf(uiStr(R.string.ui_left), uiStr(R.string.ui_right)),
+                    selectedIndex = if (left) 0 else 1,
+                    onSelect = { index ->
+                        left = index == 0
+                        save("panelLeft", if (left) 1 else 0)
                     }
-                }
-                PreferencePercent(uiStr(R.string.ui_panel_opacity), opacity, 65f..100f, { opacity = it },
-                    { save("panelOpacity", opacity.roundToInt()) })
-                Box(Modifier.clip(sidebarFieldShape())) {
-                    PreferenceToggle(uiStr(R.string.ui_edge_gesture), edge) { edge = it; save("panelEdge", if (it) 1 else 0) }
-                }
-                Box(Modifier.clip(sidebarFieldShape())) {
-                    PreferenceToggle(uiStr(R.string.ui_remember_last_tab), rememberTab) { rememberTab = it; save("panelRememberTab", if (it) 1 else 0) }
-                }
+                )
             }
+            SidebarGap()
+            SidebarCard {
+                SidebarSlider(
+                    label = uiStr(R.string.ui_panel_opacity),
+                    valueText = uiStr(R.string.ui_percent_value, opacity.roundToInt()),
+                    value = opacity,
+                    onValueChange = { opacity = it },
+                    onValueChangeFinished = { save("panelOpacity", opacity.roundToInt()) },
+                    valueRange = 65f..100f
+                )
+            }
+            SidebarGap()
+            SidebarToggleRow(
+                label = uiStr(R.string.ui_edge_gesture),
+                checked = edge,
+                onCheckedChange = {
+                    edge = it
+                    save("panelEdge", if (it) 1 else 0)
+                }
+            )
+            SidebarGap()
+            SidebarToggleRow(
+                label = uiStr(R.string.ui_remember_last_tab),
+                checked = rememberTab,
+                onCheckedChange = {
+                    rememberTab = it
+                    save("panelRememberTab", if (it) 1 else 0)
+                }
+            )
         }
     }
 }
