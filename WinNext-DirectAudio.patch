@@ -1,0 +1,49 @@
+--- a/app/kotlin/audio/direct/DirectAudioDriver.kt
++++ b/app/kotlin/audio/direct/DirectAudioDriver.kt
+@@ -8,7 +8,6 @@
+ import android.util.Log
+ import androidx.core.app.ActivityCompat
+ import androidx.core.content.ContextCompat
+-import components.ImageFs
+ import platform.util.StringUtils
+ import runtime.wine.WineInfo
+ import storage.FileUtils
+@@ -84,7 +83,7 @@
+      * layer holding an older (or the other major's) build is refreshed. Must run after the
+      * prefix is ready and before the registry names "directaudio".
+      */
+-    fun install(context: Context, imageFs: ImageFs, wineInfo: WineInfo?): Boolean {
++    fun install(context: Context, containerRoot: File, wineInfo: WineInfo?): Boolean {
+         val flavor = if (wineInfo == null || wineInfo.path.isNullOrEmpty()) null else flavorOf(wineInfo.identifier())
+         if (wineInfo == null || flavor == null) {
+             Log.e(TAG, "DirectAudio selected for unsupported Wine ${wineInfo?.identifier()}")
+@@ -97,14 +96,15 @@
+             Log.e(TAG, "failed to install ${flavor.bundle}", e)
+             return false
+         }
+-        return mirrorIntoPrefix(imageFs, wineLibDir)
++        return mirrorIntoPrefix(containerRoot, wineLibDir)
+     }
+ 
+     // mmdevapi loads the backend with LoadLibraryW("winedirectaudio.drv"), which searches the
+     // prefix (system32, and syswow64 for 32-bit guests) - not the Wine layer it was unpacked
+     // into. Stock backends are there from prefix creation; this one is not.
+-    private fun mirrorIntoPrefix(imageFs: ImageFs, wineLibDir: File): Boolean {
+-        val windowsDir = File(imageFs.rootDir, ImageFs.WINEPREFIX + "/drive_c/windows")
++    private fun mirrorIntoPrefix(containerRoot: File, wineLibDir: File): Boolean {
++        // NativeFiles.copy rejects the home/xuser symlink in the shared prefix path.
++        val windowsDir = File(containerRoot, ".wine/drive_c/windows")
+         val win64 = copyIfChanged(File(wineLibDir, "aarch64-windows/$DRV_NAME"), File(windowsDir, "system32/$DRV_NAME"))
+         val win32 = copyIfChanged(File(wineLibDir, "i386-windows/$DRV_NAME"), File(windowsDir, "syswow64/$DRV_NAME"))
+         return win64 && win32
+--- a/app/kotlin/runtime/GameLaunchPreparation.kt
++++ b/app/kotlin/runtime/GameLaunchPreparation.kt
+@@ -120,7 +120,7 @@
+                         ).prepare(preferences.getBoolean("use_dri3", true), lodBias, shortcut)
+                     }
+                     PreparationStep.DirectAudio -> {
+-                        if (!DirectAudioDriver.install(context, imageFs, wine)) {
++                        if (!DirectAudioDriver.install(context, requireNotNull(container.rootDir), wine)) {
+                             throw Failure(context.getString(R.string.ui_directaudio_install_failed),
+                                 IOException("Cannot install DirectAudio for ${wine.identifier()}"))
+                         }

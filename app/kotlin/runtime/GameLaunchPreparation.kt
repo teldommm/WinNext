@@ -120,7 +120,7 @@ internal class GameLaunchPreparation(
                         ).prepare(preferences.getBoolean("use_dri3", true), lodBias, shortcut)
                     }
                     PreparationStep.DirectAudio -> {
-                        if (!DirectAudioDriver.install(context, imageFs, wine)) {
+                        if (!DirectAudioDriver.install(context, requireNotNull(container.rootDir), wine)) {
                             throw Failure(context.getString(R.string.ui_directaudio_install_failed),
                                 IOException("Cannot install DirectAudio for ${wine.identifier()}"))
                         }
