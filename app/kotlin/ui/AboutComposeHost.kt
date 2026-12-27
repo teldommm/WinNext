@@ -7,53 +7,63 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.resources.R
 import ui.shell.MainActivity
 import ui.theme.DialogButtonTone
 import ui.theme.DialogScrimColor
+import ui.theme.RevealSection
+import ui.theme.TablerIcons
 import ui.theme.ThemedDialogDismissAction
 import ui.theme.ThemedDialogScrollBody
 import ui.theme.ThemedDialogSurface
-import ui.theme.ThemedDialogTitle
 import ui.theme.WinZMotion
 import ui.theme.WinZOverlayTheme
 import ui.theme.controlAccentColor
 import ui.theme.dividerColor
+import ui.toast.WinToast
 
 // Native bridge so any Java call site (nav-drawer "About" item, Settings row) shows
 // the exact same Compose content — a single implementation, no risk of desync.
@@ -138,54 +148,49 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
         drawable?.draw(canvas)
         bitmap.asImageBitmap()
     }
-    ThemedDialogSurface(cardWidth = 340.dp) {
+
+    ThemedDialogSurface(modifier = Modifier.heightIn(max = 600.dp), cardWidth = 340.dp) {
         ThemedDialogScrollBody {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(appIcon, null, Modifier.size(56.dp))
                 Spacer(Modifier.height(8.dp))
-                ThemedDialogTitle(stringResource(R.string.app_name), showDivider = false)
-                Text(linkText("winlator.org" to "https://www.winlator.org"))
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text(
                     uiStr(R.string.ui_version_with_name, stringResource(R.string.version), versionName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                AboutLink(R.string.ui_about_github, repository, centered = true)
             }
-
-            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = dividerColor())
-
-            Text(stringResource(R.string.credits_and_third_party_apps), fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(linkText(uiStr(R.string.ui_author_credit, stringResource(R.string.app_name)), uiStr(R.string.ui_fork) to "https://github.com/teldommm/WinNext", ")"))
-            Text(
-                linkText(
-                    uiStr(R.string.ui_winlator_ludashi_by_stevenmx_pipetto_crypto),
-                    uiStr(R.string.ui_fork) to "https://github.com/StevenMXZ/Winlator-Ludashi",
-                    ", ",
-                    uiStr(R.string.ui_fork) to "https://github.com/Pipetto-crypto/winlator",
-                    ")"
-                )
-            )
-            Text(linkText(uiStr(R.string.ui_termux_package), "github.com/termux/termux-package" to "https://github.com/termux/termux-packages", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_wine), "winehq.org" to "https://www.winehq.org", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_box64), "github.com/ptitSeb/box64" to "https://github.com/ptitSeb/box64", ")"))
-            Text(linkText(uiStr(R.string.ui_mesa_turnip_zink_wrapper), "github.com/xMeM/mesa" to "https://github.com/xMeM/mesa/tree/wrapper", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_dxvk), "github.com/doitsujin/dxvk" to "https://github.com/doitsujin/dxvk", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_vkd3d), "gitlab.winehq.org/wine/vkd3d" to "https://gitlab.winehq.org/wine/vkd3d", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_d8vk), "github.com/AlpyneDreams/d8vk" to "https://github.com/AlpyneDreams/d8vk", ")"))
-            Text(linkText(uiStr(R.string.ui_cnc_ddraw), "github.com/FunkyFr3sh/cnc-ddraw" to "https://github.com/FunkyFr3sh/cnc-ddraw", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_dxwrapper), "github.com/elishacloud/dxwrapper" to "https://github.com/elishacloud/dxwrapper", ")"))
-            Text(linkText(uiStr(R.string.ui_fex_emu), "github.com/FEX-Emu/FEX" to "https://github.com/FEX-Emu/FEX", ")"))
-            Text(linkText(uiStr(R.string.ui_credit_libadrenotools), "github.com/bylaws/libadrenotools" to "https://github.com/bylaws/libadrenotools", ")"))
-
-            Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.glibc_exp_edition), fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(linkText(uiStr(R.string.ui_longjunyu2_s), uiStr(R.string.ui_glibc_fork) to "https://github.com/longjunyu2/winlator/tree/use-glibc-instead-of-proot"))
-
+            HorizontalDivider(color = dividerColor())
+            AboutSection(R.string.ui_about_credits, TablerIcons.Users) {
+                AboutLink(R.string.ui_author_credit, repository)
+                AboutLink(R.string.ui_about_ludashi, "https://github.com/StevenMXZ/Winlator-Ludashi")
+                AboutLink(R.string.ui_about_pipetto, "https://github.com/Pipetto-crypto/winlator")
+            }
+            HorizontalDivider(color = dividerColor())
+            AboutSection(R.string.ui_about_projects, TablerIcons.Cube) {
+                AboutLink(R.string.ui_termux_package, "https://github.com/termux/termux-packages")
+                AboutLink(R.string.ui_credit_wine, "https://www.winehq.org")
+                AboutLink(R.string.ui_credit_box64, "https://github.com/ptitSeb/box64")
+                AboutLink(R.string.ui_mesa_turnip_zink_wrapper, "https://github.com/xMeM/mesa/tree/wrapper")
+                AboutLink(R.string.ui_credit_dxvk, "https://github.com/doitsujin/dxvk")
+                AboutLink(R.string.ui_credit_vkd3d, "https://gitlab.winehq.org/wine/vkd3d")
+                AboutLink(R.string.ui_credit_d8vk, "https://github.com/AlpyneDreams/d8vk")
+                AboutLink(R.string.ui_cnc_ddraw, "https://github.com/FunkyFr3sh/cnc-ddraw")
+                AboutLink(R.string.ui_credit_dxwrapper, "https://github.com/elishacloud/dxwrapper")
+                AboutLink(R.string.ui_fex_emu, "https://github.com/FEX-Emu/FEX")
+                AboutLink(R.string.ui_credit_libadrenotools, "https://github.com/bylaws/libadrenotools")
+            }
+            HorizontalDivider(color = dividerColor())
+            AboutSection(R.string.ui_about_based_on, TablerIcons.Layers) {
+                AboutLink(R.string.ui_about_winlator, "https://www.winlator.org")
+                AboutLink(R.string.ui_glibc_fork, "https://github.com/longjunyu2/winlator/tree/use-glibc-instead-of-proot")
+            }
         }
         Spacer(Modifier.height(16.dp))
         ThemedDialogDismissAction(
@@ -196,21 +201,59 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
     }
 }
 
+private const val repository = "https://github.com/teldommm/WinNext"
+
 @Composable
-private fun linkText(vararg parts: Any): AnnotatedString {
+private fun AboutSection(title: Int, icon: ImageVector, content: @Composable () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val angle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = WinZMotion.standard(),
+        label = "aboutSection"
+    )
+    val description = stringResource(if (expanded) R.string.ui_about_expanded else R.string.ui_about_collapsed)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .semantics { stateDescription = description }
+            .clickable(role = Role.Button) { expanded = !expanded }
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, Modifier.size(21.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Icon(TablerIcons.ChevronDown, null, Modifier.size(18.dp).rotate(angle))
+    }
+    RevealSection(visible = expanded, content = content)
+}
+
+@Composable
+private fun AboutLink(label: Int, url: String, centered: Boolean = false) {
+    val handler = LocalUriHandler.current
+    val context = LocalContext.current
     val accent = controlAccentColor()
-    return buildAnnotatedString {
-        for (part in parts) {
-            when (part) {
-                is Pair<*, *> -> {
-                    val label = part.first as String
-                    val url = part.second as String
-                    withLink(LinkAnnotation.Url(url, TextLinkStyles(style = SpanStyle(color = accent, textDecoration = TextDecoration.Underline)))) {
-                        append(label)
-                    }
+    Row(
+        (if (centered) Modifier else Modifier.fillMaxWidth())
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button) {
+                try {
+                    handler.openUri(url)
+                } catch (_: IllegalArgumentException) {
+                    WinToast.show(context, R.string.ui_about_open_failed)
                 }
-                else -> append(part.toString())
             }
-        }
+            .padding(start = if (centered) 10.dp else 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(label),
+            modifier = Modifier.weight(1f, fill = !centered),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (centered) accent else MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(TablerIcons.ExternalLink, null, Modifier.size(17.dp), tint = accent)
     }
 }

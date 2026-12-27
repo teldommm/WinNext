@@ -26,7 +26,16 @@
     <string name="cursor_speed">Cursor Speed</string>
     <string name="strict_shader_math">Strict Shader Math</string>
     <string name="duplicate">Duplicate</string>
-    <string name="credits_and_third_party_apps">Credits and Third-party apps</string>
+    <string name="ui_about_credits">Credits</string>
+    <string name="ui_about_projects">Third-party projects</string>
+    <string name="ui_about_based_on">Based on</string>
+    <string name="ui_about_github">GitHub</string>
+    <string name="ui_about_ludashi">Winlator Ludashi by StevenMX</string>
+    <string name="ui_about_pipetto">Winlator Ludashi by pipetto-crypto</string>
+    <string name="ui_about_winlator">Winlator</string>
+    <string name="ui_about_open_failed">Could not open link</string>
+    <string name="ui_about_expanded">Expanded</string>
+    <string name="ui_about_collapsed">Collapsed</string>
     <string name="loading">Loading…</string>
     <string name="press_any_button_on_your_controller">Press any button on your controller</string>
     <string name="bindings">bindings</string>
@@ -158,7 +167,6 @@
     <string name="vibration_slot">Slot %1$d</string>
 
     <string name="experimental">Experimental</string>
-    <string name="glibc_exp_edition">Based On</string>
     <string name="contents">Contents</string>
     <string name="installing_content">Installing Content…</string>
     <string name="description">Description</string>
@@ -265,7 +273,7 @@
     <string name="ui_artwork_error_detail">Artwork lookup failed (%1$s)</string>
     <string name="ui_artwork_removed">Artwork removed</string>
     <string name="ui_artwork_updated">Artwork updated</string>
-    <string name="ui_author_credit">%1$s by teldommm (</string>
+    <string name="ui_author_credit">WinNext by teldommm</string>
     <string name="ui_auto">Auto</string>
     <string name="ui_autotuner_profiled">Autotuner Profiled</string>
     <string name="ui_avg_ms">AVG ms</string>
@@ -330,7 +338,7 @@
     <string name="ui_cloud_library_too_large_for_one_sync">Cloud library too large for one sync</string>
     <string name="ui_cloud_size_mismatch_originals_preserved">Cloud size mismatch; originals preserved</string>
     <string name="ui_cloud_upload_failed_local_saves_kept">Cloud upload failed; local saves kept</string>
-    <string name="ui_cnc_ddraw">CNC DDraw (</string>
+    <string name="ui_cnc_ddraw">CNC DDraw</string>
     <string name="ui_command">Command</string>
     <string name="ui_compact_rows">Compact rows</string>
     <string name="ui_competitive">Competitive</string>
@@ -389,13 +397,13 @@
     <string name="ui_cover_tiles_and_posters">Cover (tiles and posters)</string>
     <string name="ui_cover_updated">Cover updated</string>
     <string name="ui_cpu">"CPU "</string>
-    <string name="ui_credit_box64">Box64 (</string>
-    <string name="ui_credit_d8vk">D8VK (</string>
-    <string name="ui_credit_dxvk">DXVK (</string>
-    <string name="ui_credit_dxwrapper">dxwrapper (</string>
-    <string name="ui_credit_libadrenotools">libadrenotools (</string>
-    <string name="ui_credit_vkd3d">VKD3D (</string>
-    <string name="ui_credit_wine">Wine (</string>
+    <string name="ui_credit_box64">Box64</string>
+    <string name="ui_credit_d8vk">D8VK</string>
+    <string name="ui_credit_dxvk">DXVK</string>
+    <string name="ui_credit_dxwrapper">dxwrapper</string>
+    <string name="ui_credit_libadrenotools">libadrenotools</string>
+    <string name="ui_credit_vkd3d">VKD3D</string>
+    <string name="ui_credit_wine">Wine</string>
     <string name="ui_curves">Curves</string>
     <string name="ui_custom_repository">Custom repository</string>
     <string name="ui_delete_component">Delete component?</string>
@@ -435,7 +443,7 @@
     <string name="ui_external_storage">External Storage</string>
     <string name="ui_failed_pics_batch_starting_at_id">Failed PICS %1$s batch starting at ID %2$s</string>
     <string name="ui_failed_to_add_shortcut">Failed to add shortcut.</string>
-    <string name="ui_fex_emu">FEX-Emu (</string>
+    <string name="ui_fex_emu">FEX-Emu</string>
     <string name="ui_file_conflict">File Conflict</string>
     <string name="ui_file_manager_paths_and_cover_art">File manager, paths and cover art</string>
     <string name="ui_file_sizes_changed_during_transfer">File sizes changed during transfer</string>
@@ -445,7 +453,6 @@
     <string name="ui_finishing_installation">%1$s: finishing installation…</string>
     <string name="ui_folder">Folder</string>
     <string name="ui_force">Force</string>
-    <string name="ui_fork">Fork</string>
     <string name="ui_fps_unit">FPS</string>
     <string name="ui_fps_value">%1$s FPS</string>
     <string name="ui_game_clarity">Game Clarity</string>
@@ -458,7 +465,7 @@
     <string name="ui_gamepad_api">Gamepad API</string>
     <string name="ui_gamepad_mouse">Gamepad + Mouse</string>
     <string name="ui_games_assigned_directly_to_this_profile_will">\n\nGames assigned directly to this profile (%1$s) will use their container settings.</string>
-    <string name="ui_glibc_fork">(GLIBC Fork)</string>
+    <string name="ui_glibc_fork">longjunyu2 — GLIBC Fork</string>
     <string name="ui_goldberg_extraction_failed">Goldberg extraction failed.</string>
     <string name="ui_goldberg_files_are_incomplete">Goldberg files are incomplete.</string>
     <string name="ui_gpu">"GPU "</string>
@@ -526,12 +533,11 @@
     <string name="ui_local_save_disappeared_during_preview">Local save disappeared during preview</string>
     <string name="ui_local_saves_changed_preview_again">Local saves changed; preview again</string>
     <string name="ui_logs_wine_debug_and_imagefs">Logs, Wine debug and ImageFS</string>
-    <string name="ui_longjunyu2_s">"longjunyu2\'s "</string>
     <string name="ui_manage_box64_and_fexcore_presets">Manage Box64, FEXCore and cross86 presets</string>
     <string name="ui_memory_gb">%1$.1f / %2$.1f GB</string>
     <string name="ui_memory_mb">%1$.0f / %2$.0f MB</string>
     <string name="ui_memory_usage">%1$s GB Used / %2$s Total</string>
-    <string name="ui_mesa_turnip_zink_wrapper">Mesa (Turnip/Zink/Wrapper) (</string>
+    <string name="ui_mesa_turnip_zink_wrapper">Mesa (Turnip/Zink/Wrapper)</string>
     <string name="ui_message_not_sent">Message not sent</string>
     <string name="ui_midi_soundfonts">MIDI SoundFonts</string>
     <string name="ui_missing_depot_list_for_package">Missing depot list for package %1$s</string>
@@ -700,7 +706,7 @@
     <string name="ui_sync_exceeded_five_minutes_retry_remaining_files">Sync exceeded five minutes; retry remaining files</string>
     <string name="ui_tasks">Tasks</string>
     <string name="ui_technicolor">Technicolor</string>
-    <string name="ui_termux_package">Termux Package(</string>
+    <string name="ui_termux_package">Termux Package</string>
     <string name="ui_the_bundled_proton_files_will_be_removed">The bundled Proton files will be removed. You can install them again later.</string>
     <string name="ui_the_component_list_is_not_valid_json">The component list is not valid JSON</string>
     <string name="ui_the_destination_already_exists">The destination \"%1$s\" already exists.</string>
@@ -762,7 +768,6 @@
     <string name="ui_wait_for_the_steam_connection_before_signing">Wait for the Steam connection before signing in</string>
     <string name="ui_wine_proton_category">Wine &amp; Proton</string>
     <string name="ui_wine_system">Wine System</string>
-    <string name="ui_winlator_ludashi_by_stevenmx_pipetto_crypto">Winlator Ludashi by StevenMX, pipetto-crypto (</string>
     <string name="ui_wrapper_pipeline_cache">Wrapper pipeline cache</string>
     <string name="ui_xinput">XInput</string>
     <string name="ui_xserver_input_midi_and_experimental_features">XServer, input, MIDI and experimental features</string>

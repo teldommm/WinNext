@@ -192,6 +192,13 @@ object TablerIcons {
             "M17 4 l0 6")
     }
 
+    val ExternalLink: ImageVector by lazy {
+        icon("ExternalLink",
+            "M12 6 h-6 a2 2 0 0 0 -2 2 v10 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 v-6",
+            "M15 4 h5 v5",
+            "M20 4 l-9 9")
+    }
+
     val AppWindow: ImageVector by lazy {
         icon("AppWindow",
             "M3 6 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 h-14 a2 2 0 0 1 -2 -2 Z",
