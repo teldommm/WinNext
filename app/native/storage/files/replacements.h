@@ -2,20 +2,52 @@
 #include "native_io.h"
 
 namespace files {
-// Retain the previous inode until the whole batch succeeds. All directory
+// Retain the previous file until the whole batch succeeds. All directory
 // descriptors are borrowed and must outlive the transaction.
 class Replacements {
     struct Undo { int dir; string name, saved; };
     std::vector<Undo> undo;
     bool done{};
+    // Some Android filesystems deny hard links even inside the app's store.
+    // Keep the live name readable until the new file is ready to replace it.
+    static void copyPrevious(Undo& step) {
+        const int dir=step.dir;
+        Fd source(openat(dir,step.name.c_str(),O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK));
+        if (!source && errno==ENOENT) {
+            step.saved.clear();
+            return;
+        }
+        struct stat st{};
+        check(source && !fstat(source.Get(),&st) && S_ISREG(st.st_mode),"Cannot read previous file");
+        Fd backup(openat(dir,step.saved.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600));
+        check(bool(backup),"Cannot create backup");
+        try {
+            std::vector<char> buffer(64*1024);
+            while (auto n=readBlock(source.Get(),buffer.data(),buffer.size()))
+                writeAll(backup.Get(),buffer.data(),n);
+            check(fchmod(backup.Get(),st.st_mode&0777)==0 && fsync(backup.Get())==0,
+                  "Cannot sync backup");
+            check(close(backup.Take())==0,"Cannot close backup");
+        } catch (...) {
+            unlinkat(dir,step.saved.c_str(),0);
+            throw;
+        }
+    }
     void remember(int dir, const string& name) {
         undo.push_back({dir,name,temporaryName()});
         auto& step=undo.back();
-        if (linkat(dir,name.c_str(),dir,step.saved.c_str(),0)==0) return;
-        if (errno==ENOENT) step.saved.clear();
-        else {
+        try {
+            if (linkat(dir,name.c_str(),dir,step.saved.c_str(),0)==0) return;
+            switch (errno) {
+                case ENOENT: step.saved.clear(); break;
+                case EPERM: case EACCES: case EOPNOTSUPP: case EMLINK: case ENOSYS:
+                    copyPrevious(step);
+                    break;
+                default: throw std::runtime_error("Cannot preserve previous file");
+            }
+        } catch (...) {
             undo.pop_back();
-            throw std::runtime_error("Cannot preserve previous file");
+            throw;
         }
     }
 public:
