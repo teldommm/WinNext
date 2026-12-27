@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.components.scrollEdgeFade
 import ui.shell.LoadingBody
 import ui.uiStr
 import ui.theme.rowDp
@@ -261,7 +262,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(172.dp),
                                 state = gridState,
-                                modifier = gamesModifier,
+                                modifier = gamesModifier.scrollEdgeFade(gridState),
                                 contentPadding = PaddingValues(bottom = bottomPadding),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -271,7 +272,8 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                                 }
                             }
                         } else {
-                            Column(gamesModifier.verticalScroll(rememberScrollState()).padding(bottom = bottomPadding)) {
+                            val previewScroll = rememberScrollState()
+                            Column(gamesModifier.scrollEdgeFade(previewScroll).verticalScroll(previewScroll).padding(bottom = bottomPadding)) {
                                 LibraryPreviewCard(selection, cb, bannerHeight = 155.dp)
                             }
                         }
@@ -291,7 +293,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                         Row(gamesModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             LazyColumn(
                                 state = listState,
-                                modifier = Modifier.weight(if (landscape) .38f else 1f),
+                                modifier = Modifier.weight(if (landscape) .38f else 1f).scrollEdgeFade(listState),
                                 contentPadding = PaddingValues(bottom = bottomPadding),
                                 verticalArrangement = Arrangement.spacedBy(LibraryRowSpacing)
                             ) {
@@ -324,7 +326,8 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                                         transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(90)) },
                                         label = "libraryPreview"
                                     ) { item ->
-                                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                                        val previewScroll = rememberScrollState()
+                                        Column(Modifier.scrollEdgeFade(previewScroll).verticalScroll(previewScroll)) {
                                             LibraryPreviewCard(
                                                 item, cb, bannerHeight,
                                                 offlineIconSize = (bannerHeight * 0.36f).coerceIn(40.dp, 144.dp)

@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.components.scrollEdgeFade
 import ui.shell.DetailHeader
 import ui.theme.rowMotion
 import ui.theme.rowDp
@@ -146,7 +147,7 @@ private fun ExternalControllerBindingsScreen(
         } else {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).scrollEdgeFade(listState),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {

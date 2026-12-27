@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.components.scrollEdgeFade
 import androidx.compose.runtime.mutableIntStateOf
 import ui.shell.LoadingBody
 import ui.shell.DetailHeader
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -265,8 +267,10 @@ private fun ContainersSettingsScreen(
                 }
             }
         } else {
+            val listState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(padding).scrollEdgeFade(listState),
                 contentPadding = if (onBack == null) PaddingValues(top = 8.dp, bottom = bottomPadding)
                     else PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))

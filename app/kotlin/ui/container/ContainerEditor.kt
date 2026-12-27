@@ -335,7 +335,8 @@ internal fun ContainerEditor(editId: Int?, initialName: String?, onBack: () -> U
             title = uiStr(R.string.ui_container_settings),
             padding = padding,
             landscapeBottomPadding = 14.dp,
-            portraitBottomPadding = 14.dp
+            portraitBottomPadding = 14.dp,
+            hasFooter = editing == null
         ) { page ->
             ContainerCategory(
                 page, state, runtimeChoices, arm64, screenEntries, graphicsEntries,

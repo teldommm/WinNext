@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.components.scrollEdgeFade
 import ui.shell.DetailHeader
 import ui.theme.rowDp
 import ui.theme.CategoryNavEntry
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -246,6 +248,7 @@ internal fun OnboardingComponentsScreen(
                 installingProgress,
                 cb,
                 Modifier.weight(1f).fillMaxWidth(),
+                hasFooter = !managerMode,
                 contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 12.dp)
             ) {
                 if (showBundled) item(key = "bundled-runtime") {
@@ -278,8 +281,10 @@ internal fun OnboardingComponentsScreen(
             // Opened from Settings (manager mode): a top bar with a back arrow, like Containers,
             // instead of the first-run wizard's Back/Done footer.
             if (managerMode) DetailHeader(uiStr(R.string.ui_components), onBack)
+            val listState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth().scrollEdgeFade(listState, bottom = !managerMode),
                 // Manager mode: 12dp under the 64dp top bar, same as the Containers list, so the
                 // subtitle starts at the height of the first container card (76dp).
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = if (managerMode) 12.dp else 20.dp, bottom = 20.dp),
@@ -361,10 +366,17 @@ private fun ComponentList(
     installingProgress: Int,
     cb: OnboardingCallbacks,
     modifier: Modifier,
+    hasFooter: Boolean,
     contentPadding: PaddingValues = PaddingValues(bottom = 8.dp),
     header: LazyListScope.() -> Unit = {}
 ) {
-    LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(rowDp(8, 4))) {
+    val listState = rememberLazyListState()
+    LazyColumn(
+        modifier = modifier.scrollEdgeFade(listState, bottom = hasFooter),
+        state = listState,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(rowDp(8, 4))
+    ) {
         header()
         if (loading) {
             catalogLoadingRow()

@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.components.scrollEdgeFade
 import androidx.compose.ui.text.font.FontWeight
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -168,8 +170,10 @@ internal fun SettingsScreen(
             } else {
                 PortraitMainHeader(uiStr(R.string.settings))
             }
+            val listState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                state = listState,
+                modifier = Modifier.fillMaxWidth().weight(1f).scrollEdgeFade(listState),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = 10.dp,
                     bottom = if (!landscape && currentPage == null) 30.dp + ShellChrome.PortraitNavClearance else 30.dp

@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.components.scrollEdgeFade
 import androidx.compose.ui.text.font.FontWeight
 import app.resources.R
 import ui.uiStr
@@ -13,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -138,14 +140,18 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         if (landscape) {
             LandscapeScreenHeader()
             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), horizontalArrangement = spacing) {
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = spacing) { profiles() }
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = spacing) { devices() }
+                val profilesState = rememberLazyListState()
+                LazyColumn(Modifier.weight(1f).scrollEdgeFade(profilesState), state = profilesState,
+                    contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = spacing) { profiles() }
+                val devicesState = rememberLazyListState()
+                LazyColumn(Modifier.weight(1f).scrollEdgeFade(devicesState), state = devicesState,
+                    contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = spacing) { devices() }
             }
         } else {
             PortraitMainHeader(uiStr(R.string.ui_input_controls))
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = spacing,
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).scrollEdgeFade(listState), state = listState,
+                verticalArrangement = spacing,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)) {
                 profiles()
                 devices()

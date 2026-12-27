@@ -1,0 +1,69 @@
+package ui.components
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+// Apply to the viewport, before verticalScroll. Scroll offsets are read only while drawing.
+@Composable
+internal fun Modifier.scrollEdgeFade(
+    state: ScrollableState,
+    bottom: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.background
+): Modifier = drawWithCache {
+    val limit = if (bottom) size.height / 2f else size.height
+    val topHeight = minOf(12.dp.toPx(), limit)
+    val bottomHeight = minOf(16.dp.toPx(), limit)
+    val solid = color.copy(alpha = 1f)
+    val clear = color.copy(alpha = 0f)
+    val topBrush = Brush.verticalGradient(listOf(solid, clear), endY = topHeight)
+    val bottomBrush = if (bottom) {
+        Brush.verticalGradient(listOf(clear, solid), startY = size.height - bottomHeight, endY = size.height)
+    } else null
+    onDrawWithContent {
+        drawContent()
+        if (topHeight > 0f && state.canScrollBackward) {
+            drawRect(
+                brush = topBrush,
+                size = Size(size.width, topHeight),
+                alpha = edgeAlpha(state.distanceFromTop(), topHeight)
+            )
+        }
+        if (bottomBrush != null && bottomHeight > 0f && state.canScrollForward) {
+            drawRect(
+                brush = bottomBrush,
+                topLeft = Offset(0f, size.height - bottomHeight),
+                size = Size(size.width, bottomHeight),
+                alpha = edgeAlpha(state.distanceFromBottom(), bottomHeight)
+            )
+        }
+    }
+}
+
+private fun edgeAlpha(distance: Int, height: Float) = (distance / height).coerceIn(0f, 1f)
+
+private fun ScrollableState.distanceFromTop(): Int = when (this) {
+    is ScrollState -> value
+    is LazyListState -> if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else Int.MAX_VALUE
+    is LazyGridState -> if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else Int.MAX_VALUE
+    else -> Int.MAX_VALUE
+}
+
+private fun ScrollableState.distanceFromBottom(): Int {
+    if (this is ScrollState) return maxValue - value
+    if (this !is LazyListState) return Int.MAX_VALUE
+    val info = layoutInfo
+    val last = info.visibleItemsInfo.lastOrNull() ?: return 0
+    if (last.index != info.totalItemsCount - 1) return Int.MAX_VALUE
+    return last.offset + last.size + info.afterContentPadding - info.viewportEndOffset
+}

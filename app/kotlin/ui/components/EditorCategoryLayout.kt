@@ -40,6 +40,7 @@ internal fun EditorCategoryLayout(
     padding: PaddingValues,
     landscapeBottomPadding: Dp,
     portraitBottomPadding: Dp,
+    hasFooter: Boolean = false,
     content: @Composable (String) -> Unit
 ) {
     val order = entries.map { it.key }
@@ -70,7 +71,7 @@ internal fun EditorCategoryLayout(
                 }
             }
             LazyColumn(
-                Modifier.weight(1f).fillMaxHeight(),
+                Modifier.weight(1f).fillMaxHeight().scrollEdgeFade(pageListState, bottom = hasFooter),
                 state = pageListState,
                 contentPadding = PaddingValues(bottom = landscapeBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -82,7 +83,7 @@ internal fun EditorCategoryLayout(
         Column(Modifier.fillMaxSize().padding(padding)) {
             CategoryNavRow(entries, selected, onSelect)
             LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                Modifier.fillMaxSize().padding(horizontal = 14.dp).scrollEdgeFade(pageListState, bottom = hasFooter),
                 state = pageListState,
                 contentPadding = PaddingValues(bottom = portraitBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
