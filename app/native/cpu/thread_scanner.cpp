@@ -27,13 +27,6 @@ bool background(const char* name) {
     return false;
 }
 
-int readCapacity(int cpu, const char* file) {
-    char path[128], value[32];
-    std::snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/%s", cpu, file);
-    if (readFile(AT_FDCWD, path, value) < 0) return 0;
-    value[std::strcspn(value, "\n")] = 0;
-    return number(value);
-}
 } // namespace
 
 Controller::Controller(int cpuCount) {
@@ -43,15 +36,6 @@ Controller::Controller(int cpuCount) {
     if (disabled) return;
     cpus = cpuCount;
     online = (uint64_t{1} << cpus) - 1;
-    for (auto path : {"cpu_capacity", "cpufreq/cpuinfo_max_freq"}) {
-        int i = 0;
-        for (; i < cpus; ++i) {
-            capacity[i] = readCapacity(i, path);
-            if (!capacity[i]) break;
-        }
-        if (i == cpus) return;
-    }
-    capacity.fill(0);
 }
 
 void Controller::discover(const Sample& s, bool hint, bool rescan) {
@@ -100,7 +84,11 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
         t.sample = s;
         t.seen = true;
         if (p.sampled) {
-            t.place.current = get(tid) & online;
+            const auto mask = get(tid);
+            // availableProcessors() can describe a restricted, non-contiguous
+            // set. Never replace a guest mask with its truncated low bits.
+            if (mask & ~online) p.sampled = false;
+            t.place.current = mask & online;
             visible |= t.place.current;
         }
         if (p.top) {
@@ -115,6 +103,10 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
 }
 
 void Controller::scan(bool placement, bool hints, int64_t now, uint32_t preferredPid) {
+    if (placement && !disabled && !placeEpoch) {
+        topology = CpuTopology::read(cpus);
+        disabled = !topology.performance;
+    }
     bool place = placement && !disabled;
     if (!place && !hints) return;
     bool rescan = place && (placeEpoch % 3 == 0 || refresh);

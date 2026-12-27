@@ -8,7 +8,7 @@
 #include <sys/types.h>
 #include <unordered_map>
 
-#include "process/process_identity.h"
+#include "cpu_topology.h"
 
 namespace guest {
 
@@ -64,7 +64,7 @@ struct Controller {
     Selection select(bool holdingPace, const Selection& active);
 
     std::list<Process> processes;
-    std::array<int, MaxCpus> capacity{};
+    CpuTopology topology;
     int cpus{};
     uint64_t online{}, visible{}, hintEpoch{}, placeEpoch{};
     int64_t lastHint{}, lastPlace{};
@@ -83,8 +83,6 @@ private:
     void placeThreads(double dt);
     void classify(Process& process) const;
     uint64_t visibleMask(uint64_t mask) const;
-    uint64_t fastMask(uint64_t allowed, int count) const;
-    double exitScale(uint64_t fast, uint64_t other) const;
     void apply(Process& process, Task& task, uint64_t mask);
 };
 

@@ -1,5 +1,6 @@
 target_sources(x11_server PRIVATE
     thread_affinity.cpp
+    cpu_topology.cpp
     thread_scanner.cpp
     thread_placement.cpp
     thread_hints.cpp

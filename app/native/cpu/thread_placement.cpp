@@ -1,8 +1,6 @@
 #include "thread_controller.h"
 #include <algorithm>
-#include <bit>
 #include <cerrno>
-#include <climits>
 #include <utility>
 
 namespace guest {
@@ -31,6 +29,9 @@ void Placement::clearOwner() {
 void Controller::classify(Process& p) const {
     if (!p.base) {
         for (auto& [tid, t] : p.tasks) p.base |= t.place.current;
+        // A narrower mask observed before our first write belongs to the guest.
+        for (auto& [tid, t] : p.tasks)
+            if (t.place.current && t.place.current != p.base) t.place.foreign = true;
         return;
     }
     const auto ours = [&](uint64_t mask) {
@@ -84,31 +85,6 @@ void Controller::classify(Process& p) const {
             m.foreign = true;
         }
     }
-}
-
-uint64_t Controller::fastMask(uint64_t allowed, int n) const {
-    int limit = std::max(1, std::popcount(allowed) / 2);
-    uint64_t fast = 0;
-    for (int i = 0; i < std::min(n, limit); ++i) {
-        int best = -1;
-        for (int cpu = 0; cpu < cpus; ++cpu)
-            if ((allowed & (uint64_t{1} << cpu)) &&
-                (best < 0 || capacity[cpu] >= capacity[best])) best = cpu;
-        if (best < 0) break;
-        fast |= uint64_t{1} << best;
-        allowed &= ~fast;
-    }
-    return fast;
-}
-
-double Controller::exitScale(uint64_t fast, uint64_t other) const {
-    int hi = 0, lo = INT_MAX;
-    for (int i = 0; i < cpus; ++i) {
-        auto bit = uint64_t{1} << i;
-        if (fast & bit) hi = std::max(hi, capacity[i]);
-        if (other & bit) lo = std::min(lo, capacity[i]);
-    }
-    return lo > 0 && hi > lo ? static_cast<double>(hi) / lo : 1;
 }
 
 void Controller::apply(Process& p, Task& t, uint64_t want) {
@@ -172,23 +148,23 @@ void Controller::placeThreads(double dt) {
         }
     }
     if (!ran) return;
-    int n = 0;
     for (auto& slot : hot) {
         if (!slot.task) break;
         slot.task->place.selected = true;
-        ++n;
     }
     for (auto& p : processes) {
         if (!p.sampled || !p.base) continue;
-        auto fast = fastMask(visibleMask(p.base), n);
+        int hotCount = 0;
+        for (const auto& [tid, t] : p.tasks) hotCount += t.place.selected;
+        const auto allowed = p.base & visible;
+        const auto fast = topology.fastMask(allowed, hotCount);
         auto others = p.base & ~fast;
-        if (!others) others = p.base;
-        double factor = exitScale(visibleMask(fast), visibleMask(others));
+        double factor = fast ? topology.exitScale(fast, allowed & ~fast) : 1;
         for (auto& [tid, t] : p.tasks) {
             if (disabled) return;
             auto& m = t.place;
             if (!m.current || m.foreign || m.foreignCount) continue;
-            auto want = !n ? p.base : m.selected ? fast : others;
+            auto want = !fast ? p.base : m.selected ? fast : others;
             if (m.requested ? m.requested != want : want != p.base || m.inherited)
                 apply(p, t, want);
             m.scale = m.requested && m.requested == fast && fast != others ? factor : 1;
