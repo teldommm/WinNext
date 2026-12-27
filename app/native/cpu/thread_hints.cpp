@@ -7,6 +7,8 @@
 
 namespace guest {
 void Controller::resetHints() {
+    for (auto& p : processes)
+        for (auto& entry : p.tasks) entry.second.retryTrialAt = 0;
     lastHint = 0;
     ++hintEpoch; // Invalidate both previous process and task samples.
 }
@@ -18,19 +20,19 @@ static bool graphicsThread(const char* name) {
     return false;
 }
 
-Selection Controller::select(bool holdingPace, const Selection& active) {
+HintChoice Controller::select(bool holdingPace, const Selection& active, Identity probing, int64_t now) {
     struct Candidate {
         Identity identity;
         double busy{};
-        bool keep{};
         TieOrder order;
         bool before(const Candidate& other) const {
-            if (keep != other.keep) return keep;
             if (busy != other.busy) return busy > other.busy;
             return order.before(other.order);
         }
     };
     std::array<Candidate, MaxHints> best{};
+    HintChoice choice;
+    Candidate extra{};
     uint64_t processIndex = 0;
     for (auto& p : processes) {
         ++processIndex;
@@ -41,8 +43,15 @@ Selection Controller::select(bool holdingPace, const Selection& active) {
             bool keep = std::find(active.begin(), active.end(), identity) != active.end();
             if (holdingPace && !keep) continue;
             const double score = t.busy + (t.busy >= 0.28 && graphicsThread(t.sample.name) ? 0.12 : 0.0);
-            if (score < (keep ? 0.18 : 0.55)) continue;
-            Candidate item{identity, score, keep, {processIndex, t.sequence}};
+            Candidate item{identity, score + (keep ? 0.10 : 0.0), {processIndex, t.sequence}};
+            if (score < (keep ? 0.18 : 0.55)) {
+                if (!holdingPace && t.busy >= 0.35 && now >= t.retryTrialAt &&
+                    (!probing.id || identity == probing) && (!choice.trial || item.before(extra))) {
+                    extra = item;
+                    choice.trial = &t;
+                }
+                continue;
+            }
             for (auto& slot : best) {
                 if (!slot.identity.id || item.before(slot))
                     std::swap(item, slot);
@@ -52,12 +61,12 @@ Selection Controller::select(bool holdingPace, const Selection& active) {
     }
     // A ranking swap does not require reopening the session. A new task
     // with an old numerical TID does, even when both TIDs are unchanged.
-    Selection selected{};
+    auto& selected = choice.regular;
     size_t count = 0;
     for (const auto& candidate : best)
         if (candidate.identity.id) selected[count++] = candidate.identity;
     std::sort(selected.begin(), selected.begin() + count,
               [](Identity a, Identity b) { return a.id < b.id; });
-    return selected;
+    return choice;
 }
 } // namespace guest

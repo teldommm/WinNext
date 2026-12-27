@@ -92,9 +92,14 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
             visible |= t.place.current;
         }
         if (p.top) {
-            if (t.hintEpoch && t.hintEpoch + 1 == hintEpoch && dt > 0 && s.ticks >= t.hintTicks)
-                t.busy = std::min(1.0, (s.ticks - t.hintTicks) / (hz * dt));
-            else t.busy = 0;
+            if (t.hintEpoch && t.hintEpoch + 1 == hintEpoch && dt > 0 && s.ticks >= t.hintTicks) {
+                const double load = std::min(1.0, (s.ticks - t.hintTicks) / (hz * dt));
+                t.busy = t.hasBusy && dt < 2.0 ? (load + t.busy) * 0.5 : load;
+                t.hasBusy = true;
+            } else {
+                t.busy = 0;
+                t.hasBusy = false;
+            }
             t.hintTicks = s.ticks;
             t.hintEpoch = hintEpoch;
         }

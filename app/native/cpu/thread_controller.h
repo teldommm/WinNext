@@ -40,7 +40,14 @@ struct Task {
     uint64_t sequence{};
     uint64_t hintEpoch{}, hintTicks{};
     double busy{};
+    bool hasBusy{};
+    int64_t retryTrialAt{};
     bool seen{};
+};
+
+struct HintChoice {
+    Selection regular{};
+    Task* trial{}; // Valid only until the next scan.
 };
 
 struct Process {
@@ -61,7 +68,7 @@ struct Controller {
     Controller& operator=(const Controller&) = delete;
     void scan(bool placement, bool hints, int64_t now, uint32_t preferredPid = 0);
     void resetHints();
-    Selection select(bool holdingPace, const Selection& active);
+    HintChoice select(bool holdingPace, const Selection& active, Identity probing, int64_t now);
 
     std::list<Process> processes;
     CpuTopology topology;

@@ -1,5 +1,6 @@
 #include "thread_worker.h"
-#include "thread_controller.h"
+#include "hint_policy.h"
+#include "hint_gpu.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -52,48 +53,25 @@ struct Pace {
     }
 };
 
-struct FrameHistory {
-    struct Point { uint64_t frames; int64_t time; };
-    std::array<Point, 4> points{};
-    size_t count{};
-    unsigned idle{};
-    uint32_t window{};
-
-    Pace sample(Frame frame, int64_t now) {
-        if (window != frame.window || (count && frame.frames < points[count-1].frames)) {
-            count = idle = 0;
-            window = frame.window;
-        }
-        idle = count && points[count-1].frames == frame.frames ? std::min(5u, idle + 1) : 0;
-        if (count == points.size()) {
-            std::move(points.begin() + 1, points.end(), points.begin());
-            --count;
-        }
-        points[count++] = {frame.frames, now};
-        const double refresh = frame.refresh >= 24 && frame.refresh <= 240 ? frame.refresh : 60;
-        const double goal = frame.limit > 0 ? std::min<double>(frame.limit, refresh) : refresh;
-        const auto elapsed = now - points[0].time;
-        const double fps = elapsed >= 250'000'000 ? (frame.frames - points[0].frames) * 1e9 / elapsed : 0;
-        const auto near = [fps](double value) { return std::abs(fps - value) <= value * 0.07; };
-        const bool holding = count >= 3 && fps >= 10 && (frame.limit > 0 ? near(goal) :
-            fps >= refresh * 0.93 || (refresh >= 100 && near(refresh * 0.5)));
-        return {goal, fps, holding};
-    }
-};
-
 class GuestHints {
     const AdpfApi& api;
     std::unique_ptr<AdpfApi::Session, decltype(AdpfApi::close)> session;
     std::unique_ptr<AThermalManager, decltype(AdpfApi::releaseThermal)> thermal;
     Selection active{};
-    FrameHistory history{};
+    HintPolicy policy;
+    HintGpu gpu;
     int64_t target{}, work{}, interval{}, nextThermal{};
     float heat{};
     unsigned failures{};
 
     void fail() {
         close();
-        ++failures;
+        policy.cancel();
+        constexpr int delays[] = {1, 3, 10, 30};
+        const auto delay = delays[std::min(failures, 3u)];
+        failures = std::min(failures + 1, 4u);
+        sampleAt = nowNs() + delay * Second;
+        GUEST_LOG("ADPF session failed, retry in %d s", delay);
     }
 
     bool configure(const Selection& next, int64_t desired) {
@@ -135,9 +113,23 @@ public:
 
     void reset() {
         close();
-        history = {};
+        policy = {};
+        heat = 0;
+        nextThermal = 0;
         failures = 0;
         thermal.reset();
+    }
+
+    void prepare(Controller& controller, Frame frame) {
+        if (!policy.lastAt || !policy.changed(frame)) return;
+        close();
+        policy = {};
+        controller.resetHints();
+    }
+
+    void suspend() {
+        close();
+        policy = {};
     }
 
     void report() {
@@ -149,25 +141,32 @@ public:
     }
 
     void update(Controller& controller, Frame frame, int64_t sampled, bool limited) {
-        if (failures >= 3) {
-            sampleAt = Idle;
+        if (limited || !frame.window) {
+            if (policy.lastAt) controller.resetHints();
+            suspend();
             return;
         }
-        const auto pace = history.sample(frame, sampled);
-        if (limited || !frame.window || history.idle >= 5) {
+        const auto rate = policy.sample(frame, sampled);
+        if (policy.idle >= 5 || rate.sleeping) {
+            policy.cancel();
             close();
             return;
         }
         if (sampled >= nextThermal && api.acquireThermal && api.releaseThermal && api.headroom) {
             if (!thermal) thermal.reset(api.acquireThermal());
-            heat = thermal ? api.headroom(thermal.get(), 5) : 0.f;
+            const float reading = thermal ? api.headroom(thermal.get(), 5) : 0.f;
+            heat = std::isfinite(reading) ? reading : 0.f;
             nextThermal = nowNs() + 10 * Second;
         }
         if (heat >= ThermalCutoff) {
+            policy.cancel();
             close();
             return;
         }
-        auto next = controller.select(pace.holding, active);
+        const Pace pace{rate.goal, rate.fps, rate.holding};
+        auto next = policy.choose(controller, active, rate, [&] { return gpu.read(sampled); });
+        // Use three full one-second intervals to avoid a short, noisy tail.
+        if (policy.probing.id) sampleAt = sampled + Second;
         if (!next[0].id) {
             close();
             return;
@@ -237,16 +236,16 @@ void GuestWorker::run() {
         // Generation changes catch stop/start pairs coalesced during a slow scan.
         if (hintsEpoch != hintsEpoch_) {
             hintsEpoch = hintsEpoch_;
-            controller.resetHints();
             hints.sampleAt = display_ ? now : Idle;
             lock.unlock();
+            controller.resetHints();
             hints.reset();
             lock.lock();
             continue;
         }
         if (limited_ && hints.reportAt != Idle) {
             lock.unlock();
-            hints.close();
+            hints.suspend();
             lock.lock();
             continue;
         }
@@ -280,6 +279,7 @@ void GuestWorker::run() {
         lock.lock();
         if (quit_ || hintsEpoch != hintsEpoch_ || placementEpoch != placementEpoch_) continue;
         lock.unlock();
+        if (hint && frame) hints.prepare(controller, *frame);
         const auto sampled = nowNs();
         controller.scan(place, hint, sampled, frame ? frame->pid : 0);
         if (hint) hints.sampleAt = sampled + ScanInterval;
