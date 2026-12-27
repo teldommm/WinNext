@@ -40,15 +40,6 @@ The build also packages the WinLite Direct XInput DLLs for x86, x64, and ARM64X.
 
 ```bash
 ./gradlew assembleRelease
-```
-
-## Applying source updates
-
-Start from the base commit specified with the update and keep local changes backed up.
-
-For a Git patch, run `git apply --check path/to/changes.patch` and then `git apply path/to/changes.patch` from the repository root. Git applies file additions, modifications and deletions together.
-
-For a source overlay ZIP, extract it into the repository root and follow the deletion instructions supplied with that archive. Extraction alone cannot remove obsolete files. Only delete the paths explicitly listed for that update. A clean Git checkout does not require overlay cleanup.
 
 ## Credits
 
