@@ -77,7 +77,8 @@ private fun ControllerCard(controller: InputControllerItem, callbacks: InputCont
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(controller.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text((if (controller.connected) "Connected · " else "Not connected · ") + uiStr(R.string.ui_bindings_2, controller.bindings), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(uiStr(if (controller.connected) R.string.ui_controller_connected else R.string.ui_controller_disconnected,
+                    uiStr(R.string.ui_bindings_2, controller.bindings)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = { callbacks.onToggleControllerBlocked(controller.index) }) {
                 Text(uiStr(if (controller.blocked) R.string.ui_allow_controller else R.string.ui_block_controller), color = MaterialTheme.colorScheme.onSurface)

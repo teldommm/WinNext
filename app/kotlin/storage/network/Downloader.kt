@@ -1,5 +1,7 @@
 package storage.network
 
+import app.resources.R
+import ui.uiStr
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -112,12 +114,12 @@ object Downloader {
         try {
             http.newCall(request).execute().use { response ->
                 checkStatus(response)
-                val body = response.body ?: throw DownloadException(Reason.BAD_RESPONSE, "The server sent an empty response")
+                val body = response.body ?: throw DownloadException(Reason.BAD_RESPONSE, uiStr(R.string.ui_the_server_sent_an_empty_response))
                 if (body.contentLength() > fetch.maxBytes) {
-                    throw DownloadException(Reason.TOO_LARGE, "The response is too large")
+                    throw DownloadException(Reason.TOO_LARGE, uiStr(R.string.ui_the_response_is_too_large))
                 }
                 return body.byteStream().readLimited(fetch.maxBytes)
-                    ?: throw DownloadException(Reason.TOO_LARGE, "The response is too large")
+                    ?: throw DownloadException(Reason.TOO_LARGE, uiStr(R.string.ui_the_response_is_too_large))
             }
         } catch (e: DownloadException) {
             throw e
@@ -136,11 +138,11 @@ object Downloader {
     @JvmStatic
     @Throws(DownloadException::class)
     fun downloadParts(parts: List<Part>?, dest: File, options: Options?) {
-        if (parts.isNullOrEmpty()) throw DownloadException(Reason.INVALID_URL, "Nothing to download")
+        if (parts.isNullOrEmpty()) throw DownloadException(Reason.INVALID_URL, uiStr(R.string.ui_nothing_to_download))
         val opts = options ?: Options()
         val parent = dest.absoluteFile.parentFile
         if (parent == null || (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory)) {
-            throw DownloadException(Reason.IO, "Unable to write to storage")
+            throw DownloadException(Reason.IO, uiStr(R.string.ui_unable_to_write_to_storage))
         }
 
         try {
@@ -148,10 +150,10 @@ object Downloader {
                 val sizes = LongArray(parts.size) { parts[it].size }
                 when (transfer.save(NativeFiles.path(dest), sizes, opts.expectedSize, opts.sha256?.toByteArray())) {
                     0 -> opts.progress?.onProgress(100)
-                    1 -> throw DownloadException(Reason.CANCELED, "Canceled")
-                    2 -> throw DownloadException(Reason.SIZE_MISMATCH, "The downloaded file has the wrong size")
-                    3 -> throw DownloadException(Reason.HASH_MISMATCH, "The file failed the SHA-256 integrity check")
-                    else -> throw DownloadException(Reason.IO, "Unable to save the downloaded file")
+                    1 -> throw DownloadException(Reason.CANCELED, uiStr(R.string.ui_canceled))
+                    2 -> throw DownloadException(Reason.SIZE_MISMATCH, uiStr(R.string.ui_the_downloaded_file_has_the_wrong_size))
+                    3 -> throw DownloadException(Reason.HASH_MISMATCH, uiStr(R.string.ui_the_file_failed_the_sha_256_integrity))
+                    else -> throw DownloadException(Reason.IO, uiStr(R.string.ui_unable_to_save_the_downloaded_file))
                 }
             }
         } catch (e: DownloadException) {
@@ -177,7 +179,7 @@ object Downloader {
             val opened = client.newCall(buildRequest(parts[index].url)).execute()
             response = opened
             checkStatus(opened)
-            val body = opened.body ?: throw DownloadException(Reason.BAD_RESPONSE, "The server sent an empty response")
+            val body = opened.body ?: throw DownloadException(Reason.BAD_RESPONSE, uiStr(R.string.ui_the_server_sent_an_empty_response))
             return body.byteStream()
         }
 
@@ -203,7 +205,7 @@ object Downloader {
 
     private fun buildRequest(url: String?, headers: Map<String, String> = emptyMap()): Request {
         val parsed = url?.trim { it <= ' ' }?.toHttpUrlOrNull()
-            ?: throw DownloadException(Reason.INVALID_URL, "Invalid address")
+            ?: throw DownloadException(Reason.INVALID_URL, uiStr(R.string.ui_invalid_address))
         val builder = Request.Builder().url(parsed).header("User-Agent", USER_AGENT)
         for ((key, value) in headers) builder.header(key, value)
         return builder.build()
@@ -213,16 +215,16 @@ object Downloader {
         if (response.isSuccessful) return
         val code = response.code
         val hint = when (code) {
-            404 -> " (not found)"
-            403, 429 -> " (access denied or rate limited)"
+            404 -> uiStr(R.string.ui_not_found)
+            403, 429 -> uiStr(R.string.ui_access_denied_or_rate_limited)
             else -> ""
         }
-        throw DownloadException(Reason.HTTP, "Server returned HTTP $code$hint", code, null)
+        throw DownloadException(Reason.HTTP, uiStr(R.string.ui_server_returned_http, code, hint), code, null)
     }
 
     private fun network(e: IOException): DownloadException {
         val detail = e.message
-        val text = if (detail.isNullOrEmpty()) "Network error" else "Network error (${detail.take(80)})"
+        val text = if (detail.isNullOrEmpty()) uiStr(R.string.ui_network_error) else uiStr(R.string.ui_network_error_detail, detail.take(80))
         return DownloadException(Reason.NETWORK, text, 0, e)
     }
 }

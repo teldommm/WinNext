@@ -1,5 +1,7 @@
 package components
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import components.content.AdrenotoolsManager
 import components.content.ContentProfile.ContentType
@@ -55,7 +57,7 @@ class ComponentCatalog(
     /** Installs a catalog component and returns its installed version name. */
     fun installContent(typeName: String, version: String): InstallOutcome {
         val type = ContentType.getTypeByName(typeName)
-            ?: return InstallOutcome.failed("Unknown component type $typeName")
+            ?: return InstallOutcome.failed(uiStr(R.string.ui_unknown_component_type, typeName))
         val refreshError = try {
             contents.refresh(context)
             null
@@ -72,7 +74,7 @@ class ComponentCatalog(
         } catch (failure: ComponentException) {
             InstallOutcome.failed(failure.message)
         } catch (_: RuntimeException) {
-            InstallOutcome.failed("Unable to install $version")
+            InstallOutcome.failed(uiStr(R.string.ui_unable_to_install, version))
         }
     }
 
@@ -88,7 +90,7 @@ class ComponentCatalog(
             .filter { it.verName == installedVersion }
             .maxByOrNull { it.verCode }
         return if (newest != null) InstallOutcome.ok(ContentsManager.getEntryName(newest))
-        else InstallOutcome.failed("Unable to install $version: it was not found after installing")
+        else InstallOutcome.failed(uiStr(R.string.ui_unable_to_install_it_was_not_found, version))
     }
 
     private fun installProton(identifier: String, entry: ComponentEntry): InstallOutcome {
@@ -99,18 +101,18 @@ class ComponentCatalog(
         } catch (failure: ComponentException) {
             InstallOutcome.failed(failure.message)
         } catch (_: RuntimeException) {
-            InstallOutcome.failed("Unable to install ${entry.name}")
+            InstallOutcome.failed(uiStr(R.string.ui_unable_to_install, entry.name))
         }
     }
 
     fun installDriver(url: String, sha256: String?): InstallOutcome = try {
         val id = RemoteDriverCatalog.installOrThrow(context, url, sha256)
-        if (id.isEmpty()) InstallOutcome.failed("Not a valid AdrenoTools driver package")
+        if (id.isEmpty()) InstallOutcome.failed(uiStr(R.string.ui_not_a_valid_adrenotools_driver_package))
         else InstallOutcome.ok(id)
     } catch (failure: Downloader.DownloadException) {
         InstallOutcome.failed(failure.userMessage())
     } catch (_: RuntimeException) {
-        InstallOutcome.failed("Unable to install the driver")
+        InstallOutcome.failed(uiStr(R.string.ui_unable_to_install_the_driver))
     }
 
     private companion object {

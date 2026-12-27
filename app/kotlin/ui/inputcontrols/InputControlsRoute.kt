@@ -233,7 +233,7 @@ internal class InputControlsScreenState(
         )
     }
 
-    private fun profileError() = WinToast.show(activity, "Could not save the profile.")
+    private fun profileError() = WinToast.show(activity, uiStr(R.string.ui_could_not_save_the_profile))
 
     override fun onRemoveProfile() {
         val profile = requireProfile() ?: return
@@ -241,7 +241,7 @@ internal class InputControlsScreenState(
         scope.launch {
             val usage = withContext(Dispatchers.IO) {
                 runCatching { ProfileUsage.read(ContainerManager(context), profile.id) }.getOrNull()
-            } ?: return@launch WinToast.show(activity, "Could not check profile usage.")
+            } ?: return@launch WinToast.show(activity, uiStr(R.string.ui_could_not_check_profile_usage))
             if (currentProfile?.id != profile.id || activity.isFinishing) return@launch
             fun remove() {
                 scope.launch {
@@ -252,15 +252,15 @@ internal class InputControlsScreenState(
                         if (currentProfile?.id == profile.id) { currentProfile = null; input.editorProfile = 0 }
                         WinToast.show(activity, uiStr(R.string.ui_profile_removed, profile.name))
                     } else {
-                        WinToast.show(activity, "Profile kept. Check assignments and close any running games before retrying.")
+                        WinToast.show(activity, uiStr(R.string.ui_profile_kept_check_assignments_and_close_any))
                     }
                     reload()
                 }
             }
             val warning = buildString {
-                append("Delete ${profile.name}?")
-                if (usage.games.isNotEmpty()) append("\n\nGames assigned directly to this profile (${usage.games.size}) will use their container settings.")
-                if (usage.containers.isNotEmpty()) append("\n\nContainers using this profile (${usage.containers.size}) will turn off touch controls for all games that inherit it.")
+                append(uiStr(R.string.ui_delete_named_item, profile.name))
+                if (usage.games.isNotEmpty()) append(uiStr(R.string.ui_games_assigned_directly_to_this_profile_will, usage.games.size))
+                if (usage.containers.isNotEmpty()) append(uiStr(R.string.ui_containers_using_this_profile_will_turn_off, usage.containers.size))
             }
             ThemedAlertHost.confirm(activity, uiStr(R.string.ui_remove_profile_2),
                 warning, uiStr(R.string.remove), { remove() }, true)
@@ -280,7 +280,7 @@ internal class InputControlsScreenState(
 
     override fun onExportProfile() {
         val profile = requireProfile() ?: return
-        val exportedFile = manager?.exportProfile(profile) ?: return WinToast.show(activity, "Could not export the profile.")
+        val exportedFile = manager?.exportProfile(profile) ?: return WinToast.show(activity, uiStr(R.string.ui_could_not_export_the_profile))
         WinToast.show(activity, uiStr(R.string.ui_profile_exported_to) + exportedFile.path, Toast.LENGTH_LONG)
     }
 

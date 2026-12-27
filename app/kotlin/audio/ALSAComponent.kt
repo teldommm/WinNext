@@ -1,5 +1,7 @@
 package audio
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.util.Log
 import runtime.guest.EnvironmentComponent
@@ -11,7 +13,7 @@ import java.io.IOException
 
 class ALSAComponent : EnvironmentComponent() {
     override fun start() {
-        check(install(environment.context, environment.imageFs.rootDir)) { "Unable to install ALSA–Oboe" }
+        check(install(environment.context, environment.imageFs.rootDir)) { uiStr(R.string.ui_unable_to_install_alsa_oboe) }
     }
 
     override fun stop() {
@@ -53,7 +55,7 @@ class ALSAComponent : EnvironmentComponent() {
                 if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, ASSET, root) ||
                     !installed(root)
                 ) {
-                    throw IOException("Incomplete ALSA–Oboe installation")
+                    throw IOException(uiStr(R.string.ui_incomplete_alsa_oboe_installation))
                 }
                 Sha256Util.write(marker, digest)
             }

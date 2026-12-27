@@ -1,5 +1,6 @@
 package ui.session.sidebar
 
+import ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -43,11 +44,11 @@ internal interface PanelActions {
 private class PanelTab(val id: Int, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    PanelTab(R.id.LLSubInput, "Input", TablerIcons.DeviceGamepad2),
-    PanelTab(R.id.LLSubGraphics, "Graphics", TablerIcons.AdjustmentsHorizontal),
-    PanelTab(R.id.LLSubScreen, "Screen", TablerIcons.DeviceDesktop),
-    PanelTab(R.id.LLSubFPS, "HUD", TablerIcons.Activity),
-    PanelTab(R.id.LLSubTaskManager, "Tasks", TablerIcons.ListDetails)
+    PanelTab(R.id.LLSubInput, uiStr(R.string.ui_cat_input), TablerIcons.DeviceGamepad2),
+    PanelTab(R.id.LLSubGraphics, uiStr(R.string.ui_graphics), TablerIcons.AdjustmentsHorizontal),
+    PanelTab(R.id.LLSubScreen, uiStr(R.string.ui_screen), TablerIcons.DeviceDesktop),
+    PanelTab(R.id.LLSubFPS, uiStr(R.string.ui_hud), TablerIcons.Activity),
+    PanelTab(R.id.LLSubTaskManager, uiStr(R.string.ui_tasks), TablerIcons.ListDetails)
 )
 
 @Composable
@@ -72,9 +73,9 @@ internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) 
     ) {
         if (state.configuring) {
             IconButton(onClick = actions::onSettings) {
-                Icon(TablerIcons.ArrowLeft, "Back")
+                Icon(TablerIcons.ArrowLeft, uiStr(R.string.ui_back))
             }
-            Text("Game Panel", style = MaterialTheme.typography.titleMedium)
+            Text(uiStr(R.string.ui_game_panel), style = MaterialTheme.typography.titleMedium)
         } else {
             PanelTabs(state.selected, actions, Modifier.weight(1f))
         }
@@ -131,9 +132,9 @@ internal fun PanelFooter(paused: Boolean, actions: PanelActions) {
     ) {
         SessionButton(
             if (paused) TablerIcons.PlayerPlay else TablerIcons.PlayerPause,
-            if (paused) "Resume" else "Pause", controlAccentColor(), actions::onPauseToggle
+            if (paused) uiStr(R.string.ui_resume) else uiStr(R.string.ui_pause), controlAccentColor(), actions::onPauseToggle
         )
-        SessionButton(TablerIcons.Logout, "Exit", destructiveListColor(), actions::onExit)
+        SessionButton(TablerIcons.Logout, uiStr(R.string.exit), destructiveListColor(), actions::onExit)
     }
 }
 

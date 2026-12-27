@@ -1,5 +1,7 @@
 package components
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 
 /** One row of the component manager, with a stable ID opaque to the UI. */
@@ -35,5 +37,5 @@ abstract class ComponentEntry protected constructor(
     @Throws(ComponentException::class)
     abstract fun remove(context: Context)
 
-    open fun removedMessage(): String = "Component removed"
+    open fun removedMessage(): String = uiStr(R.string.ui_component_removed)
 }

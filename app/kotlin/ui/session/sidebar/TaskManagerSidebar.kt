@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import app.resources.R
+import ui.uiStr
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -128,10 +130,10 @@ class TaskManagerSidebar(
         val fraction = (usedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
         val gib = 1024.0 * 1024.0 * 1024.0
         if (totalBytes >= gib) {
-            return String.format(Locale.US, "%.1f / %.1f GB", usedBytes / gib, totalBytes / gib) to fraction
+            return String.format(Locale.US, uiStr(R.string.ui_memory_gb), usedBytes / gib, totalBytes / gib) to fraction
         }
         val mib = 1024.0 * 1024.0
-        return String.format(Locale.US, "%.0f / %.0f MB", usedBytes / mib, totalBytes / mib) to fraction
+        return String.format(Locale.US, uiStr(R.string.ui_memory_mb), usedBytes / mib, totalBytes / mib) to fraction
     }
 
     private fun androidMemory(): Pair<String, Float> {
@@ -146,7 +148,7 @@ private fun ProcessInfo.toRow() = ProcessRowData(
     pid,
     name,
     if (wow64) "$name *32" else name,
-    "PID: $pid",
+    uiStr(R.string.ui_process_id, pid),
     if (memory < 0 || memory >= (1L shl 50)) "—" else StringUtils.formatBytes(memory),
     affinity,
     icon,

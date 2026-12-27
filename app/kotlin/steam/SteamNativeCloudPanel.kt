@@ -1,17 +1,12 @@
 package steam
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import app.resources.R
 import container.Container
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +15,6 @@ import kotlinx.coroutines.withContext
 import ui.theme.TablerIcons
 import ui.theme.ThemedDialogTitle
 import ui.theme.WinZProgressBar
-import ui.theme.WinZShapes
 import ui.theme.dividerColor
 import ui.uiStr
 import java.text.DateFormat
@@ -102,7 +96,7 @@ fun SteamNativeCloudPanel(id: Int, container: Container, close: () -> Unit, onBa
                         } else if (transferring) {
                             if (total > 0) {
                                 WinZProgressBar((finished.toFloat() / total).coerceIn(0f, 1f))
-                                Text("$finished / $total", style = MaterialTheme.typography.bodySmall)
+                                Text(uiStr(R.string.steam_transfer_progress, finished, total), style = MaterialTheme.typography.bodySmall)
                             } else {
                                 WinZProgressBar(null)
                                 Text(uiStr(R.string.steam_native_cloud_checking), style = MaterialTheme.typography.bodySmall)

@@ -1,5 +1,7 @@
 package input.gamepad
 
+import ui.uiStr
+import app.resources.R
 import android.view.KeyEvent
 import android.view.MotionEvent
 import input.controls.Binding
@@ -22,14 +24,14 @@ class ExternalControllerBinding {
     }
 
     override fun toString(): String = when (keyCode) {
-        AXIS_X_NEGATIVE.toInt() -> "AXIS X-"
-        AXIS_X_POSITIVE.toInt() -> "AXIS X+"
-        AXIS_Y_NEGATIVE.toInt() -> "AXIS Y-"
-        AXIS_Y_POSITIVE.toInt() -> "AXIS Y+"
-        AXIS_Z_NEGATIVE.toInt() -> "AXIS Z-"
-        AXIS_Z_POSITIVE.toInt() -> "AXIS Z+"
-        AXIS_RZ_NEGATIVE.toInt() -> "AXIS RZ-"
-        AXIS_RZ_POSITIVE.toInt() -> "AXIS RZ+"
+        AXIS_X_NEGATIVE.toInt() -> uiStr(R.string.ui_axis_x_negative)
+        AXIS_X_POSITIVE.toInt() -> uiStr(R.string.ui_axis_x_positive)
+        AXIS_Y_NEGATIVE.toInt() -> uiStr(R.string.ui_axis_y_negative)
+        AXIS_Y_POSITIVE.toInt() -> uiStr(R.string.ui_axis_y_positive)
+        AXIS_Z_NEGATIVE.toInt() -> uiStr(R.string.ui_axis_z_negative)
+        AXIS_Z_POSITIVE.toInt() -> uiStr(R.string.ui_axis_z_positive)
+        AXIS_RZ_NEGATIVE.toInt() -> uiStr(R.string.ui_axis_rz_negative)
+        AXIS_RZ_POSITIVE.toInt() -> uiStr(R.string.ui_axis_rz_positive)
         else -> KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace('_', ' ')
     }
 

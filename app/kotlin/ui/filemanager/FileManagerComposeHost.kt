@@ -156,7 +156,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                     Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                     Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(TablerIcons.ChevronDown, "Select drive or scan for external storage")
+                    Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
                 }
             }
         }
@@ -242,7 +242,7 @@ private fun DrivePath(model: FileManagerModel, callbacks: FileManagerCallbacks) 
         if (model.storageUsedText.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 WinZProgressBar(model.storagePercent / 100f, Modifier.weight(1f).height(4.dp))
-                Text("${model.storagePercent}%", Modifier.padding(horizontal = 10.dp),
+                Text(uiStr(R.string.ui_percent_value, model.storagePercent), Modifier.padding(horizontal = 10.dp),
                     style = MaterialTheme.typography.labelMedium, color = accent)
                 Text(model.storageUsedText, style = MaterialTheme.typography.bodySmall, maxLines = 1,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -339,7 +339,7 @@ private fun FileRow(
                 )
             }
             if (callbacks != null) IconButton(onClick = { menuExpanded = true }) {
-                Icon(TablerIcons.DotsVertical, "Actions for ${entry.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_actions_for, entry.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -395,7 +395,7 @@ private fun entryDetails(entry: FileEntryUiModel): String {
             SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(entry.lastModified))
     }
     return if (entry.isDirectory) {
-        "Folder" + (if (dateText.isEmpty()) "" else "  •  $dateText")
+        uiStr(R.string.ui_folder) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     } else {
         formatBinarySize(entry.sizeBytes, Locale.getDefault()) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     }

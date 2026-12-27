@@ -106,7 +106,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle("Controls")
+        SidebarPanelTitle(uiStr(R.string.ui_controls))
 
         SidebarCard {
             ProfileRow(
@@ -122,7 +122,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                 }
                 SidebarSlider(
                     label = uiStr(R.string.ui_controls_opacity),
-                    valueText = "${opacityDraft.roundToInt()}%",
+                    valueText = uiStr(R.string.ui_percent_value, opacityDraft.roundToInt()),
                     value = opacityDraft,
                     onValueChange = {
                         opacityDraft = it
@@ -184,7 +184,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             }
             SidebarSlider(
                 label = uiStr(R.string.cursor_speed),
-                valueText = "${cursorSpeedDraft.roundToInt()}%",
+                valueText = uiStr(R.string.ui_percent_value, cursorSpeedDraft.roundToInt()),
                 value = cursorSpeedDraft,
                 onValueChange = {
                     cursorSpeedDraft = it
@@ -245,7 +245,7 @@ private fun ProfileRow(
     onSelect: (Int) -> Unit,
     onEditClick: () -> Unit
 ) {
-    val disabledLabel = "Off"
+    val disabledLabel = uiStr(R.string.ui_off)
     // Index 0 is always "Disabled" (id -1); profiles follow in order. An id that no longer
     // exists (profile deleted in the editor) falls back to Disabled, as before.
     val counts = profiles.groupingBy { it.name }.eachCount()

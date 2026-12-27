@@ -1,12 +1,13 @@
 package components
 
+import ui.uiStr
 import android.content.Context
 import app.resources.R
 import runtime.wine.WineRuntimeGuard
 
 /** The bundled Proton package and installed packages absent from the catalog. */
 class ProtonSource : ComponentSource {
-    override fun title(): String = "Proton packages"
+    override fun title(): String = uiStr(R.string.ui_proton_packages)
 
     override fun refresh(context: Context) = Unit
 
@@ -38,32 +39,32 @@ class ProtonSource : ComponentSource {
         override fun install(context: Context, sink: InstallSink) {
             if (!ProtonPackageManager.isKnownPackage(identifier)) {
                 if (ProtonPackageManager.isInstalled(context, identifier)) return
-                throw ComponentException("No installation package for $name")
+                throw ComponentException(uiStr(R.string.ui_no_installation_package_for, name))
             }
             if (!ImageFsInstaller.installWineFromAssets(context) { percent ->
-                    sink.progress("Installing $name", percent)
+                    sink.progress(uiStr(R.string.ui_installing_named_component, name), percent)
                 }) {
-                throw ComponentException("Unable to restore $name from the bundled asset")
+                throw ComponentException(uiStr(R.string.ui_unable_to_restore_from_the_bundled_asset, name))
             }
         }
 
         override fun planRemoval(context: Context): RemovePlan {
             val using = WineRuntimeGuard.getContainerUsing(context, identifier)
             if (using != null) {
-                return RemovePlan.blocked("Runtime is in use", "$name cannot be deleted because it is used by $using.")
+                return RemovePlan.blocked(uiStr(R.string.ui_runtime_is_in_use), uiStr(R.string.ui_cannot_be_deleted_because_it_is_used, name, using))
             }
             return RemovePlan.confirm(
-                "Delete component?",
-                "The installed files will be removed from ${context.getString(R.string.app_name)}.",
+                uiStr(R.string.ui_delete_component),
+                uiStr(R.string.ui_the_installed_files_will_be_removed_from, context.getString(R.string.app_name)),
             )
         }
 
         override fun remove(context: Context) {
             if (WineRuntimeGuard.getContainerUsing(context, identifier) != null) {
-                throw ComponentException("$name is in use and cannot be deleted")
+                throw ComponentException(uiStr(R.string.ui_is_in_use_and_cannot_be_deleted, name))
             }
             if (!ProtonPackageManager.deletePackage(context, identifier)) {
-                throw ComponentException("Unable to remove $name")
+                throw ComponentException(uiStr(R.string.ui_unable_to_remove, name))
             }
         }
     }

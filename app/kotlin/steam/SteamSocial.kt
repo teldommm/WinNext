@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,11 +89,11 @@ object SteamSocial {
                 val peer = socket
                 val scope = relayScope
                 if (peer == null || scope == null) {
-                    status.value = "Steam chat unavailable in this session"
+                    status.value = uiStr(R.string.ui_steam_chat_unavailable_in_this_session)
                     return false
                 }
                 if (!pending.add(id, text)) {
-                    status.value = "Wait for pending messages"
+                    status.value = uiStr(R.string.ui_wait_for_pending_messages)
                     return false
                 }
                 scope.launch(relayWrites) {
@@ -99,7 +101,7 @@ object SteamSocial {
                         command(peer, JSONObject().put("cmd", "chat_send").put("sid", id.toString()).put("text", text))
                     }.onFailure {
                         synchronized(relayLock) {
-                            if (socket === peer) status.value = "Message not sent"
+                            if (socket === peer) status.value = uiStr(R.string.ui_message_not_sent)
                         }
                     }
                 }
@@ -110,9 +112,9 @@ object SteamSocial {
             SteamSession.work {
             runCatching {
                 check(!SteamSession.gameActive && SteamSession.session === transport)
-                val raw = transport.sendFriendMessage(id, text) ?: error("Message not sent")
+                val raw = transport.sendFriendMessage(id, text) ?: error(uiStr(R.string.ui_message_not_sent))
                 val result = JSONObject(raw)
-                check(result.has("serverTimestamp")) { "Message not sent" }
+                check(result.has("serverTimestamp")) { uiStr(R.string.ui_message_not_sent) }
                 append(id, text, true, result.optLong("serverTimestamp", System.currentTimeMillis()/1000), result.optString("ordinal"))
             }.onFailure { status.value = it.message.orEmpty() }
             }
@@ -130,7 +132,7 @@ object SteamSocial {
         env.put("STEAM_AGENT_PORT", listener.localPort)
         env.put("STEAM_AGENT_NONCE", nonce)
         env.put("STEAM_AGENT_FRIENDS", if (enabled(context)) "1" else "0")
-        status.value = "Connecting to Steam client…"
+        status.value = uiStr(R.string.ui_connecting_to_steam_client)
         scope.launch { readGuestEvents(context.applicationContext, appId, listener, nonce) }
         Unit
     }
@@ -170,7 +172,7 @@ object SteamSocial {
             synchronized(relayLock) {
                 if (server === listener) {
                     closeGuest()
-                    status.value = "Steam relay disconnected"
+                    status.value = uiStr(R.string.ui_steam_relay_disconnected)
                 }
             }
         }
@@ -182,7 +184,7 @@ object SteamSocial {
             "persona" -> friend(o.optJSONObject("friend"))?.let { f -> _friends.value = (_friends.value.filter { it.id != f.id } + f.copy(avatarHash = f.avatarHash.ifBlank { _friends.value.firstOrNull { it.id == f.id }?.avatarHash.orEmpty() })).sortedBy { it.name.lowercase() } }
             "friends_relay" -> status.value = if (o.optString("state") == "live") "" else o.optString("reason")
             "chat_in" -> append(o.optLong("sid"), o.optString("text"), false, o.optLong("ts"))
-            "chat_sent" -> { val id = o.optLong("sid"); val text = pending.acknowledge(id); if (o.optBoolean("ok") && text != null) append(id, text, true, System.currentTimeMillis()/1000) else status.value = "Message not sent" }
+            "chat_sent" -> { val id = o.optLong("sid"); val text = pending.acknowledge(id); if (o.optBoolean("ok") && text != null) append(id, text, true, System.currentTimeMillis()/1000) else status.value = uiStr(R.string.ui_message_not_sent) }
             "achievement" -> SteamAchievements.surfaceUnlockPill(context, appId, o.optString("api"))
         }
     }

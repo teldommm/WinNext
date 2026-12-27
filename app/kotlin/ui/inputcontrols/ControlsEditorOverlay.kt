@@ -571,7 +571,7 @@ private fun EditorToolbar(
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(
-                            "Profile",
+                            uiStr(R.string.profile),
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = colors.onSurfaceVariant

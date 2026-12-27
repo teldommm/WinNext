@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import storage.TarCompressorUtils
 import java.io.File
@@ -24,14 +26,14 @@ object SteamGoldberg {
             context.assets.open(ASSET).use { input -> archive.outputStream().use { input.copyTo(it) } }
             root(context).mkdirs()
             check(TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, archive, root(context), null)) {
-                "Goldberg extraction failed."
+                uiStr(R.string.ui_goldberg_extraction_failed)
             }
             check(File(root(context), "regular/x64/steam_api64.dll").isFile &&
                 File(root(context), "regular/x86/steam_api.dll").isFile) {
-                "Goldberg files are incomplete."
+                uiStr(R.string.ui_goldberg_files_are_incomplete)
             }
         } catch (error: java.io.IOException) {
-            throw IllegalStateException("Unable to unpack the bundled Goldberg component.", error)
+            throw IllegalStateException(uiStr(R.string.ui_unable_to_unpack_the_bundled_goldberg_component), error)
         } finally {
             archive.delete()
         }

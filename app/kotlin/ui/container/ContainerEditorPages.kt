@@ -2,6 +2,8 @@
 
 package ui.container
 
+import ui.components.EditorComponentChoices
+import ui.settings.WallpaperPreview
 import ui.theme.rowDp
 import ui.settings.LaunchInputFields
 import ui.settings.SettingMappedChoice
@@ -23,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -118,10 +119,10 @@ private fun ContainerGeneralPage(
         val launchWallpaperPicker: () -> Unit = {
             FilePickerDialog.showImage(context, uiStr(R.string.ui_select_image), null) { picked ->
                 runCatching {
-                    val bitmap = ImageUtils.getBitmapFromUri(context, Uri.fromFile(picked), 1280) ?: error("Unable to decode image")
+                    val bitmap = ImageUtils.getBitmapFromUri(context, Uri.fromFile(picked), 1280) ?: error(uiStr(R.string.ui_unable_to_decode_image))
                     val target = WineThemeManager.getUserWallpaperFile(context)
                     target.parentFile?.mkdirs()
-                    if (!ImageUtils.save(bitmap, target, Bitmap.CompressFormat.PNG, 100)) error("Unable to save image")
+                    if (!ImageUtils.save(bitmap, target, Bitmap.CompressFormat.PNG, 100)) error(uiStr(R.string.ui_unable_to_save_image))
                     val stamp = target.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis()
                     s.desktopBackground = "Image"
                     s.wallpaperStamp = stamp
@@ -144,7 +145,9 @@ private fun ContainerGeneralPage(
         }
         ContainerAudioPage(s, audioEntries)
         SettingsCard {
-            SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
+            SettingMappedChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries.associateWith {
+                if (it == "Default") uiStr(R.string.ui_default) else it
+            }) {
                 s.locale = normalizeLocaleValue(it)
             }
             SettingsDivider()
@@ -158,9 +161,14 @@ private fun ContainerGeneralPage(
             }
         }
         SettingsCard {
-            SettingChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, listOf("Dark", "Light")) { s.desktopTheme = it }
+            SettingMappedChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, mapOf(
+                "Dark" to uiStr(R.string.ui_theme_dark), "Light" to uiStr(R.string.ui_light)
+            )) { s.desktopTheme = it }
             SettingsDivider()
-            SettingChoice("Desktop Background", s.desktopBackground, listOf("Image", "Solid Color")) { s.desktopBackground = it }
+            SettingMappedChoice(uiStr(R.string.ui_desktop_background), s.desktopBackground, mapOf(
+                "Image" to uiStr(R.string.ui_image), "Solid Color" to uiStr(R.string.ui_solid_color)
+            )) { s.desktopBackground = it }
+            if (s.desktopBackground == "Image") WallpaperPreview()
             RevealSection(visible = s.desktopBackground == "Image") {
                 SettingsDivider()
                 Row(
@@ -227,7 +235,7 @@ private fun ContainerInputPage(
                     val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
                     val d = WinHandler.FLAG_INPUT_TYPE_DINPUT.toInt()
                     val api = (if (s.xinput) x else 0) or (if (s.dinput) d else 0)
-                    SettingMappedChoice("Gamepad API", api.toString(), gamepadApis) {
+                    SettingMappedChoice(uiStr(R.string.ui_gamepad_api), api.toString(), gamepadApis) {
                         val mask = it.toInt()
                         s.xinput = (mask and x) != 0
                         s.dinput = (mask and d) != 0
@@ -270,11 +278,8 @@ private fun ContainerAdvancedPage(
             CpuSelectorRow(uiStr(R.string.ui_processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
         }
         SettingsCard {
-            containerComponentRows.forEachIndexed { index, (key, label) ->
-                val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
-                val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
-                SettingChoice(label, selected, entries) { s.components[key] = entries.indexOf(it).coerceAtLeast(0) }
-                if (index != containerComponentRows.lastIndex) SettingsDivider()
+            EditorComponentChoices(s.components) { key, value ->
+                s.components[key] = value
             }
         }
         SettingsCard {

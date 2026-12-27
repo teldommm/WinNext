@@ -1,5 +1,6 @@
 package ui.onboarding
 
+import ui.uiStr
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -34,7 +35,6 @@ import runtime.RuntimeSelection
 import runtime.TranslatorPresets
 import runtime.wine.WineInfo
 import runtime.wine.WineRuntimeGuard
-import ui.UiStrings
 import ui.settings.ComponentCatalogController
 import ui.shell.MainActivity
 import ui.toast.WinToast
@@ -132,7 +132,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
         when (requestCode) {
             REQUEST_STORAGE -> {
                 if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) continuePermissionFlow()
-                else WinToast.show(this, UiStrings.get(R.string.ui_storage_access_required), Toast.LENGTH_LONG)
+                else WinToast.show(this, uiStr(R.string.ui_storage_access_required), Toast.LENGTH_LONG)
             }
             REQUEST_NOTIFICATIONS -> finishOnboarding()
         }
@@ -159,12 +159,12 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
                 }
                 if (runtime == null) {
                     completingOnboarding = false
-                    WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_install_select_wine_first), Toast.LENGTH_LONG)
+                    WinToast.show(this@OnboardingActivity, uiStr(R.string.ui_install_select_wine_first), Toast.LENGTH_LONG)
                     return@launch
                 }
                 if (wineInfo == null || wineInfo.path.isNullOrEmpty()) {
                     completingOnboarding = false
-                    WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
+                    WinToast.show(this@OnboardingActivity, uiStr(R.string.ui_the_selected_wine_proton_layer_is_no_long), Toast.LENGTH_LONG)
                     return@launch
                 }
                 val data = JSONObject().apply {
@@ -191,7 +191,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
                 manager.createContainerAsync(lifecycleScope, data, contentsManager) { created ->
                     if (created == null) {
                         completingOnboarding = false
-                        WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
+                        WinToast.show(this@OnboardingActivity, uiStr(R.string.ui_unable_to_create_the_first_container), Toast.LENGTH_LONG)
                     } else {
                         enterMainApp()
                     }
@@ -200,7 +200,7 @@ class OnboardingActivity : AppCompatActivity(), ComponentCatalogController.Host 
                 throw cancel
             } catch (_: Exception) {
                 completingOnboarding = false
-                WinToast.show(this@OnboardingActivity, UiStrings.get(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
+                WinToast.show(this@OnboardingActivity, uiStr(R.string.ui_unable_to_prepare_the_first_container), Toast.LENGTH_LONG)
             }
         }
     }

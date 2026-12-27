@@ -70,7 +70,7 @@ class SteamActivity : ImmersiveSteamActivity() {
                 SteamManagerScreen(state, intent.getIntExtra("steam_tab", 0), { finish() }, ::signOut, openGame)
             } else {
                 Column(Modifier.fillMaxSize().imePadding()) {
-                    SteamTopBar("Steam", null, onBack = { finish() }, modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)))
+                    SteamTopBar(uiStr(R.string.ui_steam), null, onBack = { finish() }, modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)))
                     LoginForm(state)
                 }
             }
@@ -116,7 +116,7 @@ class SteamActivity : ImmersiveSteamActivity() {
                             SteamSession.cancelLogin(); SteamSession.loginQr()
                         }
                     } else if (mode == 2) {
-                        Text(steamStatusText(state.guard), style = MaterialTheme.typography.titleSmall)
+                        Text(state.guard, style = MaterialTheme.typography.titleSmall)
                         WinZTextField(code, { code = it }, label = { Text(uiStr(R.string.steam_ui_guard_code)) }, modifier = Modifier.fillMaxWidth())
                         Button(onClick = { SteamSession.guard.submit(code); code = "" }, enabled = code.isNotBlank(), shape = WinZShapes.Medium, colors = steamButtonColors(), modifier = Modifier.fillMaxWidth()) { Text(uiStr(R.string.steam_ui_confirm_code)) }
                     } else {
@@ -136,8 +136,8 @@ class SteamActivity : ImmersiveSteamActivity() {
                     }
                     }
                     }
-                    if (state.authError.isNotEmpty()) Text(steamStatusText(state.authError), color = MaterialTheme.colorScheme.error)
-                    Text(steamStatusText(state.status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.authError.isNotEmpty()) Text(state.authError, color = MaterialTheme.colorScheme.error)
+                    Text(state.status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!state.gameActive && !state.ready && !state.busy) TextButton(onClick = { SteamSession.reconnect() }) { Text(uiStr(R.string.steam_ui_reconnect)) }
                     if (!qr && (state.busy || state.guard.isNotEmpty())) TextButton(onClick = { SteamSession.cancelLogin() }) { Text(uiStr(R.string.steam_ui_cancel_login)) }
         }

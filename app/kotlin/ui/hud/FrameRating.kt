@@ -1,5 +1,6 @@
 package ui.hud
 
+import ui.uiStr
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
@@ -105,8 +106,8 @@ class FrameRating(
             val available = memory[NativeMetrics.AVAILABLE_KIB]
             val ram = if (total > 0 && available >= 0) {
                 val used = StringUtils.formatBytes((total - available) * 1024L, false)
-                "$used GB Used / ${StringUtils.formatBytes(total * 1024L)} Total"
-            } else "N/A"
+                uiStr(R.string.ui_memory_usage, used, StringUtils.formatBytes(total * 1024L))
+            } else uiStr(R.string.ui_n_a)
             post {
                 if (generation == memoryGeneration) ramView.text = ram
             }

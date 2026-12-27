@@ -1,5 +1,7 @@
 package ui.shell
 
+import app.resources.R
+import ui.uiStr
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -83,7 +85,7 @@ internal fun LandscapeStatusCluster(modifier: Modifier = Modifier) {
     val textColor = onBg.copy(alpha = .85f)
 
     // Numbers only, so the description needs no string resources and reads the same in any locale.
-    val description = if (state.percent >= 0) "${state.time}, ${state.percent}%" else state.time
+    val description = if (state.percent >= 0) uiStr(R.string.ui_clock_battery, state.time, state.percent) else state.time
 
     Surface(
         modifier = modifier
@@ -128,7 +130,7 @@ internal fun LandscapeStatusCluster(modifier: Modifier = Modifier) {
                     }
                     if (state.percent >= 0) {
                         StatusText(
-                            "${state.percent}%",
+                            uiStr(R.string.ui_percent_value, state.percent),
                             12,
                             if (low) MaterialTheme.colorScheme.error else textColor
                         )

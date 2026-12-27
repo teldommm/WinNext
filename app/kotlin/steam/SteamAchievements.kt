@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import ui.theme.rowDp
 import android.content.Context
 import android.view.Gravity
@@ -125,7 +127,7 @@ object SteamAchievements {
         }
     }
     fun surfaceUnlockPill(context: Context, id: Int, api: String): String {
-        val title = definitions[api]?.title?.takeUnless { it == "Hidden achievement" } ?: api
+        val title = definitions[api]?.title?.takeUnless { it == uiStr(R.string.ui_hidden_achievement) } ?: api
         if (api.isNotBlank() && enabled(context)) events.trySend(title)
         return title
     }

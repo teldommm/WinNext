@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.uiStr
 import ui.theme.ThemeManager
 import android.app.Activity
 import android.content.Intent
@@ -12,7 +13,6 @@ import app.resources.R
 import input.controls.ControlsProfile
 import input.controls.InputControlsManager
 import platform.AppUtils
-import ui.UiStrings
 import ui.toast.WinToast
 
 /** Full-screen version of the shared in-game controls editor. */
@@ -28,7 +28,7 @@ class ControlsEditorActivity : AppCompatActivity() {
         val profile = InputControlsManager.loadProfile(this, ControlsProfile.getProfileFile(this, profileId))
         if (profile == null) {
             Log.e("ControlsEditor", "Profile not found for id=$profileId")
-            WinToast.show(this, UiStrings.get(R.string.ui_no_profile_selected), Toast.LENGTH_SHORT)
+            WinToast.show(this, uiStr(R.string.ui_no_profile_selected), Toast.LENGTH_SHORT)
             finish()
             return
         }

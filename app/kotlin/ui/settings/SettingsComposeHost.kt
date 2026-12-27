@@ -174,14 +174,14 @@ internal fun SettingsScreen(
             ) {
                 when (currentPage) {
                     null -> {
-                        item("personalization") { SectionTitle("Personalization") }
+                        item("personalization") { SectionTitle(uiStr(R.string.ui_personalization)) }
                         item("appearance") {
                             GroupCard {
-                                PageRow(TablerIcons.Palette, "Appearance", "Theme, accent color and motion",
+                                PageRow(TablerIcons.Palette, uiStr(R.string.ui_appearance), uiStr(R.string.ui_theme_accent_color_and_motion),
                                     value = ThemeManager.currentTheme().displayName) { appearance = true }
                             }
                         }
-                        item("environment-title") { SectionTitle("Environment") }
+                        item("environment-title") { SectionTitle(uiStr(R.string.ui_cat_environment)) }
                         item("components") {
                             GroupCard {
                                 NavigationRow(TablerIcons.Server, uiStr(R.string.ui_containers),
@@ -196,24 +196,24 @@ internal fun SettingsScreen(
                                     uiStr(losslessSubtitle), enabled = !importing, onClick = callbacks::onImportLossless)
                             }
                         }
-                        item("application-title") { SectionTitle("Application") }
+                        item("application-title") { SectionTitle(uiStr(R.string.ui_application)) }
                         item("application-pages") {
                             GroupCard {
                                 PageRow(PreferencePage.Storage, navigate = onOpenPage)
                                 PreferenceDivider()
-                                PageRow(TablerIcons.BrandSteam, "Steam", "Integration, account and downloads") {
+                                PageRow(TablerIcons.BrandSteam, uiStr(R.string.ui_steam), uiStr(R.string.ui_integration_account_and_downloads)) {
                                     context.startActivity(android.content.Intent(context, SteamActivity::class.java))
                                 }
                             }
                         }
-                        item("advanced") { SectionTitle("Advanced") }
+                        item("advanced") { SectionTitle(uiStr(R.string.advanced)) }
                         item("advanced-pages") {
                             GroupCard {
                                 PageRow(PreferencePage.System, navigate = onOpenPage)
                                 PreferenceDivider()
                                 PageRow(PreferencePage.Diagnostics, navigate = onOpenPage)
                                 PreferenceDivider()
-                                PageRow(TablerIcons.InfoCircle, "About", "App information and credits") { activity?.showAboutDialog() }
+                                PageRow(TablerIcons.InfoCircle, uiStr(R.string.ui_about), uiStr(R.string.ui_app_information_and_credits)) { activity?.showAboutDialog() }
                             }
                         }
                     }
@@ -283,7 +283,7 @@ internal fun SettingsScreen(
                                 ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
                             }
                         }
-                        item("sound-title") { SectionTitle("MIDI SoundFonts") }
+                        item("sound-title") { SectionTitle(uiStr(R.string.ui_midi_soundfonts)) }
                         item("soundfonts") {
                             SoundFontCard(model.soundFonts, callbacks::onInstallSoundFont, callbacks::onRemoveSoundFont)
                         }
@@ -374,10 +374,10 @@ internal fun SettingsScreen(
 }
 
 internal enum class PreferencePage(val title: String, val hint: String, val icon: ImageVector) {
-    Presets("Emulation presets", "Manage Box64 and FEXCore presets", TablerIcons.Cpu),
-    Storage("Storage & files", "File manager, paths and cover art", TablerIcons.Folder),
-    System("System", "XServer, input, MIDI and experimental features", TablerIcons.Cpu),
-    Diagnostics("Diagnostics", "Logs, Wine debug and ImageFS", TablerIcons.Bug),
+    Presets(uiStr(R.string.ui_emulation_presets), uiStr(R.string.ui_manage_box64_and_fexcore_presets), TablerIcons.Cpu),
+    Storage(uiStr(R.string.ui_storage_files), uiStr(R.string.ui_file_manager_paths_and_cover_art), TablerIcons.Folder),
+    System(uiStr(R.string.system), uiStr(R.string.ui_xserver_input_midi_and_experimental_features), TablerIcons.Cpu),
+    Diagnostics(uiStr(R.string.ui_diagnostics), uiStr(R.string.ui_logs_wine_debug_and_imagefs), TablerIcons.Bug),
 }
 
 @Composable

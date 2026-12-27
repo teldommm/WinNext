@@ -1,5 +1,6 @@
 package ui.filemanager
 
+import ui.uiStr
 import android.content.Intent
 import android.os.Environment
 import android.os.StatFs
@@ -29,7 +30,6 @@ import storage.FileUtils
 import storage.windows.ExeIconExtractor
 import ui.ThemedAlertHost
 import ui.ThemedProgressHost
-import ui.UiStrings
 import ui.formatBinarySize
 import ui.session.XServerDisplayActivity
 import ui.toast.WinToast
@@ -102,11 +102,11 @@ class FileManagerController(
         } else null
         val primary = canonicalPath(Environment.getExternalStorageDirectory())
         val driveTitle = when {
-            owner != null -> "C: · ${owner.name}"
-            isWithin(normalized, primary) -> "Drive D:"
+            owner != null -> uiStr(R.string.ui_drive_c_owner, owner.name)
+            isWithin(normalized, primary) -> uiStr(R.string.ui_drive_d)
             normalized.startsWith("/storage/") && !normalized.startsWith("/storage/emulated") ->
-                "External Storage"
-            else -> "Drive Z:"
+                uiStr(R.string.ui_external_storage)
+            else -> uiStr(R.string.ui_drive_z)
         }
 
         var storageUsedText = ""
@@ -119,7 +119,7 @@ class FileManagerController(
                 storagePercent = if (total > 0) ((used * 100f) / total).roundToInt().coerceAtMost(100) else 0
                 val usedText = Formatter.formatShortFileSize(activity, used)
                 val totalText = Formatter.formatShortFileSize(activity, total)
-                storageUsedText = "$usedText / $totalText"
+                storageUsedText = uiStr(R.string.steam_transfer_progress, usedText, totalText)
             } catch (_: Exception) {
                 // Storage can disappear while the drive is selected.
             }
@@ -135,14 +135,14 @@ class FileManagerController(
 
     private fun buildDriveOptions(owner: String?): List<DriveOptionUiModel> = buildList {
         val primary = Environment.getExternalStorageDirectory()
-        add(DriveOptionUiModel("D", "Drive D:", "Downloads", samePath(currentDriveRoot, primary)))
-        add(DriveOptionUiModel("C", "Drive C:", owner ?: "Wine System", owner != null))
-        add(DriveOptionUiModel("Z", "Drive Z:", "RootFS", samePath(currentDriveRoot, imageFsDir)))
+        add(DriveOptionUiModel("D", uiStr(R.string.ui_drive_d), uiStr(R.string.steam_ui_downloads), samePath(currentDriveRoot, primary)))
+        add(DriveOptionUiModel("C", uiStr(R.string.ui_drive_c_label), owner ?: uiStr(R.string.ui_wine_system), owner != null))
+        add(DriveOptionUiModel("Z", uiStr(R.string.ui_drive_z), uiStr(R.string.ui_rootfs), samePath(currentDriveRoot, imageFsDir)))
         discoveredExternalStorageRoots?.forEach { external ->
-            add(DriveOptionUiModel(external.absolutePath, "External Storage", external.name, samePath(currentDriveRoot, external)))
+            add(DriveOptionUiModel(external.absolutePath, uiStr(R.string.ui_external_storage), external.name, samePath(currentDriveRoot, external)))
         }
-        val scanHint = if (discoveredExternalStorageRoots == null) "Find SD card or USB storage" else "Scan again"
-        add(DriveOptionUiModel(DRIVE_OPTION_SCAN_ID, "Add External Storage", scanHint, false))
+        val scanHint = if (discoveredExternalStorageRoots == null) uiStr(R.string.ui_find_sd_card_or_usb_storage) else uiStr(R.string.ui_scan_again)
+        add(DriveOptionUiModel(DRIVE_OPTION_SCAN_ID, uiStr(R.string.ui_add_external_storage), scanHint, false))
     }
 
     private fun handleDriveOptionSelected(id: String) {
@@ -193,10 +193,10 @@ class FileManagerController(
     private fun handleDriveCSelection() {
         val containers = containerManager.containers
         if (containers.isEmpty()) {
-            ThemedAlertHost.info(activity, "No Containers", "You need to create a container first to access Drive C:.")
+            ThemedAlertHost.info(activity, uiStr(R.string.ui_no_containers_title), uiStr(R.string.ui_you_need_to_create_a_container_first))
             return
         }
-        chooseContainer(containers, "Select Container Drive C:", ::navigateToContainerDriveC)
+        chooseContainer(containers, uiStr(R.string.ui_select_container_drive_c), ::navigateToContainerDriveC)
     }
 
     private fun navigateToContainerDriveC(container: Container) {
@@ -206,9 +206,8 @@ class FileManagerController(
             toast(R.string.ui_opened_c_drive, container.name)
         } else {
             ThemedAlertHost.info(
-                activity, "Drive C: Not Initialized",
-                "The Wine system files (Drive C:) for '${container.name}' are missing.\n\n" +
-                    "Please RUN this container once to generate the filesystem.",
+                activity, uiStr(R.string.ui_drive_c_not_initialized),
+                uiStr(R.string.ui_missing_wine_drive, container.name),
             )
         }
     }
@@ -239,7 +238,7 @@ class FileManagerController(
             toast(R.string.ui_create_a_container_first)
             return
         }
-        chooseContainer(containers, "Select Container", action)
+        chooseContainer(containers, uiStr(R.string.ui_select_container), action)
     }
 
     private fun chooseContainer(containers: List<Container>, title: String, action: (Container) -> Unit) {
@@ -284,14 +283,14 @@ class FileManagerController(
             }
             acquired = true
             if (!ensureExternalStorageMapped(container, file)) {
-                WinToast.show(activity, UiStrings.get(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
+                WinToast.show(activity, uiStr(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
                 return
             }
 
             val tempShortcut = File(activity.cacheDir, "temp_run-${container.id}.desktop")
             val winePrefix = getContainerWineHome(container) + "/.wine"
             val shortcut = NativeShortcut.create(file.name, winePrefix, file.absolutePath, null, null, container.id, false)
-            if (!FileUtils.writeString(tempShortcut, shortcut)) throw IOException("Could not write shortcut")
+            if (!FileUtils.writeString(tempShortcut, shortcut)) throw IOException(uiStr(R.string.ui_could_not_write_shortcut))
 
             val intent = Intent(activity, XServerDisplayActivity::class.java).apply {
                 putExtra("container_id", container.id)
@@ -299,7 +298,7 @@ class FileManagerController(
             }
             activity.startActivity(intent)
         } catch (error: Exception) {
-            WinToast.show(activity, UiStrings.get(R.string.ui_error_launching, error.message), Toast.LENGTH_LONG)
+            WinToast.show(activity, uiStr(R.string.ui_error_launching, error.message), Toast.LENGTH_LONG)
             error.printStackTrace()
         } finally {
             if (acquired) GuestProcesses.releaseContainerEdit(container.id)
@@ -315,7 +314,7 @@ class FileManagerController(
             }
             acquired = true
             if (!ensureExternalStorageMapped(container, file)) {
-                WinToast.show(activity, UiStrings.get(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
+                WinToast.show(activity, uiStr(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
                 return
             }
 
@@ -323,11 +322,11 @@ class FileManagerController(
             val winePrefix = getContainerWineHome(container) + "/.wine"
             val shortcutsDir = container.desktopDir.also { it.mkdirs() }
             val desktopFile = File(shortcutsDir, "$displayName.desktop")
-            if (desktopFile.exists()) throw IOException("A shortcut with this name already exists")
+            if (desktopFile.exists()) throw IOException(uiStr(R.string.ui_a_shortcut_with_this_name_already_exists))
             val shortcut = NativeShortcut.create(
                 displayName, winePrefix, file.absolutePath, null, displayName, container.id, false,
             )
-            if (!FileUtils.writeString(desktopFile, shortcut)) throw IOException("Could not write shortcut")
+            if (!FileUtils.writeString(desktopFile, shortcut)) throw IOException(uiStr(R.string.ui_could_not_write_shortcut))
             toast(R.string.ui_game_added_to_library)
 
             val iconDir = container.getIconsDir(64).also { it.mkdirs() }
@@ -352,7 +351,7 @@ class FileManagerController(
             File(userRoot, "banners/$displayName.png").delete()
             ArtworkRepository.forget(activity, displayName)
         } catch (error: Exception) {
-            WinToast.show(activity, error.message ?: UiStrings.get(R.string.ui_shortcut_save_failed), Toast.LENGTH_LONG)
+            WinToast.show(activity, error.message ?: uiStr(R.string.ui_shortcut_save_failed), Toast.LENGTH_LONG)
         } finally {
             if (acquired) GuestProcesses.releaseContainerEdit(container.id)
         }
@@ -375,13 +374,13 @@ class FileManagerController(
         val destination = File(directory, entry.file.name)
         if (destination.exists()) {
             val options = listOf(
-                ThemedAlertHost.Option("Replace", { executePaste(entry, destination, replace = true) }, true),
-                ThemedAlertHost.Option("Rename", {
+                ThemedAlertHost.Option(uiStr(R.string.ui_replace), { executePaste(entry, destination, replace = true) }, true),
+                ThemedAlertHost.Option(uiStr(R.string.ui_rename), {
                     executePaste(entry, uniqueDestination(directory, entry.file.name), replace = false)
                 }),
             )
             ThemedAlertHost.choice(
-                activity, "File Conflict", "The destination \"${destination.name}\" already exists.", options, "Cancel",
+                activity, uiStr(R.string.ui_file_conflict), uiStr(R.string.ui_the_destination_already_exists, destination.name), options, uiStr(R.string.cancel),
             )
         } else {
             executePaste(entry, destination, replace = false)
@@ -406,7 +405,7 @@ class FileManagerController(
         if (!activeTasks.isActive() || progressOverlay != null) return
 
         val cancelledByUser = AtomicBoolean()
-        val title = if (entry.move) "Moving..." else "Copying..."
+        val title = if (entry.move) uiStr(R.string.ui_moving) else uiStr(R.string.ui_copying)
         val overlay = ThemedProgressHost.show(activity, title) { cancelledByUser.set(true) }
         progressOverlay = overlay
         activeTasks.launchCancellable { cancelled ->
@@ -421,13 +420,13 @@ class FileManagerController(
                         { current, total ->
                             val percent = if (total > 0) ((current * 100) / total).toInt() else 0
                             val locale = Locale.getDefault()
-                            val status = "${formatBinarySize(current, locale)} / ${formatBinarySize(total, locale)}"
+                            val status = uiStr(R.string.steam_transfer_progress, formatBinarySize(current, locale), formatBinarySize(total, locale))
                             activeTasks.post {
                                 if (progressOverlay === overlay) ThemedProgressHost.update(overlay, percent, status)
                             }
                         },
                     )
-                } ?: throw IOException(UiStrings.get(R.string.ui_container_operation_busy))
+                } ?: throw IOException(uiStr(R.string.ui_container_operation_busy))
             } catch (error: IOException) {
                 failure = error.message ?: error.toString()
             } catch (error: RuntimeException) {
@@ -453,7 +452,7 @@ class FileManagerController(
     }
 
     private fun renameFile(file: File) {
-        ThemedAlertHost.prompt(activity, "Rename", file.name, "OK") { newName ->
+        ThemedAlertHost.prompt(activity, uiStr(R.string.ui_rename), file.name, uiStr(R.string.ok)) { newName ->
             val name = newName?.trim().orEmpty()
             if (name.isEmpty() || name == file.name) return@prompt
             if ('/' in name) {
@@ -462,7 +461,7 @@ class FileManagerController(
             }
             val destination = File(file.parentFile, name)
             when {
-                destination.exists() -> WinToast.show(activity, "\"$name\" already exists", Toast.LENGTH_SHORT)
+                destination.exists() -> WinToast.show(activity, uiStr(R.string.ui_name_already_exists, name), Toast.LENGTH_SHORT)
                 GuestProcesses.withContainerEdits(*containerIdsFor(file, destination)) {
                     file.renameTo(destination)
                 } == true -> {
@@ -476,7 +475,7 @@ class FileManagerController(
 
     private fun confirmDelete(file: File) {
         ThemedAlertHost.confirm(
-            activity, "Delete", "Are you sure you want to delete ${file.name}?", "Delete",
+            activity, uiStr(R.string.ui_delete), uiStr(R.string.ui_are_you_sure_you_want_to_delete, file.name), uiStr(R.string.ui_delete),
             {
                 val deleted = GuestProcesses.withContainerEdits(*containerIdsFor(file)) { FileUtils.delete(file) }
                 loadDirectory(currentDir)
@@ -485,7 +484,7 @@ class FileManagerController(
                 } else if (deleted) {
                     toast(R.string.ui_deleted_file, file.name)
                 } else {
-                    WinToast.show(activity, UiStrings.get(R.string.ui_couldnt_delete_file, file.name), Toast.LENGTH_LONG)
+                    WinToast.show(activity, uiStr(R.string.ui_couldnt_delete_file, file.name), Toast.LENGTH_LONG)
                 }
             },
             destructive = true,
@@ -493,7 +492,7 @@ class FileManagerController(
     }
 
     private fun toast(id: Int, vararg args: Any?) {
-        WinToast.show(activity, UiStrings.get(id, *args), Toast.LENGTH_SHORT)
+        WinToast.show(activity, uiStr(id, *args), Toast.LENGTH_SHORT)
     }
 
     private fun fileIconCachePath(file: File, size: Long, modified: Long): String {
@@ -528,7 +527,7 @@ class FileManagerController(
                 used.add(letter)
                 val mappedPath = if (path.isEmpty()) "" else canonicalPath(File(path))
                 if (mappedPath.isNotEmpty() && isWithin(filePath, mappedPath)) {
-                    if (!WineUtils.createDosdevicesSymlinks(container)) throw IOException("Could not configure Wine drives")
+                    if (!WineUtils.createDosdevicesSymlinks(container)) throw IOException(uiStr(R.string.ui_could_not_configure_wine_drives))
                     return true
                 }
                 if (isWithin(mappedPath, legacyRoot)) {
@@ -553,12 +552,12 @@ class FileManagerController(
             }
             if (!container.saveData()) {
                 container.drives = previous
-                throw IOException("Could not save the container drive mapping")
+                throw IOException(uiStr(R.string.ui_could_not_save_the_container_drive_mapping))
             }
             if (!WineUtils.createDosdevicesSymlinks(container)) {
                 container.drives = previous
-                if (!container.saveData()) throw IOException("Could not restore the previous drive configuration")
-                throw IOException("Could not configure Wine drives")
+                if (!container.saveData()) throw IOException(uiStr(R.string.ui_could_not_restore_the_previous_drive_configuration))
+                throw IOException(uiStr(R.string.ui_could_not_configure_wine_drives))
             }
             return true
         }

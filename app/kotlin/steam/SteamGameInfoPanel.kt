@@ -64,7 +64,7 @@ private fun SteamDetailRow(label: String, value: String) {
 }
 
 private fun formatSteamEstimate(bytes: Long): String =
-    if (bytes >= 1073741824L) "%.1f GiB".format(bytes / 1073741824.0) else "%.1f MiB".format(bytes / 1048576.0)
+    if (bytes >= 1073741824L) uiStr(R.string.ui_size_gib).format(bytes / 1073741824.0) else uiStr(R.string.ui_size_mib).format(bytes / 1048576.0)
 
 internal suspend fun steamDiskSize(directory: File): String? {
     if (!directory.isDirectory || Files.isSymbolicLink(directory.toPath())) return null

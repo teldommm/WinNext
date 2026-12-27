@@ -286,7 +286,7 @@ private fun Palette(initial: Int, resetLabel: String, canReset: Boolean, onChang
         }
         WinZTextField(
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("HEX") },
+            label = { Text(uiStr(R.string.ui_hex)) },
             value = hex,
             onValueChange = { input ->
                 hex = input.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(6)
@@ -305,12 +305,12 @@ private fun Palette(initial: Int, resetLabel: String, canReset: Boolean, onChang
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Done
             ),
-            prefix = { Text("#") },
+            prefix = { Text(uiStr(R.string.ui_hex_prefix)) },
             trailingIcon = { ColorSample(argb, Modifier.size(24.dp).clip(MaterialTheme.shapes.small)) }
         )
         EditorSlider(
             label = uiStr(R.string.ui_appearance_layer_opacity),
-            valueText = "${(alpha * 100f / 255).roundToInt()}%",
+            valueText = uiStr(R.string.ui_percent_value, (alpha * 100f / 255).roundToInt()),
             value = alpha.toFloat(),
             range = 0f..255f,
             onValueChange = {

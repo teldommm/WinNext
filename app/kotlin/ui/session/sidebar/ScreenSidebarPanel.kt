@@ -47,7 +47,7 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle("Screen")
+        SidebarPanelTitle(uiStr(R.string.ui_screen))
         SidebarDropdownCard(
             caption = uiStr(R.string.ui_display_mode),
             options = displayModeLabels(),
@@ -59,6 +59,6 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
         SidebarGap()
         SidebarActionRow(label = uiStr(R.string.ui_magnifier), onClick = callbacks::onMagnifier)
         SidebarGap()
-        SidebarActionRow(label = "Game Panel", showChevron = true, onClick = callbacks::onGamePanel)
+        SidebarActionRow(label = uiStr(R.string.ui_game_panel), showChevron = true, onClick = callbacks::onGamePanel)
     }
 }

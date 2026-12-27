@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import org.json.JSONObject
 import storage.windows.NativeWindows
@@ -60,9 +62,9 @@ object SteamCatalog {
         selectedDlc: Set<Int>,
         sourceInfo: ((Int) -> JSONObject)? = null,
     ): List<Depot> {
-        val all = info.optJSONObject("depots") ?: error("No depot metadata")
-        require(branch in branches(info)) { "Selected Steam version is unavailable" }
-        require(language in languages(info)) { "Selected Steam language is unavailable" }
+        val all = info.optJSONObject("depots") ?: error(uiStr(R.string.ui_no_depot_metadata))
+        require(branch in branches(info)) { uiStr(R.string.ui_selected_steam_version_is_unavailable) }
+        require(language in languages(info)) { uiStr(R.string.ui_selected_steam_language_is_unavailable) }
         val sources = mutableMapOf<Int, JSONObject>()
         val lookup = sourceInfo?.let { fetch -> { appId: Int -> sources.getOrPut(appId) { fetch(appId) } } }
         val shared = mutableListOf<Depot>()
@@ -77,7 +79,7 @@ object SteamCatalog {
         }
         // Shared base files go first, followed by local files and then DLC overlays.
         return (shared + local).sortedBy { it.dlcAppId != 0 }.also {
-            require(it.isNotEmpty()) { "No Windows depots for the selected version and language" }
+            require(it.isNotEmpty()) { uiStr(R.string.ui_no_windows_depots_for_the_selected_version) }
         }
     }
 
@@ -210,12 +212,12 @@ object SteamCatalog {
             }
             appId = depot.optInt("depotfromapp")
             if (appId <= 0 || sourceInfo == null) {
-                check(visited.isEmpty()) { "Steam manifest missing for shared depot $id" }
+                check(visited.isEmpty()) { uiStr(R.string.ui_steam_manifest_missing_for_shared_depot, id) }
                 return null
             }
-            check(visited.add(appId)) { "Circular Steam metadata for shared depot $id" }
+            check(visited.add(appId)) { uiStr(R.string.ui_circular_steam_metadata_for_shared_depot, id) }
             depot = sourceInfo(appId).optJSONObject("depots")?.optJSONObject(id.toString())
-                ?: error("Steam app $appId has no metadata for shared depot $id")
+                ?: error(uiStr(R.string.ui_steam_app_has_no_metadata_for_shared, appId, id))
         }
         return null
     }
@@ -228,7 +230,7 @@ object SteamCatalog {
 
     fun installName(info: JSONObject): String {
         val name = info.getJSONObject("config").getString("installdir")
-        require(name.isNotBlank() && name != "." && name != ".." && name.none { it in "/\\\r\n\"" }) { "Invalid install directory" }
+        require(name.isNotBlank() && name != "." && name != ".." && name.none { it in "/\\\r\n\"" }) { uiStr(R.string.ui_invalid_install_directory) }
         return name
     }
     fun executables(info: JSONObject, dir: File): List<String> {

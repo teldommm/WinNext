@@ -8,8 +8,6 @@ import androidx.activity.ComponentDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import container.Shortcut
 import ui.theme.ApplySystemBarsPolicy
 import ui.theme.WinZSystemBars

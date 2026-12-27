@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.uiStr
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutManager
@@ -21,7 +22,6 @@ import storage.FileUtils
 import storage.windows.ExeIconExtractor
 import storage.windows.NativeWindows
 import ui.ThemedAlertHost
-import ui.UiStrings
 import ui.session.XServerDisplayActivity
 import ui.shell.MainActivity
 import ui.shortcut.ShortcutSettingsComposeDialog
@@ -94,7 +94,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         ArtworkRepository.runLocal {
             val aspect = ArtworkRepository.imageAspect(activity, uri)
             postToUi {
-                if (aspect <= 0f) toast("Could not read that image")
+                if (aspect <= 0f) toast(uiStr(R.string.ui_could_not_read_that_image))
                 else showUseAsDialog(shortcut, uri, aspect)
             }
         }
@@ -191,7 +191,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     }
 
     private fun toastResource(id: Int, vararg args: Any?, duration: Int = Toast.LENGTH_SHORT) {
-        WinToast.show(activity, UiStrings.get(id, *args), duration)
+        WinToast.show(activity, uiStr(id, *args), duration)
     }
 
     private fun requestArtwork(shortcut: Shortcut) {
@@ -261,15 +261,15 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             ArtworkRepository.isUsable(ArtworkRepository.userBannerFile(baseName))
 
         val items = buildList {
-            add(ThemedAlertHost.ActionItem("Search SteamGridDB...", { promptArtworkSource(shortcut) }))
-            add(ThemedAlertHost.ActionItem("Re-download automatically", { redownloadArtwork(shortcut) }))
-            add(ThemedAlertHost.ActionItem("Choose image from gallery...", { pickImage(shortcut) }))
-            if (hasMyImages) add(ThemedAlertHost.ActionItem("Reset my images", { resetMyImages(shortcut) }))
+            add(ThemedAlertHost.ActionItem(uiStr(R.string.ui_search_steamgriddb), { promptArtworkSource(shortcut) }))
+            add(ThemedAlertHost.ActionItem(uiStr(R.string.ui_re_download_automatically), { redownloadArtwork(shortcut) }))
+            add(ThemedAlertHost.ActionItem(uiStr(R.string.ui_choose_image_from_gallery), { pickImage(shortcut) }))
+            if (hasMyImages) add(ThemedAlertHost.ActionItem(uiStr(R.string.ui_reset_my_images), { resetMyImages(shortcut) }))
             if (hasDownloaded) {
-                add(ThemedAlertHost.ActionItem("Remove cover & banner", { confirmRemoveArtwork(shortcut) }, destructive = true))
+                add(ThemedAlertHost.ActionItem(uiStr(R.string.ui_remove_cover_banner), { confirmRemoveArtwork(shortcut) }, destructive = true))
             }
         }
-        ThemedAlertHost.actions(activity, "Artwork", items)
+        ThemedAlertHost.actions(activity, uiStr(R.string.ui_artwork), items)
     }
 
     private fun pickImage(shortcut: Shortcut) {
@@ -282,10 +282,10 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         val current = shortcut.getExtra(ArtworkRepository.EXTRA_SOURCE)
         ThemedAlertHost.searchPrompt(
             activity,
-            "SteamGridDB source",
-            "Game name, steamgriddb.com game link or ID, steam:APPID, or a direct image URL (used as your cover).",
+            uiStr(R.string.ui_steamgriddb_source),
+            uiStr(R.string.ui_game_name_steamgriddb_com_game_link_or),
             ArtworkRepository.sourceToInput(current, shortcut.name) ?: shortcut.name,
-            "Search",
+            uiStr(R.string.ui_search),
         ) { value -> applyArtworkSource(shortcut, value) }
     }
 
@@ -298,21 +298,21 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
 
         val baseName = shortcut.name
         if (source.startsWith("url:")) {
-            toast("Downloading cover...")
+            toast(uiStr(R.string.ui_downloading_cover))
             ArtworkRepository.enqueueDirect(
                 source.removePrefix("url:"), ArtworkRepository.userCoverFile(baseName), ArtworkRepository.coverMaxLongSide(),
             ) { result ->
                 postToUi {
                     if (result.coverSaved) {
                         publishLibraryItems()
-                        toast("Cover updated")
+                        toast(uiStr(R.string.ui_cover_updated))
                     } else toast(result.message)
                 }
             }
             return
         }
 
-        toast("Searching SteamGridDB...")
+        toast(uiStr(R.string.ui_searching_steamgriddb))
         val job = newArtworkJob(shortcut, source, true, ArtworkRepository.coverFile(baseName), ArtworkRepository.bannerFile(baseName))
         ArtworkRepository.enqueue(job) { result ->
             postToUi {
@@ -327,7 +327,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
 
     private fun redownloadArtwork(shortcut: Shortcut) {
         val baseName = shortcut.name
-        toast("Downloading artwork...")
+        toast(uiStr(R.string.ui_downloading_artwork))
         ArtworkRepository.forget(activity, baseName)
         val job = newArtworkJob(shortcut, null, true, ArtworkRepository.coverFile(baseName), ArtworkRepository.bannerFile(baseName))
         ArtworkRepository.enqueue(job) { result ->
@@ -344,7 +344,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             if (result.coverSaved) ArtworkRepository.userCoverFile(shortcut.name).delete()
             if (result.bannerSaved) ArtworkRepository.userBannerFile(shortcut.name).delete()
             loadShortcutsList()
-            toast("Artwork updated")
+            toast(uiStr(R.string.ui_artwork_updated))
         } else {
             if (result.authProblem) warnApiKeyOnce()
             toast(result.message)
@@ -354,17 +354,16 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     private fun confirmRemoveArtwork(shortcut: Shortcut) {
         ThemedAlertHost.confirm(
             activity,
-            "Remove artwork?",
-            "The downloaded cover and banner will be deleted and won't be downloaded again for this game. " +
-                "Images you chose yourself stay. \"Re-download automatically\" brings the downloaded ones back.",
-            "Remove",
+            uiStr(R.string.ui_remove_artwork),
+            uiStr(R.string.ui_remove_artwork_description),
+            uiStr(R.string.remove),
             {
                 shortcut.putExtra(ArtworkRepository.EXTRA_SOURCE, ArtworkRepository.SOURCE_NONE)
                 if (shortcut.saveData()) {
                     ArtworkRepository.coverFile(shortcut.name).delete()
                     ArtworkRepository.bannerFile(shortcut.name).delete()
                     loadShortcutsList()
-                    toast("Artwork removed")
+                    toast(uiStr(R.string.ui_artwork_removed))
                 } else toastResource(R.string.ui_shortcut_save_failed)
             },
             destructive = true,
@@ -377,7 +376,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         ArtworkRepository.userBannerFile(shortcut.name).delete()
         loadShortcutsList()
         regenerateOfflineCover(shortcut)
-        toast("Your images reset")
+        toast(uiStr(R.string.ui_your_images_reset))
     }
 
     private fun showUseAsDialog(shortcut: Shortcut, uri: Uri, aspect: Float) {
@@ -385,13 +384,13 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
         val portrait = aspect < 0.9f
         ThemedAlertHost.multiChoice(
             activity,
-            "Use this image as",
+            uiStr(R.string.ui_use_this_image_as),
             listOf(
-                "Cover (tiles and posters)",
-                "Background (wide, behind the game's page)",
-                "Icon (small avatar, home-screen shortcut)",
+                uiStr(R.string.ui_cover_tiles_and_posters),
+                uiStr(R.string.ui_background_wide_behind_the_game_s_page),
+                uiStr(R.string.ui_icon_small_avatar_home_screen_shortcut),
             ),
-            "Apply",
+            uiStr(R.string.ui_apply),
             { positions ->
                 if (positions.isNotEmpty()) importPickedImage(shortcut, uri, 0 in positions, 1 in positions, 2 in positions)
             },
@@ -414,7 +413,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             val pickedIcon = if (icon) BitmapFactory.decodeFile(ArtworkRepository.userIconFile(baseName).path) else null
             postToUi {
                 if (!cover && !background && !icon) {
-                    toast("Could not save that image")
+                    toast(uiStr(R.string.ui_could_not_save_that_image))
                 } else {
                     if (icon) {
                         if (pickedIcon != null) {
@@ -425,11 +424,11 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
                         regenerateOfflineCover(shortcut)
                     } else publishLibraryItems()
                     val updated = buildList {
-                        if (cover) add("Cover")
-                        if (background) add("Background")
-                        if (icon) add("Icon")
+                        if (cover) add(uiStr(R.string.ui_cover))
+                        if (background) add(uiStr(R.string.ui_background))
+                        if (icon) add(uiStr(R.string.ui_icon))
                     }
-                    toast("${updated.joinToString(" + ")} updated")
+                    toast(uiStr(R.string.ui_updated, updated.joinToString(" + ")))
                 }
             }
         }
@@ -473,9 +472,9 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     private fun confirmRemoveShortcut(shortcut: Shortcut) {
         ThemedAlertHost.confirm(
             activity,
-            "Remove shortcut?",
-            "Do you want to remove this shortcut? The game files stay on your device.",
-            "Remove",
+            uiStr(R.string.ui_remove_shortcut_title),
+            uiStr(R.string.ui_remove_shortcut_message),
+            uiStr(R.string.remove),
             {
                 if (shortcut.deleteFromLibrary()) {
                     ArtworkRepository.deleteArtworkIfUnused(activity, shortcut.file)
@@ -500,7 +499,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
                 }
             })
         }
-        ThemedAlertHost.actions(activity, "Select Container", items)
+        ThemedAlertHost.actions(activity, uiStr(R.string.ui_select_container), items)
     }
 
     private fun exportShortcut(shortcut: Shortcut) {

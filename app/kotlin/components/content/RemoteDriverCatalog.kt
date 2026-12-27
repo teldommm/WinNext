@@ -1,5 +1,7 @@
 package components.content
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.net.Uri
 import okhttp3.HttpUrl
@@ -65,7 +67,7 @@ object RemoteDriverCatalog {
     @Throws(Downloader.DownloadException::class)
     fun loadRepo(context: Context, repo: DriverRepo): RepoResult {
         val base = repo.apiUrl.trim { it <= ' ' }.toHttpUrlOrNull()
-            ?: throw Downloader.DownloadException(Downloader.Reason.INVALID_URL, "Invalid address")
+            ?: throw Downloader.DownloadException(Downloader.Reason.INVALID_URL, uiStr(R.string.ui_invalid_address))
 
         val directory = File(context.cacheDir, "driver-repos")
         val entries = ArrayList<Entry>()
@@ -119,7 +121,7 @@ object RemoteDriverCatalog {
                 }
                 if (!response.isSuccessful) throw httpError(code)
                 val body = response.body
-                    ?: throw Downloader.DownloadException(Downloader.Reason.BAD_RESPONSE, "The server sent an empty response")
+                    ?: throw Downloader.DownloadException(Downloader.Reason.BAD_RESPONSE, uiStr(R.string.ui_the_server_sent_an_empty_response))
                 if (body.contentLength() > LISTING_MAX_BYTES) throw tooLarge()
 
                 val text = body.byteStream().readLimited(LISTING_MAX_BYTES)?.toString(Charsets.UTF_8)
@@ -136,23 +138,23 @@ object RemoteDriverCatalog {
             e
         } catch (e: IOException) {
             val detail = e.message?.take(80)
-            val message = if (detail.isNullOrEmpty()) "Network error" else "Network error ($detail)"
+            val message = if (detail.isNullOrEmpty()) uiStr(R.string.ui_network_error) else uiStr(R.string.ui_network_error_detail, detail)
             Downloader.DownloadException(Downloader.Reason.NETWORK, message, 0, e)
         }
-        if (cached != null) return Page(cached, "${failure.userMessage()} (showing the saved list)")
+        if (cached != null) return Page(cached, uiStr(R.string.ui_showing_the_saved_list, failure.userMessage()))
         throw failure
     }
 
     private fun httpError(code: Int): Downloader.DownloadException {
         val hint = when (code) {
-            404 -> " (not found)"
-            403, 429 -> " (access denied or rate limited)"
+            404 -> uiStr(R.string.ui_not_found)
+            403, 429 -> uiStr(R.string.ui_access_denied_or_rate_limited)
             else -> ""
         }
-        return Downloader.DownloadException(Downloader.Reason.HTTP, "Server returned HTTP $code$hint", code, null)
+        return Downloader.DownloadException(Downloader.Reason.HTTP, uiStr(R.string.ui_server_returned_http, code, hint), code, null)
     }
 
-    private fun tooLarge() = Downloader.DownloadException(Downloader.Reason.TOO_LARGE, "The response is too large")
+    private fun tooLarge() = Downloader.DownloadException(Downloader.Reason.TOO_LARGE, uiStr(R.string.ui_the_response_is_too_large))
 
     private fun readCachedArray(file: File): JSONArray? {
         val text = readText(file) ?: return null
@@ -200,7 +202,7 @@ object RemoteDriverCatalog {
             if (message.isNotEmpty()) return message.take(80)
         } catch (_: JSONException) {
         }
-        return "unexpected response from the server"
+        return uiStr(R.string.ui_unexpected_response_from_the_server)
     }
 
     private fun parseReleases(repo: DriverRepo, releases: JSONArray, entries: MutableList<Entry>, max: Int) {

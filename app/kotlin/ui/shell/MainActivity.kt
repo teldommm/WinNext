@@ -1,5 +1,6 @@
 package ui.shell
 
+import ui.uiStr
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
@@ -133,9 +134,9 @@ class MainActivity : AppCompatActivity() {
     private fun showAllFilesAccessDialog() {
         ThemedAlertHost.confirm(
             this,
-            "All Files Access Required",
-            "In order to grant access to additional storage devices such as USB storage device, the All Files Access permission must be granted. Press Okay to grant All Files Access in your Android Settings.",
-            "Okay",
+            uiStr(R.string.ui_all_files_access_required),
+            uiStr(R.string.ui_in_order_to_grant_access_to_additional),
+            uiStr(R.string.ui_okay),
             Runnable {
                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
                 intent.data = Uri.parse("package:$packageName")

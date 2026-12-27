@@ -1,5 +1,7 @@
 package ui.theme
 
+import app.resources.R
+import ui.uiStr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -46,9 +48,9 @@ internal fun AppearanceControls() {
         ThemeChoices(ThemeManager.currentTheme(), { ThemeManager.setTheme(context, it) })
         AccentPicker()
         PreferenceGroup {
-            PreferenceToggle("Compact rows", ThemeManager.compact) { ThemeManager.setCompact(context, it) }
+            PreferenceToggle(uiStr(R.string.ui_compact_rows), ThemeManager.compact) { ThemeManager.setCompact(context, it) }
             PreferenceDivider(withIcon = false)
-            PreferenceToggle("Reduce motion", ThemeManager.reducedMotion) { ThemeManager.setReducedMotion(context, it) }
+            PreferenceToggle(uiStr(R.string.ui_reduce_motion), ThemeManager.reducedMotion) { ThemeManager.setReducedMotion(context, it) }
         }
     }
 }
@@ -60,7 +62,7 @@ private fun AccentPicker() {
     val accent = ThemeManager.accent
     PreferenceGroup {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = rowDp(14, 8))) {
-            Text("Accent color", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(uiStr(R.string.ui_accent_color), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(accent.name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         val pill = rememberSlidingPillState()

@@ -2,6 +2,7 @@
 
 package ui.shortcut
 
+import ui.settings.OpenGLDriverChoice
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,9 @@ internal fun ShortcutVideoPage(
             }
             val screenChoice = if (customScreenSelected) "Custom"
             else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
-            SettingChoice(uiStr(R.string.ui_screen_size), screenChoice, screenEntries) {
+            SettingMappedChoice(uiStr(R.string.ui_screen_size), screenChoice, screenEntries.associateWith {
+                if (it == "Custom") uiStr(R.string.ui_custom) else it
+            }) {
                 if (it.equals("Custom", true)) {
                     customScreenSelected = true
                 } else {
@@ -114,12 +117,14 @@ internal fun ShortcutVideoPage(
             ScalingFilterChoice(s.scaling.base) { s.saveBaseFilter(it) }
         }
         SettingsCard {
-            SettingChoice("Graphics Driver", graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
+            OpenGLDriverChoice(
+                graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver
+            ) {
                 s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
             }
             catalog?.let { c ->
                 SettingsDivider()
-                SettingDriverChoice("Driver Version", s.driverVersion, c.drivers, s.installing, installDriver) {
+                SettingDriverChoice(uiStr(R.string.ui_vulkan_driver), s.driverVersion, c.drivers, s.installing, installDriver) {
                     s.driverVersion = it; s.graphics("version", it)
                 }
             }
@@ -155,7 +160,12 @@ internal fun ShortcutVideoPage(
             SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) { s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0") }
             RevealSection(visible = OpenGLDriverDefaults.isTurnipDriver(s.driverVersion)) {
                 SettingsDivider()
-                SettingChoice("Rendering Mode", s.renderingMode, listOf("None", "Sysmem", "Gmem", "Autotuner Profiled")) { s.applyRenderingMode(it) }
+                SettingMappedChoice(uiStr(R.string.ui_rendering_mode), s.renderingMode, mapOf(
+                    "None" to uiStr(R.string.ui_none),
+                    "Sysmem" to "Sysmem",
+                    "Gmem" to "Gmem",
+                    "Autotuner Profiled" to uiStr(R.string.ui_autotuner_profiled)
+                )) { s.applyRenderingMode(it) }
             }
         }
     }

@@ -10,7 +10,6 @@ import android.view.View
 import graphics.GPUInformation
 import kotlinx.coroutines.Job
 import platform.metrics.NativeMetrics
-import runtime.x11.NativeX11View
 import java.util.Locale
 import kotlin.math.hypot
 

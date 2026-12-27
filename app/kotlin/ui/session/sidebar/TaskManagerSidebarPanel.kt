@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -236,7 +235,7 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = if (row.memoryLabel.isNotEmpty()) "${row.pidLabel} · ${row.memoryLabel}" else row.pidLabel,
+                text = if (row.memoryLabel.isNotEmpty()) uiStr(R.string.ui_process_details, row.pidLabel, row.memoryLabel) else row.pidLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = SidebarText.small(),

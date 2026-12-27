@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,7 +25,7 @@ import ui.theme.hairlineColor
 import ui.uiStr
 
 internal fun encodeSteamQr(url: String): Bitmap {
-    require(url.startsWith("https://s.team/q/")) { "Invalid Steam QR challenge" }
+    require(url.startsWith("https://s.team/q/")) { uiStr(R.string.ui_invalid_steam_qr_challenge) }
     val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 512, 512, mapOf(EncodeHintType.MARGIN to 4))
     return Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).apply {
         val pixels = IntArray(512 * 512) { i -> if (matrix[i % 512, i / 512]) android.graphics.Color.BLACK else android.graphics.Color.WHITE }

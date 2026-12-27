@@ -1,5 +1,6 @@
 package components.content
 
+import ui.uiStr
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -127,12 +128,12 @@ class AdrenotoolsManager(private val context: Context) {
 
     @Throws(IOException::class)
     fun removeDriver(id: String) {
-        if (!isDriverId(id) || isFromResources(id)) throw IOException("This driver cannot be removed")
+        if (!isDriverId(id) || isFromResources(id)) throw IOException(uiStr(R.string.ui_this_driver_cannot_be_removed))
         GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
             synchronized(AdrenotoolsManager::class.java) {
                 val directory = File(contentDir, id)
                 if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-                    throw IOException("The driver is no longer installed")
+                    throw IOException(uiStr(R.string.ui_the_driver_is_no_longer_installed))
                 }
                 val trash = Files.createTempDirectory(contentDir.toPath(), ".removed-").toFile()
                 val staged = File(trash, "driver")
@@ -141,7 +142,7 @@ class AdrenotoolsManager(private val context: Context) {
                     // Until publication, every old reference still has a working driver.
                     for (reference in driverReferences(id)) {
                         if (!FileUtils.writeString(reference.file, reference.replacement)) {
-                            throw IOException("Could not update ${reference.file.name}")
+                            throw IOException(uiStr(R.string.ui_could_not_update, reference.file.name))
                         }
                         applied.add(reference)
                     }
@@ -149,15 +150,15 @@ class AdrenotoolsManager(private val context: Context) {
                 } catch (failure: Exception) {
                     val restored = applied.asReversed().map { FileUtils.write(it.file, it.previous) }.all { it }
                     FileUtils.delete(trash)
-                    if (!restored) throw IOException("The driver remains installed, but some settings could not be restored", failure)
-                    throw IOException(failure.message ?: "Could not remove the driver", failure)
+                    if (!restored) throw IOException(uiStr(R.string.ui_the_driver_remains_installed_but_some_settings), failure)
+                    throw IOException(failure.message ?: uiStr(R.string.ui_could_not_remove_the_driver), failure)
                 }
                 GPUInformation.invalidateDriver(id)
                 if (!FileUtils.delete(trash)) {
-                    throw IOException("The driver was detached, but its files could not be completely deleted")
+                    throw IOException(uiStr(R.string.ui_the_driver_was_detached_but_its_files))
                 }
             }
-        } ?: throw IOException("Close the running container or wait for the current edit before removing a driver")
+        } ?: throw IOException(uiStr(R.string.ui_close_the_running_container_or_wait_for))
     }
 
     fun enumarateInstalledDrivers(): ArrayList<String> {
@@ -205,14 +206,14 @@ class AdrenotoolsManager(private val context: Context) {
                 NativeFileIndex.entries(staging)?.singleOrNull()?.takeIf(File::isDirectory) ?: staging
             val metadata = readMetadata(base)
             val id = metadata.optString("name").trim { it <= ' ' }
-            if (!isDriverId(id)) throw IOException("Invalid driver ID")
+            if (!isDriverId(id)) throw IOException(uiStr(R.string.ui_invalid_driver_id))
             val library = validatedLibrary(base, metadata)
             checkLibraryHeader(File(base, library))
 
             synchronized(AdrenotoolsManager::class.java) {
                 val destination = File(contentDir, id)
-                if (destination.exists() || isFromResources(id)) throw IOException("Driver already exists")
-                if (!base.renameTo(destination)) throw IOException("Could not finalize driver installation")
+                if (destination.exists() || isFromResources(id)) throw IOException(uiStr(R.string.ui_driver_already_exists))
+                if (!base.renameTo(destination)) throw IOException(uiStr(R.string.ui_could_not_finalize_driver_installation))
                 GPUInformation.invalidateDriver(id)
             }
             return id
@@ -229,7 +230,7 @@ class AdrenotoolsManager(private val context: Context) {
     }
 
     private fun unpackDriver(uri: Uri, staging: File) {
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open driver ZIP")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(uiStr(R.string.ui_cannot_open_driver_zip))
         input.use { NativeZip.unpack(it, staging, null) }
     }
 
@@ -240,7 +241,7 @@ class AdrenotoolsManager(private val context: Context) {
             header[3] != 'F'.code.toByte() || header[4] != 2.toByte() || header[5] != 1.toByte() ||
             header[16] != 3.toByte() || header[17] != 0.toByte() ||
             header[18] != 183.toByte() || header[19] != 0.toByte()
-        ) throw IOException("Driver is not an ARM64 shared library")
+        ) throw IOException(uiStr(R.string.ui_driver_is_not_an_arm64_shared_library))
     }
 
     fun setDriverById(envVars: EnvVars, imageFs: ImageFs, id: String?): Boolean {
@@ -268,7 +269,7 @@ class AdrenotoolsManager(private val context: Context) {
         private fun readMetadata(directory: File): JSONObject {
             val manifest = File(directory, "meta.json")
             if (!manifest.isFile || manifest.length() > 64 * 1024) {
-                throw IOException("Missing or oversized driver metadata")
+                throw IOException(uiStr(R.string.ui_missing_or_oversized_driver_metadata))
             }
             return JSONObject(FileUtils.readString(manifest))
         }
@@ -276,11 +277,11 @@ class AdrenotoolsManager(private val context: Context) {
         private fun validatedLibrary(directory: File, metadata: JSONObject): String {
             val name = metadata.optString("libraryName").trim { it <= ' ' }
             if (name.isEmpty() || name.startsWith('/') || '\\' in name || '\u0000' in name) {
-                throw IOException("Invalid Vulkan library name")
+                throw IOException(uiStr(R.string.ui_invalid_vulkan_library_name))
             }
             val library = File(directory, name).canonicalFile
             if (!library.toPath().startsWith(directory.canonicalFile.toPath()) || !library.isFile || library.length() == 0L) {
-                throw IOException("Vulkan library is missing or outside the driver directory")
+                throw IOException(uiStr(R.string.ui_vulkan_library_is_missing_or_outside_the))
             }
             return name
         }

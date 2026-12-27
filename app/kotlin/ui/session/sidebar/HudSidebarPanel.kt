@@ -75,7 +75,7 @@ object HudSidebarPanelHost {
     }
 }
 
-private val HUD_STYLE_LABELS = listOf("Classic", "Modern")
+private val HUD_STYLE_LABELS = listOf(uiStr(R.string.ui_classic), uiStr(R.string.ui_modern))
 
 @Composable
 private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) {
@@ -89,7 +89,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle("HUD")
+        SidebarPanelTitle(uiStr(R.string.ui_hud))
 
         SidebarToggleRow(
             label = uiStr(R.string.ui_enable_hud),
@@ -131,7 +131,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
             SidebarCard {
                 SidebarSlider(
                     label = uiStr(R.string.ui_hud_size),
-                    valueText = "${scale.roundToInt()}%",
+                    valueText = uiStr(R.string.ui_percent_value, scale.roundToInt()),
                     value = scale,
                     onValueChange = {
                         if (state.isModernStyle) state.hudScalePercent = it.roundToInt() else state.classicScalePercent = it.roundToInt()
@@ -143,7 +143,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
                 Spacer(Modifier.height(6.dp))
                 SidebarSlider(
                     label = uiStr(R.string.ui_hud_opacity),
-                    valueText = "${alpha.roundToInt()}%",
+                    valueText = uiStr(R.string.ui_percent_value, alpha.roundToInt()),
                     value = alpha,
                     onValueChange = {
                         if (state.isModernStyle) state.hudAlphaPercent = it.roundToInt() else state.classicAlphaPercent = it.roundToInt()
@@ -174,11 +174,11 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
 
 @Composable
 internal fun HudMetricsGrid(prefs: HudSettings, showBatteryOption: Boolean = true) {
-    MetricCheckboxRow(prefs, "FPS", HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
-    MetricCheckboxRow(prefs, "AVG ms", HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_fps_unit), HudView.SHOW_FPS, uiStr(R.string.ui_renderer), HudView.SHOW_RENDERER)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_avg_ms), HudView.SHOW_AVG_MS, uiStr(R.string.ui_fps_plot), HudView.SHOW_FRAME_GRAPH)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_gpu_usage), HudView.SHOW_GPU_USAGE, uiStr(R.string.ui_gpu_name), HudView.SHOW_GPU_NAME)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_cpu_usage), HudView.SHOW_CPU_USAGE, uiStr(R.string.ui_cpu_temp), HudView.SHOW_CPU_TEMP)
-    MetricCheckboxRow(prefs, "RAM", HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
+    MetricCheckboxRow(prefs, uiStr(R.string.ui_ram_label), HudView.SHOW_RAM, uiStr(R.string.ui_power), HudView.SHOW_POWER)
     MetricCheckboxRow(prefs, uiStr(R.string.ui_battery_temp), HudView.SHOW_BATTERY_TEMP, uiStr(R.string.ui_charge_state), HudView.SHOW_CHARGE_STATE)
     if (showBatteryOption) {
         Spacer(Modifier.height(6.dp))

@@ -405,7 +405,7 @@ private fun VariablePreview(entries: List<EditableEnvVariable>) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(7, 4))) {
                         Text(entry.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false))
-                        Text(" = ${entry.value}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        Text(uiStr(R.string.ui_variable_assignment, entry.value), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                     if (index != entries.lastIndex) SettingsDivider()

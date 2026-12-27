@@ -7,11 +7,6 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -155,7 +149,7 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
                 ThemedDialogTitle(stringResource(R.string.app_name), showDivider = false)
                 Text(linkText("winlator.org" to "https://www.winlator.org"))
                 Text(
-                    "${stringResource(R.string.version)} $versionName",
+                    uiStr(R.string.ui_version_with_name, stringResource(R.string.version), versionName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -165,32 +159,32 @@ private fun AboutDialogContent(onDismiss: () -> Unit) {
 
             Text(stringResource(R.string.credits_and_third_party_apps), fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(linkText("${stringResource(R.string.app_name)} by teldommm (", "Fork" to "https://github.com/teldommm/WinNext", ")"))
+            Text(linkText(uiStr(R.string.ui_author_credit, stringResource(R.string.app_name)), uiStr(R.string.ui_fork) to "https://github.com/teldommm/WinNext", ")"))
             Text(
                 linkText(
-                    "Winlator Ludashi by StevenMX, pipetto-crypto (",
-                    "Fork" to "https://github.com/StevenMXZ/Winlator-Ludashi",
+                    uiStr(R.string.ui_winlator_ludashi_by_stevenmx_pipetto_crypto),
+                    uiStr(R.string.ui_fork) to "https://github.com/StevenMXZ/Winlator-Ludashi",
                     ", ",
-                    "Fork" to "https://github.com/Pipetto-crypto/winlator",
+                    uiStr(R.string.ui_fork) to "https://github.com/Pipetto-crypto/winlator",
                     ")"
                 )
             )
-            Text(linkText("Termux Package(", "github.com/termux/termux-package" to "https://github.com/termux/termux-packages", ")"))
-            Text(linkText("Wine (", "winehq.org" to "https://www.winehq.org", ")"))
-            Text(linkText("Box64 (", "github.com/ptitSeb/box64" to "https://github.com/ptitSeb/box64", ")"))
-            Text(linkText("Mesa (Turnip/Zink/Wrapper) (", "github.com/xMeM/mesa" to "https://github.com/xMeM/mesa/tree/wrapper", ")"))
-            Text(linkText("DXVK (", "github.com/doitsujin/dxvk" to "https://github.com/doitsujin/dxvk", ")"))
-            Text(linkText("VKD3D (", "gitlab.winehq.org/wine/vkd3d" to "https://gitlab.winehq.org/wine/vkd3d", ")"))
-            Text(linkText("D8VK (", "github.com/AlpyneDreams/d8vk" to "https://github.com/AlpyneDreams/d8vk", ")"))
-            Text(linkText("CNC DDraw (", "github.com/FunkyFr3sh/cnc-ddraw" to "https://github.com/FunkyFr3sh/cnc-ddraw", ")"))
-            Text(linkText("dxwrapper (", "github.com/elishacloud/dxwrapper" to "https://github.com/elishacloud/dxwrapper", ")"))
-            Text(linkText("FEX-Emu (", "github.com/FEX-Emu/FEX" to "https://github.com/FEX-Emu/FEX", ")"))
-            Text(linkText("libadrenotools (", "github.com/bylaws/libadrenotools" to "https://github.com/bylaws/libadrenotools", ")"))
+            Text(linkText(uiStr(R.string.ui_termux_package), "github.com/termux/termux-package" to "https://github.com/termux/termux-packages", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_wine), "winehq.org" to "https://www.winehq.org", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_box64), "github.com/ptitSeb/box64" to "https://github.com/ptitSeb/box64", ")"))
+            Text(linkText(uiStr(R.string.ui_mesa_turnip_zink_wrapper), "github.com/xMeM/mesa" to "https://github.com/xMeM/mesa/tree/wrapper", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_dxvk), "github.com/doitsujin/dxvk" to "https://github.com/doitsujin/dxvk", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_vkd3d), "gitlab.winehq.org/wine/vkd3d" to "https://gitlab.winehq.org/wine/vkd3d", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_d8vk), "github.com/AlpyneDreams/d8vk" to "https://github.com/AlpyneDreams/d8vk", ")"))
+            Text(linkText(uiStr(R.string.ui_cnc_ddraw), "github.com/FunkyFr3sh/cnc-ddraw" to "https://github.com/FunkyFr3sh/cnc-ddraw", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_dxwrapper), "github.com/elishacloud/dxwrapper" to "https://github.com/elishacloud/dxwrapper", ")"))
+            Text(linkText(uiStr(R.string.ui_fex_emu), "github.com/FEX-Emu/FEX" to "https://github.com/FEX-Emu/FEX", ")"))
+            Text(linkText(uiStr(R.string.ui_credit_libadrenotools), "github.com/bylaws/libadrenotools" to "https://github.com/bylaws/libadrenotools", ")"))
 
             Spacer(Modifier.height(14.dp))
             Text(stringResource(R.string.glibc_exp_edition), fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(linkText("longjunyu2's ", "(GLIBC Fork)" to "https://github.com/longjunyu2/winlator/tree/use-glibc-instead-of-proot"))
+            Text(linkText(uiStr(R.string.ui_longjunyu2_s), uiStr(R.string.ui_glibc_fork) to "https://github.com/longjunyu2/winlator/tree/use-glibc-instead-of-proot"))
 
         }
         Spacer(Modifier.height(16.dp))

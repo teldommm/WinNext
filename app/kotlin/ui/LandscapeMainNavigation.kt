@@ -2,7 +2,6 @@ package ui
 
 import android.app.Activity
 import android.os.Build
-import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -24,8 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import ui.shell.MainActivity
 import ui.theme.WinZSystemBars
 import ui.theme.setLegacySystemBarColors

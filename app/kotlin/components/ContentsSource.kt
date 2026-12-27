@@ -1,5 +1,6 @@
 package components
 
+import ui.uiStr
 import android.content.Context
 import android.net.Uri
 import app.resources.R
@@ -16,7 +17,7 @@ import java.util.Locale
 
 /** Package catalog for Wine, Proton, translators and graphics components. */
 class ContentsSource(private val manager: ContentsManager) : ComponentSource {
-    override fun title(): String = "Component list"
+    override fun title(): String = uiStr(R.string.ui_component_list)
 
     @Throws(ComponentException::class)
     override fun refresh(context: Context) {
@@ -121,17 +122,17 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
     @Throws(ComponentException::class)
     fun installRemote(context: Context, profile: ContentProfile, sink: InstallSink): ContentProfile {
         val name = profile.verName?.takeIf(String::isNotEmpty)
-            ?: throw ComponentException("The selected component has no version name.")
-        sink.progress("Preparing $name", 0)
+            ?: throw ComponentException(uiStr(R.string.ui_the_selected_component_has_no_version_name))
+        sink.progress(uiStr(R.string.ui_preparing_component, name), 0)
         val archive = File(context.cacheDir, "winlite-component-${System.nanoTime()}")
         try {
             val options = Downloader.Options().sha256(profile.remoteSha256).progress { percent ->
-                sink.progress("Downloading $name", if (percent < 0) -1 else minOf(70, percent * 70 / 100))
+                sink.progress(uiStr(R.string.ui_downloading_component, name), if (percent < 0) -1 else minOf(70, percent * 70 / 100))
             }
             try {
                 Downloader.downloadToFile(profile.remoteUrl, archive, options)
             } catch (failure: Downloader.DownloadException) {
-                throw ComponentException("Unable to install $name: ${failure.userMessage()}", failure)
+                throw ComponentException(uiStr(R.string.ui_install_error_detail, name, failure.userMessage()), failure)
             }
             val installed = installArchive(Uri.fromFile(archive), name, 72, sink)
             manager.rememberRemoteInstall(profile, installed)
@@ -144,19 +145,19 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
     /** Installs a downloaded or manually selected archive from disk. */
     @Throws(ComponentException::class)
     fun installArchive(uri: Uri, displayName: String, startProgress: Int, sink: InstallSink): ContentProfile {
-        sink.progress("Installing $displayName", startProgress)
+        sink.progress(uiStr(R.string.ui_installing_named_component, displayName), startProgress)
         val installed = try {
             manager.installArchive(uri, { percent ->
                 val progress = if (percent < 0) -1 else startProgress + (92 - startProgress) * percent / 100
-                sink.progress("Installing $displayName", progress)
+                sink.progress(uiStr(R.string.ui_installing_named_component, displayName), progress)
             }) { profile ->
-                sink.progress("Validating ${profile.verName ?: displayName}", 92)
+                sink.progress(uiStr(R.string.ui_validating, profile.verName ?: displayName), 92)
             }
         } catch (failure: ContentsManager.InstallFailure) {
-            val stage = if (failure.duringValidation) "Package validation failed" else "Installation failed"
-            throw ComponentException("$stage: ${failure.reason}", failure)
+            val stage = if (failure.duringValidation) uiStr(R.string.ui_package_validation_failed) else uiStr(R.string.ui_installation_failed)
+            throw ComponentException(uiStr(R.string.ui_2, stage, failure.reason), failure)
         }
-        sink.progress("Installed ${installed.verName ?: displayName}", 100)
+        sink.progress(uiStr(R.string.ui_install_complete, installed.verName ?: displayName), 100)
         return installed
     }
 
@@ -202,22 +203,22 @@ class ContentsSource(private val manager: ContentsManager) : ComponentSource {
             if (!WineRuntimeGuard.canRemove(context, current)) {
                 val using = WineRuntimeGuard.getContainerUsing(context, ContentsManager.getEntryName(current))
                 return RemovePlan.blocked(
-                    "Runtime is in use",
-                    "${current.verName} cannot be deleted because it is used by $using.",
+                    uiStr(R.string.ui_runtime_is_in_use),
+                    uiStr(R.string.ui_cannot_be_deleted_because_it_is_used, current.verName, using),
                 )
             }
             return RemovePlan.confirm(
-                "Delete component?",
-                "The installed files will be removed from ${context.getString(R.string.app_name)}.",
+                uiStr(R.string.ui_delete_component),
+                uiStr(R.string.ui_the_installed_files_will_be_removed_from, context.getString(R.string.app_name)),
             )
         }
 
         override fun remove(context: Context) {
-            val current = findInstalledFor(profile) ?: throw ComponentException("Cannot find $name")
+            val current = findInstalledFor(profile) ?: throw ComponentException(uiStr(R.string.ui_cannot_find, name))
             if (!WineRuntimeGuard.canRemove(context, current)) {
-                throw ComponentException("$name is in use and cannot be deleted")
+                throw ComponentException(uiStr(R.string.ui_is_in_use_and_cannot_be_deleted, name))
             }
-            if (!manager.removeContent(current)) throw ComponentException("Could not delete $name")
+            if (!manager.removeContent(current)) throw ComponentException(uiStr(R.string.ui_could_not_delete, name))
         }
     }
 

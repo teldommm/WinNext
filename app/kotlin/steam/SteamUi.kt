@@ -54,7 +54,7 @@ data class SteamUiSnapshot(val signedIn: Boolean, val gameActive: Boolean, val s
                     }
                 }
                 Text(downloadTimingText(state), style = MaterialTheme.typography.labelSmall)
-                Text("${state.done / 1048576} / ${state.total / 1048576} MB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(uiStr(R.string.steam_download_mb, state.done / 1048576, state.total / 1048576), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

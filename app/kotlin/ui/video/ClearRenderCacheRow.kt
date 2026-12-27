@@ -27,11 +27,11 @@ internal fun ClearRenderCacheRow(owner: Container, shortcut: Shortcut? = null) {
     val scope = rememberCoroutineScope()
     var clearing by remember(owner, shortcut) { mutableStateOf(false) }
     PreferenceValue(
-        title = "Clear Render Cache",
+        title = uiStr(R.string.ui_clear_render_cache),
         value = when {
-            clearing -> "Clearing…"
-            shortcut == null -> "Desktop and all games"
-            else -> "This game only"
+            clearing -> uiStr(R.string.ui_clearing)
+            shortcut == null -> uiStr(R.string.ui_desktop_and_all_games)
+            else -> uiStr(R.string.ui_this_game_only)
         },
         indicator = TablerIcons.Refresh
     ) {
@@ -43,8 +43,8 @@ internal fun ClearRenderCacheRow(owner: Container, shortcut: Shortcut? = null) {
                         runCatching { clearRenderCache(owner, shortcut) }.getOrDefault(false)
                     }
                     val message = when (result) {
-                        true -> "Render cache cleared."
-                        false -> "Could not clear the render cache."
+                        true -> uiStr(R.string.ui_render_cache_cleared)
+                        false -> uiStr(R.string.ui_could_not_clear_the_render_cache)
                         null -> uiStr(R.string.ui_clear_cache_busy)
                     }
                     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ScalingFilterChoice(base: Int, onSelect: (Int) -> Unit) {
     val filters = listOf(uiStr(R.string.ui_bilinear), uiStr(R.string.ui_nearest_neighbor))
-    SettingChoice("Scaling Filter", filters[base], filters) { onSelect(filters.indexOf(it)) }
+    SettingChoice(uiStr(R.string.ui_scaling_filter), filters[base], filters) { onSelect(filters.indexOf(it)) }
 }
 
 @Composable
@@ -46,7 +46,7 @@ internal fun ScalingControls(state: GraphicsPanelState, changed: () -> Unit = {}
     })
     Spacer(Modifier.height(6.dp))
     SidebarDropdownField(
-        caption = if (scaling.enabled) uiStr(R.string.ui_upscaler_mode) else "Scaling Filter",
+        caption = if (scaling.enabled) uiStr(R.string.ui_upscaler_mode) else uiStr(R.string.ui_scaling_filter),
         options = if (scaling.enabled) Scaling.names
             else listOf(uiStr(R.string.ui_bilinear), uiStr(R.string.ui_nearest_neighbor)),
         selectedIndex = scaling.selectedIndex,
@@ -192,7 +192,7 @@ private fun FpsField(
         value = text,
         onValueChange = onTextChange,
         label = { Text(label) },
-        suffix = { Text("FPS") },
+        suffix = { Text(uiStr(R.string.ui_fps_unit)) },
         supportingText = if (hint == null) null else ({ Text(hint) }),
         modifier = Modifier.fillMaxWidth()
             .onGloballyPositioned { field.coordinates = it }
@@ -246,7 +246,7 @@ internal fun FpsLimiterCard(
             valueText = when {
                 position <= 0 -> uiStr(R.string.ui_off)
                 position == customPosition -> uiStr(R.string.ui_custom)
-                else -> "${presetLimit()} FPS"
+                else -> uiStr(R.string.ui_fps_value, presetLimit())
             },
             value = position.toFloat(),
             onValueChange = {

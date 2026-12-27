@@ -172,7 +172,7 @@ private fun ShortcutDriveLetterRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("${entry.letter}:", fontWeight = FontWeight.SemiBold)
+                    Text(uiStr(R.string.ui_drive_letter, entry.letter), fontWeight = FontWeight.SemiBold)
                     Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -188,7 +188,7 @@ private fun ShortcutDriveLetterRow(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                "$letter:",
+                                uiStr(R.string.ui_drive_letter, letter),
                                 color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             )
@@ -208,7 +208,7 @@ private fun ShortcutDriveLetterRow(
             onValueChange = onPath,
             modifier = Modifier.weight(1f),
             label = { Text(uiStr(R.string.ui_path)) },
-            placeholder = { Text("/storage/emulated/0/...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text(uiStr(R.string.ui_drive_path_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
         IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }

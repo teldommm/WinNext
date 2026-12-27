@@ -1,5 +1,7 @@
 package graphics
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.util.Log
 import components.ImageFs
@@ -70,7 +72,7 @@ internal class GuestGraphicsPreparation(
         Files.deleteIfExists(marker.toPath())
         Log.i(TAG, "Installing $asset")
         if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, asset, root) || !installed()) {
-            throw IOException("Cannot install $asset")
+            throw IOException(uiStr(R.string.ui_cannot_install, asset))
         }
         if (!FileUtils.writeString(marker, revision)) {
             throw IOException("Cannot save graphics runtime installation status: $asset")

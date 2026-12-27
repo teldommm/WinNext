@@ -2,6 +2,8 @@
 
 package ui.shortcut
 
+import ui.components.EditorComponentChoices
+import ui.settings.SettingMappedChoice
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.settings.LaunchInputFields
@@ -172,11 +174,11 @@ private fun ShortcutLaunchPage(
             val currentLabel = environmentLabel(s.container)
             if (containers.size > 1) {
                 val labels = containers.associate { it.id to environmentLabel(it) }
-                SettingChoice("Container", currentLabel, labels.values.toList()) { selected ->
+                SettingChoice(uiStr(R.string.ui_container), currentLabel, labels.values.toList()) { selected ->
                     labels.entries.firstOrNull { it.value == selected }?.key?.let(changeContainer)
                 }
             } else {
-                PreferenceValue("Container", currentLabel)
+                PreferenceValue(uiStr(R.string.ui_container), currentLabel)
             }
             SettingsDivider()
             // Off: saves stay in the container. Own: Winlator/saves/<Game>. Shared: Winlator/saves/_Common.
@@ -216,7 +218,9 @@ private fun ShortcutDisplayPage(s: ShortcutEditorState, localeEntries: List<Stri
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsCard {
             val locale = localeDisplayValue(s.lcAll)
-            SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
+            SettingMappedChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries.associateWith {
+                if (it == "Default") uiStr(R.string.ui_default) else it
+            }) {
                 s.lcAll = normalizeLocaleValue(it)
                 s.extra("lc_all", s.lcAll)
             }
@@ -277,14 +281,14 @@ private fun ShortcutInputPage(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LaunchInputFields(s.launchOverrides, s.parentOptions, profiles, s::setLaunchOption) {
             SettingsCard {
-                val switches = mapOf("1" to "On", "0" to "Off")
+                val switches = mapOf("1" to uiStr(R.string.ui_gpu_spoof_on), "0" to uiStr(R.string.ui_off))
                 val container = s.container
                 InputChoice(s, "exclusiveXInput", uiStr(R.string.ui_exclusive_input), switches)
                 val exclusive = (s.launchOverrides["exclusiveXInput"] ?: s.parentOptions["exclusiveXInput"]) == "1"
                 val x = WinHandler.FLAG_INPUT_TYPE_XINPUT.toInt()
                 RevealSection(visible = exclusive) {
                     SettingsDivider()
-                    InputChoice(s, "inputType", "Gamepad API", gamepadApis)
+                    InputChoice(s, "inputType", uiStr(R.string.ui_gamepad_api), gamepadApis)
                 }
                 val mask = s.launchOverrides["inputType"]?.toIntOrNull() ?: container.inputType
                 RevealSection(visible = !exclusive || (mask and x) != 0) {
@@ -335,7 +339,9 @@ private fun ShortcutAdvancedPage(
             CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
         }
         SettingsCard {
-            SettingChoice(uiStr(R.string.ui_sharpness_effect), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
+            SettingMappedChoice(uiStr(R.string.ui_sharpness_effect), s.sharpnessEffect, mapOf(
+                "None" to uiStr(R.string.ui_none), "CAS" to "CAS", "DLS" to uiStr(R.string.ui_dls)
+            )) {
                 s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
             }
             RevealSection(visible = s.sharpnessEffect != "None") {
@@ -353,13 +359,9 @@ private fun ShortcutAdvancedPage(
             s.execArgs = it; s.extra("execArgs", it.ifBlank { null })
         }
         SettingsCard {
-            shortcutComponentRows.forEachIndexed { index, (key, label) ->
-                val entries = listOf(uiStr(R.string.ui_builtin_wine), uiStr(R.string.ui_native_windows))
-                val selected = entries[(s.components[key] ?: 0).coerceIn(0, 1)]
-                SettingChoice(label, selected, entries) {
-                    s.components[key] = entries.indexOf(it).coerceAtLeast(0); s.saveComponent(key)
-                }
-                if (index != shortcutComponentRows.lastIndex) SettingsDivider()
+            EditorComponentChoices(s.components) { key, value ->
+                s.components[key] = value
+                s.saveComponent(key)
             }
         }
         ResetGameSettings(s)

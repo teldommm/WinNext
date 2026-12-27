@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.uiStr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
@@ -20,7 +21,6 @@ import input.controls.InputControlsManager
 import storage.FileUtils
 import storage.NativeFileIndex
 import ui.ThemedAlertHost
-import ui.UiStrings
 import ui.filemanager.FilePickerDialog
 import ui.toast.WinToast
 import java.io.File
@@ -149,8 +149,8 @@ class ControlsEditorController(
                 prefs.edit().putBoolean("mix_warning_shown_v4", true).apply()
                 ThemedAlertHost.info(
                     activity,
-                    "Gamepad + Mouse",
-                    "Mixing gamepad and mouse bindings on the same controller may cause unexpected behavior in games. It is recommended to use only gamepad bindings or only mouse/keyboard bindings."
+                    uiStr(R.string.ui_gamepad_mouse),
+                    uiStr(R.string.ui_mixing_gamepad_and_mouse_bindings_on_the)
                 )
             }
         }, 500)
@@ -208,7 +208,7 @@ class ControlsEditorController(
     }
 
     private fun toast(stringRes: Int) {
-        WinToast.show(activity, UiStrings.get(stringRes), Toast.LENGTH_SHORT)
+        WinToast.show(activity, uiStr(stringRes), Toast.LENGTH_SHORT)
     }
 
     private fun switchProfile(profileId: Int) {
@@ -438,9 +438,9 @@ class ControlsEditorController(
 
     private fun buildBindingRows(element: ControlElement): List<ControlElementBindingRow> {
         val labels = when (element.type) {
-            ControlElement.Type.BUTTON -> listOf("Binding", "Secondary Binding")
+            ControlElement.Type.BUTTON -> listOf(uiStr(R.string.binding), uiStr(R.string.ui_secondary_binding))
             ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.TRACKPAD ->
-                listOf("Up", "Right", "Down", "Left")
+                listOf(uiStr(R.string.ui_up), uiStr(R.string.ui_right), uiStr(R.string.ui_down), uiStr(R.string.ui_left))
             else -> emptyList()
         }
         return labels.mapIndexed { index, label ->
@@ -601,7 +601,7 @@ class ControlsEditorController(
         flushPendingTextSave()
         val request = IconRequest(element, overrideId)
         pendingIconRequest = request
-        FilePickerDialog.showImage(activity, UiStrings.get(R.string.ui_select_image), null) { picked ->
+        FilePickerDialog.showImage(activity, uiStr(R.string.ui_select_image), null) { picked ->
             if (pendingIconRequest === request) {
                 pendingIconRequest = null
                 applyPickedIcon(picked, request)

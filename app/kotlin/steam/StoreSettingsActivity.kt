@@ -71,7 +71,7 @@ class StoreSettingsActivity : ImmersiveSteamActivity() {
             fun speedLabel(index: Int) = uiStr(when (index) { 0 -> R.string.steam_ui_slow; 3 -> R.string.steam_ui_blazing; else -> R.string.steam_ui_fast })
             val enabled = SteamSettings.enabled(this@StoreSettingsActivity)
             Column(Modifier.fillMaxSize().storeBackground().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
-                SteamTopBar("Steam", onBack = { finish() })
+                SteamTopBar(uiStr(R.string.ui_steam), onBack = { finish() })
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     StoreSection {
                         SteamToggleRow(TablerIcons.BrandSteam, uiStr(R.string.steam_ui_integration), uiStr(R.string.steam_integration_short), enabled) { value ->
@@ -79,7 +79,7 @@ class StoreSettingsActivity : ImmersiveSteamActivity() {
                             if (!value) help = uiStr(R.string.steam_ui_disabled_help)
                         }
                     }
-                    if (error.isNotEmpty()) Text(steamStatusText(error), Modifier.padding(horizontal = 3.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    if (error.isNotEmpty()) Text(error, Modifier.padding(horizontal = 3.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     RevealSection(enabled) {
                       Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         SteamSectionTitle(uiStr(R.string.steam_store_features))

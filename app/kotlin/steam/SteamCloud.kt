@@ -25,7 +25,6 @@ import runtime.GameSession
 import ui.library.GameSavesComposeDialog
 import ui.session.XServerDisplayActivity
 import ui.theme.DialogButtonTone
-import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogButton
 import ui.theme.ThemedDialogMessage
 import ui.theme.ThemedDialogScrollBody
@@ -34,8 +33,6 @@ import ui.theme.WinZTheme
 import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
-import java.text.DateFormat
-import java.util.Date
 
 /** Bridge to the bundled Valve client's AutoCloud, never a second CM connection. */
 object SteamCloud {

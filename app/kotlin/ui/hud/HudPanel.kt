@@ -1,5 +1,7 @@
 package ui.hud
 
+import app.resources.R
+import ui.uiStr
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -48,14 +50,14 @@ internal class HudPanel(density: Float) {
     private val separatorWidth = glyph.width().toFloat()
     private val pairGap = value.measureText(" ") + 2f * density
 
-    private val gpuLabel = Text("GPU ", gpuPaint)
-    private val cpuLabel = Text("CPU ", cpuPaint)
-    private val powerLabel = Text("PWR ", powerPaint)
-    private val batteryLabel = Text("BAT ", tempPaint)
-    private val fpsLabel = Text("FPS ", fpsPaint)
-    private val ramLabel = Text("RAM ", ramPaint)
-    private val charge = Text(" CHG", chargePaint)
-    private val standaloneCharge = Text("CHG", chargePaint)
+    private val gpuLabel = Text(uiStr(R.string.ui_gpu), gpuPaint)
+    private val cpuLabel = Text(uiStr(R.string.ui_cpu), cpuPaint)
+    private val powerLabel = Text(uiStr(R.string.ui_pwr), powerPaint)
+    private val batteryLabel = Text(uiStr(R.string.ui_bat), tempPaint)
+    private val fpsLabel = Text(uiStr(R.string.ui_hud_fps), fpsPaint)
+    private val ramLabel = Text(uiStr(R.string.ui_hud_ram), ramPaint)
+    private val charge = Text(uiStr(R.string.ui_chg), chargePaint)
+    private val standaloneCharge = Text(uiStr(R.string.ui_charge_indicator), chargePaint)
     private val percent = value.measureText("99%")
     private val widePercent = value.measureText("100%")
     private val temp = value.measureText("99°C")

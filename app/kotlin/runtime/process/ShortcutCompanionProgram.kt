@@ -1,5 +1,7 @@
 package runtime.process
 
+import app.resources.R
+import ui.uiStr
 import container.Container
 import runtime.EnvVars
 import storage.windows.NativeWindows
@@ -24,7 +26,7 @@ object ShortcutCompanionProgram {
     @Throws(IOException::class)
     fun stage(container: Container, driveC: File, path: String, envVars: EnvVars): String {
         val staged = nativeStage(driveC.path, path, container.drives)
-            ?: throw IOException("Executable unavailable or outside the container's mapped drives: $path")
+            ?: throw IOException(uiStr(R.string.ui_executable_unavailable_or_outside_the_container_s, path))
         envVars.put("GUEST_COMPANION_DIR", staged[2])
         envVars.put("GUEST_COMPANION_EXE", staged[1])
         return staged[0]

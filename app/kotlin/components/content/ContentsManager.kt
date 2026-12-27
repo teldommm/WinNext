@@ -1,5 +1,7 @@
 package components.content
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -98,7 +100,7 @@ class ContentsManager(private val context: Context) {
         val catalog = try {
             JSONArray(json)
         } catch (_: JSONException) {
-            throw Downloader.DownloadException(Downloader.Reason.BAD_RESPONSE, "The component list is not valid JSON")
+            throw Downloader.DownloadException(Downloader.Reason.BAD_RESPONSE, uiStr(R.string.ui_the_component_list_is_not_valid_json))
         }
         publishCatalog(catalog)
     }
@@ -354,7 +356,7 @@ class ContentsManager(private val context: Context) {
 
         @JvmStatic
         fun getInstallDir(context: Context, profile: ContentProfile): File {
-            require(isVersionName(profile.verName)) { "Invalid component version name" }
+            require(isVersionName(profile.verName)) { uiStr(R.string.ui_invalid_component_version_name) }
             return File(getContentTypeDir(context, requireNotNull(profile.type)), installFolderName(profile))
         }
 

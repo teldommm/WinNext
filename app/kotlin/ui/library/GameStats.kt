@@ -1,5 +1,7 @@
 package ui.library
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.os.Environment
 import container.Shortcut
@@ -123,9 +125,9 @@ internal fun formatPlaytime(playtimeMillis: Long): String {
     val hours = totalMinutes / 60L
     val minutes = totalMinutes % 60L
     return when {
-        hours > 0L && minutes > 0L -> "${hours}h ${minutes}m"
-        hours > 0L -> "${hours}h"
-        else -> "${minutes}m"
+        hours > 0L && minutes > 0L -> uiStr(R.string.ui_duration_hours_minutes, hours, minutes)
+        hours > 0L -> uiStr(R.string.ui_duration_hours, hours)
+        else -> uiStr(R.string.ui_duration_minutes, minutes)
     }
 }
 

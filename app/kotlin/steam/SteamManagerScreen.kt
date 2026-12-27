@@ -62,7 +62,7 @@ import java.io.File
     val demosRead = rememberSteamLibrarySnapshot(context, state.library, filterType = "demo")
     val gamesRevision = SteamGames.version
     val apps = appsRead?.items.orEmpty()
-    val installed = remember(apps) { apps.count { it.containerName == "Steam · Installed" } }
+    val installed = remember(apps) { apps.count { it.steamInstalled } }
     val user = rememberSteamUserSnapshot(context)
     val profile = user.profile
     val owned = user.owned
@@ -74,7 +74,7 @@ import java.io.File
         if (state.signedIn && !state.libraryLoading && !state.gameActive) SteamUserData.refreshProfile(context)
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).imePadding()) {
-        SteamTopBar("Steam", uiStr(R.string.steam_ui_subtitle), onBack = onBack) {
+        SteamTopBar(uiStr(R.string.ui_steam), uiStr(R.string.steam_ui_subtitle), onBack = onBack) {
             IconButton(enabled = !state.gameActive && !state.downloading, onClick = {
                 if (state.signedIn) { SteamSession.retryLibrary(); SteamUserData.refreshProfile(context, true) } else SteamSession.reconnect()
             }) { Icon(TablerIcons.Refresh, uiStr(R.string.steam_ui_refresh)) }
@@ -95,7 +95,7 @@ import java.io.File
         Spacer(Modifier.height(8.dp))
         RevealSection(state.restoring || (!state.signedIn && state.savedAccount)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(steamStatusText(state.status), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text(state.status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 if (state.restoring) WinZSpinner(18.dp, 2.dp)
                 else if (!state.gameActive) TextButton(onClick = { SteamSession.reconnect() }) { Text(uiStr(R.string.steam_ui_retry)) }
             }
@@ -130,7 +130,7 @@ import java.io.File
             val cardsReady = snapshot != null && snapshot.source == state.library && snapshot.gamesRevision == gamesRevision
             val remoteReady = state.signedIn && !state.restoring && !state.libraryLoading && state.libraryError.isEmpty()
             val libraryReady = cardsReady && (currentTab == 2 || remoteReady)
-            val filtered = remember(sourceApps, query, currentTab) { sourceApps.filter { it.name.contains(query, true) && (currentTab != 2 || it.containerName == "Steam · Installed") } }
+            val filtered = remember(sourceApps, query, currentTab) { sourceApps.filter { it.name.contains(query, true) && (currentTab != 2 || it.steamInstalled) } }
             val visible = remember(filtered, owned, sort) { sortSteamLibrary(filtered, owned, sort) }
             val catalogFade = if (currentTab == 4) demosFade else gamesFade
             LazyVerticalGrid(if (grid) GridCells.Adaptive(160.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -151,7 +151,7 @@ import java.io.File
                 }
                 items(visible, key = { it.id }) { app ->
                     val id = SteamLibrary.appId(app.shortcutPath)!!
-                    val isInstalled = app.containerName == "Steam · Installed"
+                    val isInstalled = app.steamInstalled
                     SteamCard(Modifier.fillMaxWidth().then(catalogFade), onClick = { openGame(id) }) {
                         SteamGameArt(id, isInstalled, Modifier.fillMaxWidth().padding(6.dp).aspectRatio(460f / 215f).clip(WinZShapes.Small))
                         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +160,7 @@ import java.io.File
                                 val minutes = owned[id]?.optLong("playtimeForever")
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (minutes != null) Icon(TablerIcons.Clock, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(if (minutes != null) "${"%.1f".format(minutes / 60.0)} h" else if (isInstalled) uiStr(R.string.steam_ui_installed_game) else uiStr(R.string.steam_ui_not_installed),
+                                    Text(if (minutes != null) uiStr(R.string.steam_hours, "%%.1f".format(minutes / 60.0)) else if (isInstalled) uiStr(R.string.steam_ui_installed_game) else uiStr(R.string.steam_ui_not_installed),
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -267,7 +267,7 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
                         } else WinZProgressBar(null, Modifier.fillMaxWidth())
                     }
                     if (state.downloading) Text(downloadTimingText(state), style = MaterialTheme.typography.bodySmall)
-                    Text("${state.done / 1048576} / ${state.total / 1048576} MB", style = MaterialTheme.typography.bodySmall)
+                    Text(uiStr(R.string.steam_download_mb, state.done / 1048576, state.total / 1048576), style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.downloading) {
                             SteamOutlineButton(uiStr(R.string.steam_ui_pause), enabled = !state.downloadFinalizing, icon = TablerIcons.PlayerPause) { SteamSession.cancel() }
@@ -280,8 +280,8 @@ private fun SteamDownloadsScreen(state: SteamUiSnapshot, openGame: (Int) -> Unit
                             SteamAccentButton(uiStr(R.string.steam_ui_view_game), icon = TablerIcons.DeviceGamepad2) { openGame(state.id) }
                         }
                     }
-                    if (state.status.startsWith("Download failed"))
-                        Text(steamStatusText(state.status), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    if (state.installErrorAppId == state.id && state.installError.isNotBlank() && !state.downloading)
+                        Text(uiStr(R.string.steam_download_failed, state.installError), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         } else if (showEmpty && !state.restoring && !state.downloading && state.installRequestId == 0) {

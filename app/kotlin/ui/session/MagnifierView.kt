@@ -1,5 +1,7 @@
 package ui.session
 
+import app.resources.R
+import ui.uiStr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -183,18 +185,18 @@ private fun MagnifierPanel(
             ) {
                 Icon(
                     imageVector = TablerIcons.ArrowsMove,
-                    contentDescription = "Move",
+                    contentDescription = uiStr(R.string.ui_move),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
             }
 
-            MagnifierIconButton(TablerIcons.Plus, "Zoom in", enabled = zoom < MAX_ZOOM) {
+            MagnifierIconButton(TablerIcons.Plus, uiStr(R.string.ui_zoom_in), enabled = zoom < MAX_ZOOM) {
                 onZoomChange(ZOOM_STEP)
             }
 
             Text(
-                text = "${(zoom * 100).roundToInt()}%",
+                text = uiStr(R.string.ui_percent_value, (zoom * 100).roundToInt()),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -204,7 +206,7 @@ private fun MagnifierPanel(
                 modifier = Modifier.padding(vertical = 2.dp)
             )
 
-            MagnifierIconButton(TablerIcons.Minus, "Zoom out", enabled = zoom > MIN_ZOOM) {
+            MagnifierIconButton(TablerIcons.Minus, uiStr(R.string.ui_zoom_out), enabled = zoom > MIN_ZOOM) {
                 onZoomChange(-ZOOM_STEP)
             }
 
@@ -216,7 +218,7 @@ private fun MagnifierPanel(
                     .background(colors.outlineVariant, CircleShape)
             )
 
-            MagnifierIconButton(TablerIcons.X, "Hide", tint = colors.onSurfaceVariant, onClick = onHide)
+            MagnifierIconButton(TablerIcons.X, uiStr(R.string.ui_hide), tint = colors.onSurfaceVariant, onClick = onHide)
         }
     }
 }

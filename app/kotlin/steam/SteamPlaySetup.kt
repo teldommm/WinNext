@@ -78,7 +78,7 @@ import ui.uiStr
                             }
                             val file = SteamLaunch.createShortcut(context, container, id, SteamGames.info(context, id), exe)
                             Shortcut(container, file)
-                        } ?: error("Exit the container before preparing Steam")
+                        } ?: error(uiStr(R.string.ui_exit_the_container_before_preparing_steam))
                     } }
                     busy = false
                     result.onSuccess { shortcut ->

@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.resources.R
-import components.content.ContentsManager
 import container.ContainerManager
 import container.Shortcut
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,6 @@ import ui.shell.MainActivity
 import ui.shortcut.ShortcutSettingsComposeDialog
 import ui.theme.findActivity
 import ui.toast.WinToast
-import java.io.File
 
 // Game detail as a MainShell detail entry (replaces GameDetailFragment). Same actions; the
 // runtime subtitle (which syncs ContentsManager — disk work) is now resolved off the main thread

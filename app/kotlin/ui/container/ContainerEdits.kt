@@ -1,5 +1,6 @@
 package ui.container
 
+import ui.uiStr
 import android.util.Log
 import android.widget.Toast
 import app.resources.R
@@ -91,7 +92,7 @@ internal class ContainerEdits(s: ContainerEditorState, arm64: Boolean) {
             if (previous[key] == value) continue
             if (key == "environment") {
                 check(LaunchEnvironment.configured(target, null).toString() == previous[key]) {
-                    "The environment changed in another editor"
+                    uiStr(R.string.ui_the_environment_changed_in_another_editor)
                 }
             }
             writes.getValue(key)(target)

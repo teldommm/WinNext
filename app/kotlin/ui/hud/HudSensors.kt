@@ -1,5 +1,7 @@
 package ui.hud
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -49,7 +51,7 @@ internal class HudSensors(
             val gpu = metrics[NativeMetrics.BUSY].toInt()
             if (gpu >= 0) {
                 gpuFailures = 0
-                current = current.copy(gpu = "$gpu%")
+                current = current.copy(gpu = uiStr(R.string.ui_percent_value, gpu))
             } else if (++gpuFailures >= FAILURES_BEFORE_UNAVAILABLE) {
                 current = current.copy(gpu = UNAVAILABLE)
             }
@@ -63,7 +65,7 @@ internal class HudSensors(
         if (fields and NativeMetrics.MEMORY != 0) {
             val total = metrics[NativeMetrics.TOTAL_KIB]
             val available = metrics[NativeMetrics.AVAILABLE_KIB]
-            val label = if (total > 0 && available >= 0) "${100L * (total - available) / total}%" else UNAVAILABLE
+            val label = if (total > 0 && available >= 0) uiStr(R.string.ui_percent_value, 100L * (total - available) / total) else UNAVAILABLE
             current = current.copy(ram = label)
         }
         if (mask and BATTERY_METRICS != 0) {
@@ -123,7 +125,7 @@ internal class HudSensors(
         const val BATTERY_METRICS = Options.SHOW_POWER or Options.SHOW_BATTERY_TEMP or Options.SHOW_CHARGE_STATE
         const val MASK = Options.SHOW_GPU_USAGE or Options.SHOW_CPU_USAGE or Options.SHOW_CPU_TEMP or
             Options.SHOW_RAM or BATTERY_METRICS
-        private const val UNAVAILABLE = "N/A"
+        private val UNAVAILABLE = uiStr(R.string.ui_n_a)
         private const val FAILURES_BEFORE_UNAVAILABLE = 3
     }
 }

@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.uiStr
 import ui.theme.rowDp
 import ui.theme.WinZSearchField
 import ui.theme.PreferenceDivider
@@ -436,7 +437,7 @@ private fun LibraryHeaderActions(
 private fun LibrarySteamButton(actionSize: Dp) {
     val context = androidx.compose.ui.platform.LocalContext.current
     if (!SteamSettings.enabled(context)) return
-    LibraryTopIcon(TablerIcons.BrandSteam, "Steam", actionSize) {
+    LibraryTopIcon(TablerIcons.BrandSteam, uiStr(R.string.ui_steam), actionSize) {
         context.startActivity(android.content.Intent(context, SteamActivity::class.java))
     }
 }

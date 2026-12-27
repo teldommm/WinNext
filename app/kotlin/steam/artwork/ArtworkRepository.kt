@@ -1,5 +1,7 @@
 package steam.artwork
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -273,7 +275,7 @@ object ArtworkRepository {
                 run(job)
             } catch (error: Throwable) {
                 Log.e(TAG, "Artwork job failed: ${error.message}", error)
-                Result().apply { message = "Artwork download failed" }
+                Result().apply { message = uiStr(R.string.ui_artwork_download_failed) }
             }
             listener?.onFinished(result)
         }
@@ -288,7 +290,7 @@ object ArtworkRepository {
             } catch (error: Throwable) {
                 Log.w(TAG, "Direct download failed: ${error.message}")
             }
-            if (!result.coverSaved) result.message = "Could not download that image"
+            if (!result.coverSaved) result.message = uiStr(R.string.ui_could_not_download_that_image)
             listener?.onFinished(result)
         }
     }
@@ -367,7 +369,7 @@ object ArtworkRepository {
             val cover = job.coverFile
             val banner = job.bannerFile
             if (target == null) {
-                result.message = "No matching game found on SteamGridDB"
+                result.message = uiStr(R.string.ui_no_matching_game_found_on_steamgriddb)
                 if (cover != null) markMiss(context, KIND_COVER, job.baseName)
                 if (banner != null) markMiss(context, KIND_BANNER, job.baseName)
                 return result
@@ -376,29 +378,29 @@ object ArtworkRepository {
             if (cover != null) result.coverSaved = fetchKind(context, auth, target, KIND_COVER, cover, job, result)
             if (banner != null) result.bannerSaved = fetchKind(context, auth, target, KIND_BANNER, banner, job, result)
             if (!result.anySaved()) {
-                result.message = "SteamGridDB has no artwork for this game"
+                result.message = uiStr(R.string.ui_steamgriddb_has_no_artwork_for_this_game)
             } else if (job.replaceStale) {
                 if (result.coverEmpty) cover?.delete()
                 if (result.bannerEmpty) banner?.delete()
             }
         } catch (_: AuthException) {
-            val reason = "SteamGridDB rejected the API key"
+            val reason = uiStr(R.string.ui_steamgriddb_rejected_the_api_key)
             blockRequests(reason)
             result.authProblem = true
-            result.message = "$reason - check it in Settings"
+            result.message = uiStr(R.string.ui_check_it_in_settings, reason)
         } catch (_: RateLimitException) {
-            val reason = "SteamGridDB rate limit reached, try again later"
+            val reason = uiStr(R.string.ui_steamgriddb_rate_limit_reached_try_again_later)
             blockRequests(reason)
             result.message = reason
         } catch (error: IOException) {
             Log.w(TAG, "Network error: ${error.message}")
             markTransient(job)
-            result.message = "Network error - check your connection"
+            result.message = uiStr(R.string.ui_network_error_check_your_connection)
         } catch (error: RuntimeException) {
             Log.w(TAG, "Artwork lookup failed", error)
             markTransient(job)
-            result.message = if (error is JsonParseException) "Unexpected response from SteamGridDB"
-            else "Artwork lookup failed (${error.javaClass.simpleName})"
+            result.message = if (error is JsonParseException) uiStr(R.string.ui_unexpected_response_from_steamgriddb)
+            else uiStr(R.string.ui_artwork_error_detail, error.javaClass.simpleName)
         }
         return result
     }

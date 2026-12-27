@@ -1,5 +1,7 @@
 package ui.theme
 
+import ui.uiStr
+import app.resources.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -97,7 +99,7 @@ internal fun PreferencePercent(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (icon != null) PreferenceIcon(icon)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text("${value.roundToInt()}%", color = controlAccentColor(), style = MaterialTheme.typography.bodyMedium.tabularNumbers())
+            Text(uiStr(R.string.ui_percent_value, value.roundToInt()), color = controlAccentColor(), style = MaterialTheme.typography.bodyMedium.tabularNumbers())
         }
         Slider(
             value = value, valueRange = range, colors = accentSliderColors(),

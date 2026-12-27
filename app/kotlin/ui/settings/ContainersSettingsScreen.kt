@@ -262,7 +262,7 @@ private fun ContainersSettingsScreen(
                         Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(36.dp)) }
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text(if (searching) "No matching containers" else uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
+                    Text(if (searching) uiStr(R.string.ui_no_matching_containers) else uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
                     if (!searching) Text(uiStr(R.string.ui_create_a_windows_environment_for_your_gam), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -315,7 +315,7 @@ private fun SettingsContainerCard(
                     color = controlAccentColor(),
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlay, "Run container") }
+                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlay, uiStr(R.string.ui_run_container)) }
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {

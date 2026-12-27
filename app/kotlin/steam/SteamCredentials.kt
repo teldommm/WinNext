@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -28,7 +30,7 @@ object SteamCredentials {
         val file = File(context.noBackupFilesDir, "steam-login")
         val temp = File(context.noBackupFilesDir, "steam-login.tmp")
         temp.writeBytes(cipher.iv + cipher.doFinal(bytes))
-        check(temp.renameTo(file)) { "Could not save Steam login" }
+        check(temp.renameTo(file)) { uiStr(R.string.ui_could_not_save_steam_login) }
     }
     fun load(context: Context): JSONObject? = runCatching {
         val bytes = File(context.noBackupFilesDir, "steam-login").readBytes()

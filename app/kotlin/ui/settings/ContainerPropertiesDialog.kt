@@ -134,9 +134,9 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))) {
                         StorageValue(uiStr(R.string.ui_drive_c), driveSize)
-                        StorageValue("Container cache", cacheSize)
-                        StorageValue("Wrapper pipeline cache", pipelineSize)
-                        StorageValue("Render cache", renderSize)
+                        StorageValue(uiStr(R.string.ui_container_cache), cacheSize)
+                        StorageValue(uiStr(R.string.ui_wrapper_pipeline_cache), pipelineSize)
+                        StorageValue(uiStr(R.string.ui_render_cache), renderSize)
                         StorageValue(uiStr(R.string.ui_total), totalSize, emphasize = true)
                     }
                     Surface(
@@ -147,8 +147,8 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$usedPercent%", style = MaterialTheme.typography.headlineSmall.tabularNumbers(), fontWeight = FontWeight.SemiBold)
-                                Text("storage", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(uiStr(R.string.ui_percent_value, usedPercent), style = MaterialTheme.typography.headlineSmall.tabularNumbers(), fontWeight = FontWeight.SemiBold)
+                                Text(uiStr(R.string.ui_storage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

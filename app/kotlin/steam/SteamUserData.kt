@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONArray
@@ -52,7 +54,7 @@ object SteamUserData {
     }
     private fun save(file: File, text: String) {
         val temporary = File(file.parentFile, file.name + ".tmp")
-        try { temporary.writeText(text); check(temporary.renameTo(file)) { "Could not save Steam information" }; android.os.Handler(android.os.Looper.getMainLooper()).post { contentRevision.intValue++ } }
+        try { temporary.writeText(text); check(temporary.renameTo(file)) { uiStr(R.string.ui_could_not_save_steam_information) }; android.os.Handler(android.os.Looper.getMainLooper()).post { contentRevision.intValue++ } }
         finally { temporary.delete() }
     }
     private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -62,10 +64,10 @@ object SteamUserData {
     fun refreshProfile(context: Context, force: Boolean = false) {
         if (!force && file(context, "owned.json")?.isFile == true && profile(context).optString("playerName").isNotBlank()) return
         request(context, "profile") { session, destination ->
-            val id = SteamCredentials.load(context)?.getLong("id") ?: error("Sign in first")
+            val id = SteamCredentials.load(context)?.getLong("id") ?: error(uiStr(R.string.ui_sign_in_first))
             capturePersona(context, session.getSelfPersona())
             session.requestUserPersona()
-            val games = session.getOwnedGames(id) ?: error("Steam playtime request timed out")
+            val games = session.getOwnedGames(id) ?: error(uiStr(R.string.ui_steam_playtime_request_timed_out))
             JSONArray(games)
             save(destination.resolve("owned.json"), games)
             capturePersona(context, session.getSelfPersona())
@@ -74,9 +76,9 @@ object SteamUserData {
     fun refreshAchievements(context: Context, id: Int, force: Boolean = false) {
         if (!force && file(context, "achievements-$id.json")?.isFile == true) return
         request(context, "achievements-$id") { session, destination ->
-            val raw = session.getUserStatsJson(id) ?: error("Steam achievements request timed out")
+            val raw = session.getUserStatsJson(id) ?: error(uiStr(R.string.ui_steam_achievements_request_timed_out))
             val json = JSONObject(raw)
-            check(json.optInt("eresult") == 1 && json.optJSONObject("schema") != null) { "Steam achievements are unavailable for this game" }
+            check(json.optInt("eresult") == 1 && json.optJSONObject("schema") != null) { uiStr(R.string.ui_steam_achievements_are_unavailable_for_this_game) }
             parseAchievements(json, id)
             save(destination.resolve("achievements-$id.json"), raw)
         }
@@ -88,7 +90,7 @@ object SteamUserData {
         revision.intValue++; error = ""
         SteamSession.work {
             try {
-                check(!SteamSession.gameActive && SteamSession.signedIn && SteamSession.session === transport && transport != null) { "Connect Steam to load game information" }
+                check(!SteamSession.gameActive && SteamSession.signedIn && SteamSession.session === transport && transport != null) { uiStr(R.string.ui_connect_steam_to_load_game_information) }
                 destination.mkdirs(); action(transport, destination)
             } catch (failure: Exception) { error = failure.message.orEmpty() }
             finally { pending.remove(key); android.os.Handler(android.os.Looper.getMainLooper()).post { revision.intValue++ } }
@@ -124,8 +126,8 @@ object SteamUserData {
                     val hidden = display.optString("hidden") == "1"
                     val key = entry.optString("name", "$blockKey-$bitKey")
                     val icon = display.optString(if (unlocked) "icon" else "icon_gray").ifBlank { display.optString("icon") }
-                    add(Achievement(key, if (hidden && !unlocked) "Hidden achievement" else localized(display.opt("name")).ifBlank { key },
-                        if (hidden && !unlocked) "Unlock to reveal" else localized(display.opt("desc")), unlocked,
+                    add(Achievement(key, if (hidden && !unlocked) uiStr(R.string.ui_hidden_achievement) else localized(display.opt("name")).ifBlank { key },
+                        if (hidden && !unlocked) uiStr(R.string.ui_unlock_to_reveal) else localized(display.opt("desc")), unlocked,
                         if (unlocked) times[blockId]?.optLong(bit) ?: 0L else 0L,
                         if (icon.isBlank()) "" else "https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/$id/$icon"))
                 }

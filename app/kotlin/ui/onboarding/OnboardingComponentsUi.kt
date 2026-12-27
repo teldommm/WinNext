@@ -80,8 +80,8 @@ private val bundledRuntimeId = "bundled:${ProtonPackageManager.DEFAULT_IDENTIFIE
 private val bundledRuntimeName = ProtonPackageManager.TITLE
 
 private val componentCategories = listOf(
-    CategoryNavEntry("Recommended", icon = TablerIcons.Star),
-    CategoryNavEntry("Wine & Proton", icon = TablerIcons.WineGlass),
+    CategoryNavEntry("Recommended", label = uiStr(R.string.ui_recommended), icon = TablerIcons.Star),
+    CategoryNavEntry("Wine & Proton", label = uiStr(R.string.ui_wine_proton_category), icon = TablerIcons.WineGlass),
     CategoryNavEntry("DXVK", icon = TablerIcons.Cube),
     CategoryNavEntry("VKD3D", icon = TablerIcons.Layers),
     CategoryNavEntry("FEXCore", icon = TablerIcons.Cpu),
@@ -650,7 +650,7 @@ private fun ComponentCard(
                     ScrollableName(item.name)
                     val status = when {
                         busy && installingProgress >= 0 ->
-                            "${installingLabel ?: "Installing"} • ${installingProgress}%"
+                            uiStr(R.string.ui_install_progress, installingLabel ?: uiStr(R.string.ui_installing), installingProgress)
                         busy -> installingLabel ?: uiStr(R.string.ui_working)
                         item.inUse -> uiStr(R.string.ui_in_use_2, item.type)
                         else -> item.type
@@ -711,7 +711,7 @@ private fun InstallProgressCard(label: String?, progress: Int) {
                 Column(Modifier.weight(1f)) {
                     Text(uiStr(R.string.ui_component_installation), fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (progress >= 0) "${label ?: "Installing"} • ${progress}%"
+                        if (progress >= 0) uiStr(R.string.ui_install_progress, label ?: uiStr(R.string.ui_installing), progress)
                         else label ?: uiStr(R.string.ui_installing_component),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,

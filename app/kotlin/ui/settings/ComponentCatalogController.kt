@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.uiStr
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -23,7 +24,6 @@ import runtime.wine.WineInfo
 import runtime.wine.WineRuntimeGuard
 import storage.network.VersionOrder
 import ui.ThemedAlertHost
-import ui.UiStrings
 import ui.filemanager.FilePickerDialog
 import ui.onboarding.OnboardingCallbacks
 import ui.onboarding.OnboardingComponent
@@ -114,7 +114,7 @@ class ComponentCatalogController(private val host: Host) {
         override fun onRemoveBundledRuntime() = requestRemoveBundledRuntime()
         override fun onBrowseLocal() {
             FilePickerDialog.show(
-                host.hostActivity(), UiStrings.get(R.string.ui_select_component_package),
+                host.hostActivity(), uiStr(R.string.ui_select_component_package),
                 listOf("wcp", "zip", "xz", "zst", "tzst", "tar"), null
             ) { file -> handleLocalPackagePicked(Uri.fromFile(file)) }
         }
@@ -163,7 +163,7 @@ class ComponentCatalogController(private val host: Host) {
                     val context = host.context()
                     WinToast.show(
                         context,
-                        "${context.getString(R.string.app_name)} core installation failed. Tap retry to try again.",
+                        uiStr(R.string.ui_core_installation_failed_tap_retry_to_try, context.getString(R.string.app_name)),
                         Toast.LENGTH_LONG,
                     )
                 }
@@ -177,7 +177,7 @@ class ComponentCatalogController(private val host: Host) {
     private fun installBundledRuntime() {
         if (installBusy || !isCoreReady) return
         val name = bundledName()
-        beginInstall(BUNDLED_ID, "Installing $name", -1)
+        beginInstall(BUNDLED_ID, uiStr(R.string.ui_installing_named_component, name), -1)
         io.launch {
             val installed = try {
                 ImageFsInstaller.installWineFromAssets(host.hostActivity())
@@ -185,8 +185,8 @@ class ComponentCatalogController(private val host: Host) {
                 false
             }
             io.post {
-                finishInstall(if (installed) null else UiStrings.get(R.string.ui_unable_to_install_dot, name))
-                if (installed) toastDone("$name installed")
+                finishInstall(if (installed) null else uiStr(R.string.ui_unable_to_install_dot, name))
+                if (installed) toastDone(uiStr(R.string.ui_installed, name))
             }
         }
     }
@@ -200,14 +200,14 @@ class ComponentCatalogController(private val host: Host) {
                 val name = bundledName()
                 if (using != null) {
                     ThemedAlertHost.info(
-                        host.hostActivity(), "Proton is in use",
-                        "$name cannot be deleted because it is used by $using.",
+                        host.hostActivity(), uiStr(R.string.ui_proton_is_in_use),
+                        uiStr(R.string.ui_cannot_be_deleted_because_it_is_used, name, using),
                     )
                 } else {
                     ThemedAlertHost.confirm(
-                        host.hostActivity(), "Delete $name?",
-                        "The bundled Proton files will be removed. You can install them again later.",
-                        "Delete", ::removeBundledRuntime, destructive = true,
+                        host.hostActivity(), uiStr(R.string.ui_delete_named_item, name),
+                        uiStr(R.string.ui_the_bundled_proton_files_will_be_removed),
+                        uiStr(R.string.ui_delete), ::removeBundledRuntime, destructive = true,
                     )
                 }
             }
@@ -221,8 +221,8 @@ class ComponentCatalogController(private val host: Host) {
         io.launch {
             val removed = WineRuntimeGuard.removeBundledMain(host.context())
             io.post {
-                finishInstall(if (removed) null else "$name could not be deleted.")
-                if (removed) toastDone("$name removed")
+                finishInstall(if (removed) null else uiStr(R.string.ui_could_not_be_deleted, name))
+                if (removed) toastDone(uiStr(R.string.ui_components_removed, name))
             }
         }
     }
@@ -239,8 +239,8 @@ class ComponentCatalogController(private val host: Host) {
                 } catch (failure: Exception) {
                     if (firstError == null) {
                         val sourceName = source.title().lowercase(Locale.getDefault())
-                        val detail = if (failure is ComponentException) ": ${failure.message}" else ""
-                        firstError = "Couldn't load $sourceName$detail"
+                        val detail = if (failure is ComponentException) uiStr(R.string.ui_error_detail, failure.message) else ""
+                        firstError = uiStr(R.string.ui_couldn_t_load, sourceName, detail)
                     }
                     failures++
                 }
@@ -253,7 +253,7 @@ class ComponentCatalogController(private val host: Host) {
                 }
             }
             val error = firstError ?: return@launch
-            val message = if (failures > 1) "$error (+${failures - 1} more)" else error
+            val message = if (failures > 1) uiStr(R.string.ui_additional_failures, error, failures - 1) else error
             io.post {
                 if (generation == loadGeneration.get() && host.isAlive()) {
                     WinToast.show(host.context(), message, Toast.LENGTH_LONG)
@@ -316,7 +316,7 @@ class ComponentCatalogController(private val host: Host) {
 
     private fun installComponent(entry: ComponentEntry) {
         if (installBusy || !entry.canInstall()) return
-        beginInstall(entry.id, "Preparing ${entry.name}", 0)
+        beginInstall(entry.id, uiStr(R.string.ui_preparing_component, entry.name), 0)
         io.launch {
             val error = try {
                 entry.install(host.context(), ::postInstallProgress)
@@ -324,12 +324,12 @@ class ComponentCatalogController(private val host: Host) {
             } catch (failure: ComponentException) {
                 failure.message
             } catch (_: Exception) {
-                "Unable to install ${entry.name}."
+                uiStr(R.string.ui_unable_to_install_dot, entry.name)
             }
             rebuildCatalog()
             io.post {
                 finishInstall(error)
-                if (error == null) toastDone("${entry.name} installed")
+                if (error == null) toastDone(uiStr(R.string.ui_installed, entry.name))
             }
         }
     }
@@ -362,7 +362,7 @@ class ComponentCatalogController(private val host: Host) {
                     ThemedAlertHost.info(host.hostActivity(), plan.title, plan.message)
                 } else {
                     ThemedAlertHost.confirm(
-                        host.hostActivity(), plan.title, plan.message, "Delete",
+                        host.hostActivity(), plan.title, plan.message, uiStr(R.string.ui_delete),
                         { removeComponent(entry) }, destructive = true,
                     )
                 }
@@ -380,7 +380,7 @@ class ComponentCatalogController(private val host: Host) {
             } catch (failure: ComponentException) {
                 failure.message
             } catch (_: Exception) {
-                "Unable to remove ${entry.name}."
+                uiStr(R.string.ui_remove_component_failed, entry.name)
             }
             rebuildCatalog()
             io.post {
@@ -411,12 +411,12 @@ class ComponentCatalogController(private val host: Host) {
         beginInstall("local")
         io.launch {
             val displayName = localDisplayName(uri)
-            postInstallProgress("Preparing $displayName", 0)
+            postInstallProgress(uiStr(R.string.ui_preparing_component, displayName), 0)
             when (sniffLocalPackage(uri)) {
                 LocalPackage.DRIVER -> installLocalDriver(uri, displayName)
                 LocalPackage.COMPONENT -> installLocalComponent(uri, displayName)
                 LocalPackage.UNKNOWN -> io.post {
-                    finishInstall("Unsupported package. Pick a component (.wcp) or a driver (.zip).")
+                    finishInstall(uiStr(R.string.ui_unsupported_package_pick_a_component_wcp_or))
                 }
             }
         }
@@ -435,7 +435,7 @@ class ComponentCatalogController(private val host: Host) {
         }
         return name?.takeIf { it.trim { char -> char <= ' ' }.isNotEmpty() }
             ?: uri.lastPathSegment?.takeIf { it.trim { char -> char <= ' ' }.isNotEmpty() }
-            ?: "local component"
+            ?: uiStr(R.string.ui_local_component)
     }
 
     private fun installLocalComponent(uri: Uri, displayName: String) {
@@ -447,24 +447,24 @@ class ComponentCatalogController(private val host: Host) {
         } catch (failure: ComponentException) {
             failure.message
         } catch (_: Exception) {
-            "Unable to install $displayName."
+            uiStr(R.string.ui_unable_to_install_dot, displayName)
         }
         rebuildCatalog()
         io.post {
             finishInstall(error)
-            if (error == null) toastDone("$displayName installed")
+            if (error == null) toastDone(uiStr(R.string.ui_installed, displayName))
             if (!category.isNullOrEmpty() && host.isAlive()) composeController?.revealCategory(category)
         }
     }
 
     private fun installLocalDriver(uri: Uri, displayName: String) {
-        postInstallProgress("Installing $displayName", -1)
+        postInstallProgress(uiStr(R.string.ui_installing_named_component, displayName), -1)
         val ok = !adrenotoolsManager.installDriver(uri).isNullOrEmpty()
         rebuildCatalog()
         io.post {
-            finishInstall(if (ok) null else "Unable to install the driver. Make sure it's an AdrenoTools driver package.")
+            finishInstall(if (ok) null else uiStr(R.string.ui_unable_to_install_the_driver_make_sure))
             if (ok) {
-                toastDone("$displayName installed")
+                toastDone(uiStr(R.string.ui_installed, displayName))
                 if (host.isAlive()) composeController?.revealCategory("AdrenoTools")
             }
         }

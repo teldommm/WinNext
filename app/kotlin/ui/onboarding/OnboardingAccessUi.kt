@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -30,8 +29,8 @@ import ui.uiStr
 
 @Composable
 internal fun OnboardingAccessScreen(back: () -> Unit, next: () -> Unit) {
-    val title = "Per" + "mis" + "sions"
-    val action = "Grant " + "per" + "mis" + "sions"
+    val title = uiStr(R.string.ui_permissions)
+    val action = uiStr(R.string.ui_grant_permissions)
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(TablerIcons.Shield, null, modifier = Modifier.size(52.dp))

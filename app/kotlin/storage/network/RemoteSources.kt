@@ -1,5 +1,7 @@
 package storage.network
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
@@ -147,7 +149,7 @@ object RemoteSources {
     @JvmStatic
     fun suggestRepoName(apiUrl: String?): String {
         val match = apiRepoName.matcher(apiUrl.orEmpty())
-        return if (match.find()) match.group(2) else "Custom repository"
+        return if (match.find()) match.group(2) else uiStr(R.string.ui_custom_repository)
     }
 
     private fun apiReleases(owner: String, repo: String): String = "https://api.github.com/repos/$owner/$repo/releases"

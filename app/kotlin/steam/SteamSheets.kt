@@ -115,7 +115,7 @@ object SteamSheets {
                 Text(state.installError, Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             } else if (!state.signedIn) {
-                Text(steamStatusText(state.status), Modifier.padding(horizontal = 16.dp, vertical = 8.dp).heightIn(max = 48.dp),
+                Text(state.status, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).heightIn(max = 48.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!state.restoring && !state.gameActive) SteamSecondaryButton(
                     uiStr(if (state.savedAccount) R.string.steam_ui_retry_connection else R.string.steam_ui_connect),

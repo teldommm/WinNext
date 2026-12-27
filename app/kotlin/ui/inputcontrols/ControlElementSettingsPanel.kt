@@ -212,7 +212,7 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
                     ZONE_SCALE_RANGE,
                     cb::onZoneScalePreview,
                     cb::onZoneScaleChanged,
-                    valueLabel = { String.format("%.1f\u00D7", it / 100f) }
+                    valueLabel = { String.format(uiStr(R.string.ui_scale_factor), it / 100f) }
                 )
                 Spacer(Modifier.height(6.dp))
                 PercentSlider(
@@ -330,7 +330,7 @@ private fun PercentSlider(
     range: ClosedFloatingPointRange<Float>,
     onPreview: (Int) -> Unit,
     onChange: (Int) -> Unit,
-    valueLabel: (Int) -> String = { "$it%" }
+    valueLabel: (Int) -> String = { uiStr(R.string.ui_percent_value, it) }
 ) {
     var live by remember(percent) { mutableStateOf(percent.toFloat().coerceIn(range)) }
     EditorSlider(

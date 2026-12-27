@@ -1,5 +1,7 @@
 package components
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.util.Log
 import components.offline.RegValue
@@ -19,7 +21,7 @@ object ComponentInstaller {
     private const val TYPE_NATIVE = "native,builtin"
 
     fun installedIds(container: Container): Result<Set<String>> = runCatching {
-        val root = container.rootDir ?: error("Container is not saved")
+        val root = container.rootDir ?: error(uiStr(R.string.ui_container_is_not_saved))
         ComponentUndo.installedNames(root).toSet()
     }
 

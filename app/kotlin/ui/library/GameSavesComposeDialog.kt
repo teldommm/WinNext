@@ -1,5 +1,6 @@
 package ui.library
 
+import ui.uiStr
 import ui.theme.preferenceEdge
 import android.app.Activity
 import android.content.Context
@@ -14,8 +15,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +36,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -429,7 +427,7 @@ private fun ColumnScope.GameSavesPanel(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         else -> Column { roots.forEach {
-                            Text("• $it", style = MaterialTheme.typography.bodySmall)
+                            Text(uiStr(R.string.ui_list_bullet, it), style = MaterialTheme.typography.bodySmall)
                         } }
                     }
                 }
@@ -524,5 +522,5 @@ private fun backupTitle(context: Context, file: File): String {
         GameSaveManager.KIND_BEFORE_RESTORE -> context.getString(R.string.ui_backup_kind_before_restore)
         else -> context.getString(R.string.ui_backup_kind_manual)
     }
-    return "$kind • $date"
+    return uiStr(R.string.ui_backup_kind_date, kind, date)
 }

@@ -81,40 +81,40 @@ object SteamLaunch {
     }
     @JvmOverloads fun createShortcut(context: Context, container: Container, id: Int, info: JSONObject, exe: String,
                        progress: ((String, Long, Long) -> Unit)? = null): File {
-        check(GuestProcesses.acquireContainerEdit(container.id)) { "Exit the container before preparing Steam" }
+        check(GuestProcesses.acquireContainerEdit(container.id)) { uiStr(R.string.ui_exit_the_container_before_preparing_steam) }
         try { return stageShortcut(context, container, id, info, exe, progress) }
         finally { GuestProcesses.releaseContainerEdit(container.id) }
     }
     private fun stageShortcut(context: Context, container: Container, id: Int, info: JSONObject, exe: String,
                               progress: ((String, Long, Long) -> Unit)?): File {
-        check(SteamSettings.enabled(context)) { "Steam is disabled" }
+        check(SteamSettings.enabled(context)) { uiStr(R.string.ui_steam_is_disabled) }
         require(id > 0)
         val installName = SteamCatalog.installName(info)
         val game = SteamStorage.directory(context, info)
         require(File(game, exe).canonicalFile.toPath().startsWith(game.toPath()))
         require(File(game, exe).isFile)
         val mode = SteamSettings.mode(context, id)
-        check(!SteamSession.gameActive) { "Exit the running Steam game before changing launch mode" }
+        check(!SteamSession.gameActive) { uiStr(R.string.ui_exit_the_running_steam_game_before_changing) }
         SteamGoldberg.restore(game)
         if (mode != "RealSteam") {
             if (mode == "Goldberg") SteamGoldberg.prepare(context, game, id, progress)
             val link = File(container.rootDir, ".wine/drive_c/WinLiteGames/$id")
             link.parentFile?.mkdirs()
             if (!Files.exists(link.toPath())) Files.createSymbolicLink(link.toPath(), game.toPath())
-            check(link.canonicalFile == game) { "Game path differs from the configured installation" }
+            check(link.canonicalFile == game) { uiStr(R.string.ui_game_path_differs_from_the_configured_installation) }
             return writeShortcut(container, id, "C:\\WinLiteGames\\$id\\${NativeWindows.dos(exe)}", mode, exe)
         }
         val prefix = File(container.rootDir, ".wine")
         val steam = File(prefix, "drive_c/Program Files (x86)/Steam")
-        require(!Files.isSymbolicLink(steam.toPath())) { "Use a container without an existing Steam installation" }
+        require(!Files.isSymbolicLink(steam.toPath())) { uiStr(R.string.ui_use_a_container_without_an_existing_steam) }
         val stamp = File(steam, ".winlite-steam")
-        require(!File(steam, "steam.exe").exists() || stamp.exists()) { "Use a container without an existing Steam installation" }
+        require(!File(steam, "steam.exe").exists() || stamp.exists()) { uiStr(R.string.ui_use_a_container_without_an_existing_steam) }
         steam.mkdirs()
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         if (!stamp.isFile || stamp.readText() != version) {
             progress?.invoke("client", 0L, 0L)
             check(TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context,
-                "steam/bionic/valve-steam-x86_64.tzst", steam)) { "Steam client extraction failed" }
+                "steam/bionic/valve-steam-x86_64.tzst", steam)) { uiStr(R.string.ui_steam_client_extraction_failed) }
             for (name in listOf("steamservice.exe", "steamservice.dll", "service_current_versions.vdf", "service_minimum_versions.vdf")) {
                 val dest = File(steam, "bin/$name")
                 dest.parentFile?.mkdirs()
@@ -133,7 +133,7 @@ object SteamLaunch {
         val link = File(steam, "steamapps/common/$installName")
         link.parentFile?.mkdirs()
         if (!Files.exists(link.toPath())) Files.createSymbolicLink(link.toPath(), game.toPath())
-        check(link.canonicalFile == game) { "A different installation already occupies $installName" }
+        check(link.canonicalFile == game) { uiStr(R.string.ui_a_different_installation_already_occupies, installName) }
         fun vdf(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ")
         File(steam, "steamapps/appmanifest_$id.acf").writeText("\"AppState\"\n{\n\"appid\" \"$id\"\n\"Universe\" \"1\"\n\"name\" \"${vdf(info.optJSONObject("common")?.optString("name") ?: installName)}\"\n\"StateFlags\" \"4\"\n\"installdir\" \"${vdf(installName)}\"\n}\n")
         val spec = File(steam, "winlite-game-$id.txt")
@@ -151,7 +151,7 @@ object SteamLaunch {
         val previous = if (file.isFile) Shortcut(container, file) else null
         val args = previous?.let(::gameArguments).orEmpty()
         val text = if (previous != null) {
-            NativeShortcut.replaceTarget(file.readText(), target) ?: error("Could not update Steam shortcut")
+            NativeShortcut.replaceTarget(file.readText(), target) ?: error(uiStr(R.string.ui_could_not_update_steam_shortcut))
         } else {
             NativeShortcut.create("Steam $id", null, target, null, null, -1, false)
         }
@@ -162,7 +162,7 @@ object SteamLaunch {
             put("steamConfigured", "1")
             if (args.isBlank()) remove("execArgs") else put("execArgs", args)
         }
-        check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { "Could not save Steam shortcut" }
+        check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { uiStr(R.string.ui_could_not_save_steam_shortcut) }
         return file
     }
     /** Rebuild the launch target when the Play selector changes the saved mode. */
@@ -170,7 +170,7 @@ object SteamLaunch {
                           progress: ((String, Long, Long) -> Unit)? = null): Shortcut {
         val id = shortcut.getExtra("steamAppId").toInt()
         val exe = shortcut.getExtra("steamExecutable")
-        check(exe.isNotBlank() && shortcut.getExtra("steamConfigured") == "1") { "Configure the game executable first" }
+        check(exe.isNotBlank() && shortcut.getExtra("steamConfigured") == "1") { uiStr(R.string.ui_configure_the_game_executable_first) }
         val previousMode = SteamSettings.mode(context, id)
         val shortcutMode = shortcut.getExtra("steamLaunchMode", "RealSteam")
         if (shortcutMode == mode) {
@@ -203,7 +203,7 @@ object SteamLaunch {
             if (owner != null && SteamSession.pauseForCustomGame(context)) owner.markSteamSessionPaused()
             return
         }
-        check(shortcut?.getExtra("steamConfigured") == "1") { "Configure the Steam launch method and executable before playing" }
+        check(shortcut?.getExtra("steamConfigured") == "1") { uiStr(R.string.ui_configure_the_steam_launch_method_and_executable) }
         SteamSession.beginGame(context)
         owner?.markSteamSessionPaused()
         SteamAchievements.begin(context, shortcut!!)
@@ -216,7 +216,7 @@ object SteamLaunch {
         if (File(steam, ".winlite-steam").isFile) ensureLauncher(context, steam)
         gameArguments(shortcut).takeIf { it.isNotBlank() }?.let { env.put("STEAM_BRIDGE_USER_ARGS", it) }
         if (shortcut.getExtra(SKIP_PREREQUISITES) == "1") env.put("STEAM_BRIDGE_SKIP_PREREQUISITES", "1")
-        val saved = SteamCredentials.load(context) ?: error("Sign in to Steam before launching this game")
+        val saved = SteamCredentials.load(context) ?: error(uiStr(R.string.ui_sign_in_to_steam_before_launching_this))
         env.put("STEAM_BRIDGE_TOKEN", saved.getString("token"))
         env.put("STEAM_BRIDGE_USERNAME", saved.getString("account"))
         env.put("STEAM_BRIDGE_STEAMID", saved.getLong("id"))

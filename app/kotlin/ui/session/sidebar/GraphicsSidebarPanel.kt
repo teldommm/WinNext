@@ -51,7 +51,7 @@ internal object GraphicsSidebarPanelHost {
                 callbacks.onFpsLimitChanged(fps)
             }
             Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                SidebarPanelTitle("Graphics")
+                SidebarPanelTitle(uiStr(R.string.ui_graphics))
                 FpsLimiterCard(state.fpsLimit, input = sidebar.videoInput, onFpsChanged = ::changeLimit)
             }
             GraphicsSidebarPanel(state, callbacks, sidebar.videoInput)
@@ -72,7 +72,7 @@ private fun GraphicsSidebarPanel(
                 Spacer(Modifier.height(12.dp))
                 SidebarSlider(
                     label = uiStr(R.string.ui_sharpness),
-                    valueText = "${state.sharpnessPercent}%",
+                    valueText = uiStr(R.string.ui_percent_value, state.sharpnessPercent),
                     value = state.sharpnessPercent.toFloat(),
                     onValueChange = {
                         state.sharpnessPercent = it.roundToInt()
@@ -101,7 +101,7 @@ private fun GraphicsSidebarPanel(
                 Spacer(Modifier.height(12.dp))
                 SidebarSlider(
                     label = uiStr(R.string.ui_strength),
-                    valueText = "${state.effectStrengthPercent}%",
+                    valueText = uiStr(R.string.ui_percent_value, state.effectStrengthPercent),
                     value = state.effectStrengthPercent.toFloat(),
                     onValueChange = {
                         state.effectStrengthPercent = it.roundToInt()

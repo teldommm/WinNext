@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import app.resources.R
+import ui.uiStr
 import androidx.preference.PreferenceManager
 import android.content.Context
 import androidx.compose.foundation.layout.Box
@@ -7,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import ui.components.sidebarFieldShape
-import ui.settings.SettingChoice
+import ui.settings.SettingMappedChoice
 import ui.theme.PreferencePercent
 import ui.theme.PreferenceToggle
 import kotlin.math.roundToInt
@@ -27,20 +29,23 @@ internal class PanelPreferences(context: Context) {
     @Composable
     fun Controls() {
         Box(Modifier.clip(sidebarFieldShape())) {
-            SettingChoice("Panel position", if (left) "Left" else "Right", listOf("Left", "Right")) {
-                if (left != (it == "Left")) {
-                    left = it == "Left"
+            SettingMappedChoice(uiStr(R.string.ui_panel_position), if (left) "1" else "0", mapOf(
+                "1" to uiStr(R.string.ui_left), "0" to uiStr(R.string.ui_right)
+            )) { position ->
+                val newLeft = position == "1"
+                if (left != newLeft) {
+                    left = newLeft
                     save("panelLeft", if (left) 1 else 0)
                 }
             }
         }
-        PreferencePercent("Panel opacity", opacity, 65f..100f, { opacity = it },
+        PreferencePercent(uiStr(R.string.ui_panel_opacity), opacity, 65f..100f, { opacity = it },
             { save("panelOpacity", opacity.roundToInt()) })
         Box(Modifier.clip(sidebarFieldShape())) {
-            PreferenceToggle("Edge gesture", edge) { edge = it; save("panelEdge", if (it) 1 else 0) }
+            PreferenceToggle(uiStr(R.string.ui_edge_gesture), edge) { edge = it; save("panelEdge", if (it) 1 else 0) }
         }
         Box(Modifier.clip(sidebarFieldShape())) {
-            PreferenceToggle("Remember last tab", rememberTab) { rememberTab = it; save("panelRememberTab", if (it) 1 else 0) }
+            PreferenceToggle(uiStr(R.string.ui_remember_last_tab), rememberTab) { rememberTab = it; save("panelRememberTab", if (it) 1 else 0) }
         }
     }
 }

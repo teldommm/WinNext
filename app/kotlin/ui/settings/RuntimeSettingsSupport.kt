@@ -212,8 +212,8 @@ internal fun initialSettingsCatalog(
         return versionCatalogOf(installed, installed)
     }
 
-    val rendererDrivers = linkedMapOf("system" to "System")
-    val drivers = linkedMapOf("system" to DriverOption("System", "System", true))
+    val rendererDrivers = linkedMapOf("system" to uiStr(R.string.system))
+    val drivers = linkedMapOf("system" to DriverOption("System", uiStr(R.string.system), true))
     runCatching {
         val adreno = AdrenotoolsManager(context)
         adreno.enumerateRendererDrivers().forEach { id ->
@@ -291,10 +291,10 @@ private suspend fun loadSettingsCatalogUncached(
     }
 
     val adreno = catalog.adrenotools()
-    val rendererDrivers = linkedMapOf("system" to "System")
+    val rendererDrivers = linkedMapOf("system" to uiStr(R.string.system))
     // enumerateRendererDrivers includes bundled drivers. Probing each one here can
     // crash the UI process inside an incompatible Vulkan ICD, even when unselected.
-    val driverOptions = linkedMapOf("system" to DriverOption("System", "System", true))
+    val driverOptions = linkedMapOf("system" to DriverOption("System", uiStr(R.string.system), true))
     runCatching { adreno.enumerateRendererDrivers() }.getOrNull().orEmpty().forEach { id ->
         val label = listOf(adreno.getDriverName(id), adreno.getDriverVersion(id))
             .filter { it.isNotBlank() }
@@ -394,27 +394,15 @@ internal fun writeConfig(config: String?, key: String, value: String, separator:
 internal fun normalizeResolution(value: String): String =
     value.replace(Regex("\\s*\\(.*\\)$"), "").trim()
 
-// The screens pass these three labels in English on purpose: they also act as keys here
-// (settingChoiceEntries / settingChoiceSelected / the wallpaper preview). Only what is shown is
-// taken from resources; every other label arrives already localized.
-private fun settingFieldLabel(label: String): String = when (label) {
-    "Graphics Driver" -> uiStr(R.string.ui_opengl_driver)
-    "Driver Version" -> uiStr(R.string.ui_vulkan_driver)
-    "Desktop Background" -> uiStr(R.string.ui_desktop_background)
-    else -> label
+@Composable
+internal fun OpenGLDriverChoice(selected: String, onSelected: (String) -> Unit) {
+    val driver = when (selected.lowercase()) {
+        "wrapper", "zink" -> "Zink"
+        "freedreno" -> "Freedreno"
+        else -> selected
+    }
+    SettingChoice(uiStr(R.string.ui_opengl_driver), driver, listOf("Zink", "Freedreno"), onSelected)
 }
-
-private fun settingChoiceEntries(label: String, entries: List<String>): List<String> =
-    if (label == "Graphics Driver") listOf("Zink", "Freedreno") else entries
-private fun settingChoiceSelected(label: String, selected: String): String =
-    if (label == "Graphics Driver") {
-        when {
-            selected.equals("wrapper", ignoreCase = true) -> "Zink"
-            selected.equals("zink", ignoreCase = true) -> "Zink"
-            selected.equals("freedreno", ignoreCase = true) -> "Freedreno"
-            else -> selected
-        }
-    } else selected
 
 @Composable
 internal fun SettingsCard(content: @Composable () -> Unit) = PreferenceGroup { content() }
@@ -423,7 +411,7 @@ internal fun SettingsCard(content: @Composable () -> Unit) = PreferenceGroup { c
 internal fun SettingsDivider() = PreferenceDivider(withIcon = false)
 
 @Composable
-private fun WallpaperPreview() {
+internal fun WallpaperPreview() {
     val context = LocalContext.current
     val file = WineThemeManager.getUserWallpaperFile(context)
     val stamp = if (file.isFile) file.lastModified() else 0L
@@ -463,12 +451,9 @@ internal fun SettingChoice(
     onSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val displayLabel = settingFieldLabel(label)
-    val displaySelected = settingChoiceSelected(label, selected)
-    val displayEntries = settingChoiceEntries(label, entries)
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
-            PreferenceValue(displayLabel, displaySelected, TablerIcons.ChevronDown) { expanded = true }
+            PreferenceValue(label, selected, TablerIcons.ChevronDown) { expanded = true }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -477,8 +462,8 @@ internal fun SettingChoice(
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
                 val accent = controlAccentColor()
-                displayEntries.distinct().forEach { value ->
-                    val isSelected = value == displaySelected
+                entries.distinct().forEach { value ->
+                    val isSelected = value == selected
                     DropdownMenuItem(
                         text = {
                             Text(
@@ -497,9 +482,6 @@ internal fun SettingChoice(
                     )
                 }
             }
-        }
-        if (label == "Desktop Background" && selected.equals("Image", ignoreCase = true)) {
-            WallpaperPreview()
         }
     }
 }
@@ -591,7 +573,7 @@ internal fun SettingInstallChoice(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
-        PreferenceValue(label, selected.ifBlank { uiStr(R.string.ui_choose_a_version) }, TablerIcons.ChevronDown) { expanded = true }
+        PreferenceValue(label, if (selected == "None") uiStr(R.string.ui_none) else selected.ifBlank { uiStr(R.string.ui_choose_a_version) }, TablerIcons.ChevronDown) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -608,7 +590,7 @@ internal fun SettingInstallChoice(
                     text = {
                         Column {
                             Text(
-                                value,
+                                if (value == "None") uiStr(R.string.ui_none) else value,
                                 color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else .52f),
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             )
@@ -645,7 +627,7 @@ internal fun SettingDriverChoice(
     var expanded by remember { mutableStateOf(false) }
     val selectedOption = options.firstOrNull { it.id.equals(selected, ignoreCase = true) }
     Box(Modifier.fillMaxWidth()) {
-        PreferenceValue(settingFieldLabel(label), selectedOption?.label ?: selected, TablerIcons.ChevronDown) { expanded = true }
+        PreferenceValue(label, selectedOption?.label ?: selected, TablerIcons.ChevronDown) { expanded = true }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

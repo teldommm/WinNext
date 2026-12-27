@@ -1,5 +1,7 @@
 package input.controls
 
+import ui.uiStr
+import app.resources.R
 import runtime.x11.Pointer
 import runtime.x11.XKeycode
 
@@ -140,13 +142,13 @@ enum class Binding {
     }
 
     override fun toString(): String = when (this) {
-        KEY_INSERT -> "INSERT"
-        KEY_SHIFT_L -> "L SHIFT"
-        KEY_SHIFT_R -> "R SHIFT"
-        KEY_CTRL_L -> "L CTRL"
-        KEY_CTRL_R -> "R CTRL"
-        KEY_ALT_L -> "L ALT"
-        KEY_ALT_R -> "R ALT"
+        KEY_INSERT -> uiStr(R.string.ui_keyboard_insert)
+        KEY_SHIFT_L -> uiStr(R.string.ui_keyboard_l_shift)
+        KEY_SHIFT_R -> uiStr(R.string.ui_keyboard_r_shift)
+        KEY_CTRL_L -> uiStr(R.string.ui_keyboard_l_ctrl)
+        KEY_CTRL_R -> uiStr(R.string.ui_keyboard_r_ctrl)
+        KEY_ALT_L -> uiStr(R.string.ui_keyboard_l_alt)
+        KEY_ALT_R -> uiStr(R.string.ui_keyboard_r_alt)
         KEY_BRACKET_LEFT -> "["
         KEY_BRACKET_RIGHT -> "]"
         KEY_BACKSLASH -> "\\"

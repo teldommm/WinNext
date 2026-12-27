@@ -1,5 +1,7 @@
 package ui.shortcut
 
+import app.resources.R
+import ui.uiStr
 import ui.session.launchKeys
 import ui.theme.PreferenceValue
 import ui.theme.TablerIcons
@@ -47,14 +49,13 @@ internal fun ResetGameSettings(state: ShortcutEditorState) {
     var confirming by remember { mutableStateOf(false) }
     if (confirming) {
         ThemedDialog(onDismissRequest = { confirming = false }) {
-            ThemedDialogTitle("Reset game settings?")
+            ThemedDialogTitle(uiStr(R.string.ui_reset_game_settings))
             ThemedDialogScrollBody {
-                ThemedDialogMessage("Restore inherited settings for this game, including controls, graphics, HUD and environment variables? " +
-                    "The executable, arguments, companion program and saves will stay unchanged.")
+                ThemedDialogMessage(uiStr(R.string.ui_reset_game_description))
             }
             ThemedDialogActionRow { button ->
-                ThemedDialogButton("Cancel", button) { confirming = false }
-                ThemedDialogButton("Reset", button, DialogButtonTone.Destructive) {
+                ThemedDialogButton(uiStr(R.string.cancel), button) { confirming = false }
+                ThemedDialogButton(uiStr(R.string.ui_reset), button, DialogButtonTone.Destructive) {
                     confirming = false
                     state.resetGameSettings()
                 }
@@ -63,7 +64,7 @@ internal fun ResetGameSettings(state: ShortcutEditorState) {
     }
     SettingsCard {
         PreferenceValue(
-            title = "Reset game settings",
+            title = uiStr(R.string.ui_reset_game_action),
             indicator = TablerIcons.Refresh,
             onClick = if (state.installing.isEmpty()) ({ confirming = true }) else null
         )

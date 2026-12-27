@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -34,7 +36,7 @@ object SteamLibrary {
             val common = runCatching { JSONObject(checkNotNull(data)).optJSONObject("common") }.getOrNull()
             installed[id] = JSONObject().put("id", id)
                 .put("type", common?.optString("type").orEmpty().ifBlank { "game" })
-                .put("name", common?.optString("name").orEmpty().ifBlank { "Steam game" })
+                .put("name", common?.optString("name").orEmpty().ifBlank { uiStr(R.string.steam_ui_game) })
         }
         val artworkNames = NativeFileIndex.names(File(context.cacheDir, "steam-art"))?.toSet().orEmpty()
         val preferences = context.getSharedPreferences("steam-settings", 0)
@@ -45,12 +47,12 @@ object SteamLibrary {
                 .ifBlank { if (local != null) "game" else "" }
             if (!type.equals(filterType, true)) return@mapNotNull null
             LibraryItem("steam-$id", "steam://$id",
-                app.optString("name").ifBlank { local?.optString("name").orEmpty() }.ifBlank { "App $id" },
-                if (local != null) "Steam · Installed" else "Steam · Not installed",
+                app.optString("name").ifBlank { local?.optString("name").orEmpty() }.ifBlank { uiStr(R.string.ui_app, id) },
+                if (local != null) uiStr(R.string.ui_steam_installed) else uiStr(R.string.ui_steam_not_installed),
                 artwork(context, id, "cover").takeIf { "$id-cover.jpg" in artworkNames }?.path,
                 false, null,
                 artwork(context, id, "banner").takeIf { "$id-banner.jpg" in artworkNames }?.path,
-                null, null, preferences.getBoolean("favorite-$id", false))
+                null, null, preferences.getBoolean("favorite-$id", false), steamInstalled = local != null)
         }
     }
     private fun artwork(context: Context, id: Int, kind: String) = File(context.cacheDir, "steam-art/$id-$kind.jpg")

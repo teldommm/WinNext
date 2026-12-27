@@ -37,7 +37,8 @@ data class LibraryItem(
     val iconPath: String?,
     val fallbackIcon: Bitmap?,
     val favorite: Boolean,
-    val lastRunAt: Long = 0L
+    val lastRunAt: Long = 0L,
+    val steamInstalled: Boolean = false
 )
 
 @Stable

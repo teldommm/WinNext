@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import container.Container
@@ -57,7 +59,7 @@ object SteamGames {
     fun configured(context: Context, id: Int) = shortcut(context, id)?.getExtra("steamConfigured") == "1"
     fun draft(context: Context, id: Int, container: Container): Shortcut =
         GuestProcesses.withContainerEdits(container.id) { createDraft(container, context, id) }
-            ?: error("Exit the container before preparing Steam")
+            ?: error(uiStr(R.string.ui_exit_the_container_before_preparing_steam))
 
     private fun createDraft(container: Container, context: Context, id: Int): Shortcut {
         container.desktopDir.mkdirs()
@@ -70,21 +72,21 @@ object SteamGames {
             "Steam-$id", null, "C:\\unconfigured.exe", null, null, -1, false,
         )
         val extras = Shortcut.storedExtras(text).apply { put("steamAppId", id.toString()) }
-        check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { "Could not save Steam shortcut" }
+        check(FileUtils.writeString(file, Shortcut.renderExtras(text, extras))) { uiStr(R.string.ui_could_not_save_steam_shortcut) }
         return Shortcut(container, file)
     }
     fun uninstall(context: Context, id: Int) {
-        check(!SteamSession.gameActive && !SteamSession.downloading && !SteamSession.hasActiveDownload && SteamSession.installRequestId == 0) { "Close Steam games and pause downloads before uninstalling" }
-        check(GuestProcesses.acquireContainerEdit(GuestProcesses.SHARED_RUNTIME)) { "Close the running container before uninstalling" }
+        check(!SteamSession.gameActive && !SteamSession.downloading && !SteamSession.hasActiveDownload && SteamSession.installRequestId == 0) { uiStr(R.string.ui_close_steam_games_and_pause_downloads_before) }
+        check(GuestProcesses.acquireContainerEdit(GuestProcesses.SHARED_RUNTIME)) { uiStr(R.string.ui_close_the_running_container_before_uninstalling) }
         try {
             val shortcuts = ContainerManager(context).loadShortcuts().filter { it.getExtra("steamAppId") == id.toString() }
             val dir = directory(context, id)
             val shared = SteamStorage.inUse(context, dir, id)
-            check(!shared) { "Another installed Steam game shares this directory; uninstall the shared installation manually" }
+            check(!shared) { uiStr(R.string.ui_another_installed_steam_game_shares_this_directory) }
             SteamStorage.removeInstalled(context, id, info(context, id))
-            shortcuts.forEach { check(it.deleteFileAndPipelineCache()) { "Could not remove game shortcut" } }
+            shortcuts.forEach { check(it.deleteFileAndPipelineCache()) { uiStr(R.string.ui_could_not_remove_game_shortcut) } }
             SteamStorage.finishPending(context, id)
-            check(FileUtils.delete(File(context.filesDir, "steam-library/$id.json"))) { "Could not remove Steam installation record" }
+            check(FileUtils.delete(File(context.filesDir, "steam-library/$id.json"))) { uiStr(R.string.ui_could_not_remove_steam_installation_record) }
         } finally { GuestProcesses.releaseContainerEdit(GuestProcesses.SHARED_RUNTIME) }
     }
 }

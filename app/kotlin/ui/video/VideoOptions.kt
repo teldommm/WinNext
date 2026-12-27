@@ -1,5 +1,7 @@
 package ui.video
 
+import app.resources.R
+import ui.uiStr
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,8 +57,22 @@ class LsfgPanelState(
 }
 // The list index is the effect ID sent to the Vulkan shaders.
 internal val POST_EFFECTS = listOf(
-    "Off", "DLS", "HDR", "Natural", "Game Clarity", "Cinematic", "Vivid", "Competitive",
-    "Filmic", "Arcade", "Anime Edge", "Vibrance", "Curves", "Technicolor", "Levels", "Color Boost"
+    uiStr(R.string.ui_off),
+    uiStr(R.string.ui_dls),
+    uiStr(R.string.ui_hdr),
+    uiStr(R.string.ui_natural),
+    uiStr(R.string.ui_game_clarity),
+    uiStr(R.string.ui_cinematic),
+    uiStr(R.string.ui_vivid),
+    uiStr(R.string.ui_competitive),
+    uiStr(R.string.ui_filmic),
+    uiStr(R.string.ui_arcade),
+    uiStr(R.string.ui_anime_edge),
+    uiStr(R.string.ui_vibrance),
+    uiStr(R.string.ui_curves),
+    uiStr(R.string.ui_technicolor),
+    uiStr(R.string.ui_levels),
+    uiStr(R.string.ui_color_boost)
 )
 
 internal fun videoOptions(filter: Int, fps: Int, parent: Scaling? = null, readExtra: (String) -> String): GraphicsPanelState {

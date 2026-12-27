@@ -96,7 +96,7 @@ fun WindowsComponentsRow(container: Container?) {
                 when {
                     container == null -> uiStr(R.string.ui_save_first)
                     installedCount == null -> uiStr(R.string.ui_windows_components_manage)
-                    installedCount?.isFailure == true -> "Component journal damaged or unreadable"
+                    installedCount?.isFailure == true -> uiStr(R.string.ui_component_journal_damaged_or_unreadable)
                     else -> uiStr(R.string.ui_components_installed_count, installedCount?.getOrNull()?.size ?: 0)
                 },
                 style = MaterialTheme.typography.titleMedium,
@@ -231,7 +231,7 @@ private fun ColumnScope.WindowsComponentsContent(
             .sortedWith(compareBy<LocalComponent> { it.id !in installed }.thenBy { it.title })
     }
     Text(
-        if (journalState?.isFailure == true) "Component journal damaged or unreadable. Changes are disabled."
+        if (journalState?.isFailure == true) uiStr(R.string.ui_component_journal_damaged_or_unreadable_changes_are)
         else if (query.isBlank()) uiStr(R.string.ui_components_shown, installed.size, components.size)
         else uiStr(R.string.ui_found, shown.size.toString()),
         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),

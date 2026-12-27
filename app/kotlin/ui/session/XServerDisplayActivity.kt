@@ -1,5 +1,6 @@
 package ui.session
 
+import ui.uiStr
 import input.InputDefaults
 import input.InputPreferences
 import android.app.ActivityManager
@@ -82,7 +83,6 @@ import steam.SteamSession
 import steam.SteamSocial
 import ui.ThemedAlertHost
 import ui.ThemedLoadingOverlayHost
-import ui.UiStrings
 import ui.dialogs.DebugDialog
 import ui.dialogs.PreloaderDialog
 import ui.inputcontrols.InputControlsView
@@ -248,7 +248,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         }
         val session = GameSession.open(target.containerId)
         if (session == null) {
-            Toast.makeText(this, "This container is busy applying components.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, uiStr(R.string.ui_this_container_is_busy_applying_components), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -257,7 +257,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val currentContainers = ContainerManager(this)
         val selectedContainer = currentContainers.getContainerById(target.containerId)
         if (selectedContainer == null || !currentContainers.activateContainer(selectedContainer)) {
-            Toast.makeText(this, "Could not activate the selected Wine container.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, uiStr(R.string.ui_could_not_activate_the_selected_wine_container), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -273,7 +273,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 shortcut = it
                 if (!SteamLaunch.canLaunch(this, it)) {
                     Toast.makeText(
-                        this, "Configure the Steam game first, then enable Steam and sign in if required.",
+                        this, uiStr(R.string.ui_configure_the_steam_game_first_then_enable),
                         Toast.LENGTH_LONG
                     ).show()
                     finish()
@@ -759,7 +759,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         try {
             val prepared = preparation.prepare(server, renderer, lodBias, { message ->
                 runOnUiThread {
-                    if (!exiting.get()) WinToast.show(this, UiStrings.get(message), Toast.LENGTH_LONG)
+                    if (!exiting.get()) WinToast.show(this, uiStr(message), Toast.LENGTH_LONG)
                 }
             }, { runOnUiThread(::exit) })
             environment = prepared.environment
@@ -846,7 +846,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 else selectedContainer?.renderCacheDir("desktop")?.path,
             graphicsFallback = { hudGraphicsFallback },
             onWindowMapped = ::assignNativeTaskAffinity,
-            onStartupError = { Toast.makeText(this, "Native X11: $it", Toast.LENGTH_LONG).show() },
+            onStartupError = { Toast.makeText(this, uiStr(R.string.ui_native_x11, it), Toast.LENGTH_LONG).show() },
         ).also { renderer ->
             renderer.setReadyCallback {
                 renderer.setCursorVisible(isDrawnCursorVisible())
@@ -923,7 +923,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val profile = InputControlsManager.loadProfile(this, ControlsProfile.getProfileFile(this, profileId))
         if (profile == null) {
             editInputControlsCallback = null
-            WinToast.show(this, UiStrings.get(R.string.ui_profile_not_found), Toast.LENGTH_SHORT)
+            WinToast.show(this, uiStr(R.string.ui_profile_not_found), Toast.LENGTH_SHORT)
             return
         }
 
@@ -994,7 +994,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 }
                 ingameSidebar?.paused = isPaused
                 drawer.closeDrawers()
-                val message = if (isPaused) "Game paused. Open the side menu to resume." else "Game resumed"
+                val message = if (isPaused) uiStr(R.string.ui_game_paused_open_the_side_menu_to) else uiStr(R.string.ui_game_resumed)
                 WinToast.show(this@XServerDisplayActivity, message, Toast.LENGTH_SHORT)
             }
 
@@ -1032,7 +1032,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         val taskManagerState = TaskManagerPanelHost.attach(sidebar, R.id.LLSubTaskManager, object : TaskManagerCallbacks {
             override fun onNewTask() {
                 ThemedAlertHost.prompt(
-                    this@XServerDisplayActivity, getString(R.string.new_task), "taskmgr.exe", getString(R.string.ok), fieldLabel = "Command"
+                    this@XServerDisplayActivity, getString(R.string.new_task), "taskmgr.exe", getString(R.string.ok), fieldLabel = uiStr(R.string.ui_command)
                 ) { command -> winHandler?.exec(command) }
             }
 
@@ -1046,7 +1046,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                     getString(R.string.do_you_want_to_end_this_process), getString(R.string.ok), {
                         winHandler?.killProcess(name)
                         WinToast.show(
-                            this@XServerDisplayActivity, UiStrings.get(R.string.ui_ending_process, name), Toast.LENGTH_SHORT
+                            this@XServerDisplayActivity, uiStr(R.string.ui_ending_process, name), Toast.LENGTH_SHORT
                         )
                     }, true
                 )

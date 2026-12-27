@@ -124,7 +124,7 @@ internal fun ShortcutEditor(
     fun environmentLabel(container: Container): String {
         val runtime = runtimeOptions.firstOrNull { it.id == container.wineVersion }?.label
             ?: container.wineVersion
-        return "${container.name} · $runtime"
+        return uiStr(R.string.ui_process_details, container.name, runtime)
     }
 
     val screenEntries = remember { context.resources.getStringArray(R.array.screen_size_entries).toList() }

@@ -1,11 +1,13 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import org.json.JSONObject
 import java.io.File
 
 internal object SteamInstallRecord {
     fun directory(filesDir: File): File = File(filesDir, "steam-library").also {
-        check(it.isDirectory || it.mkdirs()) { "Cannot create Steam installation records" }
+        check(it.isDirectory || it.mkdirs()) { uiStr(R.string.ui_cannot_create_steam_installation_records) }
     }
 
     fun write(filesDir: File, id: Int, record: JSONObject) {
@@ -14,7 +16,7 @@ internal object SteamInstallRecord {
         val temp = File.createTempFile(".$id-", ".tmp", root)
         try {
             temp.writeText(record.toString())
-            check(temp.renameTo(File(root, "$id.json"))) { "Cannot save Steam installation record" }
+            check(temp.renameTo(File(root, "$id.json"))) { uiStr(R.string.ui_cannot_save_steam_installation_record) }
         } finally {
             temp.delete()
         }

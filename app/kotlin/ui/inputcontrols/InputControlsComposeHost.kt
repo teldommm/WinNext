@@ -1,5 +1,7 @@
 package ui.inputcontrols
 
+import app.resources.R
+import ui.uiStr
 import androidx.compose.foundation.lazy.LazyListScope
 import ui.PortraitMainHeader
 import kotlin.math.roundToInt
@@ -70,14 +72,14 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
     val spacing = Arrangement.spacedBy(12.dp)
     fun LazyListScope.profiles() {
         item("profile") {
-            Group("Profile") {
+            Group(uiStr(R.string.profile)) {
                 ProfileChoice(selected?.id ?: 0,
-                    linkedMapOf(0 to "Select profile") + names, select = callbacks::onProfileSelected)
+                    linkedMapOf(0 to uiStr(R.string.ui_profile_prompt)) + names, select = callbacks::onProfileSelected)
                 PreferenceDivider(withIcon = false)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ProfileAction(TablerIcons.Plus, "New", onClick = callbacks::onAddProfile)
+                    ProfileAction(TablerIcons.Plus, uiStr(R.string.ui_new), onClick = callbacks::onAddProfile)
                     VerticalDivider(Modifier.height(24.dp))
-                    ProfileAction(TablerIcons.Adjustments, "Manage", enabled = selected != null) {
+                    ProfileAction(TablerIcons.Adjustments, uiStr(R.string.ui_windows_components_manage), enabled = selected != null) {
                         managing = true
                     }
                 }
@@ -86,7 +88,7 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         item("opacity") {
             var opacity by remember(model.opacity) { mutableFloatStateOf(model.opacity.toFloat()) }
             PreferenceGroup {
-                PreferencePercent("Controls opacity", opacity, 0f..100f, { opacity = it },
+                PreferencePercent(uiStr(R.string.ui_profile_opacity), opacity, 0f..100f, { opacity = it },
                     { callbacks.onOpacityChanged(opacity.roundToInt()) })
             }
         }
@@ -101,13 +103,13 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Download, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Import")
+                    Text(uiStr(R.string.ui_import))
                 }
                 Button(colors = transferColors, border = transferBorder, onClick = callbacks::onExportProfile,
                     enabled = selected != null, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Upload, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Export")
+                    Text(uiStr(R.string.export))
                 }
             }
         }
@@ -117,17 +119,17 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                 colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor())) {
                 Icon(TablerIcons.DeviceGamepad2, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Controls Editor")
+                Text(uiStr(R.string.ui_controls_editor))
             }
         }
     }
     fun LazyListScope.devices() {
-        item("controllers") { WinZSectionTitle("External controllers") }
+        item("controllers") { WinZSectionTitle(uiStr(R.string.ui_external_controllers_title)) }
         val blocked = model.controllers.filter { it.blocked }
         val available = model.controllers.filterNot { it.blocked }
         if (available.isNotEmpty() || blocked.isEmpty()) controllerItems(available, callbacks)
         if (blocked.isNotEmpty()) {
-            item("blocked") { WinZSectionTitle("Blocked devices") }
+            item("blocked") { WinZSectionTitle(uiStr(R.string.ui_blocked_devices)) }
             controllerItems(blocked, callbacks)
         }
     }
@@ -141,7 +143,7 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                     verticalArrangement = spacing) { devices() }
             }
         } else {
-            PortraitMainHeader("Input Controls")
+            PortraitMainHeader(uiStr(R.string.ui_input_controls))
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = spacing,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)) {
                 profiles()
@@ -190,10 +192,10 @@ private fun ProfileActionsSheet(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(name, Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            ProfileMenuItem(TablerIcons.Pencil, "Rename") { dismiss(); callbacks.onEditProfile() }
-            ProfileMenuItem(TablerIcons.Copy, "Duplicate") { dismiss(); callbacks.onDuplicateProfile() }
+            ProfileMenuItem(TablerIcons.Pencil, uiStr(R.string.ui_rename)) { dismiss(); callbacks.onEditProfile() }
+            ProfileMenuItem(TablerIcons.Copy, uiStr(R.string.duplicate)) { dismiss(); callbacks.onDuplicateProfile() }
             HorizontalDivider(Modifier.padding(horizontal = 20.dp))
-            ProfileMenuItem(TablerIcons.Trash, "Delete", danger = true) { dismiss(); callbacks.onRemoveProfile() }
+            ProfileMenuItem(TablerIcons.Trash, uiStr(R.string.ui_delete), danger = true) { dismiss(); callbacks.onRemoveProfile() }
         }
     }
 }
@@ -239,5 +241,5 @@ private fun ProfileChoice(selected: Int, options: Map<Int, String>, select: (Int
 
 private fun InputControlsModel.profileNames(): Map<Int, String> {
     val counts = profiles.groupingBy { it.name }.eachCount()
-    return profiles.associate { it.id to if (counts[it.name] == 1) it.name else "${it.name} (#${it.id})" }
+    return profiles.associate { it.id to if (counts[it.name] == 1) it.name else uiStr(R.string.ui_profile_with_id, it.name, it.id) }
 }

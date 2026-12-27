@@ -1,5 +1,7 @@
 package components
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import components.content.AdrenotoolsManager
 import components.content.RemoteDriverCatalog
@@ -14,7 +16,7 @@ class DriverSource(private val adrenotools: AdrenotoolsManager) : ComponentSourc
     @Volatile
     private var remoteByRepo: Map<String, List<RemoteDriverCatalog.Entry>> = emptyMap()
 
-    override fun title(): String = "Driver repositories"
+    override fun title(): String = uiStr(R.string.ui_driver_repositories)
 
     @Throws(ComponentException::class)
     override fun refresh(context: Context) {
@@ -27,15 +29,15 @@ class DriverSource(private val adrenotools: AdrenotoolsManager) : ComponentSourc
             try {
                 val result = RemoteDriverCatalog.loadRepo(context, repo)
                 next[url] = result.entries
-                result.warning?.let { errors.add("${repo.name}: $it") }
+                result.warning?.let { errors.add(uiStr(R.string.ui_2, repo.name, it)) }
             } catch (failure: Downloader.DownloadException) {
-                errors.add("${repo.name}: ${failure.userMessage()}")
+                errors.add(uiStr(R.string.ui_2, repo.name, failure.userMessage()))
                 previous[url]?.let { next[url] = it }
             }
         }
         remoteByRepo = next
         if (errors.isNotEmpty()) {
-            val more = if (errors.size > 1) " (+${errors.size - 1} more)" else ""
+            val more = if (errors.size > 1) uiStr(R.string.ui_more_errors_suffix, errors.size - 1) else ""
             throw ComponentException(errors.first() + more)
         }
     }
@@ -69,21 +71,21 @@ class DriverSource(private val adrenotools: AdrenotoolsManager) : ComponentSourc
         override fun isDriver(): Boolean = true
 
         override fun install(context: Context, sink: InstallSink) {
-            throw ComponentException("$name is already installed")
+            throw ComponentException(uiStr(R.string.ui_is_already_installed, name))
         }
 
         override fun planRemoval(context: Context): RemovePlan =
-            RemovePlan.confirm("Delete driver?", "The installed driver files will be removed.")
+            RemovePlan.confirm(uiStr(R.string.ui_delete_driver), uiStr(R.string.ui_the_installed_driver_files_will_be_removed))
 
         override fun remove(context: Context) {
             try {
                 adrenotools.removeDriver(driverId)
             } catch (failure: IOException) {
-                throw ComponentException(failure.message ?: "Could not remove $name", failure)
+                throw ComponentException(failure.message ?: uiStr(R.string.ui_could_not_remove, name), failure)
             }
         }
 
-        override fun removedMessage(): String = "Driver removed"
+        override fun removedMessage(): String = uiStr(R.string.ui_driver_removed)
     }
 
     private class RemoteDriverEntry(private val driver: RemoteDriverCatalog.Entry) :
@@ -96,16 +98,16 @@ class DriverSource(private val adrenotools: AdrenotoolsManager) : ComponentSourc
         override fun isDriver(): Boolean = true
 
         override fun install(context: Context, sink: InstallSink) {
-            sink.progress("Installing $name", -1)
+            sink.progress(uiStr(R.string.ui_installing_named_component, name), -1)
             val installedId = try {
                 RemoteDriverCatalog.installOrThrow(context, driver.url, driver.sha256) { percent ->
-                    sink.progress("Downloading $name", percent)
+                    sink.progress(uiStr(R.string.ui_downloading_component, name), percent)
                 }
             } catch (failure: Downloader.DownloadException) {
-                throw ComponentException("Unable to install $name: ${failure.userMessage()}", failure)
+                throw ComponentException(uiStr(R.string.ui_install_error_detail, name, failure.userMessage()), failure)
             }
             if (installedId.isEmpty()) {
-                throw ComponentException("Unable to install $name: not a valid AdrenoTools driver package")
+                throw ComponentException(uiStr(R.string.ui_unable_to_install_not_a_valid_adrenotools, name))
             }
         }
 

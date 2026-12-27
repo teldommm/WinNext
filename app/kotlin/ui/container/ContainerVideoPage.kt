@@ -2,6 +2,7 @@
 
 package ui.container
 
+import ui.settings.OpenGLDriverChoice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -48,7 +49,9 @@ internal fun ContainerVideoPage(
             }
             val shownScreen = if (customScreenSelected) "Custom"
             else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
-            SettingChoice(uiStr(R.string.ui_screen_size), shownScreen, screenEntries) {
+            SettingMappedChoice(uiStr(R.string.ui_screen_size), shownScreen, screenEntries.associateWith {
+                if (it == "Custom") uiStr(R.string.ui_custom) else it
+            }) {
                 if (it.equals("Custom", true)) {
                     customScreenSelected = true
                 } else {
@@ -97,14 +100,12 @@ internal fun ContainerVideoPage(
             ScalingFilterChoice(s.scaling.base) { s.scaling = s.scaling.copy(base = it) }
         }
         SettingsCard {
-            SettingChoice(
-                "Graphics Driver",
-                graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver,
-                graphicsEntries
+            OpenGLDriverChoice(
+                graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver
             ) { s.graphicsDriver = StringUtils.parseIdentifier(it) }
             catalog?.let { c ->
                 SettingsDivider()
-                SettingDriverChoice("Driver Version", s.driverVersion, c.drivers, installing, installDriver) {
+                SettingDriverChoice(uiStr(R.string.ui_vulkan_driver), s.driverVersion, c.drivers, installing, installDriver) {
                     s.driverVersion = it
                     s.graphics("version", it)
                 }

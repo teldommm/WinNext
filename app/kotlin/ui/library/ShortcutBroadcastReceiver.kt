@@ -1,5 +1,7 @@
 package ui.library
 
+import app.resources.R
+import ui.uiStr
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,10 +23,10 @@ class ShortcutBroadcastReceiver : BroadcastReceiver() {
 
         if (intent.getBooleanExtra("shortcut_added", false)) {
             Log.d(TAG, "Shortcut added successfully!")
-            WinToast.show(context, "Sorry, your device may not be supported", Toast.LENGTH_SHORT)
+            WinToast.show(context, uiStr(R.string.ui_sorry_your_device_may_not_be_supported), Toast.LENGTH_SHORT)
         } else {
             Log.d(TAG, "Shortcut addition failed.")
-            WinToast.show(context, "Failed to add shortcut.", Toast.LENGTH_SHORT)
+            WinToast.show(context, uiStr(R.string.ui_failed_to_add_shortcut), Toast.LENGTH_SHORT)
             addShortcutToHomeScreen(context, intent)
         }
     }
@@ -52,7 +54,7 @@ class ShortcutBroadcastReceiver : BroadcastReceiver() {
         val requested = shortcutManager.requestPinShortcut(shortcut, null)
         Log.d(TAG, "Pin shortcut requested with result: $requested")
         if (requested) {
-            WinToast.show(context, "Shortcut added successfully from BroadcastReceiver!", Toast.LENGTH_SHORT)
+            WinToast.show(context, uiStr(R.string.ui_shortcut_added_successfully_from_broadcastreceiver), Toast.LENGTH_SHORT)
         } else {
             Log.e(TAG, "Failed to add shortcut from BroadcastReceiver.")
         }

@@ -1,7 +1,8 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.mutableIntStateOf
 
 object SteamSettings {
@@ -11,7 +12,7 @@ object SteamSettings {
         return context.getSharedPreferences("steam-settings", 0).getBoolean("enabled", true)
     }
     fun setEnabled(context: Context, enabled: Boolean) {
-        check(!SteamSession.gameActive) { "Exit the running Steam game before changing this setting" }
+        check(!SteamSession.gameActive) { uiStr(R.string.steam_ui_exit_setting) }
         context.getSharedPreferences("steam-settings", 0).edit().putBoolean("enabled", enabled).commit()
         if (!enabled) {
             SteamService.shutdown(context)

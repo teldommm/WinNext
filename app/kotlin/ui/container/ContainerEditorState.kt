@@ -2,6 +2,8 @@
 
 package ui.container
 
+import ui.components.editorComponentRows
+import ui.components.parseEditorComponents
 import ui.session.launchKeys
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -10,8 +12,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import app.resources.R
 import audio.AudioOutputSettings
 import audio.direct.DirectAudioDriver
 import components.content.ContentsManager
@@ -37,18 +37,7 @@ import ui.settings.dxvkAsyncMode
 import ui.settings.normalizeLocaleValue
 import ui.settings.readConfig
 import ui.settings.writeConfig
-import ui.uiStr
 import java.util.Locale
-
-internal val containerComponentRows = listOf(
-    "direct3d" to "Direct3D",
-    "directsound" to "DirectSound",
-    "directmusic" to "DirectMusic",
-    "directshow" to "DirectShow",
-    "directplay" to "DirectPlay",
-    "xaudio" to "XAudio",
-    "vcrun2010" to uiStr(R.string.vcrun2010)
-)
 
 internal class ContainerEditorState(
     context: Context,
@@ -172,7 +161,7 @@ internal class ContainerEditorState(
         editing?.let { LaunchEnvironment.configured(it, null).toString() } ?: Container.DEFAULT_ENV_VARS
     )
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseContainerComponents(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
+        putAll(parseEditorComponents(editing?.winComponents ?: Container.DEFAULT_WINCOMPONENTS))
     }
 
     fun graphics(key: String, value: String) {
@@ -212,17 +201,7 @@ internal class ContainerEditorState(
 
 }
 
-private fun parseContainerComponents(raw: String): Map<String, Int> {
-    val result = mutableMapOf<String, Int>()
-    raw.split(',').forEach { token ->
-        val split = token.indexOf('=')
-        if (split > 0) result[token.substring(0, split)] = token.substring(split + 1).toIntOrNull()?.coerceIn(0, 1) ?: 0
-    }
-    containerComponentRows.forEach { (key, _) -> result.putIfAbsent(key, 0) }
-    return result
-}
-
-internal fun serializeContainerComponents(values: Map<String, Int>): String = containerComponentRows.joinToString(",") { (key, _) ->
+internal fun serializeContainerComponents(values: Map<String, Int>): String = editorComponentRows.joinToString(",") { (key, _) ->
     "$key=${values[key] ?: 0}"
 }
 

@@ -1,5 +1,7 @@
 package storage.saves
 
+import app.resources.R
+import ui.uiStr
 import android.os.Environment
 import android.util.Log
 import components.ImageFs
@@ -101,8 +103,8 @@ object GameSaveManager {
     }
 
     private fun mapDirectory(shortcut: Shortcut): ByteArray {
-        val key = historyKey(shortcut) ?: throw IOException("Invalid save profile ID")
-        val files = shortcut.container.manager?.context?.filesDir ?: throw IOException("Storage unavailable")
+        val key = historyKey(shortcut) ?: throw IOException(uiStr(R.string.ui_invalid_save_profile_id))
+        val files = shortcut.container.manager?.context?.filesDir ?: throw IOException(uiStr(R.string.ui_storage_unavailable))
         return File(files, "backup-roots/$key").path.utf8()
     }
 
@@ -162,12 +164,12 @@ object GameSaveManager {
         } else {
             GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
                 SaveProfiles.ensureId(shortcut)
-                val context = shortcut.container.manager?.context ?: throw IOException("Storage unavailable")
-                if (!SaveRegistry.finishSession(context)) throw IOException("Registry recovery pending")
+                val context = shortcut.container.manager?.context ?: throw IOException(uiStr(R.string.ui_storage_unavailable))
+                if (!SaveRegistry.finishSession(context)) throw IOException(uiStr(R.string.ui_registry_recovery_pending))
                 val profile = profileDir(shortcut, false)
                 if (profile != null && SaveProfiles.isOwn(shortcut)) SaveRegistry.flushPending(context, profile)
                 backup(shortcut, BACKUP_KIND_MANUAL, null, profile)
-            } ?: BackupResult(false, null, 0, "Close the running container before backing up saves")
+            } ?: BackupResult(false, null, 0, uiStr(R.string.ui_close_the_running_container_before_backing_up))
         }
     } catch (error: IOException) {
         BackupResult(false, null, 0, error.message)
@@ -178,7 +180,7 @@ object GameSaveManager {
         kind: Int,
         protect: File?,
         profile: File? = profileDir(shortcut, false),
-        directory: File = getGameDir(shortcut) ?: throw IOException("Backup folder unavailable or ambiguous")
+        directory: File = getGameDir(shortcut) ?: throw IOException(uiStr(R.string.ui_backup_folder_unavailable_or_ambiguous))
     ): BackupResult {
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val values = nativeBackup(
@@ -191,7 +193,7 @@ object GameSaveManager {
             shortcut.name.utf8(),
             shortcut.path.utf8(),
             shortcut.wmClass.utf8(),
-        )?.decoded() ?: return BackupResult(false, null, 0, "Backup failed")
+        )?.decoded() ?: return BackupResult(false, null, 0, uiStr(R.string.ui_backup_failure))
         return BackupResult(
             values[0] == "1",
             values[1].takeIf { it.isNotEmpty() },
@@ -206,32 +208,32 @@ object GameSaveManager {
     fun restore(shortcut: Shortcut, archive: File?): RestoreResult =
         GuestProcesses.withContainerEdits(GuestProcesses.SHARED_RUNTIME) {
             restoreWithinLease(shortcut, archive)
-        } ?: RestoreResult(false, 0, "Close the running container before restoring saves")
+        } ?: RestoreResult(false, 0, uiStr(R.string.ui_close_the_running_container_before_restoring_saves))
 
     private fun restoreWithinLease(shortcut: Shortcut, archive: File?): RestoreResult {
-        if (archive?.isFile != true) return RestoreResult(false, 0, "No backup found")
+        if (archive?.isFile != true) return RestoreResult(false, 0, uiStr(R.string.ui_no_backup_found))
         try {
-            val directory = getGameDir(shortcut) ?: throw IOException("Backup folder unavailable or ambiguous")
+            val directory = getGameDir(shortcut) ?: throw IOException(uiStr(R.string.ui_backup_folder_unavailable_or_ambiguous))
             if (archive.parentFile != directory || archive.canonicalFile != File(directory.canonicalFile, archive.name))
-                return RestoreResult(false, 0, "Invalid backup location")
+                return RestoreResult(false, 0, uiStr(R.string.ui_invalid_backup_location))
             val context = shortcut.container.manager?.context
             if (context != null && !SaveRegistry.finishSession(context))
-                return RestoreResult(false, 0, "Registry recovery pending")
+                return RestoreResult(false, 0, uiStr(R.string.ui_registry_recovery_pending))
             val profile = profileDir(shortcut, true)
             if (profile == null || (!profile.exists() && !profile.mkdirs())) {
-                return RestoreResult(false, 0, "Could not create Wine profile")
+                return RestoreResult(false, 0, uiStr(R.string.ui_could_not_create_wine_profile))
             }
             if (context != null && SaveProfiles.isEnabled(shortcut)) SaveRegistry.flushPending(context, profile)
             val safety = backup(shortcut, BACKUP_KIND_BEFORE_RESTORE, archive, profile, directory)
             if (!safety.ok && !safety.noData) {
-                return RestoreResult(false, 0, "Could not back up current saves: ${safety.error}")
+                return RestoreResult(false, 0, uiStr(R.string.ui_could_not_back_up_current_saves, safety.error))
             }
             val values = nativeRestore(
                 profile.path.utf8(),
                 directory.path.utf8(), mapDirectory(shortcut),
                 SaveProfiles.isOwn(shortcut),
                 archive.absolutePath.utf8(),
-            )?.decoded() ?: return RestoreResult(false, 0, "Restore failed")
+            )?.decoded() ?: return RestoreResult(false, 0, uiStr(R.string.ui_restore_failure))
             return RestoreResult(
                 values[0] == "1",
                 values[1].toIntOrNull() ?: 0,

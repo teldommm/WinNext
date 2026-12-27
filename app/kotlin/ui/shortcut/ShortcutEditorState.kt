@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import ui.components.parseEditorComponents
 import ui.session.launchKeys
 import ui.session.launchValues
 import runtime.EnvVars
@@ -40,16 +41,6 @@ import ui.settings.normalizeResolution
 import ui.settings.readConfig
 import ui.settings.writeConfig
 import ui.toast.WinToast
-
-internal val shortcutComponentRows = listOf(
-    "direct3d" to "Direct3D",
-    "directsound" to "DirectSound",
-    "directmusic" to "DirectMusic",
-    "directshow" to "DirectShow",
-    "directplay" to "DirectPlay",
-    "xaudio" to "XAudio",
-    "vcrun2010" to "Visual C++ 2010"
-)
 
 internal class ShortcutEditorState(
     private val context: Context,
@@ -224,7 +215,7 @@ internal class ShortcutEditorState(
     var dxvkHud by mutableStateOf(!envValue(envVars, "DXVK_HUD").isNullOrBlank())
     var renderingMode by mutableStateOf(renderingModeOf(envVars))
     val components = mutableStateMapOf<String, Int>().apply {
-        putAll(parseShortcutComponents(LaunchOverrides.merge(container.winComponents, shortcut.getExtra("wincomponents", null), ',')))
+        putAll(parseEditorComponents(LaunchOverrides.merge(container.winComponents, shortcut.getExtra("wincomponents", null), ',')))
     }
 
     var revision by mutableIntStateOf(0)
@@ -375,16 +366,6 @@ internal class ShortcutEditorState(
         extra("wincomponents", LaunchOverrides.editField(container.winComponents,
             shortcut.getExtra("wincomponents"), key, (components[key] ?: 0).toString(), ','))
     }
-}
-
-private fun parseShortcutComponents(raw: String): Map<String, Int> {
-    val result = mutableMapOf<String, Int>()
-    raw.split(',').forEach { token ->
-        val split = token.indexOf('=')
-        if (split > 0) result[token.substring(0, split)] = token.substring(split + 1).toIntOrNull()?.coerceIn(0, 1) ?: 0
-    }
-    shortcutComponentRows.forEach { (key, _) -> result.putIfAbsent(key, 0) }
-    return result
 }
 
 private fun renderingModeOf(env: String): String {

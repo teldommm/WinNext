@@ -1,5 +1,7 @@
 package audio
 
+import app.resources.R
+import ui.uiStr
 import android.content.Context
 import android.util.Log
 import runtime.EnvVars
@@ -109,7 +111,7 @@ class PulseAudioComponent(
             "load-module module-oboe-sink api=$api",
             "set-default-sink OboeSink",
         ).joinToString("\n")
-        check(FileUtils.writeString(File(directory, "default.pa"), config)) { "Unable to write PulseAudio configuration" }
+        check(FileUtils.writeString(File(directory, "default.pa"), config)) { uiStr(R.string.ui_unable_to_write_pulseaudio_configuration) }
 
         val command = File(directory, "pulseaudio").absolutePath +
             " --system=false --disable-shm=true --fail=true" +
@@ -146,15 +148,15 @@ class PulseAudioComponent(
                 val marker = File(directory, ".runtime.sha256sum")
                 if (runtimeReady(directory) && Sha256Util.matches(marker, digest)) return
                 FileUtils.delete(directory)
-                if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Cannot create PulseAudio runtime")
+                if (!directory.mkdirs() && !directory.isDirectory) throw IOException(uiStr(R.string.ui_cannot_create_pulseaudio_runtime))
                 if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, ASSET_NAME, directory) ||
                     !runtimeReady(directory)
                 ) {
-                    throw IOException("Incomplete PulseAudio runtime")
+                    throw IOException(uiStr(R.string.ui_incomplete_pulseaudio_runtime))
                 }
                 Sha256Util.write(marker, digest)
             } catch (error: IOException) {
-                throw IllegalStateException("Unable to install PulseAudio 17", error)
+                throw IllegalStateException(uiStr(R.string.ui_unable_to_install_pulseaudio_17), error)
             }
         }
     }

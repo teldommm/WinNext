@@ -1,5 +1,7 @@
 package steam
 
+import app.resources.R
+import ui.uiStr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,7 +19,7 @@ class SteamLibrarySync {
         private set
     var progress = 0
         private set
-    var message = "Loading Steam library… 0%"
+    var message = uiStr(R.string.steam_ui_loading_library, 0)
         private set
     /** Licence fingerprint taken before any PICS request of this pass; stored with the finished snapshot. */
     var fingerprint = ""
@@ -36,7 +38,7 @@ class SteamLibrarySync {
     private val packageAttempts = mutableMapOf<Int, Attempt>()
     private val appAttempts = mutableMapOf<Int, Attempt>()
     fun reset() {
-        loading = true; error = ""; progress = 0; message = "Loading Steam library… 0%"
+        loading = true; error = ""; progress = 0; message = uiStr(R.string.steam_ui_loading_library, 0)
         started = null; batchFailure = null; packageAttempts.clear(); appAttempts.clear()
         fingerprint = ""; fromCache = false; fingerprinted = false
     }
@@ -56,15 +58,15 @@ class SteamLibrarySync {
                 val pkg = packages.getJSONObject(i)
                 // Package 0 is Steam's base package. Only app IDs must be nonzero.
                 val id = pkg.getInt("id")
-                if (!pkg.optBoolean("pics_fetched")) return "Missing PICS for package $id"
-                if (pkg.optJSONArray("depot_ids") == null) return "Missing depot list for package $id"
+                if (!pkg.optBoolean("pics_fetched")) return uiStr(R.string.ui_missing_pics_for_package, id)
+                if (pkg.optJSONArray("depot_ids") == null) return uiStr(R.string.ui_missing_depot_list_for_package, id)
             }
             val apps = snapshot.getJSONArray("owned_apps")
             for (i in 0 until apps.length()) {
                 val app = apps.getJSONObject(i)
                 val id = app.getInt("id")
-                if (id == 0) return "Invalid Steam app ID at index $i"
-                if (!app.optBoolean("pics_fetched")) return "Missing PICS for app $id"
+                if (id == 0) return uiStr(R.string.ui_invalid_steam_app_id_at_index, i)
+                if (!app.optBoolean("pics_fetched")) return uiStr(R.string.ui_missing_pics_for_app, id)
             }
             return null
         }
@@ -89,7 +91,7 @@ class SteamLibrarySync {
 
     private fun record(attempts: MutableMap<Int, Attempt>, ids: List<Int>, received: Boolean, kind: String) {
         val retry = ids.first() in attempts
-        if (retry && !received) batchFailure = "Failed PICS $kind batch starting at ID ${ids.first()}"
+        if (retry && !received) batchFailure = uiStr(R.string.ui_failed_pics_batch_starting_at_id, kind, ids.first())
         val outcome = when {
             retry -> Attempt.RETRIED
             received -> Attempt.SENT
@@ -105,8 +107,8 @@ class SteamLibrarySync {
             val snapshot = JSONObject(gateway.snapshot())
             val packages = snapshot.getJSONArray("packages")
             if (!licensesReceived) {
-                check(now - since < 45_000) { "Steam did not return your licenses. Try loading the library again." }
-                message = "Loading Steam library… $progress%"
+                check(now - since < 45_000) { uiStr(R.string.ui_steam_did_not_return_your_licenses_try) }
+                message = uiStr(R.string.steam_ui_loading_library, progress)
                 return
             }
             if (!fingerprinted) {
@@ -115,38 +117,38 @@ class SteamLibrarySync {
                 fingerprinted = true
                 if (cacheUsable?.invoke(fingerprint) == true) {
                     loading = false; progress = 100; fromCache = true
-                    message = "Steam library is up to date"
+                    message = uiStr(R.string.steam_ui_library_ready)
                     return
                 }
             }
-            check(licenseFingerprint(snapshot) == fingerprint) { "Steam licenses changed. Reload the library." }
+            check(licenseFingerprint(snapshot) == fingerprint) { uiStr(R.string.ui_steam_licenses_changed_reload_the_library) }
             val pendingPackages = pending(packages, packageAttempts)
             if (pendingPackages.isNotEmpty()) {
                 val ids = pendingPackages.map { it.getInt("id") }
-                message = "Loading Steam library… $progress%"
+                message = uiStr(R.string.steam_ui_loading_library, progress)
                 val received = gateway.packages(ids, pendingPackages.map { it.optString("access_token", "0").toULong().toLong() })
-                record(packageAttempts, ids, received, "package")
+                record(packageAttempts, ids, received, uiStr(R.string.steam_package_kind))
                 progress = maxOf(progress, packageAttempts.size * 50 / packages.length())
-                message = "Loading Steam library… $progress%"
+                message = uiStr(R.string.steam_ui_loading_library, progress)
                 return
             }
             val owned = snapshot.getJSONArray("owned_apps")
             val pendingApps = pending(owned, appAttempts)
             if (pendingApps.isNotEmpty()) {
                 val ids = pendingApps.map { it.getInt("id") }
-                message = "Loading Steam library… $progress%"
+                message = uiStr(R.string.steam_ui_loading_library, progress)
                 val tokens = gateway.tokens(ids)
                 val received = gateway.apps(ids, pendingApps.map { tokens[it.getInt("id")] ?: it.optString("access_token", "0").toULong().toLong() })
-                record(appAttempts, ids, received, "app")
+                record(appAttempts, ids, received, uiStr(R.string.steam_app_kind))
                 progress = maxOf(progress, (50 + appAttempts.size * 50 / owned.length()).coerceAtMost(99))
-                message = "Loading Steam library… $progress%"
+                message = uiStr(R.string.steam_ui_loading_library, progress)
                 return
             }
             // The service validates the final revision separately for display and cache publication.
             loading = false; progress = 100
-            message = "Steam library is up to date"
+            message = uiStr(R.string.steam_ui_library_ready)
         } catch (e: Exception) {
-            loading = false; error = e.message ?: "Steam library could not be loaded"
+            loading = false; error = e.message ?: uiStr(R.string.ui_steam_library_could_not_be_loaded)
             message = error
         }
     }

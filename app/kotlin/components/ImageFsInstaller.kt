@@ -1,5 +1,6 @@
 package components
 
+import ui.uiStr
 import android.content.Context
 import android.os.SystemClock
 import android.system.Os
@@ -255,7 +256,7 @@ object ImageFsInstaller {
         val compressedSize = FileUtils.getSize(context, IMAGE_ASSET)
         // Reserve room for the expanded image, filesystem metadata and staging.
         val requiredSpace = maxOf(compressedSize * 4, IMAGE_UNPACKED_BYTES + 32L * 1024 * 1024)
-        check(compressedSize > 0 && root.usableSpace >= requiredSpace) { "Insufficient space to prepare ImageFS" }
+        check(compressedSize > 0 && root.usableSpace >= requiredSpace) { uiStr(R.string.ui_insufficient_space_to_prepare_imagefs) }
         val staged = stageDir(imageFs)
         val previous = previousDir(imageFs)
         ensureDirectory(staged)
@@ -264,7 +265,7 @@ object ImageFsInstaller {
                 staged, assetProgress(context, { onProgress(Stage.SYSTEM, it) }, IMAGE_ASSET))
             if (!extracted || !ALSAComponent.install(context, staged)) return false
             check(systemEntries.all { present(File(staged, it)) } && File(staged, "usr/bin").isDirectory &&
-                File(staged, "usr/lib").isDirectory) { "Incomplete ImageFS archive" }
+                File(staged, "usr/lib").isDirectory) { uiStr(R.string.ui_incomplete_imagefs_archive) }
             if (!FileUtils.symlink("libSDL2-2.0.so", File(staged, "usr/lib/libSDL2-2.0.so.0").absolutePath)) return false
             if (!installBundledRuntimes(context) { onProgress(Stage.WINE, it) } ||
                 !installDriversFromAssets(context) { onProgress(Stage.DRIVERS, it) }) return false

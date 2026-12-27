@@ -72,7 +72,7 @@ internal object SteamStoreMetadata {
         SteamSession.work {
             try {
                 check(SteamSession.signedIn && !SteamSession.gameActive)
-                future.complete(JSONObject(SteamSession.session?.getCloudFileList(id) ?: error("Steam Cloud unavailable")))
+                future.complete(JSONObject(SteamSession.session?.getCloudFileList(id) ?: error(uiStr(R.string.ui_steam_cloud_unavailable))))
             } catch (error: Throwable) { future.completeExceptionally(error) }
         }
         return future.get(35, TimeUnit.SECONDS)
@@ -244,7 +244,7 @@ internal fun SteamStoreDetails(
                             ?.filter { it.optString("type") == type }?.map { it.optString("name") }
                             ?.filter { it.isNotBlank() }?.distinct()?.joinToString(", ").orEmpty()
                         val value = names.joinToString(", ").ifBlank { fallback }.ifBlank { extended?.optString(type).orEmpty() }
-                        SteamReveal(value.isNotBlank()) { Text("${uiStr(label)}: $value", gap, style = MaterialTheme.typography.bodySmall) }
+                        SteamReveal(value.isNotBlank()) { Text(uiStr(R.string.ui_2, uiStr(label), value), gap, style = MaterialTheme.typography.bodySmall) }
                     }
                     val release = store.optJSONObject("release_date")?.optString("date").orEmpty().ifBlank {
                         common?.optLong("steam_release_date")?.takeIf { it > 0 }?.let {
@@ -329,7 +329,7 @@ internal fun SteamStoreDetails(
                             SettingsCard {
                                 selectable.forEachIndexed { index, dlcId ->
                                     if (index > 0) SettingsDivider()
-                                    SettingToggle(names[dlcId] ?: "DLC $dlcId", dlcId in selectedDlc, canSelect) { checked ->
+                                    SettingToggle(names[dlcId] ?: uiStr(R.string.ui_dlc, dlcId), dlcId in selectedDlc, canSelect) { checked ->
                                         excludedDlc = if (checked) excludedDlc - dlcId else excludedDlc + dlcId
                                         SteamInstallOptions.setExcludedDlc(context, id, excludedDlc)
                                     }
@@ -350,7 +350,7 @@ internal fun SteamStoreDetails(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Icon(TablerIcons.Apps, null, Modifier.size(18.dp))
                                 Column {
-                                    Text(names[dlcId] ?: "DLC $dlcId", style = MaterialTheme.typography.bodyMedium)
+                                    Text(names[dlcId] ?: uiStr(R.string.ui_dlc, dlcId), style = MaterialTheme.typography.bodyMedium)
                                     val label = when {
                                         dlcId in installedDlc -> R.string.steam_dlc_installed
                                         !licensesReady -> null
@@ -369,7 +369,7 @@ internal fun SteamStoreDetails(
                     val cloud by produceState<Pair<JSONObject?, String>>(null to "", id, state.signedIn, state.gameActive, page) {
                         value = if (state.signedIn && !state.gameActive) withContext(Dispatchers.IO) {
                             runCatching { SteamStoreMetadata.cloudListing(id) }
-                                .fold({ it to "" }, { null to (it.message ?: "Steam Cloud unavailable") })
+                                .fold({ it to "" }, { null to (it.message ?: uiStr(R.string.ui_steam_cloud_unavailable)) })
                         } else null to ""
                     }
                     if (!state.signedIn) Text(uiStr(R.string.steam_ui_enable_signin))
