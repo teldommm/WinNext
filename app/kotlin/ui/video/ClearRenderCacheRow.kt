@@ -1,6 +1,5 @@
 package ui.video
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import app.resources.R
 import container.Container
 import container.Shortcut
@@ -18,21 +18,18 @@ import runtime.guest.GuestProcesses
 import storage.FileUtils
 import ui.theme.PreferenceValue
 import ui.theme.TablerIcons
+import ui.toast.WinToast
 import ui.uiStr
 import java.nio.file.Files
 
 @Composable
 internal fun ClearRenderCacheRow(owner: Container, shortcut: Shortcut? = null) {
     val context = LocalContext.current
+    val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     var clearing by remember(owner, shortcut) { mutableStateOf(false) }
     PreferenceValue(
         title = uiStr(R.string.ui_clear_render_cache),
-        value = when {
-            clearing -> uiStr(R.string.ui_clearing)
-            shortcut == null -> uiStr(R.string.ui_desktop_and_all_games)
-            else -> uiStr(R.string.ui_this_game_only)
-        },
         indicator = TablerIcons.Refresh
     ) {
         if (!clearing) {
@@ -42,12 +39,12 @@ internal fun ClearRenderCacheRow(owner: Container, shortcut: Shortcut? = null) {
                     val result = withContext(Dispatchers.IO) {
                         runCatching { clearRenderCache(owner, shortcut) }.getOrDefault(false)
                     }
-                    val message = when (result) {
-                        true -> uiStr(R.string.ui_render_cache_cleared)
-                        false -> uiStr(R.string.ui_could_not_clear_the_render_cache)
-                        null -> uiStr(R.string.ui_clear_cache_busy)
+                    val messageRes = when (result) {
+                        true -> R.string.ui_render_cache_cleared
+                        false -> R.string.ui_could_not_clear_the_render_cache
+                        null -> R.string.ui_clear_cache_busy
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    WinToast.show(context, messageRes, dialogView)
                 } finally {
                     clearing = false
                 }

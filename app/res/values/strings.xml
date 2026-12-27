@@ -386,7 +386,6 @@
     <string name="ui_delete_component">Delete component?</string>
     <string name="ui_delete_driver">Delete driver?</string>
     <string name="ui_delete_named_item">Delete %1$s?</string>
-    <string name="ui_desktop_and_all_games">Desktop and all games</string>
     <string name="ui_diagnostics">Diagnostics</string>
     <string name="ui_dinput">DInput</string>
     <string name="ui_dlc">DLC %1$s</string>
@@ -704,7 +703,6 @@
     <string name="ui_theme_accent_color_and_motion">Theme, accent color and motion</string>
     <string name="ui_this_container_is_busy_applying_components">This container is busy applying components.</string>
     <string name="ui_this_driver_cannot_be_removed">This driver cannot be removed</string>
-    <string name="ui_this_game_only">This game only</string>
     <string name="ui_unable_to_decode_image">Unable to decode image</string>
     <string name="ui_unable_to_install_alsa_oboe">Unable to install ALSA–Oboe</string>
     <string name="ui_unable_to_install_it_was_not_found">Unable to install %1$s: it was not found after installing</string>
