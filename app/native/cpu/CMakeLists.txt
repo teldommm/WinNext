@@ -3,6 +3,7 @@ target_sources(x11_server PRIVATE
     thread_scanner.cpp
     thread_placement.cpp
     thread_hints.cpp
+    android12_hints.cpp
     thread_controller_jni.cpp
     thread_worker.cpp
     ../platform/adpf_api.cpp

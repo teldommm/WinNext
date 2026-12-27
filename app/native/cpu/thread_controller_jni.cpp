@@ -1,6 +1,7 @@
 #include "platform/native_handles.h"
 #include "cpu/thread_worker.h"
-#include <jni.h>
+#include "android12_hints.h"
+#include <android/api-level.h>
 
 using platform::AdpfApi;
 using guest::GuestWorker;
@@ -11,13 +12,16 @@ static platform::NativeHandles<GuestWorker, platform::Resource::Guest> workers;
 
 GUEST_JNI(jlong, create)(JNIEnv*, jclass, jint cpus) {
     try {
-        return workers.create(cpus);
+        const int sdk = android_get_device_api_level();
+        return workers.create(cpus, sdk == 31 || sdk == 32
+            ? guest::android12Hints() : AdpfApi::system());
     } catch (...) {
         return 0;
     }
 }
 
-GUEST_JNI(jboolean, hintsAvailable)(JNIEnv*, jclass) {
+GUEST_JNI(jboolean, hintsAvailable)(JNIEnv* env, jclass, jobject manager) {
+    if (manager) return guest::bindAndroid12Hints(env, manager);
     return AdpfApi::system().available();
 }
 

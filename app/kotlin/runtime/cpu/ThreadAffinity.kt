@@ -1,6 +1,6 @@
 package runtime.cpu
 
-/** Only lifecycle and power changes cross JNI. The native worker owns all periodic work. */
+/** The native worker schedules sampling and reports on all supported Android versions. */
 object ThreadAffinity {
     @JvmStatic
     fun load(): Boolean = try {
@@ -13,7 +13,7 @@ object ThreadAffinity {
     }
 
     @JvmStatic external fun create(cpus: Int): Long
-    @JvmStatic external fun hintsAvailable(): Boolean
+    @JvmStatic external fun hintsAvailable(manager: Any?): Boolean
     @JvmStatic external fun placement(handle: Long, enabled: Boolean)
     @JvmStatic external fun hints(handle: Long, display: Long, limited: Boolean)
     @JvmStatic external fun power(handle: Long, limited: Boolean)

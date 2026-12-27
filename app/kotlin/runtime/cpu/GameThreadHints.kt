@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.PerformanceHintManager
 import android.os.PowerManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 
 /** Forwards Android power events to the native thread placement controller. */
-@TargetApi(33)
+@TargetApi(31)
 class GameThreadHints private constructor(
     private val context: Context,
     private val power: PowerManager,
@@ -64,18 +66,24 @@ class GameThreadHints private constructor(
         private const val TAG = "GameThreadHints"
 
         @JvmStatic
-        fun isSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        fun isSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
         @JvmStatic
         fun create(context: Context, controller: ThreadPlacementController, display: Long): GameThreadHints? {
-            if (!isSupported() || display == 0L || !ThreadAffinity.hintsAvailable()) return null
+            if (!isSupported() || display == 0L) return null
             val power = context.getSystemService(PowerManager::class.java) ?: return null
             val bridge = GameThreadHints(context, power, controller)
             return try {
-                context.registerReceiver(
+                val manager = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    context.applicationContext.getSystemService(PerformanceHintManager::class.java)
+                        ?: return null
+                } else null
+                if (!ThreadAffinity.hintsAvailable(manager)) return null
+                ContextCompat.registerReceiver(
+                    context,
                     bridge.saver,
                     IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-                    Context.RECEIVER_NOT_EXPORTED,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 bridge.registered = true
                 power.addThermalStatusListener(context.mainExecutor, bridge.thermal)
@@ -83,7 +91,7 @@ class GameThreadHints private constructor(
                 controller.setHints(display, bridge.limited())
                 bridge
             } catch (error: RuntimeException) {
-                Log.w(TAG, "Power monitoring unavailable", error)
+                Log.w(TAG, "Thread hints unavailable", error)
                 bridge.close()
                 null
             }
