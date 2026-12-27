@@ -2,7 +2,6 @@ package ui.theme
 
 import app.resources.R
 import ui.uiStr
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -159,12 +157,6 @@ private fun ThemeChoiceRow(
     onClick: () -> Unit
 ) {
     val preview = winLiteThemePreview(theme)
-    val accent = controlAccentColor()
-    val checkAlpha = animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = WinZMotion.standard(WinZMotion.DurationSelectionTint),
-        label = "themeChoiceCheck"
-    )
     Surface(
         selected = selected,
         onClick = onClick,
@@ -188,12 +180,17 @@ private fun ThemeChoiceRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(
-                TablerIcons.Check,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp).graphicsLayer { alpha = checkAlpha.value },
-                tint = accent
-            )
+            // Keep the text width fixed and move the check in the same frame.
+            Box(Modifier.size(22.dp)) {
+                if (selected) {
+                    Icon(
+                        TablerIcons.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = controlAccentColor()
+                    )
+                }
+            }
         }
     }
 }
