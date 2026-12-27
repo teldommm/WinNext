@@ -65,6 +65,7 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refreshKey by remember(container.id) { mutableIntStateOf(0) }
+    // Keep the last measurements visible while Clear triggers a new scan.
     var loading by remember(container.id) { mutableStateOf(true) }
     var clearing by remember(container.id) { mutableStateOf(false) }
     var driveSize by remember(container.id) { mutableStateOf(0L) }
@@ -77,7 +78,6 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
     val driveCDir = remember(rootDir) { rootDir?.let { File(it, ".wine/drive_c") } }
 
     LaunchedEffect(container.id, refreshKey) {
-        loading = true
         val sizes = withContext(Dispatchers.IO) {
             listOf(driveCDir, container.cacheDir, container.wrapperPipelineCacheRoot,
                 container.renderCacheRoot, rootDir).map { dir -> dir?.takeIf { it.isDirectory }?.let(::directorySize) ?: 0L }

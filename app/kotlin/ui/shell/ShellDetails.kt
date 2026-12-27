@@ -104,15 +104,11 @@ internal fun DetailLayer(controller: MainShellController) {
     entries.forEachIndexed { index, entry ->
         key(entry.id) {
             val isTop = index == topActiveIndex
-            // Both container screens use the same back arrow and title origin.
-            val editor = entry.detail is ShellDetail.ContainerEditor
             val enter = if (ThemeManager.reducedMotion) EnterTransition.None
-            else if (editor) fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing))
             else
                 fadeIn(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) +
                     slideInHorizontally(tween(DETAIL_ENTER_MS, easing = LinearOutSlowInEasing)) { it / 10 }
             val exit = if (ThemeManager.reducedMotion) ExitTransition.None
-            else if (editor) fadeOut(tween(DETAIL_EXIT_MS, easing = FastOutLinearInEasing))
             else if (landscape && entry.detail is ShellDetail.GameDetail)
                 fadeOut(tween(LANDSCAPE_GAME_EXIT_MS, easing = FastOutSlowInEasing))
             else
