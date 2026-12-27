@@ -896,8 +896,8 @@ internal fun LibraryItemMenu(item: LibraryItem, cb: LibraryCallbacks, close: () 
         )
         val favoriteLabel = if (item.favorite) stringResource(R.string.ui_unfavorite) else stringResource(R.string.ui_favorite)
         val actions = listOf(
-            Triple(if (item.favorite) TablerIcons.StarFilled else TablerIcons.Star, favoriteLabel, LibraryComposeHost.ACTION_FAVORITE),
             Triple(TablerIcons.Settings, stringResource(R.string.ui_configure), LibraryComposeHost.ACTION_SETTINGS),
+            Triple(if (item.favorite) TablerIcons.StarFilled else TablerIcons.Star, favoriteLabel, LibraryComposeHost.ACTION_FAVORITE),
             Triple(TablerIcons.Photo, stringResource(R.string.ui_artwork), LibraryComposeHost.ACTION_ICON),
             Triple(TablerIcons.Home, stringResource(R.string.ui_home_screen), LibraryComposeHost.ACTION_HOME),
             Triple(TablerIcons.Copy, stringResource(R.string.ui_clone), LibraryComposeHost.ACTION_CLONE),
