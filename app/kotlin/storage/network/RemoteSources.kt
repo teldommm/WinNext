@@ -96,7 +96,6 @@ object RemoteSources {
     @JvmStatic
     fun defaultDriverRepos(): List<DriverRepo> = arrayListOf(
         DriverRepo("StevenMXZ Turnip Drivers", "https://api.github.com/repos/StevenMXZ/freedreno_turnip-CI/releases"),
-        DriverRepo("Whitebelyash Drivers", "https://api.github.com/repos/whitebelyash/AdrenoToolsDrivers/releases"),
     )
 
     @JvmStatic

@@ -43,7 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -58,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -222,23 +222,13 @@ private fun ColumnScope.ServicesScreen(
             GroupLabel(uiStr(R.string.ui_components))
             ServiceField(uiStr(R.string.ui_contents_url), contentsUrl, RemoteSources.DEFAULT_CONTENTS_URL) { contentsUrl = it }
 
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Text(
-                    uiStr(R.string.ui_driver_repositories),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(onClick = {
-                    repos.clear()
-                    repos.addAll(RemoteSources.defaultDriverRepos())
-                }) {
-                    Icon(TablerIcons.Refresh, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(uiStr(R.string.ui_default))
-                }
-            }
+            Text(
+                uiStr(R.string.ui_driver_repositories),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             RevealSection(visible = repos.isEmpty()) {
                 Text(
                     uiStr(R.string.ui_no_repositories_the_driver_list_will_be_e),
@@ -246,7 +236,7 @@ private fun ColumnScope.ServicesScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            // A repository that is added (or restored by "Default") unfolds into the list.
+            // A repository that is added (or restored by Reset) unfolds into the list.
             val seenRepos = remember { mutableSetOf<String>().apply { addAll(repos.map { it.apiUrl }) } }
             repos.toList().forEachIndexed { index, repo ->
                 key(repo.apiUrl) {
@@ -255,20 +245,17 @@ private fun ColumnScope.ServicesScreen(
                     AppearOnAdd(isNew) { RepoRow(repo) { repos.removeAt(index) } }
                 }
             }
-            OutlinedButton(
-                onClick = onAddRepo,
-                modifier = Modifier.align(Alignment.End),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
-                border = BorderStroke(1.dp, hairlineColor())
-            ) {
-                Icon(TablerIcons.Plus, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(uiStr(R.string.ui_add_repository))
-            }
+            RepositoryButton(uiStr(R.string.ui_add_repository), TablerIcons.Plus, onAddRepo)
 
             HorizontalDivider(color = dividerColor())
             GroupLabel(uiStr(R.string.ui_input_controls_2))
             ServiceField(uiStr(R.string.ui_profiles_folder_url), inputControls, RemoteSources.DEFAULT_INPUT_CONTROLS) { inputControls = it }
+
+            HorizontalDivider(color = dividerColor())
+            RepositoryButton(uiStr(R.string.ui_reset), TablerIcons.Refresh) {
+                repos.clear()
+                repos.addAll(RemoteSources.defaultDriverRepos())
+            }
         }
     }
 
@@ -374,6 +361,23 @@ private fun AddRepoOverlay(
                 ) { Text(uiStr(R.string.ui_add_2), fontWeight = FontWeight.SemiBold) }
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.RepositoryButton(label: String, icon: ImageVector, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.align(Alignment.End),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, hairlineColor())
+    ) {
+        Icon(icon, null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label)
     }
 }
 
