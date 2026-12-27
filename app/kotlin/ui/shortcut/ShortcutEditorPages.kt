@@ -200,7 +200,7 @@ private fun ShortcutLaunchPage(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Icon(TablerIcons.PlayerPlayFilled, contentDescription = null, modifier = Modifier.size(22.dp))
+                Icon(TablerIcons.PlayerPlayAccent, contentDescription = null, modifier = Modifier.size(22.dp))
                 Text(
                     uiStr(R.string.ui_enter_container),
                     modifier = Modifier.padding(start = 8.dp),

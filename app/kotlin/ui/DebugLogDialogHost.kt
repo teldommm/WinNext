@@ -229,7 +229,7 @@ private fun DebugLogContent(
             }
             IconButton(onClick = { state.paused = !state.paused }) {
                 Icon(
-                    if (state.paused) TablerIcons.PlayerPlayFilled else TablerIcons.PlayerPause,
+                    if (state.paused) TablerIcons.PlayerPlay else TablerIcons.PlayerPause,
                     contentDescription = if (state.paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

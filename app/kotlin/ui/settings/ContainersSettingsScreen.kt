@@ -313,7 +313,7 @@ private fun SettingsContainerCard(
                     color = controlAccentColor(),
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlayFilled, uiStr(R.string.ui_run_container)) }
+                    Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.PlayerPlayAccent, uiStr(R.string.ui_run_container)) }
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {

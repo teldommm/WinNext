@@ -103,7 +103,7 @@ object SteamSheets {
                     uiStr(if (paused) R.string.steam_ui_resume else R.string.steam_ui_download),
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     enabled = state.signedIn && !state.downloading && !state.gameActive && state.installRequestId == 0,
-                    icon = if (paused) TablerIcons.PlayerPlayFilled else TablerIcons.Download
+                    icon = if (paused) TablerIcons.PlayerPlay else TablerIcons.Download
                 ) {
                     if (paused) SteamSession.resumeDownload(id) else SteamSession.install(id)
                 }
@@ -178,7 +178,7 @@ private fun InstalledGameLaunch(context: Context, id: Int, state: SteamUiSnapsho
     val label = modes.firstOrNull { it.first == selected }?.second ?: R.string.steam_ui_offline
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SteamAccentButton(uiStr(label), Modifier.weight(1f), enabled, TablerIcons.PlayerPlayFilled, onClick = actions::onPlay)
+            SteamAccentButton(uiStr(label), Modifier.weight(1f), enabled, TablerIcons.PlayerPlayAccent, onClick = actions::onPlay)
             LaunchOption(TablerIcons.FolderOpen, uiStr(R.string.steam_ui_choose_exe), enabled, actions::onSteamExecutable)
             Box {
                 LaunchOption(TablerIcons.ChevronDown, uiStr(R.string.steam_ui_launch), enabled) { expanded = true }

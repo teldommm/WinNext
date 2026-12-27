@@ -409,7 +409,7 @@ internal fun SteamStoreDetails(
                                 val movie = movies.optJSONObject(i) ?: continue
                                 val url = movie.optJSONObject("mp4")?.optString("max") ?: ""
                                 SteamSecondaryButton(movie.optString("name").ifBlank { uiStr(R.string.steam_store_videos) }, Modifier.fillMaxWidth(),
-                                    enabled = url.startsWith("https://"), icon = TablerIcons.PlayerPlayFilled) {
+                                    enabled = url.startsWith("https://"), icon = TablerIcons.PlayerPlay) {
                                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                                 }
                             }

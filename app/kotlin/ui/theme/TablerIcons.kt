@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 // The app's icon set: Tabler Icons (https://tabler.io/icons, MIT License, (c) Pawel Kuna), outline
-// style - 24 x 24, 2px round-cap strokes - plus filled glyphs for playback and ratings.
+// style - 24 x 24, round-cap strokes (2 by default, 2.5 for accent Play) and filled ratings.
 // It replaces androidx.compose.material.icons everywhere, so a call site reads
 // `Icon(TablerIcons.Settings, ...)` and every icon is an ImageVector like before: tint, size and
 // content description work exactly as with the Material ones.
@@ -281,8 +281,14 @@ object TablerIcons {
             "M9 8 h10")
     }
 
-    val PlayerPlayFilled: ImageVector by lazy {
-        icon("PlayerPlayFilled", "M7 4 v16 l13 -8 Z", filled = true)
+    private const val PlayPath = "M7 4 v16 l13 -8 Z"
+
+    val PlayerPlay: ImageVector by lazy {
+        icon("PlayerPlay", PlayPath)
+    }
+
+    val PlayerPlayAccent: ImageVector by lazy {
+        icon("PlayerPlayAccent", PlayPath, strokeWidth = 2.5f)
     }
 
     val PlayerPause: ImageVector by lazy {
@@ -637,7 +643,8 @@ object TablerIcons {
         name: String,
         vararg paths: String,
         filled: Boolean = false,
-        autoMirror: Boolean = false
+        autoMirror: Boolean = false,
+        strokeWidth: Float = 2f
     ): ImageVector = ImageVector.Builder(
         name = "Tabler.$name",
         defaultWidth = 24.dp,
@@ -651,7 +658,7 @@ object TablerIcons {
                 pathData = addPathNodes(d),
                 fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = if (filled) null else SolidColor(Color.Black),
-                strokeLineWidth = if (filled) 0f else 2f,
+                strokeLineWidth = if (filled) 0f else strokeWidth,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round
             )

@@ -562,7 +562,7 @@ private fun DetailPlayButton(onClick: () -> Unit, modifier: Modifier, minHeight:
         shape = WinZShapes.Medium,
         colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
     ) {
-        Icon(TablerIcons.PlayerPlayFilled, null, Modifier.size(26.dp))
+        Icon(TablerIcons.PlayerPlayAccent, null, Modifier.size(26.dp))
         Spacer(Modifier.size(6.dp))
         Text(
             stringResource(R.string.ui_play),

@@ -172,7 +172,7 @@ import java.io.File
                             ) {
                                 Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                                     Icon(
-                                        if (isInstalled) TablerIcons.PlayerPlayFilled else TablerIcons.Download,
+                                        if (isInstalled) TablerIcons.PlayerPlayAccent else TablerIcons.Download,
                                         uiStr(if (isInstalled) R.string.steam_ui_game_details else R.string.steam_ui_download_game),
                                         Modifier.size(22.dp)
                                     )
