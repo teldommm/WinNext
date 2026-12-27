@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,19 +54,8 @@ private fun barColor() = MaterialTheme.colorScheme.background.copy(alpha = .96f)
 
 @Composable
 internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) {
-    val left = state.openFromLeft
-    // Keep swipe-to-close available even when the drawer's edge gesture is off.
     Row(
-        Modifier.fillMaxWidth().background(barColor()).pointerInput(actions, left) {
-            var distance = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { distance = 0f },
-                onDragEnd = {
-                    val towardEdge = if (left) -distance else distance
-                    if (towardEdge > 40.dp.toPx()) actions.onClose()
-                }
-            ) { _, delta -> distance += delta }
-        }.padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().background(barColor()).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PanelTabs(state.activeTab, actions, Modifier.weight(1f))

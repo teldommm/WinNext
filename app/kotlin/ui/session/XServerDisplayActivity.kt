@@ -400,6 +400,7 @@ class XServerDisplayActivity : AppCompatActivity() {
                 .setInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(), Insets.NONE)
                 .build()
         }
+        // Opening is handled by handlePanelSwipe. Compose arbitrates closing and slider drags.
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         drawer.setDrawerElevation(0f)
         drawer.setScrimColor(0x52000000)
@@ -422,18 +423,11 @@ class XServerDisplayActivity : AppCompatActivity() {
             }
 
             override fun onDrawerOpened(drawerView: View) {
-                // Only let DrawerLayout handle dragging once the panel is open.
-                if (ingameSidebar?.preferences?.edge == true && controlsEditor == null) {
-                    drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, drawerView)
-                }
                 syncTaskManagerPolling()
             }
             // A cancelled edge drag can reach idle without ever firing onDrawerClosed.
             override fun onDrawerStateChanged(newState: Int) {
                 if (newState == DrawerLayout.STATE_IDLE && panelOwnsInput && !drawer.isDrawerVisible(panelGravity)) {
-                    if (drawer.getDrawerLockMode(panelGravity) != DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
-                        drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, panelGravity)
-                    }
                     panelOwnsInput = false
                     onSidebarClosed()
                 }
@@ -949,7 +943,6 @@ class XServerDisplayActivity : AppCompatActivity() {
             return
         }
 
-        drawerLayout?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
         drawerLayout?.closeDrawers()
         if (!isPaused) {
             suspendGame()

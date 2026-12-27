@@ -2,6 +2,7 @@ package ui.session.sidebar
 
 import ui.components.scrollEdgeFade
 import ui.video.VideoInputFocus
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,11 +66,19 @@ private fun IngameSidebar(controller: IngameSidebarController, actions: PanelAct
     val shape = RoundedCornerShape(18.dp)
     val selected = controller.activeTab
     val settings = controller.preferences
+    val left = controller.openFromLeft
     Column(
         Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 4.dp)
             .clip(shape)
-            // Blank areas must also consume touches above the game.
-            .pointerInput(Unit) { }
+            // Child controls get first chance to consume drags, including sliders and page scrolling.
+            .pointerInput(actions, left) {
+                val threshold = 24.dp.toPx()
+                var towardEdge = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { towardEdge = 0f },
+                    onDragEnd = { if (towardEdge >= threshold) actions.onClose() }
+                ) { _, delta -> towardEdge += if (left) -delta else delta }
+            }
             .background(sidebarPanelColor().copy(alpha = settings.opacity / 100f))
     ) {
         PanelHeader(controller, actions)
