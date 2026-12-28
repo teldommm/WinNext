@@ -70,6 +70,7 @@ data class ProcessRowData(
 )
 
 interface TaskManagerCallbacks {
+    val affinityCpus: List<Int>
     fun onNewTask()
     fun onBringToFront(pid: Int, name: String)
     fun onEndProcess(pid: Int, name: String)
@@ -302,7 +303,7 @@ private fun ProcessRow(row: ProcessRowData, callbacks: TaskManagerCallbacks, run
                 onDismissRequest = { affinityExpanded = false },
                 modifier = Modifier.width(AffinityMenuWidth)
             ) {
-                ProcessAffinityMenu(affinityMask) { bit ->
+                ProcessAffinityMenu(affinityMask, callbacks.affinityCpus) { bit ->
                     val newMask = affinityMask xor bit
                     if (affinityExpanded && newMask != 0) {
                         affinityMask = newMask
@@ -325,8 +326,7 @@ private val AffinityMenuWidth =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProcessAffinityMenu(mask: Int, onToggle: (Int) -> Unit) {
-    val cpuCount = remember { Runtime.getRuntime().availableProcessors().coerceIn(1, Int.SIZE_BITS) }
+private fun ProcessAffinityMenu(mask: Int, hostCpus: List<Int>, onToggle: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = AffinityMenuPadding, vertical = 2.dp)) {
         Text(
             text = stringResource(R.string.processor_affinity),
@@ -339,10 +339,10 @@ private fun ProcessAffinityMenu(mask: Int, onToggle: (Int) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(AffinityChipGap),
             verticalArrangement = Arrangement.spacedBy(AffinityChipGap)
         ) {
-            repeat(cpuCount) { index ->
-                val bit = 1 shl index
+            hostCpus.forEachIndexed { guest, host ->
+                val bit = 1 shl guest
                 CpuSelectorChip(
-                    index = index,
+                    index = host,
                     checked = mask and bit != 0,
                     modifier = Modifier.width(AffinityChipWidth),
                     enabled = mask != bit,

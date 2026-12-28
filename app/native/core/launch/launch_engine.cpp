@@ -1,7 +1,7 @@
 #include "launch_engine.h"
 
 #include <algorithm>
-#include <limits>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -273,8 +273,8 @@ bool addCpuToMask(std::u16string_view token, int& mask) {
         number = number * 10 + digit;
         if (number > (negative ? 128 : 127)) return false;
     }
-    if (!negative || number == 0) {
-        mask |= number >= 31 ? std::numeric_limits<int>::max() : 1 << number;
+    if ((!negative || number == 0) && number < 32) {
+        mask |= static_cast<int>(std::uint32_t{1} << number);
     }
     return true;
 }

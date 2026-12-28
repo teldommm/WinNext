@@ -161,8 +161,8 @@ class XServerDisplayActivity : AppCompatActivity() {
     private var logcatLogger: LogcatLogger? = null
     private var graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER
     private lateinit var graphicsDriverConfig: HashMap<String, String>
-    private var taskAffinityMask: Short = 0
-    private var taskAffinityMaskWoW64: Short = 0
+    private var taskAffinityMask = 0
+    private var taskAffinityMaskWoW64 = 0
     private val assignedAffinity = HashMap<Int, Int>()
 
     private var capturedMouse: CapturedMouseInput? = null
@@ -294,12 +294,12 @@ class XServerDisplayActivity : AppCompatActivity() {
                 inputHandler.setVibrationEnabledForSlot(slot, it == 1)
             }
         }
-        wireSidebarListeners(drawer)
         sessionGraphics = SessionGraphicsSettings(this, selectedContainer, selectedShortcut)
 
         val affinity = LaunchEnvironment.cpuAffinity(selectedContainer, selectedShortcut)
         taskAffinityMask = affinity.nativeMask
         taskAffinityMaskWoW64 = affinity.wow64Mask
+        wireSidebarListeners(drawer, affinity.hostCpus)
         if (!preferences.getBoolean("remove_loading_bar_when_booting_games", false)) {
             preloaderDialog.show(R.string.starting_up)
         }
@@ -984,7 +984,7 @@ class XServerDisplayActivity : AppCompatActivity() {
         screenSidebarState.displayMode = mode
     }
 
-    private fun wireSidebarListeners(drawer: DrawerLayout) {
+    private fun wireSidebarListeners(drawer: DrawerLayout, hostCpus: List<Int>) {
         val sidebarView = findViewById<ComposeView>(R.id.IngameSidebarCompose) ?: return
         val panel = PanelPreferences(this)
         val panelActions = object : PanelActions {
@@ -1045,6 +1045,8 @@ class XServerDisplayActivity : AppCompatActivity() {
         })
 
         val taskManagerState = TaskManagerPanelHost.attach(sidebar, R.id.LLSubTaskManager, object : TaskManagerCallbacks {
+            override val affinityCpus = hostCpus
+
             override fun onNewTask() {
                 ThemedAlertHost.prompt(
                     this@XServerDisplayActivity, getString(R.string.new_task), "taskmgr.exe", getString(R.string.ok), fieldLabel = uiStr(R.string.ui_command)
@@ -1567,8 +1569,9 @@ class XServerDisplayActivity : AppCompatActivity() {
 
     fun assignNativeTaskAffinity(processId: Int, className: String?, wow64: Boolean) {
         val inputHandler = winHandler ?: return
-        if (taskAffinityMask == 0.toShort() || taskAffinityMaskWoW64 == 0.toShort()) return
-        val mask = (if (wow64) taskAffinityMaskWoW64 else taskAffinityMask).toInt()
+        val mask = if (wow64) taskAffinityMaskWoW64 else taskAffinityMask
+        // A separate WoW64 selection can be disjoint from the session topology.
+        if (mask == 0) return
         if (processId > 0) {
             // Sending the same mask again overwrites the game's own per-thread affinity.
             synchronized(assignedAffinity) {

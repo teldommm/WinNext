@@ -2,6 +2,7 @@ package runtime
 
 import container.Container
 import container.Shortcut
+import runtime.cpu.CpuAffinity
 import java.util.function.Supplier
 
 internal object LaunchEnvironment {
@@ -24,18 +25,20 @@ internal object LaunchEnvironment {
 
     data class PreparedGuest(val command: String, val environment: Array<String>)
 
-    data class CpuAffinity(val nativeMask: Short, val wow64Mask: Short, val topology: String)
-
     @JvmStatic
     fun cpuAffinity(container: Container, shortcut: Shortcut?): CpuAffinity {
         val containerCpus = container.getCPUList(true)
-        val containerMask = nativeCpuMask(containerCpus).toShort()
-        val wow64Mask = nativeCpuMask(container.getCPUListWoW64(true)).toShort()
         val cpus = shortcut?.getExtra("cpuList", containerCpus) ?: containerCpus
         val sync = shortcut?.getExtra("syncCpuTopology", if (container.isSyncCpuTopology) "1" else "")
             ?.let { it == "1" } ?: container.isSyncCpuTopology
-        val mask = if (shortcut == null) containerMask else nativeCpuMask(cpus).toShort()
-        return CpuAffinity(mask, if (shortcut == null) wow64Mask else mask, nativeCpuTopology(cpus, sync))
+        val count = Runtime.getRuntime().availableProcessors().coerceIn(1, Int.SIZE_BITS)
+        // Keep the mapping valid for Wine even when settings came from a different device.
+        fun normalize(list: String?) = list.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 0 until count }.distinct().joinToString(",")
+        val selected = normalize(cpus)
+        val mask = nativeCpuMask(selected)
+        val wow64Mask = if (shortcut == null) nativeCpuMask(normalize(container.getCPUListWoW64(true))) else mask
+        return CpuAffinity(mask, wow64Mask, nativeCpuTopology(selected, sync), count)
     }
 
     data class GuestPaths(
