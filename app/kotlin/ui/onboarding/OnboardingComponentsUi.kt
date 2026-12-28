@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -561,88 +560,80 @@ private fun CoreComponentCard(
         color = MaterialTheme.colorScheme.surface,
         border = preferenceEdge()
     ) {
-        Box(Modifier.padding(horizontal = 13.dp, vertical = rowDp(13, 7))) {
+        Box(Modifier.padding(horizontal = 12.dp, vertical = rowDp(12, 6))) {
             val status = when {
                 busy -> uiStr(R.string.ui_working)
                 installed -> uiStr(R.string.ui_bundled_installed)
                 !ready.value -> uiStr(R.string.ui_bundled_installing, progress.value)
                 else -> uiStr(R.string.ui_bundled_not_installed)
             }
-            ComponentRow(bundledRuntimeName, status) { compact ->
+            ComponentRow(bundledRuntimeName, status) { button ->
                 when {
                     busy || (!ready.value && !installed) -> WinZSpinner(24.dp, 3.dp)
-                    installed && inUse -> ComponentStatusButton(compact, uiStr(R.string.ui_in_use))
-                    installed -> ComponentAction(compact, uiStr(R.string.ui_delete), !locked, remove = true, onClick = onRemove)
-                    else -> ComponentAction(compact, uiStr(R.string.install), !locked, showIcon = true, onClick = onInstall)
+                    installed && inUse -> ComponentAction(button, uiStr(R.string.ui_in_use))
+                    installed -> ComponentAction(button, uiStr(R.string.ui_delete), !locked, remove = true, onClick = onRemove)
+                    else -> ComponentAction(button, uiStr(R.string.install), !locked, onClick = onInstall)
                 }
             }
         }
     }
 }
 
-// Reserve space for the action first. The version can wrap, including long ABI suffixes.
+// Keep the same text action column for bundled and downloaded packages. At large
+// font scales give it a separate line before it crowds out the version identifier.
 @Composable
 private fun ComponentRow(
     name: String,
     status: String,
-    action: @Composable (compact: Boolean) -> Unit
+    action: @Composable (Modifier) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < 420.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-            Icon(TablerIcons.File, null, modifier = Modifier.size(if (compact) 20.dp else 28.dp))
-            Column(Modifier.weight(1f)) {
-                Text(name, fontWeight = FontWeight.SemiBold)
-                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            action(compact)
-        }
-    }
-}
-
-@Composable
-private fun ComponentStatusButton(compact: Boolean, label: String) {
-    Button(
-        onClick = {},
-        enabled = false,
-        contentPadding = if (compact) PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-            else ButtonDefaults.ContentPadding
-    ) {
-        Text(label, style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
-private fun ComponentAction(compact: Boolean, label: String, enabled: Boolean,
-                            remove: Boolean = false, showIcon: Boolean = false, onClick: () -> Unit) {
-    val icon = if (remove) TablerIcons.Trash else TablerIcons.Download
-    val colors = ButtonDefaults.buttonColors(
-        containerColor = if (remove) destructiveColor() else controlAccentColor(),
-        contentColor = if (remove) Color.White else MaterialTheme.colorScheme.onPrimary
-    )
-    if (compact) {
-        // Keep the entire 48dp target clickable around the smaller visual button.
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            Box(
-                Modifier.size(36.dp).background(
-                    if (enabled) colors.containerColor else colors.disabledContainerColor,
-                    WinZShapes.Small
-                ),
-                contentAlignment = Alignment.Center
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val compact = maxWidth < 420.dp * scale
+        val gap = if (compact) 8.dp else 12.dp
+        val icon = if (compact) 20.dp else 28.dp
+        val buttonWidth = (if (compact) 96.dp else 120.dp) * scale
+        val stack = maxWidth < icon + gap * 2 + buttonWidth + 112.dp * scale
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)
             ) {
-                Icon(icon, label, Modifier.size(20.dp),
-                    tint = if (enabled) colors.contentColor else colors.disabledContentColor)
+                Icon(TablerIcons.File, null, modifier = Modifier.size(icon))
+                Column(Modifier.weight(1f)) {
+                    Text(name, fontWeight = FontWeight.SemiBold)
+                    Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                if (!stack) action(Modifier.width(buttonWidth))
+            }
+            if (stack) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                action(Modifier.fillMaxWidth())
             }
         }
-        return
     }
-    Button(onClick = onClick, enabled = enabled, colors = colors) {
-        if (showIcon) {
-            Icon(icon, null)
-            Spacer(Modifier.width(5.dp))
-        }
+}
+
+@Composable
+private fun ComponentAction(
+    modifier: Modifier,
+    label: String,
+    enabled: Boolean = false,
+    remove: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    Button(
+        onClick = { onClick?.invoke() },
+        enabled = enabled && onClick != null,
+        modifier = modifier.heightIn(min = 40.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (remove) destructiveColor() else controlAccentColor(),
+            contentColor = if (remove) Color.White else MaterialTheme.colorScheme.onPrimary,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
         Text(label, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -670,15 +661,15 @@ private fun ComponentCard(
                 item.installed && !item.removable && item.inUse -> uiStr(R.string.ui_in_use_2, item.type)
                 else -> item.type
             }
-            ComponentRow(item.name, status) { compact ->
+            ComponentRow(item.name, status) { button ->
                 when {
                     busy -> WinZSpinner(24.dp, 3.dp)
-                    !item.installed -> ComponentAction(compact, uiStr(R.string.ui_download_2), !locked) {
+                    !item.installed -> ComponentAction(button, uiStr(R.string.ui_download_2), !locked) {
                         cb.onInstall(item.id)
                     }
-                    !item.removable -> ComponentStatusButton(compact, uiStr(R.string.ui_built_in))
-                    item.inUse -> ComponentStatusButton(compact, uiStr(R.string.ui_in_use))
-                    else -> ComponentAction(compact, uiStr(R.string.ui_delete), !locked, remove = true) {
+                    !item.removable -> ComponentAction(button, uiStr(R.string.ui_built_in))
+                    item.inUse -> ComponentAction(button, uiStr(R.string.ui_in_use))
+                    else -> ComponentAction(button, uiStr(R.string.ui_delete), !locked, remove = true) {
                         cb.onRemove(item.id)
                     }
                 }

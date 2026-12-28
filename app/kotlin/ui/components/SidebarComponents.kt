@@ -59,12 +59,8 @@ private fun compactSidebar() = LocalIngameSidebar.current && shortWindow()
 
 internal object SidebarDimens {
     val CardGap @Composable get() = if (compactSidebar()) 7.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
-    val TitleGap @Composable get() = if (compactSidebar()) 10.dp else 14.dp         // gap under the panel title
-    val CardPaddingH @Composable get() = when {
-        compactSidebar() -> 12.dp
-        shortWindow() -> 9.dp
-        else -> 14.dp
-    }
+    val TitleGap = 14.dp         // gap under the panel title
+    val CardPaddingH @Composable get() = if (shortWindow() && !LocalIngameSidebar.current) 9.dp else 14.dp
     val CardPaddingV @Composable get() = if (compactSidebar()) 8.dp else rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
     val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
@@ -359,9 +355,8 @@ internal fun SidebarDropdownField(
     outlined: Boolean = true
 ) {
     val shape = sidebarFieldShape()
-    val compact = compactSidebar()
     Column(modifier = modifier.fillMaxWidth()) {
-        if (!compact && caption != null) {
+        if (caption != null) {
             SidebarCaption(caption)
             Spacer(Modifier.height(6.dp))
         }
@@ -370,14 +365,13 @@ internal fun SidebarDropdownField(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             anchorModifier = Modifier
-                .heightIn(min = if (outlined && !compact) SidebarDimens.FieldHeight else 48.dp)
+                .heightIn(min = if (outlined) SidebarDimens.FieldHeight else 48.dp)
                 .clip(shape)
                 .then(
                     if (outlined) Modifier.background(MaterialTheme.colorScheme.surface)
                         .border(BorderStroke(1.dp, sidebarOutlineColor()), shape)
                     else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
                 ),
-            anchorCaption = if (compact) caption else null,
             anchorPadding = PaddingValues(start = 12.dp, end = 8.dp)
         )
     }

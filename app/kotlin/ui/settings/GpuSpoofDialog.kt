@@ -2,11 +2,11 @@
 
 package ui.settings
 
-import ui.theme.rowDp
+import ui.theme.PreferenceValue
+import ui.theme.TablerIcons
 import ui.theme.WinZTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,21 +54,8 @@ internal fun GpuSpoofSettingRow(
     val spoof = remember(graphicsConfig) { GpuSpoof.fromConfig(graphicsConfig) }
     var showDialog by remember { mutableStateOf(false) }
     val summary = uiStr(if (spoof.isEmpty) R.string.ui_off else R.string.ui_gpu_spoof_on)
-    Surface(
-        onClick = { showDialog = true },
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(11, 6))) {
-            Text(uiStr(R.string.ui_gpu_spoof), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                summary,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+    PreferenceValue(uiStr(R.string.ui_gpu_spoof), summary, TablerIcons.ChevronRight) {
+        showDialog = true
     }
     // ThemedDialog (Compose Dialog), not ThemedAlertHost: it attaches to whichever window hosts
     // the composition, so it also shows over the shortcut editor's own ComponentDialog window.

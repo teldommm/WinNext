@@ -4,14 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,10 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.resources.R
@@ -79,20 +74,33 @@ internal fun ThemedDialogActionRow(
     single: Boolean = false,
     content: @Composable (Modifier) -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        when {
-            single -> content(Modifier.fillMaxWidth().heightIn(min = 48.dp))
-            maxWidth.value / LocalDensity.current.fontScale < 246f -> {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    content(Modifier.fillMaxWidth().heightIn(min = 48.dp))
-                }
-            }
-            else -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    content(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp))
+    val button = Modifier.heightIn(min = 48.dp)
+    if (single) {
+        content(button.fillMaxWidth())
+        return
+    }
+    Layout(modifier = Modifier.fillMaxWidth(), content = { content(button) }) { actions, constraints ->
+        // Include each button's own padding and minimum size. A short Cancel / OK pair
+        // fits much narrower windows than a longer confirmation or three actions.
+        val count = actions.size
+        val width = constraints.maxWidth
+        val gap = 10.dp.roundToPx()
+        val cell = (width - gap * (count - 1)) / count.coerceAtLeast(1)
+        val horizontal = count > 1 && actions.all { it.maxIntrinsicWidth(Constraints.Infinity) <= cell }
+        val slot = if (horizontal) cell else width
+        val spacing = if (horizontal) gap else 8.dp.roundToPx()
+        val buttons = actions.map { it.measure(Constraints.fixedWidth(slot)) }
+        val height = if (horizontal) buttons.maxOf { it.height }
+            else buttons.sumOf { it.height } + spacing * (count - 1).coerceAtLeast(0)
+        layout(width, constraints.constrainHeight(height)) {
+            var offset = 0
+            buttons.forEach { child ->
+                if (horizontal) {
+                    child.placeRelative(offset, (height - child.height) / 2)
+                    offset += slot + spacing
+                } else {
+                    child.placeRelative(0, offset)
+                    offset += child.height + spacing
                 }
             }
         }

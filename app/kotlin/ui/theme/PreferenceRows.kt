@@ -11,14 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PreferenceValue(
     title: String,
@@ -34,22 +33,22 @@ internal fun PreferenceValue(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            BoxWithConstraints(Modifier.weight(1f)) {
-                if (value.isNullOrEmpty()) {
-                    Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-                } else if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.2f) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-                        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                    }
-                } else {
-                    val limit = maxWidth * .46f
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-                        Text(value, Modifier.widthIn(max = limit), style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.End, color = colors.onSurfaceVariant)
-                    }
+            // The indicator and row padding have already been reserved. FlowRow wraps
+            // only if the two actual labels (including font scaling) cannot share the line.
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    title,
+                    modifier = if (value.isNullOrEmpty()) Modifier else Modifier.padding(end = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface
+                )
+                if (!value.isNullOrEmpty()) {
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
             }
             if (indicator != null) Icon(indicator, null, Modifier.size(17.dp), tint = colors.onSurfaceVariant)

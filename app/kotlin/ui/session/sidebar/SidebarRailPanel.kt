@@ -1,7 +1,5 @@
 package ui.session.sidebar
 
-import ui.theme.shortWindow
-
 import ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -65,7 +63,6 @@ internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) 
 private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier) {
     val accent = controlAccentColor()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val short = shortWindow()
     val style = MaterialTheme.typography.labelMedium
     AdaptiveTabRow(tabs.map { it.id }, selected, tabs.map { it.label }, style,
         modifier, padding = 4.dp) { index, cell, indicator ->
@@ -76,14 +73,14 @@ private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier)
             tween(WinZMotion.DurationSelectionTint), label = "panelTabTint"
         ).value
         Box(
-            cell.heightIn(min = if (short) 48.dp else 64.dp)
+            cell.heightIn(min = 64.dp)
                 .clip(WinZShapes.Medium)
                 .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
             contentAlignment = Alignment.Center
         ) {
-            Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(tab.icon, null, Modifier.size(if (short) 18.dp else 21.dp), tint = tint)
-                Spacer(Modifier.height(if (short) 1.dp else 4.dp))
+            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(tab.icon, null, Modifier.size(21.dp), tint = tint)
+                Spacer(Modifier.height(4.dp))
                 Text(tab.label, color = tint, style = style, maxLines = 1, softWrap = false)
             }
             Spacer(
@@ -98,7 +95,7 @@ private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier)
 internal fun PanelFooter(paused: Boolean, actions: PanelActions) {
     HorizontalDivider(color = dividerColor())
     Row(
-        Modifier.fillMaxWidth().background(barColor()).padding(horizontal = 10.dp, vertical = if (shortWindow()) 4.dp else 10.dp),
+        Modifier.fillMaxWidth().background(barColor()).padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SessionButton(
@@ -112,7 +109,7 @@ internal fun PanelFooter(paused: Boolean, actions: PanelActions) {
 @Composable
 private fun RowScope.SessionButton(icon: ImageVector, label: String, tint: Color, click: () -> Unit) {
     Row(
-        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
             .background(tint.copy(alpha = .13f)).clickable(role = Role.Button, onClick = click),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically

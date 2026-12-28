@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -160,37 +162,46 @@ private fun ShortcutDriveLetterRow(
 ) {
     var letterMenuOpen by remember(entry.letter) { mutableStateOf(false) }
 
-    val pathField: @Composable (Modifier) -> Unit = { fieldModifier ->
-        WinZTextField(
-            value = entry.path,
-            onValueChange = onPath,
-            modifier = fieldModifier,
-            label = { Text(uiStr(R.string.ui_path)) },
-            placeholder = { Text(uiStr(R.string.ui_drive_path_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        )
-    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stack = maxWidth < 380.dp * LocalDensity.current.fontScale
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val compact = maxWidth < 420.dp
+        val inset = if (compact) 6.dp else 10.dp
+        val gap = if (compact) 2.dp else 7.dp
+        val letterWidth = (if (compact) 52.dp else 72.dp) + 24.dp * (scale - 1f)
+        // Keep both 48dp touch targets and a usable editable path, even in split screen.
+        val actionSize = 48.dp
+        val controls = inset * 2 + letterWidth + gap * 3 + actionSize * 2
+        val stack = maxWidth - controls < 116.dp * scale
+        val pathField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            WinZTextField(
+                value = entry.path,
+                onValueChange = onPath,
+                modifier = fieldModifier,
+                label = { Text(uiStr(R.string.ui_path)) },
+                placeholder = { Text(uiStr(R.string.ui_drive_path_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                textStyle = if (compact && !stack) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
+            )
+        }
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = rowDp(8, 4)),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = rowDp(8, 4)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(gap)
             ) {
                 Box {
                     Surface(
                         onClick = { letterMenuOpen = true },
-                        modifier = Modifier.width(72.dp),
+                        modifier = Modifier.width(letterWidth).heightIn(min = 48.dp),
                         shape = WinZShapes.Small,
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = rowDp(15, 8)),
+                            modifier = Modifier.padding(horizontal = if (compact) 6.dp else 12.dp, vertical = rowDp(15, 8)),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(uiStr(R.string.ui_drive_letter, entry.letter), fontWeight = FontWeight.SemiBold)
-                            Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(TablerIcons.ChevronDown, null, Modifier.size(if (compact) 16.dp else 24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     DropdownMenu(
@@ -222,8 +233,12 @@ private fun ShortcutDriveLetterRow(
                 }
 
                 if (stack) Spacer(Modifier.weight(1f)) else pathField(Modifier.weight(1f))
-                IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }
+                IconButton(onClick = onBrowse, modifier = Modifier.size(actionSize)) {
+                    Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onRemove, modifier = Modifier.size(actionSize)) {
+                    Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error)
+                }
             }
             if (stack) pathField(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp))
         }
