@@ -106,11 +106,14 @@ private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
         ),
         content = {
             val scroll = remember(active) { ScrollState(0) }
+            val short = shortWindow()
             Column(
                 Modifier.fillMaxWidth()
-                    .scrollEdgeFade(scroll, bottom = true, color = sidebarPanelColor())
+                    .padding(vertical = if (short) 4.dp else 0.dp)
+                    .scrollEdgeFade(scroll, bottom = true, color = sidebarPanelColor(),
+                        maxFadeHeight = if (short) 6.dp else 16.dp)
                     .verticalScroll(scroll)
-                    .padding(top = if (shortWindow()) 2.dp else 6.dp, bottom = 16.dp),
+                    .padding(top = if (short) 0.dp else 6.dp, bottom = if (short) 4.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) { content() }
         }

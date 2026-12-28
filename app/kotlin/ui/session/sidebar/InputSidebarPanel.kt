@@ -108,7 +108,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
             .fillMaxWidth()
             .padding(vertical = if (shortWindow()) 0.dp else 4.dp)
     ) {
-        if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_controls))
+        SidebarPanelTitle(uiStr(R.string.ui_controls))
 
         SidebarCard {
             ProfileRow(
@@ -180,7 +180,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     callbacks.onTouchMode(index)
                 }
             )
-            if (!shortWindow()) Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(if (shortWindow()) 4.dp else 6.dp))
             var cursorSpeedDraft by remember {
                 mutableStateOf(state.cursorSpeedPercent.coerceIn(10, 200).toFloat())
             }

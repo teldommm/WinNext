@@ -83,9 +83,9 @@ fun CategoryNavRow(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (!short) Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+            Icon(entry.icon, contentDescription = null, modifier = Modifier.size(if (short) 18.dp else 22.dp), tint = tint)
             Text(
-                entry.label, modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
+                entry.label, modifier = Modifier.padding(top = if (short) 1.dp else 3.dp, bottom = if (short) 2.dp else 5.dp),
                 color = tint, style = labelStyle,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                 softWrap = false, maxLines = 1

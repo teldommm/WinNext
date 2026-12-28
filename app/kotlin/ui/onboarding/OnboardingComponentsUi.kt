@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.heightIn
 
 import ui.theme.narrowWindow
-import ui.theme.shortWindow
 import androidx.compose.ui.platform.LocalDensity
 
 import ui.components.scrollEdgeFade
@@ -40,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -437,13 +437,14 @@ private fun LazyListScope.componentRows(
 private fun SourceSelector(compact: Boolean = false, servers: () -> Unit, local: () -> Unit) {
     val height = if (compact || narrowWindow()) 48.dp else 56.dp
     BoxWithConstraints(if (compact) Modifier else Modifier.fillMaxWidth()) {
-        val brief = maxWidth < 360.dp * LocalDensity.current.fontScale || (compact && shortWindow())
-        val serverLabel = uiStr(if (brief) R.string.ui_servers_short else R.string.ui_app_servers)
-        val localLabel = uiStr(if (brief) R.string.ui_local_short else R.string.ui_local_package)
+        val serverLabel = uiStr(R.string.ui_app_servers)
+        val localLabel = uiStr(R.string.ui_local_package)
+        // Leave space for the title when the selector shares the landscape header.
+        val available = if (compact) maxWidth * 0.62f else maxWidth
         val fit = fitSingleLineLabels(
             listOf(serverLabel, localLabel), MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            regularBudget = maxWidth - 104.dp,
-            compactBudget = maxWidth - 60.dp,
+            regularBudget = available - 104.dp,
+            compactBudget = available - 60.dp,
             maxHeight = height
         )
         val iconSize = if (fit.compact) 17.dp else 20.dp
@@ -591,7 +592,7 @@ private fun ComponentRow(
         val compact = maxWidth < 420.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-            if (!compact) Icon(TablerIcons.File, null, modifier = Modifier.size(28.dp))
+            Icon(TablerIcons.File, null, modifier = Modifier.size(if (compact) 20.dp else 28.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, fontWeight = FontWeight.SemiBold)
                 Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -610,17 +611,28 @@ private fun ComponentAction(compact: Boolean, label: String, enabled: Boolean,
         containerColor = if (remove) destructiveColor() else controlAccentColor(),
         contentColor = if (remove) Color.White else MaterialTheme.colorScheme.onPrimary
     )
-    Button(onClick = onClick, enabled = enabled, colors = colors,
-        modifier = if (compact) Modifier.size(48.dp) else Modifier,
-        contentPadding = if (compact) PaddingValues(0.dp) else ButtonDefaults.ContentPadding) {
-        if (compact) Icon(icon, label)
-        else {
-            if (showIcon) {
-                Icon(icon, null)
-                Spacer(Modifier.width(5.dp))
+    if (compact) {
+        // Keep the entire 48dp target clickable around the smaller visual button.
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Box(
+                Modifier.size(36.dp).background(
+                    if (enabled) colors.containerColor else colors.disabledContainerColor,
+                    WinZShapes.Small
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, label, Modifier.size(20.dp),
+                    tint = if (enabled) colors.contentColor else colors.disabledContentColor)
             }
-            Text(label, fontWeight = FontWeight.SemiBold)
         }
+        return
+    }
+    Button(onClick = onClick, enabled = enabled, colors = colors) {
+        if (showIcon) {
+            Icon(icon, null)
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(label, fontWeight = FontWeight.SemiBold)
     }
 }
 

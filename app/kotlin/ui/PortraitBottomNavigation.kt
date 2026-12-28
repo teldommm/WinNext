@@ -71,15 +71,20 @@ internal fun PortraitBottomNavigation(
     modifier: Modifier = Modifier
 ) {
     val pill = rememberSlidingPillState()
-    val labels = listOf(stringResource(R.string.ui_library), stringResource(if (narrowWindow()) R.string.ui_cat_input else R.string.ui_input_controls), stringResource(R.string.settings))
+    val fullLabels = listOf(stringResource(R.string.ui_library), stringResource(R.string.ui_input_controls), stringResource(R.string.settings))
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = .94f))))
         .padding(top = 18.dp), contentAlignment = Alignment.BottomCenter) {
         BoxWithConstraints(Modifier.widthIn(max = 470.dp).fillMaxWidth()) {
             val budget = (maxWidth - 12.dp) / 3 - 10.dp
-            val fit = fitSingleLineLabels(labels,
-                MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-                budget, budget, 22.dp, widestOnly = true)
+            val style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+            val full = fitSingleLineLabels(fullLabels, style, budget, budget, 22.dp, widestOnly = true)
+            val shorten = full.style.fontSize.value < 11f
+            val labels = if (shorten) listOf(fullLabels[0], stringResource(R.string.ui_cat_input), fullLabels[2])
+                else fullLabels
+            val fit = if (shorten) fitSingleLineLabels(labels, style, budget, budget, 22.dp, widestOnly = true)
+                else full
             Surface(
                 modifier = Modifier.fillMaxWidth().height(if (narrowWindow()) 66.dp else 74.dp),
                 shape = CircleShape,

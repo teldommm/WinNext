@@ -72,7 +72,7 @@ object ShellChrome {
     @Composable
     fun isCompactLandscape(): Boolean = LocalConfiguration.current.screenWidthDp < 700 || shortWindow()
 
-    fun landscapeStatusWidth(compact: Boolean): Dp = if (compact) 116.dp else 160.dp
+    fun landscapeStatusWidth(compact: Boolean): Dp = if (compact) 154.dp else 160.dp
 
     // Portrait: the bottom nav floats over tab content (64dp bar + 12dp bottom margin); anything
     // anchored to the bottom of a tab (FABs, last list rows) must clear it, plus a 12dp gap.

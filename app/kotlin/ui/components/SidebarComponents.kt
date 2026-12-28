@@ -55,11 +55,14 @@ import ui.theme.destructiveColor
 import ui.theme.hairlineColor
 import ui.theme.sidebarCardFillColor
 
+@Composable
+private fun compactSidebar() = LocalIngameSidebar.current && shortWindow()
+
 internal object SidebarDimens {
-    val CardGap @Composable get() = rowDp(7, 3)          // vertical gap between cards/rows in a panel
-    val TitleGap = 14.dp         // gap under the panel title
+    val CardGap @Composable get() = if (compactSidebar()) 4.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
+    val TitleGap @Composable get() = if (compactSidebar()) 4.dp else 14.dp         // gap under the panel title
     val CardPaddingH @Composable get() = if (shortWindow()) 9.dp else 14.dp
-    val CardPaddingV @Composable get() = rowDp(7, 3)
+    val CardPaddingV @Composable get() = if (compactSidebar()) 4.dp else rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
     val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
     val FieldHeight = 44.dp
@@ -155,10 +158,12 @@ internal fun SidebarActionRow(
     showChevron: Boolean = false,
     onClick: () -> Unit
 ) {
+    val compact = compactSidebar()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(SidebarDimens.StandaloneRowHeight)
+            .then(if (compact) Modifier.heightIn(min = SidebarDimens.StandaloneRowHeight)
+                else Modifier.height(SidebarDimens.StandaloneRowHeight))
             .sidebarCardSurface()
             .clickable(onClick = onClick)
             .padding(horizontal = SidebarDimens.CardPaddingH),
@@ -168,7 +173,7 @@ internal fun SidebarActionRow(
             text = label,
             style = if (accent) SidebarText.row().copy(fontWeight = FontWeight.SemiBold) else SidebarText.row(),
             color = if (accent) controlAccentColor() else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = if (compact) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = if (showChevron) Modifier.weight(1f) else Modifier
         )
@@ -221,10 +226,12 @@ internal fun SidebarToggleRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val compact = compactSidebar()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(SidebarDimens.StandaloneRowHeight)
+            .then(if (compact) Modifier.heightIn(min = SidebarDimens.StandaloneRowHeight)
+                else Modifier.height(SidebarDimens.StandaloneRowHeight))
             .sidebarCardSurface()
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(start = SidebarDimens.CardPaddingH, end = 10.dp),
@@ -235,7 +242,7 @@ internal fun SidebarToggleRow(
             modifier = Modifier.weight(1f).padding(end = 8.dp),
             style = SidebarText.row(),
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
-            maxLines = 1,
+            maxLines = if (compact) 2 else 1,
             overflow = TextOverflow.Ellipsis
         )
         Switch(
@@ -259,7 +266,7 @@ internal fun SidebarSlider(
     onValueChangeFinished: (() -> Unit)? = null
 ) {
     val accent = controlAccentColor()
-    if (LocalIngameSidebar.current && shortWindow() && LocalDensity.current.fontScale <= 1.15f) {
+    if (compactSidebar() && LocalDensity.current.fontScale <= 1.3f) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 SidebarCaption(label)
@@ -360,7 +367,7 @@ internal fun SidebarDropdownField(
     outlined: Boolean = true
 ) {
     val shape = sidebarFieldShape()
-    val compact = LocalIngameSidebar.current && shortWindow()
+    val compact = compactSidebar()
     Column(modifier = modifier.fillMaxWidth()) {
         if (!compact && caption != null) {
             SidebarCaption(caption)

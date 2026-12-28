@@ -1,6 +1,5 @@
 package ui.session.sidebar
 
-import ui.theme.shortWindow
 
 import ui.components.SidebarDropdownField
 import ui.components.SidebarSlider
@@ -91,7 +90,7 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_hud))
+        SidebarPanelTitle(uiStr(R.string.ui_hud))
 
         SidebarToggleRow(
             label = uiStr(R.string.ui_enable_hud),

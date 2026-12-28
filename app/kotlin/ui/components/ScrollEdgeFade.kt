@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // Apply to the viewport, before verticalScroll. Scroll offsets are read only while drawing.
@@ -23,9 +24,10 @@ import androidx.compose.ui.unit.dp
 internal fun Modifier.scrollEdgeFade(
     state: ScrollableState,
     bottom: Boolean = false,
-    color: Color = MaterialTheme.colorScheme.background
+    color: Color = MaterialTheme.colorScheme.background,
+    maxFadeHeight: Dp = 16.dp
 ): Modifier = drawWithCache {
-    val limit = if (bottom) size.height / 2f else size.height
+    val limit = minOf(maxFadeHeight.toPx(), if (bottom) size.height / 2f else size.height)
     val topHeight = minOf(12.dp.toPx(), limit)
     val bottomHeight = minOf(16.dp.toPx(), limit)
     val solid = color.copy(alpha = 1f)

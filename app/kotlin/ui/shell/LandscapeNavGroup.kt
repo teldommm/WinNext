@@ -74,18 +74,24 @@ internal fun LandscapeNavGroup(
     val compactIconWidth = 22.dp
     val gap = 2.dp
     val cellHeight = 42.dp
-    val labels = landscapeDestinations.map { stringResource(it.label) }
+    val fullLabels = landscapeDestinations.map { stringResource(it.label) }
     val status = if (availableWidth < 600.dp) 0.dp else ShellChrome.landscapeStatusWidth(compact)
     val rowWidth = availableWidth / 2 - status / 2 -
         ShellChrome.LandscapeChromeMargin - ShellChrome.LandscapeChromeGap - 10.dp
-    val fit = fitSingleLineLabels(
+    @Composable
+    fun measureLabels(labels: List<String>) = fitSingleLineLabels(
         labels, MaterialTheme.typography.labelLarge,
         regularBudget = rowWidth - regularIconWidth * 3 - 8.dp,
         compactBudget = rowWidth - compactIconWidth * 3 - 3.dp,
         maxHeight = cellHeight,
         widestOnly = true
     )
-    val iconsOnly = fit.style.fontSize.value < 12f || rowWidth < 185.dp
+    val full = measureLabels(fullLabels)
+    val shorten = full.style.fontSize.value < 12f
+    val labels = if (shorten) listOf(fullLabels[0], stringResource(R.string.ui_cat_input), fullLabels[2])
+        else fullLabels
+    val fit = if (shorten) measureLabels(labels) else full
+    val iconsOnly = fit.style.fontSize.value < 12f
     val iconWidth = if (iconsOnly) (rowWidth / 3).coerceIn(1.dp, 48.dp)
         else if (fit.compact) compactIconWidth else regularIconWidth
     val iconSize = if (fit.compact) 17.dp else 21.dp

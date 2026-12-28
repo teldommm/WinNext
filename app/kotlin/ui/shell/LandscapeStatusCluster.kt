@@ -99,9 +99,9 @@ internal fun LandscapeStatusCluster(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = if (compact) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp, Alignment.CenterHorizontally)
         ) {
             StatusText(state.time, 14, textColor)
 
@@ -124,17 +124,15 @@ internal fun LandscapeStatusCluster(modifier: Modifier = Modifier) {
                     outline = onBg.copy(alpha = .55f),
                     fill = batteryColor
                 )
-                if (!compact) {
-                    if (state.charging) {
-                        Icon(TablerIcons.Bolt, null, tint = primary, modifier = Modifier.size(11.dp))
-                    }
-                    if (state.percent >= 0) {
-                        StatusText(
-                            uiStr(R.string.ui_percent_value, state.percent),
-                            12,
-                            if (low) MaterialTheme.colorScheme.error else textColor
-                        )
-                    }
+                if (state.charging) {
+                    Icon(TablerIcons.Bolt, null, tint = primary, modifier = Modifier.size(11.dp))
+                }
+                if (state.percent >= 0) {
+                    StatusText(
+                        uiStr(R.string.ui_percent_value, state.percent),
+                        12,
+                        if (low) MaterialTheme.colorScheme.error else textColor
+                    )
                 }
             }
         }

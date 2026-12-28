@@ -1,8 +1,8 @@
 package ui.filemanager
 
 import ui.components.horizontalEdgeFade
-import ui.theme.narrowWindow
-import ui.theme.shortWindow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
 
 
 import ui.theme.rowMotion
@@ -334,13 +334,7 @@ private fun FileRow(
                     overflow = TextOverflow.MiddleEllipsis
                 )
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    entryDetails(entry),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                EntryDetails(entry)
             }
             if (callbacks != null) IconButton(onClick = { menuExpanded = true }) {
                 Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_actions_for, entry.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -393,17 +387,26 @@ private fun FileRow(
 }
 
 @Composable
-private fun entryDetails(entry: FileEntryUiModel): String {
-    val compact = narrowWindow() || shortWindow()
-    val dateText = remember(entry.lastModified, compact) {
-        if (entry.lastModified <= 0) "" else
-            SimpleDateFormat(if (compact) "dd.MM.yyyy HH:mm" else "MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(entry.lastModified))
-    }
-    return if (entry.isDirectory) {
-        if (compact && dateText.isNotEmpty()) dateText
-        else uiStr(R.string.ui_folder) + (if (dateText.isEmpty()) "" else "  •  $dateText")
-    } else {
-        formatBinarySize(entry.sizeBytes, Locale.getDefault()) + (if (dateText.isEmpty()) "" else "  •  $dateText")
+private fun EntryDetails(entry: FileEntryUiModel) {
+    val locale = Locale.getDefault()
+    val prefix = if (entry.isDirectory) uiStr(R.string.ui_folder) else formatBinarySize(entry.sizeBytes, locale)
+    val style = MaterialTheme.typography.bodySmall
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val details = remember(entry.lastModified, prefix, locale, style, measurer, constraints.maxWidth) {
+            fun fits(text: String) = measurer.measure(text, style = style, softWrap = false).size.width <= constraints.maxWidth
+            fun date(pattern: String) = SimpleDateFormat(pattern, locale).format(Date(entry.lastModified))
+            if (entry.lastModified <= 0) prefix else {
+                val full = "$prefix  •  " + date("MMM d, yyyy  h:mm a")
+                if (fits(full)) full else {
+                    val compact = date("dd.MM.yyyy HH:mm")
+                    val combined = "$prefix  •  $compact"
+                    if (entry.isDirectory && !fits(combined)) compact else combined
+                }
+            }
+        }
+        Text(details, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

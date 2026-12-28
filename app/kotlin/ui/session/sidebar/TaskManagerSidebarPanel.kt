@@ -1,6 +1,5 @@
 package ui.session.sidebar
 
-import ui.theme.shortWindow
 
 import ui.theme.rowDp
 import ui.components.SidebarActionItem
@@ -135,7 +134,7 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_task_manager))
+        SidebarPanelTitle(uiStr(R.string.ui_task_manager))
 
         SidebarCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

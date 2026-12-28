@@ -1,7 +1,6 @@
 package ui.settings
 
 
-import ui.theme.narrowWindow
 
 
 import ui.components.scrollEdgeFade
@@ -412,11 +411,8 @@ private fun PageRow(icon: ImageVector, title: String, hint: String, value: Strin
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (value != null && narrowWindow()) {
-                    Text(value, style = MaterialTheme.typography.bodyMedium, color = controlAccentColor())
-                }
             }
-            if (value != null && !narrowWindow()) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
