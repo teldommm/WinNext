@@ -1532,7 +1532,7 @@ void VulkanRendererContext::renderFrame() {
             vk_.WaitForFences(device,1,&imgInFlight[imgIdx],VK_TRUE,UINT64_MAX);
     }
     imgInFlight[imgIdx]=inFlightFences[currentFrame];
-    const int64_t perfWorkStart = perfHint.beginWork();
+    auto perfWork = perfHint.beginWork();
 
 #ifdef NATIVE_X11_ENABLED
     if (nativeTrace) nativeMetrics.RecordStage(NativeVulkanMetrics::ImageWait, nativeImageWaitStart);
@@ -1555,10 +1555,13 @@ void VulkanRendererContext::renderFrame() {
             const VkFence previousFence = inFlightFences[previousSlot];
             const VkResult previousStatus = vk_.GetFenceStatus
                 ? vk_.GetFenceStatus(device, previousFence) : VK_NOT_READY;
-            if (previousStatus != VK_SUCCESS &&
-                (previousStatus != VK_NOT_READY ||
-                 vk_.WaitForFences(device, 1, &previousFence, VK_TRUE, UINT64_MAX) != VK_SUCCESS))
-                throw std::runtime_error("frame generation fence wait");
+            if (previousStatus != VK_SUCCESS) {
+                perfWork.pause();
+                if (previousStatus != VK_NOT_READY ||
+                    vk_.WaitForFences(device, 1, &previousFence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
+                    throw std::runtime_error("frame generation fence wait");
+                perfWork.resume();
+            }
         }
     } catch (...) {
         // Acquire already signaled its semaphore. Recover through the existing
@@ -1631,10 +1634,13 @@ void VulkanRendererContext::renderFrame() {
                 // The shared cursor descriptor and old image view can still be
                 // referenced by either frame slot. Resizes are rare; wait only
                 // here, never on pointer motion or same-size cursor updates.
-                if (cursorImg!=VK_NULL_HANDLE)
+                if (cursorImg!=VK_NULL_HANDLE) {
+                    perfWork.pause();
                     for (auto& fence:inFlightFences)
                         if (vk_.WaitForFences(device,1,&fence,VK_TRUE,UINT64_MAX)!=VK_SUCCESS)
                             throw std::runtime_error("cursor resize fence wait");
+                    perfWork.resume();
+                }
                 ensureCursorTex(cursorPendingW,cursorPendingH);
             }
             VkDeviceSize csz=(VkDeviceSize)cursorTexW*cursorTexH*4;
@@ -1823,6 +1829,9 @@ void VulkanRendererContext::renderFrame() {
                 it->second.needsTransition=false;
         }
     }
+    // Present may block until the display is ready. Keep the timer paused
+    // through subsequent LSFG fence and acquire waits as well.
+    perfWork.pause();
     VkSwapchainKHR scs[]={swapchain};
     VkPresentInfoKHR pi{}; pi.sType=VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     pi.waitSemaphoreCount=1; pi.pWaitSemaphores=sSem; pi.swapchainCount=1; pi.pSwapchains=scs; pi.pImageIndices=&imgIdx;
@@ -1895,6 +1904,7 @@ void VulkanRendererContext::renderFrame() {
                 vk_.WaitForFences(device, 1, &imageFence, VK_TRUE, UINT64_MAX);
             }
 
+            perfWork.resume();
             VkCommandBuffer presentCmd = frameGenPresentCmdBufs[currentFrame][slot];
             vk_.ResetCommandBuffer(presentCmd, 0);
             recordFrameGenOutputCmd(presentCmd, output, generatedCount, nextIndex);
@@ -1927,6 +1937,7 @@ void VulkanRendererContext::renderFrame() {
                 swapchainRetryPending.store(true);
                 return;
             }
+            perfWork.pause();
             const bool outputPresented = presentImage(nextIndex, signalSemaphore);
 #ifdef NATIVE_X11_ENABLED
             if (nativeTrace && outputPresented)
@@ -1943,7 +1954,7 @@ void VulkanRendererContext::renderFrame() {
 
     // Include the sequential frame generation work in the same report.
     if (firstPresented)
-        perfHint.reportWork(perfWorkStart, perfTargetNs);
+        perfHint.reportWork(perfWork, perfTargetNs);
 }
 
 void VulkanRendererContext::onSurfaceResized(int w, int h) {

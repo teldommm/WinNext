@@ -60,9 +60,17 @@ bool NativeScreen::EnableVulkanPacer(const char* path, int requestedLimit, int d
 
 void NativeScreen::UpdateFpsLimit(int requestedLimit) {
     const int bounded = vulkan_pacer::EffectiveLimit(requestedLimit, pacerDxvkLimit);
-    fps = bounded;
     producerLimit.store(bounded, std::memory_order_relaxed);
     if (auto* pacer = pacerState.load(std::memory_order_relaxed)) pacer->SetLimit(bounded);
+}
+
+void NativeScreen::SetHintsDxvkLimit(int limit) {
+    std::lock_guard lock(state);
+    limit = std::clamp(limit, 0, 1000);
+    // Refresh the render budget on the next draw without forcing a redraw
+    // or enabling another limiter when DXVK controls the source cadence.
+    if (hintsDxvkLimit.exchange(limit, std::memory_order_relaxed) != limit)
+        optionsDirty = true;
 }
 
 int NativeScreen::GetProducerFpsLimit() const {
@@ -929,7 +937,8 @@ void NativeScreen::Worker() {
             changeOptions = std::exchange(optionsDirty, false);
             changeVisual = std::exchange(visualDirty, false) || changeSurface;
             if (changeVisual) { nextVisual = visualOptions; nextVisualRevision = visualRevision; }
-            fs = fullscreen; visible = cursorVisible; limit = fps; rate = refresh;
+            fs = fullscreen; visible = cursorVisible; rate = refresh;
+            if (changeOptions || changeSurface) limit = HintsFpsLimit();
             zoom = magnifierZoom;
         }
         bool submitted = false;

@@ -135,7 +135,7 @@ public:
     void FenceSignaled();
     void SetOptions(bool fullscreen, bool cursor, int fps, float refresh);
     bool EnableVulkanPacer(const char* path, int requestedLimit, int dxvkLimit);
-    void SetHintsDxvkLimit(int limit) { hintsDxvkLimit.store(limit, std::memory_order_relaxed); }
+    void SetHintsDxvkLimit(int limit);
     // A cap managed by DXVK itself is telemetry only. Never enable a second limiter.
     int HintsFpsLimit() const {
         return vulkan_pacer::EffectiveLimit(producerLimit.load(std::memory_order_relaxed),
@@ -246,7 +246,6 @@ private:
     u64 visualRevision{}, appliedVisualRevision{};
     size_t gpuPending{};
     bool fullscreen{}, cursorVisible{true}, keyboardOffset{};
-    int fps{};
     float magnifierZoom{1.f};
     std::atomic<int> producerLimit{0};
     std::atomic<int> hintsDxvkLimit{0};

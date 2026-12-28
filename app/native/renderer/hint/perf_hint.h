@@ -16,9 +16,34 @@ public:
     ~PerfHint();
     void setEnabled(bool value);
 
-    // Both calls run on the render thread. A zero start means sampling is unavailable.
-    int64_t beginWork();
-    void reportWork(int64_t startNs, int64_t targetNs);
+    // One sample per renderFrame. Count scheduling delays during CPU work,
+    // but pause across explicit GPU and presentation waits.
+    class Work {
+    public:
+        void pause() {
+            if (state != State::Running) return;
+            elapsed += Clock::now() - start;
+            state = State::Paused;
+        }
+        void resume() {
+            if (state != State::Paused) return;
+            start = Clock::now();
+            state = State::Running;
+        }
+
+    private:
+        friend class PerfHint;
+        using Clock = std::chrono::steady_clock;
+        enum class State { Disabled, Paused, Running };
+        Work() = default;
+        explicit Work(Clock::time_point now) : state(State::Running), start(now) {}
+        State state = State::Disabled;
+        Clock::time_point start{};
+        Clock::duration elapsed{};
+    };
+
+    Work beginWork();
+    void reportWork(Work& work, int64_t targetNs);
 
     // Drop the session while the surface is detached. The setting is retained.
     void close();

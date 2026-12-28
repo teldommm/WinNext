@@ -2,18 +2,9 @@
 
 #include <android/log.h>
 #include <sys/syscall.h>
-#include <time.h>
 #include <unistd.h>
 
 namespace renderer {
-
-namespace {
-int64_t threadCpuTimeNs() {
-    timespec time{};
-    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time) != 0) return 0;
-    return static_cast<int64_t>(time.tv_sec) * 1000000000LL + time.tv_nsec;
-}
-}
 
 PerfHint::~PerfHint() {
     closeSession();
@@ -40,19 +31,21 @@ bool PerfHint::resolveApi() {
     return api.hasRequiredSymbols() && api.updateTarget;
 }
 
-int64_t PerfHint::beginWork() {
-    if (!enabled.load(std::memory_order_relaxed)) return 0;
+PerfHint::Work PerfHint::beginWork() {
+    if (!enabled.load(std::memory_order_relaxed)) return {};
     std::lock_guard<std::mutex> lock(mutex);
-    if (!enabled.load(std::memory_order_relaxed) || !resolveApi()) return 0;
+    if (!enabled.load(std::memory_order_relaxed) || !resolveApi()) return {};
     if (retryAt != std::chrono::steady_clock::time_point{} &&
-        std::chrono::steady_clock::now() < retryAt) return 0;
-    return threadCpuTimeNs();
+        std::chrono::steady_clock::now() < retryAt) return {};
+    return Work(std::chrono::steady_clock::now());
 }
 
-void PerfHint::reportWork(int64_t startNs, int64_t targetNs) {
-    if (startNs <= 0 || targetNs <= 0) return;
-    const int64_t workNs = threadCpuTimeNs() - startNs;
-    if (workNs <= 0) return;
+void PerfHint::reportWork(Work& work, int64_t targetNs) {
+    if (work.state == Work::State::Disabled) return;
+    work.pause();
+    work.state = Work::State::Disabled;
+    const auto workNs = std::chrono::duration_cast<std::chrono::nanoseconds>(work.elapsed).count();
+    if (workNs <= 0 || targetNs <= 0) return;
 
     std::lock_guard<std::mutex> lock(mutex);
     if (!enabled.load(std::memory_order_relaxed) || !resolveApi()) return;
