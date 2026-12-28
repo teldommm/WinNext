@@ -17,6 +17,7 @@ uint64_t getAffinity(pid_t tid);
 
 struct Placement {
     uint64_t ticks{}, current{}, requested{}, effective{};
+    uint64_t rejected{}, retryEpoch{};
     double average{}, scale{1};
     unsigned warm{}, cold{}, foreignCount{};
     bool valid{}, hot{}, foreign{}, inherited{}, selected{};
@@ -54,6 +55,8 @@ struct Process {
     Sample sample;
     std::unordered_map<pid_t, Task> tasks;
     uint64_t base{}, nextSequence{};
+    uint64_t preferred{};
+    int hotCount{};
     std::array<uint64_t, 8> history{};
     uint64_t hintEpoch{}, hintTicks{}, load{};
     bool seen{}, managed{}, top{}, sampled{};

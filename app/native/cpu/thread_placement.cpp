@@ -13,7 +13,7 @@ void Process::remember(uint64_t mask) {
 }
 
 void Placement::clearOwner() {
-    requested = effective = 0;
+    requested = effective = rejected = retryEpoch = 0;
     foreign = inherited = false;
     foreignCount = 0;
     scale = 1;
@@ -85,9 +85,14 @@ void Controller::classify(Process& p) const {
 
 void Controller::apply(Process& p, Task& t, uint64_t want) {
     auto& m = t.place;
+    if (m.requested ? m.requested == want : want == p.base && !m.inherited) return;
+    if (m.rejected == want && placeEpoch < m.retryEpoch) return;
     if (get(t.sample.id) != m.current) return;
     if (cancelPlacement && cancelPlacement->load()) return;
     int err = set(t.sample.id, want);
+    // Retry an unavailable destination every third placement scan.
+    m.rejected = err == -EINVAL ? want : 0;
+    if (m.rejected) m.retryEpoch = placeEpoch + 3;
     // A cpuset change can invalidate a sampled destination. Try the
     // remaining fast CPUs, then release our pin if no split is possible.
     if (err == -EINVAL && want != p.base) {
@@ -107,7 +112,7 @@ void Controller::apply(Process& p, Task& t, uint64_t want) {
     // Keep that readback as the expected mask until the restriction lifts.
     const auto actual = get(t.sample.id) & online;
     if (want == p.base && (!actual || actual == want)) {
-        m.clearOwner();
+        m.requested = m.effective = 0;
     } else {
         m.requested = want;
         m.effective = actual ? actual : want;
@@ -119,14 +124,14 @@ void Controller::placeThreads(double dt) {
     struct Candidate {
         Task* task{};
         TieOrder order;
-        const Process* process{};
-        uint64_t preferred{};
+        Process* process{};
     };
     std::array<Candidate, MaxHot> hot{};
     uint64_t processIndex = 0;
     for (auto& p : processes) {
         ++processIndex;
         if (!p.sampled) continue;
+        p.hotCount = 0;
         classify(p);
         for (auto& [tid, t] : p.tasks) {
             auto& m = t.place;
@@ -159,34 +164,47 @@ void Controller::placeThreads(double dt) {
     for (auto& slot : hot) {
         if (!slot.task) break;
         slot.task->place.selected = true;
-        // Only competing first choices justify expanding the fast pool.
-        const auto local = std::count_if(hot.begin(), hot.end(), [&](const Candidate& other) {
-            return other.process == slot.process;
-        });
-        const auto base = slot.process->base;
-        slot.preferred = topology.fastMask(base, local);
-        if (!slot.preferred) slot.preferred = base;
+        ++slot.process->hotCount;
+    }
+    // Compute the first choice once per process, counting each selected
+    // thread separately only when two processes compete for the same CPUs.
+    for (auto& p : processes) {
+        if (p.sampled && p.hotCount)
+            p.preferred = topology.fastMask(p.base, p.hotCount);
     }
     for (auto& p : processes) {
         if (!p.sampled || !p.base) continue;
-        const auto allowed = p.base;
-        uint64_t preferred = 0;
-        for (const auto& slot : hot)
-            if (slot.process == &p) preferred = slot.preferred;
-        int demand = 0;
-        for (const auto& slot : hot)
-            if (slot.preferred & preferred) ++demand;
-        const auto fast = topology.fastMask(allowed, demand);
-        auto others = p.base & ~fast;
-        double factor = fast ? topology.exitScale(fast, allowed & ~fast) : 1;
+        auto fast = p.hotCount ? p.preferred : 0;
+        if (fast) {
+            int demand = p.hotCount;
+            for (const auto& slot : hot) {
+                const auto* other = slot.process;
+                if (!other || other == &p) continue;
+                if (fast & (other->preferred ? other->preferred : other->base)) ++demand;
+            }
+            if (demand > p.hotCount) fast = topology.fastMask(p.base, demand);
+        }
+
+        // Resolve hot threads first. A cpuset fallback may have moved
+        // them to a different cluster from the one originally planned.
+        uint64_t reserved = 0;
+        for (auto& slot : hot) {
+            if (slot.process != &p) continue;
+            if (disabled) return;
+            auto& t = *slot.task;
+            apply(p, t, fast ? fast : p.base);
+            auto& m = t.place;
+            const auto used = fast && m.requested && m.requested != p.base ? m.effective : 0;
+            reserved |= used;
+            m.scale = used ? topology.exitScale(used, p.base & ~used) : 1;
+        }
+        const auto others = p.base & ~reserved;
         for (auto& [tid, t] : p.tasks) {
             if (disabled) return;
             auto& m = t.place;
-            if (!m.current || m.foreign || m.foreignCount) continue;
-            auto want = !fast ? p.base : m.selected ? fast : others;
-            if (m.requested ? m.requested != want : want != p.base || m.inherited)
-                apply(p, t, want);
-            m.scale = m.requested && m.requested == fast && fast != others ? factor : 1;
+            if (m.selected || !m.current || m.foreign || m.foreignCount) continue;
+            apply(p, t, others ? others : p.base);
+            m.scale = 1;
         }
     }
 }

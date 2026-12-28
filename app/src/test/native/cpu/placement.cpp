@@ -10,7 +10,7 @@ struct Cpu {
 };
 static std::map<int, Cpu> cpus;
 static int errors;
-static int reject;
+static int reject, denied;
 static Mask restrictOnWrite;
 static int writeMask(int id, Mask mask) {
     auto& cpu = cpus.at(id);
@@ -21,7 +21,10 @@ static int writeMask(int id, Mask mask) {
         cpu.mask &= cpu.permitted;
         restrictOnWrite = 0;
     }
-    if (!(mask & cpu.permitted)) return -EINVAL;
+    if (!(mask & cpu.permitted)) {
+        ++denied;
+        return -EINVAL;
+    }
     cpu.mask = mask & cpu.permitted;
     return 0;
 }
@@ -57,6 +60,7 @@ struct Case {
                 if (id % 10 >= first && id % 10 < first + busy) t.sample.ticks += 150;
             }
         }
+        ++ctl.placeEpoch;
         ctl.placeThreads(2);
     }
     void warm() { step(); step(); step(); }
@@ -87,6 +91,23 @@ int main() {
         cpus[10]={255}; c.step();
         check("recovers after external base restoration",cpus[10].mask==128);
     }
+    {
+        Case c; c.add(10,255,3); c.add(20,255,3);
+        for (int i = 0; i < 3; ++i) c.step(2);
+        check("two hot threads per process share four fast CPUs",
+              cpus[10].mask == 240 && cpus[11].mask == 240 && cpus[12].mask == 15 &&
+              cpus[20].mask == 240 && cpus[21].mask == 240 && cpus[22].mask == 15);
+    }
+    {
+        Case c; c.add(10,255,3); c.step(); c.step(1,1); c.step(1,1);
+        cpus[10].permitted = 127;
+        c.step(0); c.step(); c.step();
+        check("separate fallback on first rejection", cpus[10].mask == 0x70 && cpus[11].mask == 0x8f);
+        cpus[10].permitted = 255;
+        c.step(2); c.step(2);
+        check("new target bypasses retry delay", cpus[10].mask == 0xf0 &&
+              cpus[11].mask == 0xf0 && cpus[12].mask == 0x0f);
+    }
     // The longer idle interval also exercises a clipped restore to the guest base.
     for (int idle : {1, 2}) {
         Case c; c.add(10,255); c.step(); c.step(1,1); c.step(1,1);
@@ -98,8 +119,19 @@ int main() {
         for(int i=0;i<30;++i) c.step();
         check("temporary restriction does not disable placement",!c.ctl.disabled);
         check("performance fallback when prime is blocked",cpus[10].mask==112);
-        cpus[10].permitted=255; c.step();
-        check("prime becomes usable again",cpus[10].mask==128);
+        denied = 0;
+        bool separate = true;
+        for (int i = 0; i < 10; ++i) {
+            c.step();
+            separate &= cpus[10].mask == 0x70 && !(cpus[10].mask & cpus[11].mask);
+        }
+        check("background excludes fallback CPUs", separate);
+        std::printf("Rejected attempts over 10 scans: %d\n", denied);
+        check("bounded retry rate", denied >= 3 && denied <= 4);
+        cpus[10].permitted = 255;
+        for (int i = 0; i < 3; ++i) c.step();
+        check("prime and background recover within three scans",
+              cpus[10].mask == 0x80 && cpus[11].mask == 0x7f);
     }
     {
         Case c; c.add(10,255); c.step(); c.step();
