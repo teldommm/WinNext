@@ -1,5 +1,6 @@
 package ui.filemanager
 
+import ui.components.horizontalEdgeFade
 import ui.theme.narrowWindow
 import ui.theme.shortWindow
 
@@ -220,7 +221,7 @@ internal fun UpDirectoryButton(enabled: Boolean, onUp: () -> Unit) {
 internal fun DirectoryPath(crumbs: List<File>, path: String, modifier: Modifier, onOpen: (File) -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Row(modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.horizontalEdgeFade(scroll).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
         if (crumbs.isEmpty()) Text(path, style = MaterialTheme.typography.labelLarge)
         crumbs.forEachIndexed { index, dir ->
             val current = index == crumbs.lastIndex

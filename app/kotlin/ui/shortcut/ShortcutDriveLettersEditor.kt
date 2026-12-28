@@ -1,5 +1,6 @@
 package ui.shortcut
 
+import ui.theme.keepInViewWhen
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalDensity
@@ -202,6 +203,7 @@ private fun ShortcutDriveLetterRow(
                         availableLetters.forEach { letter ->
                             val isSelected = letter == entry.letter
                             DropdownMenuItem(
+                                modifier = Modifier.keepInViewWhen(isSelected),
                                 text = {
                                     Text(
                                         uiStr(R.string.ui_drive_letter, letter),

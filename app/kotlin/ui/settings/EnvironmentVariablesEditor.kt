@@ -539,7 +539,7 @@ private fun ModeSwitch(mode: AddMode, presetEnabled: Boolean, onMode: (AddMode) 
         SelectionTab(AddMode.PRESET, if (presetEnabled) preset else uiStr(R.string.ui_all_added, preset),
             enabled = presetEnabled),
         SelectionTab(AddMode.CUSTOM, uiStr(R.string.ui_custom))
-    ), mode, equalWidth = true,
+    ), mode,
         labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
         onSelect = onMode
     )

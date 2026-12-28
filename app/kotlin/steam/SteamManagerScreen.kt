@@ -1,5 +1,7 @@
 package steam
 
+import androidx.compose.ui.platform.LocalDensity
+import ui.theme.narrowWindow
 import ui.theme.ThemedConfirmationBody
 import ui.theme.rowDp
 import ui.theme.SelectionTab
@@ -131,20 +133,32 @@ import java.io.File
             val filtered = remember(sourceApps, query, currentTab) { sourceApps.filter { it.name.contains(query, true) && (currentTab != 2 || it.steamInstalled) } }
             val visible = remember(filtered, owned, sort) { sortSteamLibrary(filtered, owned, sort) }
             val catalogFade = if (currentTab == 4) demosFade else gamesFade
-            LazyVerticalGrid(if (grid) GridCells.Adaptive(160.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyVerticalGrid(if (grid) GridCells.Adaptive(if (narrowWindow()) 136.dp else 160.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "account", span = { GridItemSpan(maxLineSpan) }) { SteamAccountCard(profile, state.signedIn, apps.size, installed) }
                 item(key = "controls", span = { GridItemSpan(maxLineSpan) }) {
-                    Column {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (currentTab == 2) uiStr(R.string.steam_ui_installed) else if (currentTab == 4) uiStr(R.string.steam_ui_demos) else uiStr(R.string.steam_ui_library), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
-                            IconButton(onClick = { search = !search }) { Icon(TablerIcons.Search, uiStr(R.string.steam_ui_search_games)) }
-                            Box {
-                                TextButton(onClick = { sorting = true }) { Icon(TablerIcons.ArrowsSort, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(steamSortLabel(sort)); Icon(TablerIcons.ChevronDown, null, Modifier.size(18.dp)) }
-                                SteamMenu(sorting, { sorting = false }) { listOf("Recent", "Name", "Playtime").forEach { title -> SteamChoiceItem(steamSortLabel(title), title == sort) { sort = title; sorting = false } } }
-                            }
-                            IconButton(onClick = { grid = !grid }) { Icon(if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid, uiStr(R.string.steam_ui_layout)) }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val stacked = maxWidth < 380.dp * LocalDensity.current.fontScale
+                        val title = when (currentTab) {
+                            2 -> uiStr(R.string.steam_ui_installed)
+                            4 -> uiStr(R.string.steam_ui_demos)
+                            else -> uiStr(R.string.steam_ui_library)
                         }
-                        RevealSection(search) { SteamSearchField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }
+                        Column {
+                            if (stacked) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = if (stacked) 0.dp else 16.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween) {
+                                if (!stacked) Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Medium)
+                                IconButton(onClick = { search = !search }) { Icon(TablerIcons.Search, uiStr(R.string.steam_ui_search_games)) }
+                                Box {
+                                    TextButton(onClick = { sorting = true }) { Icon(TablerIcons.ArrowsSort, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(steamSortLabel(sort)); Icon(TablerIcons.ChevronDown, null, Modifier.size(18.dp)) }
+                                    SteamMenu(sorting, { sorting = false }) { listOf("Recent", "Name", "Playtime").forEach { title -> SteamChoiceItem(steamSortLabel(title), title == sort) { sort = title; sorting = false } } }
+                                }
+                                IconButton(onClick = { grid = !grid }) { Icon(if (grid) TablerIcons.LayoutList else TablerIcons.LayoutGrid, uiStr(R.string.steam_ui_layout)) }
+                            }
+                            RevealSection(search) { SteamSearchField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }
+                        }
                     }
                 }
                 items(visible, key = { it.id }) { app ->
@@ -154,11 +168,11 @@ import java.io.File
                         SteamGameArt(id, isInstalled, Modifier.fillMaxWidth().padding(6.dp).aspectRatio(460f / 215f).clip(WinZShapes.Small))
                         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                                Text(app.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                                 val minutes = owned[id]?.optLong("playtimeForever")
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (minutes != null) Icon(TablerIcons.Clock, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(if (minutes != null) uiStr(R.string.steam_hours, "%%.1f".format(minutes / 60.0)) else if (isInstalled) uiStr(R.string.steam_ui_installed_game) else uiStr(R.string.steam_ui_not_installed),
+                                    Text(if (minutes != null) uiStr(R.string.steam_hours, "%.1f".format(minutes / 60.0)) else if (isInstalled) uiStr(R.string.steam_ui_installed_game) else uiStr(R.string.steam_ui_not_installed),
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }

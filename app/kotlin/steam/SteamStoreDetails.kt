@@ -1,6 +1,9 @@
 package steam
 
 import ui.theme.rowDp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.lazy.rememberLazyListState
+import ui.components.horizontalEdgeFade
 import ui.theme.ThemeManager
 import ui.theme.CategoryNavEntry
 import ui.theme.CategoryNavRow
@@ -196,32 +199,40 @@ internal fun SteamStoreDetails(
                     Spacer(Modifier.height(10.dp))
                     SteamReveal(pics.optJSONObject("depots") != null) {
                         Column(gap) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) {
-                                    SteamDropdownButton(uiStr(R.string.steam_store_version) + ": " + branch, Modifier.fillMaxWidth(),
-                                        enabled = canChangeInstall) { branchMenu = true }
-                                    SteamMenu(branchMenu, { branchMenu = false }) {
-                                        branches.forEach { option ->
-                                            SteamChoiceItem(option, option == branch) {
-                                                SteamInstallOptions.setBranch(context, id, option)
-                                                branch = option
-                                                branchMenu = false
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val fields: @Composable (Modifier) -> Unit = { field ->
+                                    Box(field) {
+                                        SteamDropdownButton(uiStr(R.string.steam_store_version) + ": " + branch, Modifier.fillMaxWidth(),
+                                            enabled = canChangeInstall, maxLines = Int.MAX_VALUE) { branchMenu = true }
+                                        SteamMenu(branchMenu, { branchMenu = false }) {
+                                            branches.forEach { option ->
+                                                SteamChoiceItem(option, option == branch) {
+                                                    SteamInstallOptions.setBranch(context, id, option)
+                                                    branch = option
+                                                    branchMenu = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Box(field) {
+                                        SteamDropdownButton(uiStr(R.string.steam_store_language) + ": " + language, Modifier.fillMaxWidth(),
+                                            enabled = canChangeInstall, maxLines = Int.MAX_VALUE) { languageMenu = true }
+                                        SteamMenu(languageMenu, { languageMenu = false }) {
+                                            languages.forEach { option ->
+                                                SteamChoiceItem(option, option == language) {
+                                                    SteamInstallOptions.setLanguage(context, id, option)
+                                                    language = option
+                                                    languageMenu = false
+                                                }
                                             }
                                         }
                                     }
                                 }
-                                Box(Modifier.weight(1f)) {
-                                    SteamDropdownButton(uiStr(R.string.steam_store_language) + ": " + language, Modifier.fillMaxWidth(),
-                                        enabled = canChangeInstall) { languageMenu = true }
-                                    SteamMenu(languageMenu, { languageMenu = false }) {
-                                        languages.forEach { option ->
-                                            SteamChoiceItem(option, option == language) {
-                                                SteamInstallOptions.setLanguage(context, id, option)
-                                                language = option
-                                                languageMenu = false
-                                            }
-                                        }
-                                    }
+                                val gapSize = Arrangement.spacedBy(8.dp)
+                                if (maxWidth < 400.dp * LocalDensity.current.fontScale) {
+                                    Column(verticalArrangement = gapSize) { fields(Modifier.fillMaxWidth()) }
+                                } else {
+                                    Row(horizontalArrangement = gapSize) { fields(Modifier.weight(1f)) }
                                 }
                             }
                             SteamReveal(installed && (recordedBranch != branch || recordedLanguage != language)) {
@@ -396,7 +407,9 @@ internal fun SteamStoreDetails(
                     if (images.length() == 0 && movies.length() == 0) Text(uiStr(R.string.steam_store_no_media))
                     else {
                         val pictures = (0 until images.length()).mapNotNull { images.optJSONObject(it)?.optString("path_thumbnail")?.takeIf { url -> url.startsWith("https://") } }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        val media = rememberLazyListState()
+                        LazyRow(state = media, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().horizontalEdgeFade(media)) {
                             items(pictures) { url ->
                                 SteamArt(url, Modifier.width(220.dp).aspectRatio(16f / 9f).clip(WinZShapes.Small).clickable {
                                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

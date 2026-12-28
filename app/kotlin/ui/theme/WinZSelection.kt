@@ -1,5 +1,6 @@
 package ui.theme
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -116,7 +117,8 @@ fun Modifier.slidingPillTarget(state: SlidingPillState, key: Any): Modifier =
 @Composable
 fun Modifier.keepInViewWhen(selected: Boolean): Modifier {
     val requester = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) {
+    val window = LocalConfiguration.current
+    LaunchedEffect(selected, window.screenWidthDp, window.screenHeightDp, window.fontScale) {
         if (selected) {
             withFrameNanos { }
             try {

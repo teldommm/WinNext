@@ -1,5 +1,6 @@
 package ui.settings
 
+import ui.theme.keepInViewWhen
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.app.Activity
@@ -430,13 +431,12 @@ private fun PresetVariableRow(
                         variable.values.distinct().forEach { option ->
                             val isSelected = option == value
                             DropdownMenuItem(
+                                modifier = Modifier.keepInViewWhen(isSelected),
                                 text = {
                                     Text(
                                         option,
                                         color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                     )
                                 },
                                 trailingIcon = { if (isSelected) Icon(TablerIcons.Check, null, tint = accent) },

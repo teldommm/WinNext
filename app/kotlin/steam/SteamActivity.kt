@@ -101,7 +101,7 @@ class SteamActivity : ImmersiveSteamActivity() {
         val form: @Composable () -> Unit = {
                     SelectionTabs(
                         listOf(SelectionTab(0, uiStr(R.string.steam_login_account)), SelectionTab(1, uiStr(R.string.steam_login_qr))),
-                        if (qr) 1 else 0, equalWidth = true, onSelect = { index ->
+                        if (qr) 1 else 0, onSelect = { index ->
                             val value = index == 1
                             if (qr != value) { SteamSession.cancelLogin(); password = ""; code = ""; qr = value }
                         })

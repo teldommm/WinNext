@@ -1,5 +1,6 @@
 package ui.components
 
+import ui.theme.keepInViewWhen
 import ui.theme.shortWindow
 import androidx.compose.ui.platform.LocalDensity
 
@@ -322,11 +323,10 @@ internal fun SidebarChoiceItem(label: String, selected: Boolean, onClick: () -> 
             Text(
                 text = label,
                 color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
             )
         },
+        modifier = Modifier.keepInViewWhen(selected),
         trailingIcon = { if (selected) Icon(TablerIcons.Check, contentDescription = null, tint = accent) },
         onClick = onClick
     )

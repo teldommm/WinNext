@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -22,16 +21,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
-import ui.theme.SlidingPillHost
 import ui.theme.TablerIcons
 import ui.theme.WinZMotion
 import ui.theme.WinZShapes
-import ui.theme.rememberSlidingPillState
 import ui.theme.slidingPillTarget
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
 import ui.theme.dividerColor
-import ui.theme.fitSingleLineLabels
+import ui.theme.AdaptiveTabRow
 
 internal interface PanelActions {
     fun onSelect(itemId: Int)
@@ -68,40 +65,31 @@ internal fun PanelHeader(state: IngameSidebarController, actions: PanelActions) 
 private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier) {
     val accent = controlAccentColor()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    BoxWithConstraints(modifier) {
-        val labels = fitSingleLineLabels(
-            tabs.map { it.label }, MaterialTheme.typography.labelMedium,
-            maxWidth - 16.dp, maxWidth, 18.dp
-        )
-        val short = shortWindow()
-        val weights = labels.cellWeights(maxWidth, 0.dp)
-        val indicator = rememberSlidingPillState()
-        SlidingPillHost(indicator, selected, accent, 2.dp, Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                tabs.forEachIndexed { index, tab ->
-                    val active = tab.id == selected
-                    val tint = animateColorAsState(
-                        if (active) accent else muted,
-                        tween(WinZMotion.DurationSelectionTint), label = "panelTabTint"
-                    ).value
-                    Box(
-                        Modifier.weight(weights[index]).height(if (short) 48.dp else 64.dp)
-                            .clip(WinZShapes.Medium)
-                            .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(tab.icon, null, Modifier.size(if (short) 18.dp else 21.dp), tint = tint)
-                            Spacer(Modifier.height(if (short) 1.dp else 4.dp))
-                            Text(tab.label, color = tint, style = labels.style, maxLines = 1, softWrap = false)
-                        }
-                        Spacer(
-                            Modifier.align(Alignment.BottomCenter).size(26.dp, 3.dp)
-                                .slidingPillTarget(indicator, tab.id)
-                        )
-                    }
-                }
+    val short = shortWindow()
+    val style = MaterialTheme.typography.labelMedium
+    AdaptiveTabRow(tabs.map { it.id }, selected, tabs.map { it.label }, style,
+        modifier, padding = 4.dp) { index, cell, indicator ->
+        val tab = tabs[index]
+        val active = tab.id == selected
+        val tint = animateColorAsState(
+            if (active) accent else muted,
+            tween(WinZMotion.DurationSelectionTint), label = "panelTabTint"
+        ).value
+        Box(
+            cell.heightIn(min = if (short) 48.dp else 64.dp)
+                .clip(WinZShapes.Medium)
+                .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(tab.icon, null, Modifier.size(if (short) 18.dp else 21.dp), tint = tint)
+                Spacer(Modifier.height(if (short) 1.dp else 4.dp))
+                Text(tab.label, color = tint, style = style, maxLines = 1, softWrap = false)
             }
+            Spacer(
+                Modifier.align(Alignment.BottomCenter).size(20.dp, 3.dp)
+                    .slidingPillTarget(indicator, tab.id)
+            )
         }
     }
 }

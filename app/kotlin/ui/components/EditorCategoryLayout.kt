@@ -1,5 +1,7 @@
 package ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import ui.theme.shortWindow
 import ui.theme.narrowWindow
 import ui.theme.windowDp
@@ -50,19 +52,24 @@ internal fun EditorCategoryLayout(
     val order = entries.map { it.key }
     // A fresh state starts each category at the top as its transition begins.
     val pageListState = remember(selected) { LazyListState() }
-    if (landscape && !narrowWindow()) {
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val sidebarWidth = (if (shortWindow()) 182.dp else 220.dp) * scale
+    if (landscape && !narrowWindow() && LocalConfiguration.current.screenWidthDp.dp >= sidebarWidth + 360.dp) {
         Row(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = windowDp(18, 10), vertical = windowDp(10, 4)),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
-                Modifier.width(if (shortWindow()) 182.dp else 220.dp).fillMaxHeight(),
+                Modifier.width(sidebarWidth).fillMaxHeight(),
                 shape = WinZShapes.Large,
                 color = MaterialTheme.colorScheme.surface,
                 border = preferenceEdge()
             ) {
+                val navigation = rememberScrollState()
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(windowDp(10, 4)),
+                    modifier = Modifier.fillMaxSize()
+                        .scrollEdgeFade(navigation, bottom = true, color = MaterialTheme.colorScheme.surface)
+                        .verticalScroll(navigation).padding(windowDp(10, 4)),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(

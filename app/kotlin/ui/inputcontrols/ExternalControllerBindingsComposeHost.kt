@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.keepInViewWhen
 import ui.components.scrollEdgeFade
 import ui.shell.DetailHeader
 import ui.theme.rowMotion
@@ -189,6 +190,7 @@ private fun ExternalControllerBindingsScreen(
                                         types.forEachIndexed { index, label ->
                                             val isSelected = index == item.type
                                             DropdownMenuItem(
+                                                modifier = Modifier.keepInViewWhen(isSelected),
                                                 text = {
                                                     Text(
                                                         label,

@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.theme.keepInViewWhen
 import ui.theme.actionPadding
 
 import ui.theme.rowDp
@@ -240,6 +241,7 @@ private fun ProfileChoice(selected: Int, options: Map<Int, String>, select: (Int
             containerColor = MaterialTheme.colorScheme.surface, shape = WinZShapes.Medium) {
             options.forEach { (id, name) ->
                 DropdownMenuItem(
+                    modifier = Modifier.keepInViewWhen(id == selected),
                     text = { Text(name, color = if (id == selected) controlAccentColor() else MaterialTheme.colorScheme.onSurface) },
                     trailingIcon = { if (id == selected) Icon(TablerIcons.Check, null, tint = controlAccentColor()) },
                     onClick = { expanded = false; select(id) }

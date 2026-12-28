@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.components.horizontalEdgeFade
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalConfiguration
@@ -556,9 +557,10 @@ private fun EditorToolbar(
     onDone: (() -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
+    val tools = rememberScrollState()
     FloatingSurface {
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(6.dp),
+            modifier = Modifier.horizontalEdgeFade(tools).horizontalScroll(tools).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Drag handle + profile switcher: drag it to move the toolbar, tap it to pick

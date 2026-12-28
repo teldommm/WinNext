@@ -1,6 +1,9 @@
 package ui.settings
 
 
+import ui.components.horizontalEdgeFade
+import androidx.compose.foundation.lazy.rememberLazyListState
+import ui.theme.keepInViewWhen
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.theme.WinZNumberField
@@ -49,7 +52,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import components.BundledComponents
@@ -459,13 +461,12 @@ internal fun SettingChoice(
                 entries.distinct().forEach { value ->
                     val isSelected = value == selected
                     DropdownMenuItem(
+                        modifier = Modifier.keepInViewWhen(isSelected),
                         text = {
                             Text(
                                 value,
                                 color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             )
                         },
                         trailingIcon = { if (isSelected) Icon(TablerIcons.Check, null, tint = accent) },
@@ -523,6 +524,7 @@ internal fun SettingWineRuntimeChoice(
                 val busy = "wine:${option.id}" in installing
                 val isSelected = option.installed && option.id == selectedId
                 DropdownMenuItem(
+                    modifier = Modifier.keepInViewWhen(isSelected),
                     text = {
                         Column {
                             Text(
@@ -581,6 +583,7 @@ internal fun SettingInstallChoice(
                 val busy = "$prefix:$value" in installing
                 val isSelected = value == selected
                 DropdownMenuItem(
+                    modifier = Modifier.keepInViewWhen(isSelected),
                     text = {
                         Column {
                             Text(
@@ -634,6 +637,7 @@ internal fun SettingDriverChoice(
                 val busy = "driver:${option.remoteUrl ?: option.id}" in installing
                 val isSelected = option.installed && option.id.equals(selected, ignoreCase = true)
                 DropdownMenuItem(
+                    modifier = Modifier.keepInViewWhen(isSelected),
                     text = {
                         Column {
                             Text(
@@ -788,8 +792,10 @@ internal fun CpuSelectorRow(
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(9, 3))) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val chips = rememberLazyListState()
         LazyRow(
-            modifier = Modifier.fillMaxWidth(),
+            state = chips,
+            modifier = Modifier.fillMaxWidth().horizontalEdgeFade(chips),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(selected.indices.toList(), key = { it }) { index ->

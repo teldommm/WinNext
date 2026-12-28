@@ -1,5 +1,6 @@
 package ui.inputcontrols
 
+import ui.components.horizontalEdgeFade
 import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -185,7 +186,7 @@ internal fun ColumnScope.ControlElementSettingsPanelContent(
             SelectionTabs(listOf(
                 SelectionTab(false, uiStr(R.string.horizontal)),
                 SelectionTab(true, uiStr(R.string.vertical))
-            ), model.verticalOrientation, equalWidth = true, onSelect = { cb.onOrientationChanged(it) })
+            ), model.verticalOrientation, onSelect = { cb.onOrientationChanged(it) })
         }
 
         RevealSection(visible = model.showColumns) {
@@ -416,7 +417,7 @@ private fun IconRow(icons: List<ControlElementIcon>, cb: ControlElementSettingsC
     }
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().horizontalEdgeFade(listState),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(icons, key = { it.key }) { icon ->
