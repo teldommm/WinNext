@@ -58,7 +58,7 @@ fun CategoryNavColumn(
     modifier: Modifier = Modifier
 ) {
     SelectionTabs(entries.map { SelectionTab(it.key, it.label, icon = it.icon) }, selected, modifier,
-        labelStyle = MaterialTheme.typography.titleMedium,
+        labelStyle = if (shortWindow()) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
         style = TabStyle.Sidebar, onSelect = onSelect)
 }
 
@@ -77,32 +77,37 @@ fun CategoryNavRow(
         val labelStyle = MaterialTheme.typography.titleSmall
         val boldStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
         val measurer = rememberTextMeasurer()
-        val widest = entries.maxOfOrNull {
-            measurer.measure(it.label, style = boldStyle, softWrap = false, maxLines = 1).size.width
-        } ?: 0
-        val minCell = maxOf(80.dp, with(LocalDensity.current) { widest.toDp() } + 12.dp)
-        val rowWidth = maxOf(maxWidth, minCell * entries.size)
+        val density = LocalDensity.current
+        val widths = entries.map {
+            val pixels = measurer.measure(it.label, style = boldStyle, softWrap = false, maxLines = 1).size.width
+            maxOf(64.dp, with(density) { pixels.toDp() } + 20.dp)
+        }
+        val equal = maxWidth / entries.size
+        val spare = (maxWidth - widths.fold(0.dp) { total, width -> total + width })
+            .coerceAtLeast(0.dp) / entries.size
+        val uniform = widths.all { it <= equal }
+        val short = shortWindow()
         SlidingPillHost(
             indicator, selected, color = accent, cornerRadius = 2.dp,
             modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup()
         ) {
-            Row(Modifier.width(rowWidth)) {
-                entries.forEach { entry ->
+            Row {
+                entries.forEachIndexed { index, entry ->
                     val active = entry.key == selected
                     val tint by animateColorAsState(
                         if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         tween(WinZMotion.DurationSelectionTint), label = "categoryTint"
                     )
                     Column(
-                        modifier = Modifier.weight(1f).keepInViewWhen(active)
+                        modifier = Modifier.width(if (uniform) equal else widths[index] + spare).keepInViewWhen(active)
                             .clip(WinZShapes.Medium)
                             .selectable(active, role = Role.Tab) { onSelect(entry.key) }
-                            .heightIn(min = 68.dp)
-                            .padding(vertical = 6.dp),
+                            .heightIn(min = if (short) 48.dp else if (narrowWindow()) 58.dp else 68.dp)
+                            .padding(vertical = if (short) 2.dp else 5.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                        if (!short) Icon(entry.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
                         Text(
                             entry.label, modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
                             color = tint, style = labelStyle,

@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import ui.theme.shortWindow
+
 import ui.uiStr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -71,6 +73,7 @@ private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier)
             tabs.map { it.label }, MaterialTheme.typography.labelMedium,
             maxWidth - 16.dp, maxWidth, 18.dp
         )
+        val short = shortWindow()
         val weights = labels.cellWeights(maxWidth, 0.dp)
         val indicator = rememberSlidingPillState()
         SlidingPillHost(indicator, selected, accent, 2.dp, Modifier.fillMaxWidth()) {
@@ -82,14 +85,14 @@ private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier)
                         tween(WinZMotion.DurationSelectionTint), label = "panelTabTint"
                     ).value
                     Box(
-                        Modifier.weight(weights[index]).height(64.dp)
+                        Modifier.weight(weights[index]).height(if (short) 48.dp else 64.dp)
                             .clip(WinZShapes.Medium)
                             .selectable(active, role = Role.Tab) { actions.onSelect(tab.id) },
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(tab.icon, null, Modifier.size(21.dp), tint = tint)
-                            Spacer(Modifier.height(4.dp))
+                            Icon(tab.icon, null, Modifier.size(if (short) 18.dp else 21.dp), tint = tint)
+                            Spacer(Modifier.height(if (short) 1.dp else 4.dp))
                             Text(tab.label, color = tint, style = labels.style, maxLines = 1, softWrap = false)
                         }
                         Spacer(
@@ -107,7 +110,7 @@ private fun PanelTabs(selected: Int?, actions: PanelActions, modifier: Modifier)
 internal fun PanelFooter(paused: Boolean, actions: PanelActions) {
     HorizontalDivider(color = dividerColor())
     Row(
-        Modifier.fillMaxWidth().background(barColor()).padding(10.dp),
+        Modifier.fillMaxWidth().background(barColor()).padding(horizontal = 10.dp, vertical = if (shortWindow()) 4.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SessionButton(

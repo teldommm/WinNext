@@ -1,5 +1,9 @@
 package ui.filemanager
 
+import ui.theme.shortWindow
+import ui.theme.rowDp
+import androidx.compose.ui.platform.LocalDensity
+
 import androidx.compose.ui.text.font.FontWeight
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -409,7 +413,7 @@ private fun ColumnScope.FilePickerPanel(
     HorizontalDivider(color = dividerColor())
     if (folderMode) {
         // The folder being shown is the one that gets picked.
-        Spacer(Modifier.size(10.dp))
+        Spacer(Modifier.size(rowDp(10, 4)))
         ThemedDialogActionRow { button ->
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onClose)
             ThemedDialogButton(
@@ -419,9 +423,16 @@ private fun ColumnScope.FilePickerPanel(
                 enabled = hasAccess && state.dir.canRead()
             ) { onPick(state.dir) }
         }
+    } else if (shortWindow() && LocalDensity.current.fontScale <= 1.2f) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                PreferenceToggle(uiStr(R.string.ui_show_all_files), state.showAll) { state.showAll = it }
+            }
+            ThemedDialogButton(uiStr(R.string.cancel), Modifier, onClick = onClose)
+        }
     } else {
         PreferenceToggle(uiStr(R.string.ui_show_all_files), state.showAll) { state.showAll = it }
-        Spacer(Modifier.size(10.dp))
+        Spacer(Modifier.size(rowDp(10, 4)))
         ThemedDialogActionRow(single = true) { button ->
             ThemedDialogButton(uiStr(R.string.cancel), button, onClick = onClose)
         }

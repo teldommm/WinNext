@@ -1,5 +1,8 @@
 package steam
 
+import ui.theme.windowDp
+import ui.theme.narrowWindow
+
 import ui.theme.WinZTextField
 import ui.theme.SelectionTab
 import ui.theme.SelectionTabs
@@ -143,7 +146,7 @@ class SteamActivity : ImmersiveSteamActivity() {
         StoreTheme {
             FadeInOnShow {
             Box(Modifier.fillMaxSize().storeBackground(), contentAlignment = Alignment.TopCenter) {
-                if (landscape) {
+                if (landscape && !narrowWindow()) {
                     Row(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
@@ -173,9 +176,9 @@ class SteamActivity : ImmersiveSteamActivity() {
                 } else {
                     Column(
                         Modifier.widthIn(max = 440.dp).fillMaxWidth()
-                            .verticalScroll(rememberScrollState()).padding(24.dp),
+                            .verticalScroll(rememberScrollState()).padding(windowDp(24, 8)),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                        verticalArrangement = Arrangement.spacedBy(windowDp(18, 8))
                     ) {
                         if (!qr) introduction()
                         form()

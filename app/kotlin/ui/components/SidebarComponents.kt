@@ -1,5 +1,8 @@
 package ui.components
 
+import ui.theme.shortWindow
+import androidx.compose.ui.platform.LocalDensity
+
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,10 +55,10 @@ import ui.theme.hairlineColor
 import ui.theme.sidebarCardFillColor
 
 internal object SidebarDimens {
-    val CardGap get() = rowDp(7, 3)          // vertical gap between cards/rows in a panel
+    val CardGap @Composable get() = rowDp(7, 3)          // vertical gap between cards/rows in a panel
     val TitleGap = 14.dp         // gap under the panel title
-    val CardPaddingH = 14.dp
-    val CardPaddingV get() = rowDp(7, 3)
+    val CardPaddingH @Composable get() = if (shortWindow()) 9.dp else 14.dp
+    val CardPaddingV @Composable get() = rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
     val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
     val FieldHeight = 44.dp
@@ -255,6 +258,18 @@ internal fun SidebarSlider(
     onValueChangeFinished: (() -> Unit)? = null
 ) {
     val accent = controlAccentColor()
+    if (LocalIngameSidebar.current && shortWindow() && LocalDensity.current.fontScale <= 1.15f) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SidebarCaption(label)
+                Text(valueText, style = SidebarText.value(), color = accent)
+            }
+            Slider(value = value, onValueChange = onValueChange, modifier = Modifier.weight(1.3f),
+                onValueChangeFinished = onValueChangeFinished, valueRange = valueRange,
+                colors = accentSliderColors())
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
@@ -345,8 +360,9 @@ internal fun SidebarDropdownField(
     outlined: Boolean = true
 ) {
     val shape = sidebarFieldShape()
+    val compact = LocalIngameSidebar.current && shortWindow()
     Column(modifier = modifier.fillMaxWidth()) {
-        if (caption != null) {
+        if (!compact && caption != null) {
             SidebarCaption(caption)
             Spacer(Modifier.height(6.dp))
         }
@@ -355,13 +371,14 @@ internal fun SidebarDropdownField(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             anchorModifier = Modifier
-                .height(if (outlined) SidebarDimens.FieldHeight else 48.dp)
+                .heightIn(min = if (outlined && !compact) SidebarDimens.FieldHeight else 48.dp)
                 .clip(shape)
                 .then(
                     if (outlined) Modifier.background(MaterialTheme.colorScheme.surface)
                         .border(BorderStroke(1.dp, sidebarOutlineColor()), shape)
                     else Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = .055f))
                 ),
+            anchorCaption = if (compact) caption else null,
             anchorPadding = PaddingValues(start = 12.dp, end = 8.dp)
         )
     }

@@ -1,5 +1,7 @@
 package ui.shell
 
+import ui.theme.windowDp
+
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import ui.theme.WinZSpinner
@@ -194,7 +196,7 @@ internal fun DetailHeader(
 ) {
     val tint = MaterialTheme.colorScheme.onBackground
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp),
+        modifier.fillMaxWidth().heightIn(min = windowDp(64, 48)).padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {

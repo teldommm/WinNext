@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import ui.theme.shortWindow
+
 import ui.components.SidebarDropdownField
 import ui.components.SidebarSlider
 import ui.components.SidebarToggleRow
@@ -104,9 +106,9 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = if (shortWindow()) 0.dp else 4.dp)
     ) {
-        SidebarPanelTitle(uiStr(R.string.ui_controls))
+        if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_controls))
 
         SidebarCard {
             ProfileRow(
@@ -178,7 +180,7 @@ private fun InputSidebarPanel(state: InputPanelState, callbacks: InputPanelCallb
                     callbacks.onTouchMode(index)
                 }
             )
-            Spacer(Modifier.height(6.dp))
+            if (!shortWindow()) Spacer(Modifier.height(6.dp))
             var cursorSpeedDraft by remember {
                 mutableStateOf(state.cursorSpeedPercent.coerceIn(10, 200).toFloat())
             }
@@ -255,14 +257,17 @@ private fun ProfileRow(
     val selectedIndex = if (selectedProfileId < 0) 0
         else profiles.indexOfFirst { it.id == selectedProfileId }.let { if (it < 0) 0 else it + 1 }
 
-    SidebarCaption(uiStr(R.string.ui_controls_profile))
-    Spacer(Modifier.height(6.dp))
+    val compact = shortWindow()
+    if (!compact) {
+        SidebarCaption(uiStr(R.string.ui_controls_profile))
+        Spacer(Modifier.height(6.dp))
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SidebarDropdownField(
-            caption = null,
+            caption = if (compact) uiStr(R.string.ui_controls_profile) else null,
             options = options,
             selectedIndex = selectedIndex,
             onSelect = { index -> onSelect(if (index == 0) -1 else profiles[index - 1].id) },

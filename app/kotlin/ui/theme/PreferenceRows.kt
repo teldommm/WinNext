@@ -29,8 +29,8 @@ internal fun PreferenceValue(
     val colors = MaterialTheme.colorScheme
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 54.dp)
-                .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 6.dp else 10.dp),
+            Modifier.fillMaxWidth().heightIn(min = rowDp(54, 48))
+                .padding(horizontal = if (narrowWindow()) 10.dp else 14.dp, vertical = rowDp(10, 6)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -70,8 +70,8 @@ internal fun PreferenceToggle(
 ) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChanged)
-            .heightIn(min = if (ThemeManager.compact) 48.dp else 54.dp)
-            .padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 8.dp),
+            .heightIn(min = rowDp(54, 48))
+            .padding(horizontal = if (narrowWindow()) 10.dp else 14.dp, vertical = rowDp(8, 4)),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -95,7 +95,7 @@ internal fun PreferencePercent(
     onFinished: (() -> Unit)? = null,
     icon: ImageVector? = null
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 4.dp else 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = if (narrowWindow()) 10.dp else 14.dp, vertical = rowDp(8, 4))) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (icon != null) PreferenceIcon(icon)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

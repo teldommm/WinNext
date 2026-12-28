@@ -1,5 +1,6 @@
 package ui.settings
 
+
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import ui.theme.WinZNumberField
@@ -785,7 +786,7 @@ internal fun CpuSelectorRow(
     selected: List<Boolean>,
     onToggle: (Int, Boolean) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 3.dp else 9.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(9, 3))) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(
             modifier = Modifier.fillMaxWidth(),

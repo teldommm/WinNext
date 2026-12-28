@@ -1,5 +1,7 @@
 package ui.library
 
+import ui.theme.narrowWindow
+
 import ui.components.scrollEdgeFade
 import ui.shell.LoadingBody
 import ui.uiStr
@@ -167,8 +169,8 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
             ),
             selected = filter,
             style = TabStyle.SpacedUnderline,
-            labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-            modifier = Modifier.padding(bottom = 8.dp)
+            labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = if (narrowWindow()) 14.sp else 16.sp),
+            modifier = Modifier.padding(bottom = rowDp(8, 2))
         ) { next ->
             if (next != filter) {
                 filter = next
@@ -260,7 +262,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                     if (grid && selection != null) {
                         if (landscape || visible.size > 1) {
                             LazyVerticalGrid(
-                                columns = GridCells.Adaptive(172.dp),
+                                columns = GridCells.Adaptive(if (narrowWindow()) 132.dp else 172.dp),
                                 state = gridState,
                                 modifier = gamesModifier.scrollEdgeFade(gridState),
                                 contentPadding = PaddingValues(bottom = bottomPadding),
@@ -278,7 +280,8 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                             }
                         }
                     } else {
-                        val selectionPosition = if (landscape && selection != null) {
+                        val split = landscape && configuration.screenWidthDp / configuration.fontScale.coerceAtLeast(1f) >= 600f
+                        val selectionPosition = if (split && selection != null) {
                             val selectedIndex = remember(visible, selection.id) {
                                 visible.indexOfFirst { it.id == selection.id }
                             }
@@ -293,7 +296,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                         Row(gamesModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             LazyColumn(
                                 state = listState,
-                                modifier = Modifier.weight(if (landscape) .38f else 1f).scrollEdgeFade(listState),
+                                modifier = Modifier.weight(if (split) .38f else 1f).scrollEdgeFade(listState),
                                 contentPadding = PaddingValues(bottom = bottomPadding),
                                 verticalArrangement = Arrangement.spacedBy(LibraryRowSpacing)
                             ) {
@@ -302,19 +305,19 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                                         item = item,
                                         cb = cb,
                                         modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
-                                        showPlay = !landscape,
-                                        selected = landscape && item.id == selection?.id,
+                                        showPlay = !split,
+                                        selected = split && item.id == selection?.id,
                                         index = index,
                                         hasNextRow = index < visible.lastIndex,
                                         selectionPosition = selectionPosition,
                                         onClick = {
-                                            if (landscape) cb.onPreviewSelected(item.shortcutPath)
+                                            if (split) cb.onPreviewSelected(item.shortcutPath)
                                             else cb.onOpen(item.shortcutPath)
                                         }
                                     )
                                 }
                             }
-                            if (landscape && selection != null) {
+                            if (split && selection != null) {
                                 BoxWithConstraints(Modifier.weight(.62f).padding(bottom = bottomPadding)) {
                                     // A wide tablet can show a 16:9 banner. Leave room beneath it for
                                     // the game title, runtime and both actions on shorter displays.
@@ -352,10 +355,12 @@ private const val LIBRARY_HEADER_FADE_OUT_MS = 90
 private fun LibraryLandscapeHeader(activity: MainActivity?, grid: Boolean, query: String, cb: LibraryCallbacks) {
     KeepLandscapeChromeHidden(activity)
     val compact = ShellChrome.isCompactLandscape()
-    val centerReserve = ShellChrome.landscapeStatusWidth(compact) / 2 + ShellChrome.LandscapeChromeGap
     BoxWithConstraints(Modifier.fillMaxWidth().height(ShellChrome.LandscapeHeaderHeight)) {
+        val showStatus = maxWidth + 28.dp >= 600.dp
+        val centerReserve = ShellChrome.LandscapeChromeGap +
+            if (showStatus) ShellChrome.landscapeStatusWidth(compact) / 2 else 0.dp
         val actionsWidth = maxOf(0.dp, maxWidth / 2 - centerReserve)
-        LandscapeStatusCluster(Modifier.align(Alignment.Center))
+        if (showStatus) LandscapeStatusCluster(Modifier.align(Alignment.Center))
         LibraryHeaderActions(
             activity, grid, query, cb,
             modifier = Modifier.align(Alignment.CenterEnd).width(actionsWidth).height(ShellChrome.LandscapeHeaderHeight),
@@ -522,8 +527,8 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
     }
 }
 
-private val LibraryRowHeight get() = rowDp(92, 76)
-private val LibraryRowSpacing get() = rowDp(6, 3)
+private val LibraryRowHeight @Composable get() = rowDp(92, 76)
+private val LibraryRowSpacing @Composable get() = rowDp(6, 3)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -543,7 +548,7 @@ private fun CompactArtworkCard(
     val selectionDecoration = if (selectionPosition != null) {
         Modifier.libraryRowSelection(
             index, hasNextRow, selectionPosition, colors.surface, colors.surfaceVariant,
-            outline, controlAccentColor()
+            outline, controlAccentColor(), LibraryRowSpacing
         )
     } else Modifier
     Surface(
@@ -586,7 +591,8 @@ private fun Modifier.libraryRowSelection(
     cardFill: Color,
     selectedFill: Color,
     outline: Color,
-    markerColor: Color
+    markerColor: Color,
+    spacing: Dp
 ): Modifier = drawBehind {
     val radius = WinZShapes.Medium.topStart.toPx(size, this)
     val stroke = .5.dp.toPx().coerceAtLeast(1f)
@@ -596,7 +602,7 @@ private fun Modifier.libraryRowSelection(
     drawRoundRect(cardFill, cornerRadius = CornerRadius(radius))
     drawRoundRect(outline, inset, borderSize, borderRadius, style = Stroke(stroke))
 
-    val rowSpacing = LibraryRowSpacing.roundToPx()
+    val rowSpacing = spacing.roundToPx()
     val sliceBottom = size.height + if (hasNextRow) rowSpacing else 0
     val top = (position.value - index) * (size.height + rowSpacing)
     if (top > -size.height && top < sliceBottom) {

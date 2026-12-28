@@ -1,5 +1,9 @@
 package ui.filemanager
 
+import ui.theme.narrowWindow
+import ui.theme.shortWindow
+
+
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +18,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
-import ui.theme.ThemeManager
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -292,7 +295,7 @@ internal fun FileBrowserList(
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->
             Column(rowMotion()) {
-                FileRow(entry, actions, onOpen, Modifier.padding(horizontal = inset, vertical = if (ThemeManager.compact) 4.dp else 10.dp))
+                FileRow(entry, actions, onOpen, Modifier.padding(horizontal = inset, vertical = rowDp(10, 4)))
                 HorizontalDivider(Modifier.padding(start = inset + 44.dp, end = inset), thickness = .5.dp, color = dividerColor())
             }
         }
@@ -315,7 +318,7 @@ private fun FileRow(
     )
     Box(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().then(interaction).then(padding),
+            modifier = Modifier.fillMaxWidth().then(interaction).heightIn(min = 48.dp).then(padding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f), WinZShapes.Small), contentAlignment = Alignment.Center) {
@@ -390,12 +393,14 @@ private fun FileRow(
 
 @Composable
 private fun entryDetails(entry: FileEntryUiModel): String {
-    val dateText = remember(entry.lastModified) {
+    val compact = narrowWindow() || shortWindow()
+    val dateText = remember(entry.lastModified, compact) {
         if (entry.lastModified <= 0) "" else
-            SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(entry.lastModified))
+            SimpleDateFormat(if (compact) "dd.MM.yyyy HH:mm" else "MMM d, yyyy  h:mm a", Locale.getDefault()).format(Date(entry.lastModified))
     }
     return if (entry.isDirectory) {
-        uiStr(R.string.ui_folder) + (if (dateText.isEmpty()) "" else "  •  $dateText")
+        if (compact && dateText.isNotEmpty()) dateText
+        else uiStr(R.string.ui_folder) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     } else {
         formatBinarySize(entry.sizeBytes, Locale.getDefault()) + (if (dateText.isEmpty()) "" else "  •  $dateText")
     }

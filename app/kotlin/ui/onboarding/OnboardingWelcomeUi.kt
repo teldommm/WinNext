@@ -1,5 +1,12 @@
 package ui.onboarding
 
+import ui.theme.narrowWindow
+import androidx.compose.ui.text.style.TextAlign
+
+import ui.theme.windowDp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,29 +39,29 @@ internal fun ClassicWelcome(
     retry: () -> Unit
 ) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
-    if (landscape) {
+    if (landscape && !narrowWindow()) {
         ClassicWelcomeLandscape(ready, progress, start, skip, retry)
         return
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = windowDp(24, 8), vertical = windowDp(16, 8)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.weight(.62f))
             Image(
                 painterResource(R.drawable.app_mark_exact),
                 uiStr(R.string.app_name),
-                Modifier.size(146.dp)
+                Modifier.size(windowDp(146, 78))
             )
             Spacer(Modifier.height(22.dp))
             Text(
                 uiStr(R.string.ui_welcome_to_app),
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                softWrap = false
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(7.dp))
             Text(
@@ -62,7 +69,7 @@ internal fun ClassicWelcome(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(windowDp(26, 10)))
             ClassicWelcomeCard(
                 TablerIcons.Apps,
                 uiStr(R.string.ui_get_started),

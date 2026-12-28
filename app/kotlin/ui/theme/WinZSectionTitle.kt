@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun WinZSectionTitle(
     text: String,
-    modifier: Modifier = Modifier.padding(start = 3.dp, top = 16.dp, bottom = 4.dp)
+    modifier: Modifier = Modifier.padding(start = 3.dp, top = rowDp(16, 4), bottom = 4.dp)
 ) {
     Text(
         text,

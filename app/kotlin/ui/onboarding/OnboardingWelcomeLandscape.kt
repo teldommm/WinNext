@@ -1,5 +1,9 @@
 package ui.onboarding
 
+import ui.theme.windowDp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,16 +38,17 @@ internal fun ClassicWelcomeLandscape(
 ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 44.dp, vertical = 24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = windowDp(44, 16), vertical = windowDp(24, 8)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(.9f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.app_mark_exact), uiStr(R.string.app_name), Modifier.size(132.dp))
+                Image(painterResource(R.drawable.app_mark_exact), uiStr(R.string.app_name), Modifier.size(windowDp(132, 90)))
                 Spacer(Modifier.height(14.dp))
                 Text(uiStr(R.string.ui_welcome_to_app), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Text(uiStr(R.string.ui_your_lightweight_pc_emulator_for_android), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
-            Spacer(Modifier.width(36.dp))
+            Spacer(Modifier.width(windowDp(36, 16)))
             Column(Modifier.weight(1f)) {
                 ClassicWelcomeCard(TablerIcons.Apps, uiStr(R.string.ui_get_started), uiStr(R.string.ui_choose_components), start)
                 Spacer(Modifier.height(10.dp))

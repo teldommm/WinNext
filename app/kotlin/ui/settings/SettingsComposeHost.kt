@@ -1,5 +1,9 @@
 package ui.settings
 
+
+import ui.theme.narrowWindow
+
+
 import ui.components.scrollEdgeFade
 import androidx.compose.ui.text.font.FontWeight
 import ui.theme.ThemedConfirmationBody
@@ -172,7 +176,7 @@ internal fun SettingsScreen(
                 state = listState,
                 modifier = Modifier.fillMaxWidth().weight(1f).scrollEdgeFade(listState),
                 contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp, top = 10.dp,
+                    start = rowDp(16, 8), end = rowDp(16, 8), top = rowDp(10, 4),
                     bottom = if (!landscape && currentPage == null) 30.dp + ShellChrome.PortraitNavClearance else 30.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -402,14 +406,17 @@ private fun PageRow(page: PreferencePage, navigate: (PreferencePage) -> Unit) {
 @Composable
 private fun PageRow(icon: ImageVector, title: String, hint: String, value: String? = null, onClick: () -> Unit) {
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 8.dp else 14.dp),
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(14, 8)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsRowIcon(icon)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (value != null && narrowWindow()) {
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = controlAccentColor())
+                }
             }
-            if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (value != null && !narrowWindow()) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Icon(TablerIcons.ChevronRight, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -440,7 +447,7 @@ private fun NavigationRow(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (ThemeManager.compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 7)), verticalAlignment = Alignment.CenterVertically) {
             SettingsRowIcon(icon)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

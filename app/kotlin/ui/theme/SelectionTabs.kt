@@ -101,8 +101,8 @@ private fun TabLabel(
     )
     val target = if (style != TabStyle.Sidebar) modifier else modifier.slidingPillTarget(indicator, tab.key)
     val padding = when {
-        style == TabStyle.Sidebar -> 18.dp
-        style == TabStyle.SpacedUnderline -> 16.dp
+        style == TabStyle.Sidebar -> if (shortWindow()) 10.dp else 18.dp
+        style == TabStyle.SpacedUnderline -> if (narrowWindow()) 9.dp else 16.dp
         compact -> 1.dp
         else -> 8.dp
     }
@@ -123,7 +123,7 @@ private fun TabLabel(
             Modifier.heightIn(min = if (compact) 44.dp else 48.dp),
             contentAlignment = Alignment.Center
         ) {
-            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(vertical = rowDp(12, 6)), verticalAlignment = Alignment.CenterVertically) {
                 Text(tab.label, color = tint,
                     style = labelStyle,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,

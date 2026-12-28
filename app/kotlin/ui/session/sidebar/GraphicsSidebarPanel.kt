@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import ui.theme.shortWindow
+
 import ui.video.VideoInputFocus
 import ui.video.POST_EFFECTS
 import ui.video.LsfgCard
@@ -51,7 +53,7 @@ internal object GraphicsSidebarPanelHost {
                 callbacks.onFpsLimitChanged(fps)
             }
             Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                SidebarPanelTitle(uiStr(R.string.ui_graphics))
+                if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_graphics))
                 FpsLimiterCard(state.fpsLimit, input = sidebar.videoInput, onFpsChanged = ::changeLimit)
             }
             GraphicsSidebarPanel(state, callbacks, sidebar.videoInput)

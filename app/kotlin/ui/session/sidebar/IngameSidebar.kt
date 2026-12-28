@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import ui.theme.shortWindow
+
 import ui.components.scrollEdgeFade
 import ui.video.VideoInputFocus
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -108,7 +110,7 @@ private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
                 Modifier.fillMaxWidth()
                     .scrollEdgeFade(scroll, bottom = true, color = sidebarPanelColor())
                     .verticalScroll(scroll)
-                    .padding(top = 6.dp, bottom = 16.dp),
+                    .padding(top = if (shortWindow()) 2.dp else 6.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) { content() }
         }

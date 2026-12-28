@@ -35,7 +35,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -64,6 +63,7 @@ private val landscapeDestinations = listOf(
 
 @Composable
 internal fun LandscapeNavGroup(
+    availableWidth: Dp,
     selected: Int,
     enabled: Boolean,
     onNavigate: (Int) -> Unit,
@@ -75,7 +75,8 @@ internal fun LandscapeNavGroup(
     val gap = 2.dp
     val cellHeight = 42.dp
     val labels = landscapeDestinations.map { stringResource(it.label) }
-    val rowWidth = LocalConfiguration.current.screenWidthDp.dp / 2 - ShellChrome.landscapeStatusWidth(compact) / 2 -
+    val status = if (availableWidth < 600.dp) 0.dp else ShellChrome.landscapeStatusWidth(compact)
+    val rowWidth = availableWidth / 2 - status / 2 -
         ShellChrome.LandscapeChromeMargin - ShellChrome.LandscapeChromeGap - 10.dp
     val fit = fitSingleLineLabels(
         labels, MaterialTheme.typography.labelLarge,
@@ -84,10 +85,12 @@ internal fun LandscapeNavGroup(
         maxHeight = cellHeight,
         widestOnly = true
     )
-    val iconWidth = if (fit.compact) compactIconWidth else regularIconWidth
+    val iconsOnly = fit.style.fontSize.value < 12f || rowWidth < 185.dp
+    val iconWidth = if (iconsOnly) (rowWidth / 3).coerceIn(1.dp, 48.dp)
+        else if (fit.compact) compactIconWidth else regularIconWidth
     val iconSize = if (fit.compact) 17.dp else 21.dp
     val labelPadding = if (fit.compact) 3.dp else 8.dp
-    val labelWidth = minOf(
+    val labelWidth = if (iconsOnly) 0.dp else minOf(
         (rowWidth - iconWidth * 3).coerceAtLeast(0.dp),
         fit.widths.maxOrNull()!! + labelPadding
     )
@@ -193,7 +196,7 @@ private fun NavCell(
         Box(Modifier.width(iconWidth), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize))
         }
-        Box(Modifier.width(labelWidth * progress).clipToBounds(), contentAlignment = Alignment.CenterStart) {
+        if (labelWidth > 0.dp) Box(Modifier.width(labelWidth * progress).clipToBounds(), contentAlignment = Alignment.CenterStart) {
             Text(
                 text = description,
                 modifier = Modifier

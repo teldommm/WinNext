@@ -1,5 +1,7 @@
 package ui.theme
 
+import androidx.compose.foundation.layout.PaddingValues
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,11 @@ import ui.uiStr
 internal enum class DialogButtonTone { Neutral, Accent, Destructive }
 
 @Composable
+internal fun actionPadding(): PaddingValues =
+    if (narrowWindow() || shortWindow()) PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    else ButtonDefaults.ContentPadding
+
+@Composable
 internal fun ThemedDialogButton(
     label: String,
     modifier: Modifier = Modifier,
@@ -43,6 +50,7 @@ internal fun ThemedDialogButton(
         OutlinedButton(
             onClick = onClick,
             modifier = size,
+            contentPadding = actionPadding(),
             shape = WinZShapes.Medium,
             enabled = enabled,
             colors = ButtonDefaults.outlinedButtonColors(
@@ -55,6 +63,7 @@ internal fun ThemedDialogButton(
         Button(
             onClick = onClick,
             modifier = size,
+            contentPadding = actionPadding(),
             shape = WinZShapes.Medium,
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(

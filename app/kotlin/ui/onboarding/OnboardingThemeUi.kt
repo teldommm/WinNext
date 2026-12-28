@@ -1,5 +1,8 @@
 package ui.onboarding
 
+import ui.theme.narrowWindow
+import ui.theme.windowDp
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,13 +40,13 @@ internal fun OnboardingThemeScreen(
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
-    if (landscape) {
+    if (landscape && !narrowWindow()) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 42.dp, vertical = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(42.dp),
+                .padding(horizontal = windowDp(42, 16), vertical = windowDp(24, 8)),
+            horizontalArrangement = Arrangement.spacedBy(windowDp(42, 16)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(0.8f)) {
@@ -74,7 +77,7 @@ internal fun OnboardingThemeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 26.dp),
+            .padding(horizontal = windowDp(24, 8), vertical = windowDp(26, 10)),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(8.dp))

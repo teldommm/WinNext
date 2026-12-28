@@ -1,5 +1,7 @@
 package ui.onboarding
 
+import androidx.compose.foundation.layout.heightIn
+
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,7 @@ internal fun OnboardingRuntimeSelectionScreen(
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(20.dp),
+            contentPadding = PaddingValues(rowDp(20, 10)),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
@@ -143,11 +145,11 @@ internal fun OnboardingRuntimeSelectionScreen(
             }
         }
         Surface(color = MaterialTheme.colorScheme.background, border = BorderStroke(1.dp, hairlineColor())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = rowDp(20, 10), vertical = rowDp(12, 4)), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = onBack,
                     enabled = !preparing,
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = WinZShapes.Medium,
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface),
                     border = BorderStroke(1.dp, hairlineColor())
@@ -157,7 +159,7 @@ internal fun OnboardingRuntimeSelectionScreen(
                 Button(
                     onClick = { if (selected.isNotBlank() && !preparing) onContinue(selected) },
                     enabled = selected.isNotBlank() && !preparing,
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = WinZShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = controlAccentColor(), contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) { Text(if (preparing) uiStr(R.string.ui_preparing) else uiStr(R.string.ui_continue), fontWeight = FontWeight.SemiBold) }

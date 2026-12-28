@@ -111,8 +111,24 @@ internal enum class Accent(val dark: Color, val light: Color) {
 }
 
 // Read during composition so open sheets and retained tabs respond without being recreated.
+@Composable
+internal fun narrowWindow() = LocalConfiguration.current.screenWidthDp < 600
+
+@Composable
+internal fun shortWindow() = LocalConfiguration.current.screenHeightDp < 480
+
+// Keep the user's compact setting independent of temporary changes to the window.
+@Composable
 internal fun rowDp(regular: Int, compact: Int): Dp =
-    (if (ThemeManager.compact) compact else regular).dp
+    if (ThemeManager.compact) compact.dp else windowDp(regular, compact)
+
+@Composable
+internal fun windowDp(regular: Int, compact: Int): Dp =
+    when {
+        shortWindow() -> compact.dp
+        narrowWindow() -> ((regular + compact) / 2f).dp
+        else -> regular.dp
+    }
 
 object ThemeManager {
     private val accentState = mutableStateOf(Accent.Azure)
@@ -275,14 +291,14 @@ fun ThemedDialogTitle(
     if (showDivider) {
         HorizontalDivider(Modifier.padding(vertical = if (isCompactDialogHeight()) 8.dp else 12.dp), thickness = .5.dp, color = dividerColor())
     } else {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(rowDp(10, 4)))
     }
 }
 
 // True on short screens — in practice a phone in landscape (~320–420dp tall). Dialogs then
 // trim their vertical padding and allow wider forms so the same content needs fewer rows.
 @Composable
-fun isCompactDialogHeight(): Boolean = LocalConfiguration.current.screenHeightDp < 480
+fun isCompactDialogHeight(): Boolean = shortWindow()
 
 // The part of a dialog that may be taller than the screen (a message, a form, a list of rows):
 // it takes only the height left over after the fixed parts (title, buttons) are measured, and
@@ -309,6 +325,7 @@ fun ThemedDialogSurface(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val compact = isCompactDialogHeight()
+    val narrow = narrowWindow()
     val size = if (cardWidth != null) {
         Modifier.width(cardWidth)
     } else {
@@ -320,7 +337,7 @@ fun ThemedDialogSurface(
         // so taps in the margin still reach the dismiss scrim behind the card.
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = if (narrow) 8.dp else 12.dp, vertical = if (compact) 4.dp else 8.dp)
             .then(modifier)
             .then(size),
         shape = WinZShapes.Large,
@@ -329,7 +346,8 @@ fun ThemedDialogSurface(
         shadowElevation = 8.dp
     ) {
         Column(
-            Modifier.padding(horizontal = 20.dp, vertical = if (compact) 14.dp else 20.dp),
+            Modifier.padding(horizontal = if (narrow || compact) 12.dp else 20.dp,
+                vertical = if (compact) 8.dp else if (narrow) 14.dp else 20.dp),
             content = content
         )
     }
@@ -412,6 +430,14 @@ private val AppTypography = Typography(
     labelSmall = TextStyle(fontFamily = WinZFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 15.sp)
 )
 
+// Keep body text and the system font scale. Reduce the space reserved for headings.
+private val PhoneTypography = AppTypography.copy(
+    headlineLarge = AppTypography.headlineLarge.copy(fontSize = 29.sp, lineHeight = 35.sp),
+    headlineMedium = AppTypography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 30.sp),
+    headlineSmall = AppTypography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 27.sp),
+    titleLarge = AppTypography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp)
+)
+
 // The app's only corner radii. Every screen uses these instead of ad-hoc
 // RoundedCornerShape(N.dp) values (there used to be 14 different radii in use). Plain vals so
 // they also work outside @Composable scope; MaterialTheme.shapes points at the same objects.
@@ -436,7 +462,7 @@ private val AppShapes = Shapes(
 
 @Composable
 private fun ThemedContent(colors: ColorScheme, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
+    MaterialTheme(colorScheme = colors, typography = if (narrowWindow() || shortWindow()) PhoneTypography else AppTypography, shapes = AppShapes) {
         // Android ripples are drawn outside the Compose animation clock.
         val ripple = if (ThemeManager.reducedMotion) null else LocalRippleConfiguration.current
         CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
@@ -467,7 +493,7 @@ fun AppTheme(content: @Composable () -> Unit) {
             // inset is 0 while the bar is hidden (landscape), and windowInsetsPadding consumes it,
             // so nothing inside pads for it a second time. The Surface's background still
             // paints under the bar.
-            Box(Modifier.windowInsetsPadding(WindowInsets.statusBars), propagateMinConstraints = true) { content() }
+            Box(Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)), propagateMinConstraints = true) { content() }
         }
     }
 }

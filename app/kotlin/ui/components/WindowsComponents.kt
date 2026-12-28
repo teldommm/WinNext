@@ -2,16 +2,19 @@
 
 package ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import ui.theme.ThemedDialogActionRow
+import ui.theme.ThemedDialogButton
+
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,23 +23,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -58,8 +55,6 @@ import ui.theme.ThemedDialog
 import ui.theme.ThemedDialogDismissAction
 import ui.theme.ThemedDialogTitle
 import ui.theme.WinZProgressBar
-import ui.theme.controlAccentColor
-import ui.theme.hairlineColor
 import ui.toast.WinToast
 import ui.uiStr
 
@@ -147,7 +142,6 @@ private fun ColumnScope.WindowsComponentsContent(
     onOperationRunningChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    val accent = controlAccentColor()
     val dialogView = LocalView.current
     val scope = rememberCoroutineScope()
     var components by remember { mutableStateOf<List<LocalComponent>>(emptyList()) }
@@ -245,7 +239,7 @@ private fun ColumnScope.WindowsComponentsContent(
     }
     if (loading) {
         // Reserve the list's height so the dialog does not grow from empty to full on open.
-        Spacer(Modifier.fillMaxWidth().height(160.dp))
+        Spacer(Modifier.fillMaxWidth().weight(1f, fill = false).height(160.dp))
     }
     LazyColumn(
         Modifier
@@ -277,46 +271,28 @@ private fun ColumnScope.WindowsComponentsContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Spacer(Modifier.height(6.dp))
+                    if (have) {
+                        Text(uiStr(R.string.ui_components_status_installed),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    val enabled = busy == null && journalState?.isSuccess == true
+                    ThemedDialogActionRow(single = !have) { button ->
                         if (have) {
-                            Text(
-                                uiStr(R.string.ui_components_status_installed),
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedButton(
-                                onClick = { operate(component, true) },
-                                enabled = busy == null && journalState?.isSuccess == true,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                ),
-                                border = BorderStroke(1.dp, hairlineColor())
-                            ) { Text(uiStr(R.string.ui_components_remove)) }
-                            Button(
-                                onClick = { operate(component, false) },
-                                enabled = busy == null && journalState?.isSuccess == true,
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
-                            ) { Text(uiStr(R.string.ui_components_reinstall), fontWeight = FontWeight.SemiBold) }
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                            Button(
-                                onClick = { operate(component, false) },
-                                enabled = busy == null && journalState?.isSuccess == true,
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary)
-                            ) { Text(uiStr(R.string.ui_components_install), fontWeight = FontWeight.SemiBold) }
+                            ThemedDialogButton(uiStr(R.string.ui_components_remove), button,
+                                enabled = enabled) { operate(component, true) }
                         }
+                        ThemedDialogButton(
+                            uiStr(if (have) R.string.ui_components_reinstall else R.string.ui_components_install),
+                            button, DialogButtonTone.Accent, enabled
+                        ) { operate(component, false) }
                     }
                 }
             }
         }
     }
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(rowDp(14, 4)))
     ThemedDialogDismissAction(
         onDismiss = onClose,
         label = R.string.ui_close,

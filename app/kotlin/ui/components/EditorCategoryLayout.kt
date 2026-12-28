@@ -1,5 +1,9 @@
 package ui.components
 
+import ui.theme.shortWindow
+import ui.theme.narrowWindow
+import ui.theme.windowDp
+
 import ui.theme.preferenceEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,19 +50,19 @@ internal fun EditorCategoryLayout(
     val order = entries.map { it.key }
     // A fresh state starts each category at the top as its transition begins.
     val pageListState = remember(selected) { LazyListState() }
-    if (landscape) {
+    if (landscape && !narrowWindow()) {
         Row(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = windowDp(18, 10), vertical = windowDp(10, 4)),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
-                Modifier.width(220.dp).fillMaxHeight(),
+                Modifier.width(if (shortWindow()) 182.dp else 220.dp).fillMaxHeight(),
                 shape = WinZShapes.Large,
                 color = MaterialTheme.colorScheme.surface,
                 border = preferenceEdge()
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(windowDp(10, 4)),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -74,7 +78,7 @@ internal fun EditorCategoryLayout(
                 Modifier.weight(1f).fillMaxHeight().scrollEdgeFade(pageListState, bottom = hasFooter),
                 state = pageListState,
                 contentPadding = PaddingValues(bottom = landscapeBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(windowDp(12, 6))
             ) {
                 item { AnimatedCategoryContent(selected, order, vertical = true, content = content) }
             }
@@ -85,8 +89,8 @@ internal fun EditorCategoryLayout(
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 14.dp).scrollEdgeFade(pageListState, bottom = hasFooter),
                 state = pageListState,
-                contentPadding = PaddingValues(bottom = portraitBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(bottom = if (landscape) landscapeBottomPadding else portraitBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(windowDp(12, 6))
             ) {
                 item { AnimatedCategoryContent(selected, order, vertical = false, content = content) }
             }

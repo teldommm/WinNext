@@ -1,5 +1,7 @@
 package ui
 
+import ui.theme.narrowWindow
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -69,7 +71,7 @@ internal fun PortraitBottomNavigation(
     modifier: Modifier = Modifier
 ) {
     val pill = rememberSlidingPillState()
-    val labels = listOf(stringResource(R.string.ui_library), stringResource(R.string.ui_input_controls), stringResource(R.string.settings))
+    val labels = listOf(stringResource(R.string.ui_library), stringResource(if (narrowWindow()) R.string.ui_cat_input else R.string.ui_input_controls), stringResource(R.string.settings))
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = .94f))))
         .padding(top = 18.dp), contentAlignment = Alignment.BottomCenter) {
@@ -79,7 +81,7 @@ internal fun PortraitBottomNavigation(
                 MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
                 budget, budget, 22.dp, widestOnly = true)
             Surface(
-                modifier = Modifier.fillMaxWidth().height(74.dp),
+                modifier = Modifier.fillMaxWidth().height(if (narrowWindow()) 66.dp else 74.dp),
                 shape = CircleShape,
                 shadowElevation = 6.dp,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,

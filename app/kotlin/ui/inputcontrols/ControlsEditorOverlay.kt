@@ -1,5 +1,9 @@
 package ui.inputcontrols
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalConfiguration
+
 import ui.theme.ThemeManager
 import ui.theme.panelEdge
 import android.animation.ObjectAnimator
@@ -201,7 +205,7 @@ class ControlsEditorOverlay(
                             ) { displayedPane ->
                                 Column(
                                     Modifier
-                                        .width(340.dp)
+                                        .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceIn(1.dp, 340.dp))
                                         .heightIn(max = maxHeight)
                                         .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 12.dp)
                                 ) {
@@ -554,7 +558,7 @@ private fun EditorToolbar(
     val colors = MaterialTheme.colorScheme
     FloatingSurface {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Drag handle + profile switcher: drag it to move the toolbar, tap it to pick

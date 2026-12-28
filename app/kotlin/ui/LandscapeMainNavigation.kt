@@ -1,5 +1,7 @@
 package ui
 
+import ui.theme.shortWindow
+
 import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
@@ -68,7 +70,7 @@ object ShellChrome {
     val LandscapeChromeGap = 8.dp
 
     @Composable
-    fun isCompactLandscape(): Boolean = LocalConfiguration.current.screenWidthDp < 700
+    fun isCompactLandscape(): Boolean = LocalConfiguration.current.screenWidthDp < 700 || shortWindow()
 
     fun landscapeStatusWidth(compact: Boolean): Dp = if (compact) 116.dp else 160.dp
 

@@ -1,5 +1,7 @@
 package ui.session.sidebar
 
+import ui.theme.shortWindow
+
 import ui.video.displayModeLabels
 import ui.components.SidebarDropdownCard
 import ui.components.SidebarActionRow
@@ -47,7 +49,7 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        SidebarPanelTitle(uiStr(R.string.ui_screen))
+        if (!shortWindow()) SidebarPanelTitle(uiStr(R.string.ui_screen))
         SidebarDropdownCard(
             caption = uiStr(R.string.ui_display_mode),
             options = displayModeLabels(),

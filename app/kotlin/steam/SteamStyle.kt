@@ -1,5 +1,7 @@
 package steam
 
+import ui.theme.actionPadding
+
 import ui.shell.DetailHeader
 import ui.theme.rowDp
 import ui.theme.WinZSearchField
@@ -145,30 +147,30 @@ internal fun SteamDialogButtons(single: Boolean = false, content: @Composable (M
 
 /** Cancel / back / close: the outlined button every WinLite dialog uses for the non-primary action. */
 @Composable internal fun SteamSecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) =
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, colors = steamSecondaryColors(), border = BorderStroke(1.dp, hairlineColor())) {
+    OutlinedButton(onClick = onClick, contentPadding = actionPadding(), modifier = modifier, enabled = enabled, colors = steamSecondaryColors(), border = BorderStroke(1.dp, hairlineColor())) {
         icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
         Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 /** The confirming action: accent fill, or the destructive red for removals. */
 @Composable internal fun SteamPrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, destructive: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) =
-    Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = if (destructive) steamDestructiveColors() else steamButtonColors()) {
+    Button(onClick = onClick, contentPadding = actionPadding(), modifier = modifier, enabled = enabled, colors = if (destructive) steamDestructiveColors() else steamButtonColors()) {
         icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
         Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (destructive) null else FontWeight.SemiBold)
     }
 
 /** In-page primary action (Play / Download / Resume): accent fill, contrasting content, WinLite's 14dp button radius. */
 @Composable internal fun SteamAccentButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, height: Dp = 48.dp, onClick: () -> Unit) =
-    Button(onClick = onClick, modifier = modifier.heightIn(min = height), enabled = enabled, shape = WinZShapes.Medium, colors = steamButtonColors()) {
+    Button(onClick = onClick, contentPadding = actionPadding(), modifier = modifier.heightIn(min = height), enabled = enabled, shape = WinZShapes.Medium, colors = steamButtonColors()) {
         icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 /** Outlined in-page action on the theme surface (Pause, Cancel download, ...), 14dp radius like [SteamAccentButton]. */
 @Composable internal fun SteamOutlineButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) =
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = WinZShapes.Medium, colors = steamSecondaryColors(), border = BorderStroke(1.dp, hairlineColor())) {
+    OutlinedButton(onClick = onClick, contentPadding = actionPadding(), modifier = modifier, enabled = enabled, shape = WinZShapes.Medium, colors = steamSecondaryColors(), border = BorderStroke(1.dp, hairlineColor())) {
         icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 
 /** Field-like button that opens a choice menu: current value plus a chevron (branch, language, container, exe...). */

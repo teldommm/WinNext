@@ -1,5 +1,9 @@
 package ui.shortcut
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalDensity
+
 import ui.theme.rowDp
 import ui.theme.WinZTextField
 import androidx.compose.foundation.layout.Arrangement
@@ -155,62 +159,71 @@ private fun ShortcutDriveLetterRow(
 ) {
     var letterMenuOpen by remember(entry.letter) { mutableStateOf(false) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = rowDp(8, 4)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Box {
-            Surface(
-                onClick = { letterMenuOpen = true },
-                modifier = Modifier.width(72.dp),
-                shape = WinZShapes.Small,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = rowDp(15, 8)),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(uiStr(R.string.ui_drive_letter, entry.letter), fontWeight = FontWeight.SemiBold)
-                    Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            DropdownMenu(
-                expanded = letterMenuOpen,
-                onDismissRequest = { letterMenuOpen = false },
-                shape = WinZShapes.Medium,
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                val accent = controlAccentColor()
-                availableLetters.forEach { letter ->
-                    val isSelected = letter == entry.letter
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                uiStr(R.string.ui_drive_letter, letter),
-                                color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                            )
-                        },
-                        trailingIcon = { if (isSelected) Icon(TablerIcons.Check, null, tint = accent) },
-                        onClick = {
-                            onLetter(letter)
-                            letterMenuOpen = false
-                        }
-                    )
-                }
-            }
-        }
-
+    val pathField: @Composable (Modifier) -> Unit = { fieldModifier ->
         WinZTextField(
             value = entry.path,
             onValueChange = onPath,
-            modifier = Modifier.weight(1f),
+            modifier = fieldModifier,
             label = { Text(uiStr(R.string.ui_path)) },
             placeholder = { Text(uiStr(R.string.ui_drive_path_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
-        IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = maxWidth < 380.dp * LocalDensity.current.fontScale
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = rowDp(8, 4)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box {
+                    Surface(
+                        onClick = { letterMenuOpen = true },
+                        modifier = Modifier.width(72.dp),
+                        shape = WinZShapes.Small,
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = rowDp(15, 8)),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(uiStr(R.string.ui_drive_letter, entry.letter), fontWeight = FontWeight.SemiBold)
+                            Icon(TablerIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = letterMenuOpen,
+                        onDismissRequest = { letterMenuOpen = false },
+                        shape = WinZShapes.Medium,
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        val accent = controlAccentColor()
+                        availableLetters.forEach { letter ->
+                            val isSelected = letter == entry.letter
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        uiStr(R.string.ui_drive_letter, letter),
+                                        color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                    )
+                                },
+                                trailingIcon = { if (isSelected) Icon(TablerIcons.Check, null, tint = accent) },
+                                onClick = {
+                                    onLetter(letter)
+                                    letterMenuOpen = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (stack) Spacer(Modifier.weight(1f)) else pathField(Modifier.weight(1f))
+                IconButton(onClick = onBrowse) { Icon(TablerIcons.FolderOpen, uiStr(R.string.ui_choose_folder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = onRemove) { Icon(TablerIcons.Trash, uiStr(R.string.ui_remove_drive), tint = MaterialTheme.colorScheme.error) }
+            }
+            if (stack) pathField(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp))
+        }
     }
 }

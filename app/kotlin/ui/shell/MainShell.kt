@@ -1,5 +1,7 @@
 package ui.shell
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+
 import ui.theme.ThemeManager
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -246,11 +248,12 @@ private fun MainShell(controller: MainShellController, listener: MainShellListen
         ) {
             // Entries stay in the stack until their exit animation finishes.
             val covered = details.isNotEmpty()
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().height(ShellChrome.LandscapeHeaderHeight)
                     .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
             ) {
                 LandscapeNavGroup(
+                    availableWidth = maxWidth,
                     selected = controller.selectedTab,
                     enabled = !covered,
                     onNavigate = { listener.onNavigate(it) },

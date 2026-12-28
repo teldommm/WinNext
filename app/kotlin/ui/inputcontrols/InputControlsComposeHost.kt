@@ -1,5 +1,9 @@
 package ui.inputcontrols
 
+import ui.theme.actionPadding
+
+import ui.theme.rowDp
+
 import ui.components.scrollEdgeFade
 import androidx.compose.ui.text.font.FontWeight
 import app.resources.R
@@ -72,7 +76,7 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
     if (managing && selected != null) {
         ProfileActionsSheet(names.getValue(selected.id), callbacks) { managing = false }
     }
-    val spacing = Arrangement.spacedBy(12.dp)
+    val spacing = Arrangement.spacedBy(rowDp(12, 6))
     fun LazyListScope.profiles() {
         item("profile") {
             Group(uiStr(R.string.profile)) {
@@ -102,13 +106,13 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = controlAccentColor()
                 )
-                Button(colors = transferColors, border = transferBorder, onClick = callbacks::onImportProfile,
+                Button(contentPadding = actionPadding(), colors = transferColors, border = transferBorder, onClick = callbacks::onImportProfile,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Download, null)
                     Spacer(Modifier.width(6.dp))
                     Text(uiStr(R.string.ui_import))
                 }
-                Button(colors = transferColors, border = transferBorder, onClick = callbacks::onExportProfile,
+                Button(contentPadding = actionPadding(), colors = transferColors, border = transferBorder, onClick = callbacks::onExportProfile,
                     enabled = selected != null, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(TablerIcons.Upload, null)
                     Spacer(Modifier.width(6.dp))
@@ -137,8 +141,8 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
         }
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (landscape) {
-            LandscapeScreenHeader()
+        if (landscape) LandscapeScreenHeader() else PortraitMainHeader(uiStr(R.string.ui_input_controls))
+        if (landscape && config.screenWidthDp / config.fontScale.coerceAtLeast(1f) >= 640f) {
             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), horizontalArrangement = spacing) {
                 val profilesState = rememberLazyListState()
                 LazyColumn(Modifier.weight(1f).scrollEdgeFade(profilesState), state = profilesState,
@@ -148,11 +152,10 @@ internal fun InputControlsScreen(model: InputControlsModel, callbacks: InputCont
                     contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = spacing) { devices() }
             }
         } else {
-            PortraitMainHeader(uiStr(R.string.ui_input_controls))
             val listState = rememberLazyListState()
             LazyColumn(Modifier.fillMaxWidth().weight(1f).scrollEdgeFade(listState), state = listState,
                 verticalArrangement = spacing,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp)) {
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = rowDp(12, 6), bottom = if (landscape) 12.dp else 120.dp)) {
                 profiles()
                 devices()
             }
@@ -223,7 +226,7 @@ private fun ProfileChoice(selected: Int, options: Map<Int, String>, select: (Int
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = if (ThemeManager.compact) 48.dp else 56.dp)
+            Modifier.fillMaxWidth().heightIn(min = rowDp(56, 48))
                 .clickable(role = Role.DropdownList) { expanded = true }
                 .padding(horizontal = 14.dp, vertical = rowDp(8, 4)),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
