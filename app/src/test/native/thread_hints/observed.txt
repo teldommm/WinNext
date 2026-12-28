@@ -1,0 +1,43 @@
+PASS hot thread opens a session at 30 of 60 FPS
+PASS report exact measured source cycle
+PASS reject a duplicate cycle
+PASS first empty sample closes session without extra reports
+PASS no restart with a busy thread but zero frames
+PASS resume on new frames
+PASS ignore work from the previous session
+PASS no new session when the 30 FPS cap is met
+PASS a drop below the cap can open a session
+PASS 30 FPS uses a full 33.33 ms frame budget
+PASS power restriction closes the session
+PASS 120 Hz uncapped budget
+PASS sustained target pace puts session to sleep
+PASS session wakes when pace drops
+PASS unmapped source stops reporting
+PASS recreated session ignores work from a previous thread group
+PASS thermal cutoff prevents creation
+PASS report failure closes and backs off
+PASS window change invalidates previous samples
+PASS reject a foreign window before next scan
+PASS stop on a cap change before next scan
+PASS reject zero, reversed, stale and pause-spanning intervals
+PASS fresh cycle after a gap
+PASS DXVK bonus, regular threshold and trial candidate
+PASS retention hysteresis
+PASS recycled TID loses retention
+PASS top three only
+PASS trial starts after stable baseline
+PASS failed trial gets cooldown
+PASS trial starts after stable baseline
+PASS successful trial retained
+PASS no active cap
+PASS standalone WinNext cap
+PASS respect lower WinNext cap
+PASS standalone DXVK cap
+WinNext 60 + DXVK 30, Vulkan Pacer off: hints limit=30
+PASS respect lower DXVK cap with Vulkan Pacer off
+PASS respect lower DXVK cap with Vulkan Pacer on
+PASS worker opens and releases one session
+PASS only the single fresh cycle from the subscribed display is submitted
+PASS worker stops reporting after empty sample
+PASS X11 reference does not keep the worker alive
+41 passed, 0 failed

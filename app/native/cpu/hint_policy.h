@@ -10,7 +10,6 @@ namespace guest {
 struct HintPolicy {
     Frame last{};
     int64_t lastAt{}, heldSince{}, started{};
-    unsigned idle{};
     double previous{}, baseline{}, low{}, high{};
     Identity probing{};
     Selection regular{};
@@ -32,7 +31,6 @@ struct HintPolicy {
         const auto dt = now - lastAt;
         const bool valid = lastAt && dt >= 250'000'000 && dt <= 2'000'000'000;
         const double fps = valid ? (f.frames - last.frames) * 1e9 / dt : 0;
-        idle = lastAt && f.frames == last.frames ? std::min(5u, idle + 1) : 0;
         last = f;
         lastAt = now;
         // A refresh divisor alone does not establish a game-imposed cap.

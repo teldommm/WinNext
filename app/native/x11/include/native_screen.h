@@ -11,6 +11,7 @@
 #include "core/protocol_object.h"
 #include "native_drawable.h"
 #include "renderer/pacer/pacer_state.h"
+#include "cpu/frame_events.h"
 
 namespace x11 {
 class ClientSession;
@@ -137,8 +138,8 @@ public:
     void SetHintsDxvkLimit(int limit) { hintsDxvkLimit.store(limit, std::memory_order_relaxed); }
     // A cap managed by DXVK itself is telemetry only. Never enable a second limiter.
     int HintsFpsLimit() const {
-        const int limit = producerLimit.load(std::memory_order_relaxed);
-        return limit > 0 ? limit : hintsDxvkLimit.load(std::memory_order_relaxed);
+        return vulkan_pacer::EffectiveLimit(producerLimit.load(std::memory_order_relaxed),
+                                             hintsDxvkLimit.load(std::memory_order_relaxed));
     }
     int GetProducerFpsLimit() const;
     void SetMagnifierZoom(float zoom);
@@ -178,6 +179,10 @@ public:
     std::atomic<u64> presentedCount{0};
     // Accessed only under DisplayRuntime::Lock; disabled HUD adds one branch per update.
     void SetHudEnabled(bool enabled) { hudEnabled = enabled; hudWindow = 0; hudFrames = 0; hudLastFrame = {}; }
+    void WatchFrames(int64_t display, const std::shared_ptr<guest::FrameEvents>& events) {
+        hintDisplay = display;
+        hintEvents = events;
+    }
     void HudFrame(u32 drawable);
     void StartupWindowUpdated(u32 window);
     void StartupDrawableUpdated(NativeDrawable* drawable);
@@ -190,6 +195,8 @@ private:
 public:
 private:
     void MutateDrawable(NativeDrawable*, const void*, void (*)(const void*));
+    int64_t hintDisplay{};
+    std::weak_ptr<guest::FrameEvents> hintEvents;
     bool hudEnabled{};
     u32 hudWindow{};
     u64 hudFrames{};
