@@ -81,24 +81,30 @@ class PresentPacer {
 public:
     PresentPacer() { mapping.Open(std::getenv("VULKAN_PACER_STATE")); }
 
-    int64_t Schedule(Device& device, VkQueue queue, const VkPresentInfoKHR& presentInfo) {
+    // Keep the deadline paired with the FPS value used to calculate it.
+    struct Deadline {
+        int64_t timeNs;
+        int limit;
+    };
+
+    Deadline Schedule(Device& device, VkQueue queue, const VkPresentInfoKHR& presentInfo) {
         auto* state = mapping.Get();
-        if (!state || presentInfo.swapchainCount == 0) return 0;
-        if (state->Limit() <= 0 && !activeSwapchain.load(std::memory_order_relaxed)) return 0;
+        if (!state || presentInfo.swapchainCount == 0) return {};
+        if (state->Limit() <= 0 && !activeSwapchain.load(std::memory_order_relaxed)) return {};
 
         std::lock_guard lock(mutex);
         const int limit = state->Limit();
         if (limit <= 0) {
             Clear();
-            return 0;
+            return {};
         }
 
         const int64_t now = NowNs();
         if (now - lastPresent >= LeaseMs * NanosecondsPerMillisecond) Clear();
         const auto* end = presentInfo.pSwapchains + presentInfo.swapchainCount;
         if (swapchain && (queue != activeQueue ||
-                std::find(presentInfo.pSwapchains, end, swapchain) == end)) return 0;
-        if (!state->Claim(pid, now / NanosecondsPerMillisecond)) return 0;
+                std::find(presentInfo.pSwapchains, end, swapchain) == end)) return {};
+        if (!state->Claim(pid, now / NanosecondsPerMillisecond)) return {};
 
         if (!swapchain) {
             activeDevice = device.handle;
@@ -119,15 +125,14 @@ public:
         // Leave the time-based limiter available on queues that cannot accept submits.
         PaceGpu(device, queue, std::clamp(nextFrame - NowNs(), int64_t{0},
                                          4 * NanosecondsPerMillisecond));
-        return nextFrame;
+        return {nextFrame, limit};
     }
 
-    void SleepUntil(int64_t deadline) const {
+    void SleepUntil(Deadline scheduled) const {
+        const auto [deadline, limit] = scheduled;
         if (deadline <= 0) return;
-        auto* state = mapping.Get();
+        const auto* state = mapping.Get();
         if (!state) return;
-        const int limit = state->Limit();
-        if (limit <= 0) return;
         constexpr int64_t SpinMarginNs = 500'000; // 0.5 ms spin tail avoids kernel timer oversleep jitter
         for (int64_t now = NowNs(); now < deadline && state->Limit() == limit; now = NowNs()) {
             const int64_t remaining = deadline - now;
@@ -340,9 +345,9 @@ VKAPI_ATTR VkResult VKAPI_CALL QueuePresent(VkQueue queue, const VkPresentInfoKH
     const VkResult result = context->present(queue, info);
     if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) {
         auto& pacer = Pacer();
-        const int64_t deadline = pacer.Schedule(*context, queue, *info);
+        const auto deadline = pacer.Schedule(*context, queue, *info);
         lifetime.unlock(); // Sleep only touches the shared FPS state.
-        if (deadline > 0) pacer.SleepUntil(deadline);
+        pacer.SleepUntil(deadline);
     }
     return result;
 }
