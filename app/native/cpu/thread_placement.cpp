@@ -66,6 +66,7 @@ void Controller::classify(Process& p) const {
         const bool mayInherit = !m.valid || m.inherited;
         m.inherited = false;
         if (!m.current) continue;
+        if (m.requested == base && m.current == base) m.clearOwner();
         if (m.foreign) {
             if (m.current == base) m.foreign = false;
             continue;
@@ -87,18 +88,30 @@ void Controller::apply(Process& p, Task& t, uint64_t want) {
     if (get(t.sample.id) != m.current) return;
     if (cancelPlacement && cancelPlacement->load()) return;
     int err = set(t.sample.id, want);
+    // A cpuset change can invalidate a sampled destination. Try the
+    // remaining fast CPUs, then release our pin if no split is possible.
+    if (err == -EINVAL && want != p.base) {
+        const auto alternate = m.selected ? topology.fastMask(p.base & ~want, 1) : 0;
+        want = alternate ? alternate : p.base;
+        if (m.requested == want || (!m.requested && m.current == want)) return;
+        if (get(t.sample.id) != m.current || (cancelPlacement && cancelPlacement->load())) return;
+        err = set(t.sample.id, want);
+    }
     if (err) {
-        if (err != -ESRCH && ++failures >= 24) disabled = true;
+        if (err != -EINVAL && err != -ESRCH && ++failures >= 24) disabled = true;
         return;
     }
     failures = 0;
     m.inherited = false;
-    if (want == p.base) m.requested = m.effective = 0;
-    else {
-        p.remember(want);
+    // Even a successful restore may have been clipped by the kernel.
+    // Keep that readback as the expected mask until the restriction lifts.
+    const auto actual = get(t.sample.id) & online;
+    if (want == p.base && (!actual || actual == want)) {
+        m.clearOwner();
+    } else {
         m.requested = want;
-        m.effective = get(t.sample.id) & online;
-        if (!m.effective) m.effective = want;
+        m.effective = actual ? actual : want;
+        p.remember(m.effective);
     }
 }
 
@@ -106,7 +119,8 @@ void Controller::placeThreads(double dt) {
     struct Candidate {
         Task* task{};
         TieOrder order;
-        uint64_t allowed{};
+        const Process* process{};
+        uint64_t preferred{};
     };
     std::array<Candidate, MaxHot> hot{};
     uint64_t processIndex = 0;
@@ -133,7 +147,7 @@ void Controller::placeThreads(double dt) {
         for (auto& [tid, t] : p.tasks) {
             const auto& m = t.place;
             if (!m.hot || m.foreign || m.foreignCount || !m.current) continue;
-            Candidate item{&t, {processIndex, t.sequence}, p.base};
+            Candidate item{&t, {processIndex, t.sequence}, &p};
             for (auto& slot : hot) {
                 if (!slot.task || item.task->place.average > slot.task->place.average ||
                     (item.task->place.average == slot.task->place.average && item.order.before(slot.order)))
@@ -145,21 +159,24 @@ void Controller::placeThreads(double dt) {
     for (auto& slot : hot) {
         if (!slot.task) break;
         slot.task->place.selected = true;
+        // Only competing first choices justify expanding the fast pool.
+        const auto local = std::count_if(hot.begin(), hot.end(), [&](const Candidate& other) {
+            return other.process == slot.process;
+        });
+        const auto base = slot.process->base;
+        slot.preferred = topology.fastMask(base, local);
+        if (!slot.preferred) slot.preferred = base;
     }
     for (auto& p : processes) {
         if (!p.sampled || !p.base) continue;
-        int hotCount = 0;
-        for (const auto& [tid, t] : p.tasks) hotCount += t.place.selected;
-        // The observed union may contain only our own pins. Plan from
-        // the guest baseline and count rivals sharing the same fast CPUs.
         const auto allowed = p.base;
-        const auto pool = allowed & (topology.prime | topology.performance);
+        uint64_t preferred = 0;
+        for (const auto& slot : hot)
+            if (slot.process == &p) preferred = slot.preferred;
         int demand = 0;
-        if (hotCount) {
-            for (const auto& slot : hot)
-                if (slot.task && (slot.allowed & pool)) ++demand;
-        }
-        const auto fast = topology.fastMask(allowed, std::max(hotCount, demand));
+        for (const auto& slot : hot)
+            if (slot.preferred & preferred) ++demand;
+        const auto fast = topology.fastMask(allowed, demand);
         auto others = p.base & ~fast;
         double factor = fast ? topology.exitScale(fast, allowed & ~fast) : 1;
         for (auto& [tid, t] : p.tasks) {
