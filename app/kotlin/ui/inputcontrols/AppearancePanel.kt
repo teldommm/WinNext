@@ -65,6 +65,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import ui.theme.shortWindow
+import androidx.compose.ui.unit.sp
 import app.resources.R
 import input.controls.ControlAppearance.Layer
 import ui.theme.DialogButtonTone
@@ -122,6 +124,8 @@ internal fun ColumnScope.AppearancePanelContent(
     onBack: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val short = shortWindow()
+    val gap = if (short) 4.dp else 8.dp
     val inherited = uiStr(if (entireProfile) R.string.ui_default else R.string.ui_color_from_profile)
     var advanced by remember { mutableStateOf(false) }
     val listScroll = rememberScrollState()
@@ -144,7 +148,8 @@ internal fun ColumnScope.AppearancePanelContent(
             Text(
                 displayedLayer?.title()
                     ?: uiStr(if (entireProfile) R.string.ui_profile_appearance else R.string.ui_appearance),
-                style = MaterialTheme.typography.titleMedium
+                style = if (short) MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp)
+                    else MaterialTheme.typography.titleMedium
             )
         }
         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
@@ -153,7 +158,7 @@ internal fun ColumnScope.AppearancePanelContent(
     }
 
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(top = if (short) 0.dp else 4.dp, bottom = gap),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -184,7 +189,7 @@ internal fun ColumnScope.AppearancePanelContent(
                     onApply = { if (layer == displayedLayer) onApplyColor(it) }
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                     idleLayers.filter { showSymbol || it != Layer.SYMBOL }.forEach {
                         AppearanceRow(it.title(), getColor(it), if (hasOverride(it)) null else inherited) {
                             if (layer == null) onEditLayer(it)
@@ -197,7 +202,7 @@ internal fun ColumnScope.AppearancePanelContent(
                     )
                 }
                 RevealSection(visible = advanced) {
-                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(top = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
                         val layers = if (showStick) pressedLayers + stickLayers else pressedLayers
                         layers.filter { showSymbol || it != Layer.PRESSED_SYMBOL }.forEach {
                             AppearanceRow(it.title(), getColor(it), if (hasOverride(it)) null else inherited) {

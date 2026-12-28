@@ -74,6 +74,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ui.theme.shortWindow
 import app.resources.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -388,17 +389,18 @@ private fun FileRow(
 
 @Composable
 private fun EntryDetails(entry: FileEntryUiModel) {
+    val short = shortWindow()
     val locale = Locale.getDefault()
     val prefix = if (entry.isDirectory) uiStr(R.string.ui_folder) else formatBinarySize(entry.sizeBytes, locale)
     val style = MaterialTheme.typography.bodySmall
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val details = remember(entry.lastModified, prefix, locale, style, measurer, constraints.maxWidth) {
+        val details = remember(entry.lastModified, prefix, locale, style, measurer, constraints.maxWidth, short) {
             fun fits(text: String) = measurer.measure(text, style = style, softWrap = false).size.width <= constraints.maxWidth
             fun date(pattern: String) = SimpleDateFormat(pattern, locale).format(Date(entry.lastModified))
             if (entry.lastModified <= 0) prefix else {
-                val full = "$prefix  •  " + date("MMM d, yyyy  h:mm a")
-                if (fits(full)) full else {
+                val full = if (short) null else "$prefix  •  " + date("MMM d, yyyy  h:mm a")
+                if (full != null && fits(full)) full else {
                     val compact = date("dd.MM.yyyy HH:mm")
                     val combined = "$prefix  •  $compact"
                     if (entry.isDirectory && !fits(combined)) compact else combined

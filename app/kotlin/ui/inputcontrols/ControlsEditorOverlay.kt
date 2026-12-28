@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.theme.shortWindow
 import androidx.compose.ui.unit.sp
 import app.resources.R
 import input.controls.ControlAppearance.Layer
@@ -204,11 +205,14 @@ class ControlsEditorOverlay(
                                 transitionSpec = { editorPageTransition(forward = targetState != Pane.ELEMENT) },
                                 label = "controls editor panel"
                             ) { displayedPane ->
+                                val compactAppearance = displayedPane != Pane.ELEMENT && shortWindow()
                                 Column(
                                     Modifier
                                         .width((LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceIn(1.dp, 340.dp))
                                         .heightIn(max = maxHeight)
-                                        .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 12.dp)
+                                        .padding(start = 16.dp, end = 10.dp,
+                                            top = if (compactAppearance) 4.dp else 10.dp,
+                                            bottom = if (compactAppearance) 6.dp else 12.dp)
                                 ) {
                                     when (displayedPane) {
                                         Pane.ELEMENT -> panelModel.value?.let { model ->

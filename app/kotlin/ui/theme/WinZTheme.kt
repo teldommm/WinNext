@@ -431,7 +431,7 @@ private val AppTypography = Typography(
 )
 
 // Keep body text and the system font scale. Reduce the space reserved for headings.
-private val PhoneTypography = AppTypography.copy(
+private val CompactTypography = AppTypography.copy(
     headlineLarge = AppTypography.headlineLarge.copy(fontSize = 29.sp, lineHeight = 35.sp),
     headlineMedium = AppTypography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 30.sp),
     headlineSmall = AppTypography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 27.sp),
@@ -462,7 +462,7 @@ private val AppShapes = Shapes(
 
 @Composable
 private fun ThemedContent(colors: ColorScheme, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = if (narrowWindow() || shortWindow()) PhoneTypography else AppTypography, shapes = AppShapes) {
+    MaterialTheme(colorScheme = colors, typography = if (narrowWindow() || shortWindow()) CompactTypography else AppTypography, shapes = AppShapes) {
         // Android ripples are drawn outside the Compose animation clock.
         val ripple = if (ThemeManager.reducedMotion) null else LocalRippleConfiguration.current
         CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
