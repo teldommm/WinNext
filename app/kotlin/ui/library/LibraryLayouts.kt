@@ -169,6 +169,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
             ),
             selected = filter,
             style = TabStyle.SpacedUnderline,
+            expandTabs = false,
             labelStyle = MaterialTheme.typography.titleSmall.copy(fontSize = if (narrowWindow()) 14.sp else 16.sp),
             modifier = Modifier.padding(bottom = rowDp(8, 2))
         ) { next ->

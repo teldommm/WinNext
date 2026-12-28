@@ -41,6 +41,7 @@ internal fun <T : Any> SelectionTabs(
     compact: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     labelStyle: TextStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+    expandTabs: Boolean = true,
     onSelect: (T) -> Unit
 ) {
     if (style == TabStyle.Sidebar) {
@@ -61,6 +62,7 @@ internal fun <T : Any> SelectionTabs(
     AdaptiveTabRow(
         tabs.map { it.key }, selected, tabs.map { it.label }, labelStyle, modifier.padding(contentPadding),
         padding = tabPadding(style, compact),
+        expandTabs = expandTabs,
         extraWidth = { index ->
             val tab = tabs[index]
             val count = tab.count?.let {

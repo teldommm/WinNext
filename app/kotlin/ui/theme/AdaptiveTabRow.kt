@@ -47,6 +47,7 @@ internal fun AdaptiveTabRow(
     padding: Dp = 12.dp,
     minimum: Dp = 48.dp,
     extraWidth: (Int) -> Dp = { 0.dp },
+    expandTabs: Boolean = true,
     cell: @Composable (Int, Modifier, SlidingPillState) -> Unit
 ) {
     if (keys.isEmpty()) return
@@ -56,10 +57,11 @@ internal fun AdaptiveTabRow(
     val density = LocalDensity.current
     val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val widths = tabWidths(constraints.maxWidth, labels.mapIndexed { index, text ->
+        val minimums = labels.mapIndexed { index, text ->
             val label = measurer.measure(text, bold, softWrap = false, maxLines = 1).size.width
             with(density) { maxOf(minimum.roundToPx(), label + padding.roundToPx() * 2 + extraWidth(index).roundToPx() + 2) }
-        })
+        }
+        val widths = if (expandTabs) tabWidths(constraints.maxWidth, minimums) else minimums
         val index = keys.indexOf(selected)
         val viewport = scroll.viewportSize
         // Do not observe the scroll offset as an effect key. A manual swipe stays where it ends.
