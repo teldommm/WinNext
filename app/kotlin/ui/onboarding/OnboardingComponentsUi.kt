@@ -564,7 +564,6 @@ private fun CoreComponentCard(
         Box(Modifier.padding(horizontal = 13.dp, vertical = rowDp(13, 7))) {
             val status = when {
                 busy -> uiStr(R.string.ui_working)
-                installed && inUse -> uiStr(R.string.ui_bundled_installed_in_use)
                 installed -> uiStr(R.string.ui_bundled_installed)
                 !ready.value -> uiStr(R.string.ui_bundled_installing, progress.value)
                 else -> uiStr(R.string.ui_bundled_not_installed)
@@ -572,7 +571,7 @@ private fun CoreComponentCard(
             ComponentRow(bundledRuntimeName, status) { compact ->
                 when {
                     busy || (!ready.value && !installed) -> WinZSpinner(24.dp, 3.dp)
-                    installed && inUse -> Unit
+                    installed && inUse -> ComponentStatusButton(compact, uiStr(R.string.ui_in_use))
                     installed -> ComponentAction(compact, uiStr(R.string.ui_delete), !locked, remove = true, onClick = onRemove)
                     else -> ComponentAction(compact, uiStr(R.string.install), !locked, showIcon = true, onClick = onInstall)
                 }
@@ -600,6 +599,18 @@ private fun ComponentRow(
             }
             action(compact)
         }
+    }
+}
+
+@Composable
+private fun ComponentStatusButton(compact: Boolean, label: String) {
+    Button(
+        onClick = {},
+        enabled = false,
+        contentPadding = if (compact) PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            else ButtonDefaults.ContentPadding
+    ) {
+        Text(label, style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -656,8 +667,7 @@ private fun ComponentCard(
                 busy && installingProgress >= 0 ->
                     uiStr(R.string.ui_install_progress, installingLabel ?: uiStr(R.string.ui_installing), installingProgress)
                 busy -> installingLabel ?: uiStr(R.string.ui_working)
-                item.inUse -> uiStr(R.string.ui_in_use_2, item.type)
-                item.installed && !item.removable -> uiStr(R.string.ui_builtin_component, item.type)
+                item.installed && !item.removable && item.inUse -> uiStr(R.string.ui_in_use_2, item.type)
                 else -> item.type
             }
             ComponentRow(item.name, status) { compact ->
@@ -666,10 +676,11 @@ private fun ComponentCard(
                     !item.installed -> ComponentAction(compact, uiStr(R.string.ui_download_2), !locked) {
                         cb.onInstall(item.id)
                     }
-                    item.removable && !item.inUse -> ComponentAction(compact, uiStr(R.string.ui_delete), !locked, remove = true) {
+                    !item.removable -> ComponentStatusButton(compact, uiStr(R.string.ui_built_in))
+                    item.inUse -> ComponentStatusButton(compact, uiStr(R.string.ui_in_use))
+                    else -> ComponentAction(compact, uiStr(R.string.ui_delete), !locked, remove = true) {
                         cb.onRemove(item.id)
                     }
-                    else -> Unit
                 }
             }
             if (busy) {
