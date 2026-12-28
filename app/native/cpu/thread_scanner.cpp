@@ -89,7 +89,6 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
             // set. Never replace a guest mask with its truncated low bits.
             if (mask & ~online) p.sampled = false;
             t.place.current = mask & online;
-            visible |= t.place.current;
         }
         if (p.top) {
             if (t.hintEpoch && t.hintEpoch + 1 == hintEpoch && dt > 0 && s.ticks >= t.hintTicks) {
@@ -105,6 +104,32 @@ void Controller::sampleTasks(int dir, Process& p, double dt) {
         }
     }
     std::erase_if(p.tasks, [](const auto& pair) { return !pair.second.seen; });
+}
+
+// Called on the worker after cancellation. Only undo our own writes
+// while both the process and thread identities still match.
+void Controller::restorePlacement() {
+    lastPlace = 0;
+    refresh = true;
+    File procDir(AT_FDCWD, root, O_DIRECTORY);
+    for (auto& p : processes) {
+        if (!p.base) continue;
+        const bool live = procDir.fd >= 0 && ProcessRuntime::current(procDir.fd, p.sample);
+        for (auto& [tid, t] : p.tasks) {
+            auto& m = t.place;
+            if (live && m.requested && !m.foreign && !m.foreignCount) {
+                char path[64], buf[2048];
+                std::snprintf(path, sizeof(path), "%d/task/%d/stat", p.sample.id, tid);
+                Sample now;
+                if (readFile(procDir.fd, path, buf) > 0 && parseStat(buf, now) &&
+                    static_cast<const Identity&>(now) == t.sample && get(tid) == m.effective)
+                    set(tid, p.base);
+            }
+            m = {};
+        }
+        p.base = 0;
+        p.history = {};
+    }
 }
 
 void Controller::scan(bool placement, bool hints, int64_t now, uint32_t preferredPid) {
@@ -147,7 +172,6 @@ void Controller::scan(bool placement, bool hints, int64_t now, uint32_t preferre
     }
     double dt = (now - lastHint) / 1e9;
     if (hints) lastHint = now;
-    visible = 0;
     for (auto& p : processes) {
         p.sampled = place && p.managed;
         if (p.sampled || p.top) sampleTasks(fd, p, dt);

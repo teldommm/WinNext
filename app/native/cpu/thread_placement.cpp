@@ -4,11 +4,6 @@
 #include <utility>
 
 namespace guest {
-uint64_t Controller::visibleMask(uint64_t mask) const {
-    auto v = mask & visible;
-    return v ? v : mask;
-}
-
 void Process::remember(uint64_t mask) {
     for (auto& previous : history) {
         auto old = std::exchange(previous, mask);
@@ -35,11 +30,11 @@ void Controller::classify(Process& p) const {
         return;
     }
     const auto ours = [&](uint64_t mask) {
-        for (auto entry : p.history) if (visibleMask(entry) == mask) return true;
+        for (auto entry : p.history) if (entry == mask) return true;
         return false;
     };
-    uint64_t base = visibleMask(p.base), candidate = 0;
-    unsigned votes = 0, known = 0, count = 0, unmoved = 0;
+    uint64_t base = p.base, candidate = 0;
+    unsigned votes = 0, known = 0, count = 0;
     for (auto& [tid, t] : p.tasks) {
         auto mask = t.place.current;
         if (!mask) continue;
@@ -48,36 +43,36 @@ void Controller::classify(Process& p) const {
         if (candidate == mask) ++votes;
         else --votes;
     }
-    bool strong = false, inherited = false;
+    // A burst of children can inherit our mask. Require evidence of a
+    // change on an existing, managed thread before replacing the baseline.
+    bool changed = false;
     for (auto& [tid, t] : p.tasks) {
         const auto& m = t.place;
         if (!candidate || m.current != candidate) continue;
         ++count;
-        if (m.requested) strong |= candidate != visibleMask(m.effective);
-        else {
-            ++unmoved;
-            if (candidate != base) {
-                if (ours(candidate)) inherited = true;
-                else strong = true;
-            }
-        }
+        if (m.valid && !m.foreign && !m.inherited &&
+            candidate != (m.requested ? m.effective : base)) changed = true;
     }
-    if (count * 2 > known && (strong || (inherited && unmoved * 2 > known))) {
-        p.base = candidate;
-        for (auto& [tid, t] : p.tasks) t.place.clearOwner();
-        return;
+    if (count * 2 > known && changed) {
+        if (candidate != base) p.history = {};
+        p.base = base = candidate;
+        for (auto& [tid, t] : p.tasks) {
+            auto& m = t.place;
+            if (m.current == candidate) m.clearOwner();
+        }
     }
     for (auto& [tid, t] : p.tasks) {
         auto& m = t.place;
+        const bool mayInherit = !m.valid || m.inherited;
         m.inherited = false;
         if (!m.current) continue;
         if (m.foreign) {
             if (m.current == base) m.foreign = false;
             continue;
         }
-        auto expected = m.requested ? visibleMask(m.effective) : base;
+        auto expected = m.requested ? m.effective : base;
         if (m.current == expected) m.foreignCount = 0;
-        else if (!m.requested && ours(m.current)) {
+        else if (mayInherit && !m.requested && ours(m.current)) {
             m.inherited = true;
             m.foreignCount = 0;
         } else if (++m.foreignCount >= 2) {
@@ -89,6 +84,7 @@ void Controller::classify(Process& p) const {
 
 void Controller::apply(Process& p, Task& t, uint64_t want) {
     auto& m = t.place;
+    if (get(t.sample.id) != m.current) return;
     if (cancelPlacement && cancelPlacement->load()) return;
     int err = set(t.sample.id, want);
     if (err) {
@@ -107,23 +103,23 @@ void Controller::apply(Process& p, Task& t, uint64_t want) {
 }
 
 void Controller::placeThreads(double dt) {
-    bool ran = false;
     struct Candidate {
         Task* task{};
         TieOrder order;
+        uint64_t allowed{};
     };
     std::array<Candidate, MaxHot> hot{};
     uint64_t processIndex = 0;
     for (auto& p : processes) {
         ++processIndex;
         if (!p.sampled) continue;
+        classify(p);
         for (auto& [tid, t] : p.tasks) {
             auto& m = t.place;
             m.selected = false;
             if (!m.valid) m.scale = 1;
             else if (dt >= 0.2) {
                 auto delta = t.sample.ticks > m.ticks ? t.sample.ticks - m.ticks : 0;
-                ran |= delta != 0;
                 double inst = delta / hz / dt * m.scale;
                 m.average = (m.average + inst) * 0.5;
                 m.warm = inst >= 0.45 ? m.warm + 1 : 0;
@@ -134,11 +130,10 @@ void Controller::placeThreads(double dt) {
             m.ticks = t.sample.ticks;
             m.valid = true;
         }
-        classify(p);
         for (auto& [tid, t] : p.tasks) {
             const auto& m = t.place;
             if (!m.hot || m.foreign || m.foreignCount || !m.current) continue;
-            Candidate item{&t, {processIndex, t.sequence}};
+            Candidate item{&t, {processIndex, t.sequence}, p.base};
             for (auto& slot : hot) {
                 if (!slot.task || item.task->place.average > slot.task->place.average ||
                     (item.task->place.average == slot.task->place.average && item.order.before(slot.order)))
@@ -147,7 +142,6 @@ void Controller::placeThreads(double dt) {
             }
         }
     }
-    if (!ran) return;
     for (auto& slot : hot) {
         if (!slot.task) break;
         slot.task->place.selected = true;
@@ -156,8 +150,16 @@ void Controller::placeThreads(double dt) {
         if (!p.sampled || !p.base) continue;
         int hotCount = 0;
         for (const auto& [tid, t] : p.tasks) hotCount += t.place.selected;
-        const auto allowed = p.base & visible;
-        const auto fast = topology.fastMask(allowed, hotCount);
+        // The observed union may contain only our own pins. Plan from
+        // the guest baseline and count rivals sharing the same fast CPUs.
+        const auto allowed = p.base;
+        const auto pool = allowed & (topology.prime | topology.performance);
+        int demand = 0;
+        if (hotCount) {
+            for (const auto& slot : hot)
+                if (slot.task && (slot.allowed & pool)) ++demand;
+        }
+        const auto fast = topology.fastMask(allowed, std::max(hotCount, demand));
         auto others = p.base & ~fast;
         double factor = fast ? topology.exitScale(fast, allowed & ~fast) : 1;
         for (auto& [tid, t] : p.tasks) {

@@ -67,13 +67,14 @@ struct Controller {
     Controller(const Controller&) = delete;
     Controller& operator=(const Controller&) = delete;
     void scan(bool placement, bool hints, int64_t now, uint32_t preferredPid = 0);
+    void restorePlacement();
     void resetHints();
     HintChoice select(bool holdingPace, const Selection& active, Identity probing, int64_t now);
 
     std::list<Process> processes;
     CpuTopology topology;
     int cpus{};
-    uint64_t online{}, visible{}, hintEpoch{}, placeEpoch{};
+    uint64_t online{}, hintEpoch{}, placeEpoch{};
     int64_t lastHint{}, lastPlace{};
     double hz{};
     unsigned failures{};
@@ -89,7 +90,6 @@ private:
     void sampleTasks(int dir, Process& process, double dt);
     void placeThreads(double dt);
     void classify(Process& process) const;
-    uint64_t visibleMask(uint64_t mask) const;
     void apply(Process& process, Task& task, uint64_t mask);
 };
 

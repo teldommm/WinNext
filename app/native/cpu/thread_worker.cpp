@@ -230,7 +230,12 @@ void GuestWorker::run() {
         const auto now = nowNs();
         if (placementEpoch != placementEpoch_) {
             placementEpoch = placementEpoch_;
-            controller.lastPlace = 0;
+            if (controller.lastPlace) {
+                lock.unlock();
+                controller.restorePlacement();
+                lock.lock();
+                if (quit_ || placementEpoch != placementEpoch_) continue;
+            }
             placeAt = placement_ && !controller.disabled ? now + 2 * Second : Idle;
         }
         // Generation changes catch stop/start pairs coalesced during a slow scan.
@@ -284,7 +289,10 @@ void GuestWorker::run() {
         controller.scan(place, hint, sampled, frame ? frame->pid : 0);
         if (hint) hints.sampleAt = sampled + ScanInterval;
         if (place) placeAt = std::max(placeAt + 2 * Second, sampled + Second);
-        if (controller.disabled) placeAt = Idle;
+        if (controller.disabled) {
+            placeAt = Idle;
+            if (controller.lastPlace) controller.restorePlacement();
+        }
         lock.lock();
         if (hint && !quit_ && hintsEpoch == hintsEpoch_) {
             bool limited = limited_ || !frame;
@@ -293,6 +301,8 @@ void GuestWorker::run() {
             lock.lock();
         }
     }
+    lock.unlock();
+    if (controller.lastPlace) controller.restorePlacement();
 }
 
 void GuestWorker::placement(bool enabled) {
