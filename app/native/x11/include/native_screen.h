@@ -179,9 +179,9 @@ public:
     std::atomic<u64> presentedCount{0};
     // Accessed only under DisplayRuntime::Lock; disabled HUD adds one branch per update.
     void SetHudEnabled(bool enabled) { hudEnabled = enabled; hudWindow = 0; hudFrames = 0; hudLastFrame = {}; }
-    void WatchFrames(int64_t display, const std::shared_ptr<guest::FrameEvents>& events) {
-        hintDisplay = display;
-        hintEvents = events;
+    guest::FrameCycle HudCycle() const {
+        return {hudWindow, RefreshRate(), HintsFpsLimit(),
+                hudFrames >= 2 ? hudPreviousFrame : hudLastFrame, hudLastFrame};
     }
     void HudFrame(u32 drawable);
     void StartupWindowUpdated(u32 window);
@@ -195,12 +195,10 @@ private:
 public:
 private:
     void MutateDrawable(NativeDrawable*, const void*, void (*)(const void*));
-    int64_t hintDisplay{};
-    std::weak_ptr<guest::FrameEvents> hintEvents;
     bool hudEnabled{};
     u32 hudWindow{};
     u64 hudFrames{};
-    std::chrono::steady_clock::time_point hudLastFrame{};
+    std::chrono::steady_clock::time_point hudPreviousFrame{}, hudLastFrame{};
     s32 hudEngineAtom{-1}, hudGpuAtom{-1};
     u32 hudAtomCount{};
     // Keep the index with the pending scene. In-flight frames retain their images

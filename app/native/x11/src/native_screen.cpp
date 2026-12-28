@@ -512,10 +512,7 @@ void NativeScreen::HudFrame(u32 id) {
         }
     }
     if (hudWindow != anchor->id) { hudWindow = anchor->id; hudFrames = 0; hudLastFrame = {}; }
-    if (hudFrames) {
-        if (auto events = hintEvents.lock())
-            events->publish(hintDisplay, {hudWindow, RefreshRate(), HintsFpsLimit(), hudLastFrame, now});
-    }
+    hudPreviousFrame = hudLastFrame;
     ++hudFrames;
     hudLastFrame = now;
 }

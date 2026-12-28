@@ -3,7 +3,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
+#include <mutex>
 #include <optional>
 #include "frame_events.h"
 #include "platform/joined_thread.h"
@@ -19,7 +19,8 @@ struct Frame {
 };
 
 // Implemented next to the X11 session registry. No server reference escapes.
-std::optional<Frame> readFrame(int64_t display, const std::shared_ptr<FrameEvents>& events);
+std::optional<Frame> readFrame(int64_t display);
+std::optional<FrameCycle> readCycle(int64_t display);
 
 // One worker per guest. UI calls publish commands without waiting for X11,
 // procfs or ADPF. A separate cleanup thread owns the final join.
@@ -39,7 +40,8 @@ private:
     static void* entry(void* arg) noexcept;
     const int cpus_;
     const platform::AdpfApi api_;
-    const std::shared_ptr<FrameEvents> events_ = std::make_shared<FrameEvents>();
+    std::mutex mutex_;
+    pthread_cond_t wake_{};
     platform::JoinedThread thread_;
     std::atomic_bool cancelPlacement_{false};
     bool quit_{}, placement_{}, limited_{};

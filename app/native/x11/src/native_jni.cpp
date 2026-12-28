@@ -282,13 +282,19 @@ static x11::WindowNode* mappedHudWindow(x11::DisplayRuntime& server) {
     return window;
 }
 
-std::optional<guest::Frame> guest::readFrame(
-        int64_t display, const std::shared_ptr<guest::FrameEvents>& events) {
+// Frequent reads skip the process and window property lookup used for ranking.
+std::optional<guest::FrameCycle> guest::readCycle(int64_t display) {
+    auto server = session(display);
+    if (!server) return std::nullopt;
+    auto lock = server->Lock();
+    return server->GetScreen().HudCycle();
+}
+
+std::optional<guest::Frame> guest::readFrame(int64_t display) {
     auto server = session(display);
     if (!server) return std::nullopt;
     auto lock = server->Lock();
     auto& screen = server->GetScreen();
-    screen.WatchFrames(display, events);
     auto* window = mappedHudWindow(*server);
     uint32_t pid{};
     const auto atom = server->Atoms().Find("_NET_WM_PID");

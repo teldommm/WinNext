@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -25,8 +26,13 @@ constexpr int64_t ScanInterval = 900'000'000;
 constexpr float ThermalCutoff = 0.95f;
 
 int64_t nowNs() {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(
-        FrameClock::now().time_since_epoch()).count();
+    timespec ts{};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * Second + ts.tv_nsec;
+}
+
+void check(int error) {
+    if (error) throw std::system_error(error, std::generic_category());
 }
 
 class GuestHints {
@@ -36,7 +42,7 @@ class GuestHints {
     Selection active{};
     HintPolicy policy;
     HintGpu gpu;
-    int64_t target{}, nextThermal{};
+    int64_t target{}, nextThermal{}, interval{};
     FrameClock::time_point lastEnd{};
     float heat{};
     unsigned failures{};
@@ -70,6 +76,9 @@ class GuestHints {
             if (!manager) return false;
             session.reset(api.create(manager, tids.data(), count, desired));
             if (!session) return false;
+            const auto rate = api.preferredRate ? api.preferredRate(manager) : 0;
+            interval = std::clamp<int64_t>(rate > 0 ? rate : 45'000'000, 30'000'000, 60'000'000);
+            reportAt = nowNs() + interval;
             target = desired;
             lastEnd = FrameClock::now();
         }
@@ -78,12 +87,13 @@ class GuestHints {
     }
 
 public:
-    bool listening() const { return bool(session); }
+    int64_t reportAt{Idle};
     int64_t sampleAt{Idle};
     explicit GuestHints(const AdpfApi& functions) : api(functions), session(nullptr, api.close),
         thermal(nullptr, api.releaseThermal) {}
 
     void close() {
+        reportAt = Idle;
         session.reset();
         active = {};
     }
@@ -111,6 +121,7 @@ public:
 
     void report(const FrameCycle& cycle) {
         if (!session) return;
+        reportAt = nowNs() + interval;
         if (cycle.window != policy.last.window || cycle.limit != policy.last.limit ||
             cycle.refresh != policy.last.refresh) {
             close();
@@ -167,12 +178,23 @@ public:
 } // namespace
 
 GuestWorker::GuestWorker(int cpus, const AdpfApi& api) : cpus_(cpus), api_(api) {
-    if (int err = thread_.start(entry, this)) throw std::system_error(err, std::generic_category());
+    pthread_condattr_t attr;
+    check(pthread_condattr_init(&attr));
+    int err = pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+    if (!err) err = pthread_cond_init(&wake_, &attr);
+    pthread_condattr_destroy(&attr);
+    check(err);
+    err = thread_.start(entry, this);
+    if (err) {
+        pthread_cond_destroy(&wake_);
+        check(err);
+    }
 }
 
 GuestWorker::~GuestWorker() {
     stop();
     thread_.join();
+    pthread_cond_destroy(&wake_);
 }
 
 void* GuestWorker::entry(void* arg) noexcept {
@@ -196,7 +218,7 @@ void GuestWorker::run() {
     GuestHints hints(api_);
     int64_t placeAt = Idle;
     uint64_t placementEpoch = 0, hintsEpoch = 0;
-    std::unique_lock lock(events_->mutex);
+    std::unique_lock lock(mutex_);
     while (!quit_) {
         const auto now = nowNs();
         if (placementEpoch != placementEpoch_) {
@@ -212,8 +234,6 @@ void GuestWorker::run() {
         // Generation changes catch stop/start pairs coalesced during a slow scan.
         if (hintsEpoch != hintsEpoch_) {
             hintsEpoch = hintsEpoch_;
-            events_->listening = 0;
-            events_->pending.reset();
             hints.sampleAt = display_ ? now : Idle;
             lock.unlock();
             controller.resetHints();
@@ -221,9 +241,7 @@ void GuestWorker::run() {
             lock.lock();
             continue;
         }
-        if (limited_ && hints.listening()) {
-            events_->listening = 0;
-            events_->pending.reset();
+        if (limited_ && hints.reportAt != Idle) {
             lock.unlock();
             hints.suspend();
             lock.lock();
@@ -234,27 +252,34 @@ void GuestWorker::run() {
         const bool share = hints.sampleAt != Idle && placeAt != Idle &&
             std::abs(placeAt - hints.sampleAt) <= ScanInterval / 2;
         const auto scanAt = share ? hints.sampleAt : std::min(placeAt, hints.sampleAt);
-        events_->listening = hints.listening() ? display_ : 0;
-        if (!events_->listening) events_->pending.reset();
-        if (scanAt > now) {
-            if (events_->pending) {
-                const auto cycle = *events_->pending;
-                events_->pending.reset();
-                lock.unlock();
-                hints.report(cycle);
-                lock.lock();
-            } else if (scanAt == Idle) {
-                events_->wake.wait(lock);
-            } else {
-                events_->wake.wait_until(lock, FrameClock::time_point(std::chrono::nanoseconds(scanAt)));
-            }
+        const auto due = std::min(scanAt, hints.reportAt);
+        if (due == Idle) {
+            check(pthread_cond_wait(&wake_, mutex_.native_handle()));
+            continue;
+        }
+        if (due > now) {
+            timespec until{static_cast<time_t>(due / Second), static_cast<long>(due % Second)};
+            const int err = pthread_cond_timedwait(&wake_, mutex_.native_handle(), &until);
+            if (err != ETIMEDOUT) check(err);
+            continue;
+        }
+        if (hints.reportAt < scanAt) {
+            const auto display = display_;
+            lock.unlock();
+            const auto cycle = readCycle(display);
+            lock.lock();
+            if (quit_ || limited_ || hintsEpoch != hintsEpoch_) continue;
+            lock.unlock();
+            if (cycle) hints.report(*cycle);
+            else hints.suspend();
+            lock.lock();
             continue;
         }
         bool place = share || now >= placeAt, hint = now >= hints.sampleAt;
         if (place) cancelPlacement_.store(false);
         const auto display = display_;
         lock.unlock();
-        const auto frame = hint ? readFrame(display, events_) : std::nullopt;
+        const auto frame = hint ? readFrame(display) : std::nullopt;
         lock.lock();
         if (quit_ || hintsEpoch != hintsEpoch_ || placementEpoch != placementEpoch_) continue;
         lock.unlock();
@@ -280,33 +305,33 @@ void GuestWorker::run() {
 }
 
 void GuestWorker::placement(bool enabled) {
-    std::lock_guard lock(events_->mutex);
+    std::lock_guard lock(mutex_);
     if (placement_ == enabled) return;
     placement_ = enabled;
     if (!enabled) cancelPlacement_.store(true);
     ++placementEpoch_;
-    events_->wake.notify_one();
+    pthread_cond_signal(&wake_);
 }
 
 void GuestWorker::hints(int64_t display, bool limited) {
-    std::lock_guard lock(events_->mutex);
+    std::lock_guard lock(mutex_);
     display_ = display;
     limited_ = limited;
     ++hintsEpoch_;
-    events_->wake.notify_one();
+    pthread_cond_signal(&wake_);
 }
 
 void GuestWorker::power(bool limited) {
-    std::lock_guard lock(events_->mutex);
+    std::lock_guard lock(mutex_);
     if (limited_ == limited) return;
     limited_ = limited;
-    events_->wake.notify_one();
+    pthread_cond_signal(&wake_);
 }
 
 void GuestWorker::stop() {
-    std::lock_guard lock(events_->mutex);
+    std::lock_guard lock(mutex_);
     quit_ = true;
     cancelPlacement_.store(true);
-    events_->wake.notify_one();
+    pthread_cond_signal(&wake_);
 }
 } // namespace guest
