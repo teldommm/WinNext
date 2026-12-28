@@ -35,15 +35,15 @@ PerfHint::Work PerfHint::beginWork() {
     if (!enabled.load(std::memory_order_relaxed)) return {};
     std::lock_guard<std::mutex> lock(mutex);
     if (!enabled.load(std::memory_order_relaxed) || !resolveApi()) return {};
-    if (retryAt != std::chrono::steady_clock::time_point{} &&
-        std::chrono::steady_clock::now() < retryAt) return {};
-    return Work(std::chrono::steady_clock::now());
+    const auto now = Work::Clock::now();
+    if (now < retryAt) return {};
+    return {.enabled = true, .start = now};
 }
 
 void PerfHint::reportWork(Work& work, int64_t targetNs) {
-    if (work.state == Work::State::Disabled) return;
+    if (!work.enabled) return;
     work.pause();
-    work.state = Work::State::Disabled;
+    work.enabled = false;
     const auto workNs = std::chrono::duration_cast<std::chrono::nanoseconds>(work.elapsed).count();
     if (workNs <= 0 || targetNs <= 0) return;
 

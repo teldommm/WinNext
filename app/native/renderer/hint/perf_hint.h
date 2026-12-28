@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include "platform/adpf_api.h"
 
 namespace renderer {
@@ -18,28 +19,21 @@ public:
 
     // One sample per renderFrame. Count scheduling delays during CPU work,
     // but pause across explicit GPU and presentation waits.
-    class Work {
-    public:
+    struct Work {
+        using Clock = std::chrono::steady_clock;
+        bool enabled = false;
+        std::optional<Clock::time_point> start;
+        Clock::duration elapsed{};
+
         void pause() {
-            if (state != State::Running) return;
-            elapsed += Clock::now() - start;
-            state = State::Paused;
-        }
-        void resume() {
-            if (state != State::Paused) return;
-            start = Clock::now();
-            state = State::Running;
+            if (!start) return;
+            elapsed += Clock::now() - *start;
+            start.reset();
         }
 
-    private:
-        friend class PerfHint;
-        using Clock = std::chrono::steady_clock;
-        enum class State { Disabled, Paused, Running };
-        Work() = default;
-        explicit Work(Clock::time_point now) : state(State::Running), start(now) {}
-        State state = State::Disabled;
-        Clock::time_point start{};
-        Clock::duration elapsed{};
+        void resume() {
+            if (enabled && !start) start = Clock::now();
+        }
     };
 
     Work beginWork();
