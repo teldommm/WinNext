@@ -2,7 +2,6 @@ package ui.components
 
 import ui.theme.keepInViewWhen
 import ui.theme.shortWindow
-import androidx.compose.ui.platform.LocalDensity
 
 import ui.theme.rowDp
 import androidx.compose.foundation.BorderStroke
@@ -59,10 +58,14 @@ import ui.theme.sidebarCardFillColor
 private fun compactSidebar() = LocalIngameSidebar.current && shortWindow()
 
 internal object SidebarDimens {
-    val CardGap @Composable get() = if (compactSidebar()) 4.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
-    val TitleGap @Composable get() = if (compactSidebar()) 4.dp else 14.dp         // gap under the panel title
-    val CardPaddingH @Composable get() = if (shortWindow()) 9.dp else 14.dp
-    val CardPaddingV @Composable get() = if (compactSidebar()) 4.dp else rowDp(7, 3)
+    val CardGap @Composable get() = if (compactSidebar()) 7.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
+    val TitleGap @Composable get() = if (compactSidebar()) 10.dp else 14.dp         // gap under the panel title
+    val CardPaddingH @Composable get() = when {
+        compactSidebar() -> 12.dp
+        shortWindow() -> 9.dp
+        else -> 14.dp
+    }
+    val CardPaddingV @Composable get() = if (compactSidebar()) 8.dp else rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
     val InlineRowHeight = 44.dp     // toggle rows inside a PanelCard
     val FieldHeight = 44.dp
@@ -266,30 +269,19 @@ internal fun SidebarSlider(
     onValueChangeFinished: (() -> Unit)? = null
 ) {
     val accent = controlAccentColor()
-    if (compactSidebar() && LocalDensity.current.fontScale <= 1.3f) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                SidebarCaption(label)
-                Text(valueText, style = SidebarText.value(), color = accent)
-            }
-            Slider(value = value, onValueChange = onValueChange, modifier = Modifier.weight(1.3f),
-                onValueChangeFinished = onValueChangeFinished, valueRange = valueRange,
-                colors = accentSliderColors())
-        }
-        return
-    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(end = if (compactSidebar()) 8.dp else 0.dp),
             style = SidebarText.value(),
             color = if (LocalIngameSidebar.current) MaterialTheme.colorScheme.onSurface else accent,
-            maxLines = 1,
+            maxLines = if (compactSidebar()) 2 else 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(text = valueText, style = SidebarText.value(), color = accent)
     }
     Slider(
+        modifier = Modifier.fillMaxWidth(),
         value = value,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
