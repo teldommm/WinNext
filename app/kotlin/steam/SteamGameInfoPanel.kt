@@ -58,7 +58,7 @@ private fun SteamDetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().heightIn(min = rowDp(34, 28)).padding(vertical = rowDp(6, 3)),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
     HorizontalDivider(color = dividerColor())
 }

@@ -55,7 +55,6 @@ import ui.theme.WinZSpinner
 import ui.theme.controlAccentColor
 import ui.theme.dividerColor
 import ui.theme.hairlineColor
-import ui.theme.tabularNumbers
 import ui.toast.WinToast
 import ui.uiStr
 import java.io.File
@@ -127,7 +126,7 @@ internal fun ContainerPropertiesDialog(container: Container, onDismiss: () -> Un
                                 contentDescription = uiStr(R.string.ui_calculating_storage)
                             })
                         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(uiStr(R.string.ui_percent_value, usedPercent), style = MaterialTheme.typography.headlineSmall.tabularNumbers(), fontWeight = FontWeight.SemiBold)
+                            Text(uiStr(R.string.ui_percent_value, usedPercent), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                             Text(uiStr(R.string.ui_storage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

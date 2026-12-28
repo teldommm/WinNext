@@ -88,7 +88,6 @@ import ui.theme.ThemeType
 import ui.theme.WinZShapes
 import ui.theme.controlAccentColor
 import ui.theme.destructiveListColor
-import ui.theme.tabularNumbers
 
 interface GameDetailCallbacks {
     fun onBack()
@@ -633,7 +632,7 @@ private fun DetailStatContent(entry: StatEntry, labelColor: Color, valueColor: C
             )
             Text(
                 entry.value, color = valueColor,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = valueSize).tabularNumbers(),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = valueSize),
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
