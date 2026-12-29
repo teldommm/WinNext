@@ -1,6 +1,7 @@
 package ui.onboarding
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 
 import androidx.compose.foundation.layout.heightIn
@@ -53,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -238,41 +240,44 @@ internal fun OnboardingComponentsScreen(
             Spacer(Modifier.height(rowDp(12, 2)))
             CategoryNavRow(componentCategories, category, { category = it }, Modifier.padding(horizontal = 14.dp))
             Spacer(Modifier.height(rowDp(10, 4)))
-            ComponentList(
-                visible,
-                catalogLoading,
-                installing,
-                installingLabel,
-                installingProgress,
-                cb,
-                Modifier.weight(1f).fillMaxWidth(),
-                hasFooter = !managerMode,
-                contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 12.dp)
-            ) {
-                if (showBundled) item(key = "bundled-runtime") {
-                    Box(catalogItem()) { CoreComponentCard(
-                        ready = ready,
-                        progress = progress,
-                        installed = bundledInstalled.value,
-                        inUse = bundledInUse.value,
-                        busy = installing == bundledRuntimeId,
-                        locked = installing != null,
-                        onInstall = cb::onInstallBundledRuntime,
-                        onRemove = cb::onRemoveBundledRuntime
-                    ) }
-                }
-                if (!managerMode && !hasInstalledRuntime) item(key = "runtime-hint") {
-                    // Right under the bundled runtime: it's the reason Continue is disabled.
-                    Text(
-                        if (!ready.value) uiStr(R.string.ui_wait_for_to_finish_installing_or_install, bundledRuntimeName)
-                        else uiStr(R.string.ui_install_at_least_one_wine_or_proton_versi),
-                        catalogItem().padding(horizontal = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (showLocalInstallProgress) item(key = "local-progress") {
-                    Box(catalogItem()) { InstallProgressCard(installingLabel, installingProgress) }
+            // Keep scroll position and item animations scoped to the current category.
+            key(category) {
+                ComponentList(
+                    visible,
+                    catalogLoading,
+                    installing,
+                    installingLabel,
+                    installingProgress,
+                    cb,
+                    Modifier.weight(1f).fillMaxWidth(),
+                    hasFooter = !managerMode,
+                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 12.dp)
+                ) {
+                    if (showBundled) item(key = "bundled-runtime") {
+                        Box(catalogItem()) { CoreComponentCard(
+                            ready = ready,
+                            progress = progress,
+                            installed = bundledInstalled.value,
+                            inUse = bundledInUse.value,
+                            busy = installing == bundledRuntimeId,
+                            locked = installing != null,
+                            onInstall = cb::onInstallBundledRuntime,
+                            onRemove = cb::onRemoveBundledRuntime
+                        ) }
+                    }
+                    if (!managerMode && !hasInstalledRuntime) item(key = "runtime-hint") {
+                        // Right under the bundled runtime: it's the reason Continue is disabled.
+                        Text(
+                            if (!ready.value) uiStr(R.string.ui_wait_for_to_finish_installing_or_install, bundledRuntimeName)
+                            else uiStr(R.string.ui_install_at_least_one_wine_or_proton_versi),
+                            catalogItem().padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (showLocalInstallProgress) item(key = "local-progress") {
+                        Box(catalogItem()) { InstallProgressCard(installingLabel, installingProgress) }
+                    }
                 }
             }
         } else {
@@ -368,7 +373,7 @@ private fun ComponentList(
 ) {
     val listState = rememberLazyListState()
     LazyColumn(
-        modifier = modifier.scrollEdgeFade(listState, bottom = hasFooter),
+        modifier = modifier.clipToBounds().scrollEdgeFade(listState, bottom = hasFooter),
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(rowDp(8, 4))
