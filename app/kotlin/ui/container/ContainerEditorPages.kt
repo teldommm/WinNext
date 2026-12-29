@@ -90,13 +90,6 @@ internal fun ContainerCategory(
 
         "Input" -> ContainerInputPage(s)
 
-        "Storage" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DriveLettersEditor(
-                initialDrives = s.drives,
-                subtitle = uiStr(R.string.ui_changes_are_saved_with_this_container)
-            ) { s.drives = it }
-        }
-
         "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EnvironmentVariablesEditor(s.envVars, onChanged = { s.envVars = it })
         }
@@ -283,6 +276,10 @@ private fun ContainerAdvancedPage(
                 s.components[key] = value
             }
         }
+        DriveLettersEditor(
+            initialDrives = s.drives,
+            subtitle = uiStr(R.string.ui_changes_are_saved_with_this_container)
+        ) { s.drives = it }
         SettingsCard {
             WindowsComponentsRow(s.editing)
         }
