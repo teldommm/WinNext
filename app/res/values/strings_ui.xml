@@ -686,9 +686,9 @@
     <string name="ui_lsfg_import_desc">Required for LSFG Native</string>
     <string name="ui_lsfg_import_required">Import Lossless.dll in Settings</string>
     <string name="ui_lsfg_importing">Importing…</string>
-    <string name="ui_lsfg_import_ready">LSFG ready</string>
+    <string name="ui_lsfg_import_ready">LSFG import ready</string>
     <string name="ui_lsfg_import_unreadable">File unreadable</string>
-    <string name="ui_lsfg_import_invalid_dll">Invalid DLL</string>
+    <string name="ui_lsfg_import_invalid_dll">Invalid import DLL</string>
     <string name="ui_lsfg_import_missing_shaders">No supported LSFG shaders</string>
     <string name="ui_lsfg_import_invalid_shaders">Invalid LSFG shaders</string>
     <string name="ui_lsfg_import_translation_failed">Shader translation failed</string>

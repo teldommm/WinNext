@@ -766,7 +766,7 @@
     <string name="ui_wait_for_steam_cloud_sync_to_finish">Wait for Steam Cloud sync to finish before entering the container</string>
     <string name="ui_wait_for_the_downloader_to_stop">Wait for the downloader to stop</string>
     <string name="ui_wait_for_the_steam_connection_before_signing">Wait for the Steam connection before signing in</string>
-    <string name="ui_wine_proton_category">Wine &amp; Proton</string>
+    <string name="ui_wine_proton_category">Proton</string>
     <string name="ui_wine_system">Wine System</string>
     <string name="ui_wrapper_pipeline_cache">Wrapper pipeline cache</string>
     <string name="ui_xinput">XInput</string>
