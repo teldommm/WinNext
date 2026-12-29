@@ -8,7 +8,6 @@ import ui.components.SidebarInlineToggle
 import ui.components.SidebarActionRow
 import ui.components.SidebarCard
 import ui.components.SidebarGap
-import ui.components.SidebarSectionTitle
 import ui.components.SidebarPanelTitle
 import ui.components.SidebarText
 import ui.components.sidebarFieldShape
@@ -119,10 +118,12 @@ private fun HudSidebarPanel(state: HudPanelState, callbacks: HudPanelCallbacks) 
 
         RevealSection(visible = state.hudOn && state.isModernStyle) {
             SidebarGap()
+            SidebarCard(title = uiStr(R.string.ui_hud_metrics)) {
+                HudMetricsGrid(prefs, showBatteryOption = false)
+            }
+            SidebarGap()
             SidebarCard {
-                SidebarSectionTitle(uiStr(R.string.ui_hud_metrics))
-                Spacer(Modifier.height(4.dp))
-                HudMetricsGrid(prefs)
+                DualCellRow(prefs)
             }
         }
 

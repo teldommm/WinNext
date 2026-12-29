@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import app.resources.R
 import ui.components.LocalIngameSidebar
+import ui.components.SidebarDimens
 import ui.theme.ThemeManager
 import ui.theme.ThemeType
 import ui.theme.WinZOverlayTheme
@@ -113,8 +114,8 @@ private fun PanelPage(active: Boolean, content: @Composable () -> Unit) {
                     .scrollEdgeFade(scroll, bottom = true, color = sidebarPanelColor(),
                         maxFadeHeight = if (short) 6.dp else 16.dp)
                     .verticalScroll(scroll)
-                    .padding(top = if (short) 0.dp else 6.dp, bottom = if (short) 4.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                    .padding(top = if (short) 4.dp else 8.dp, bottom = if (short) 4.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(SidebarDimens.CardGap)
             ) { content() }
         }
     ) { children, constraints ->

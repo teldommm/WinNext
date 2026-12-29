@@ -58,8 +58,8 @@ import ui.theme.sidebarCardFillColor
 private fun compactSidebar() = LocalIngameSidebar.current && shortWindow()
 
 internal object SidebarDimens {
-    val CardGap @Composable get() = if (compactSidebar()) 7.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
-    val TitleGap = 14.dp         // gap under the panel title
+    val CardGap @Composable get() = if (LocalIngameSidebar.current) 8.dp else rowDp(7, 3)          // vertical gap between cards/rows in a panel
+    val TitleGap @Composable get() = if (LocalIngameSidebar.current) 10.dp else 14.dp
     val CardPaddingH @Composable get() = if (shortWindow() && !LocalIngameSidebar.current) 9.dp else 14.dp
     val CardPaddingV @Composable get() = if (compactSidebar()) 8.dp else rowDp(7, 3)
     val StandaloneRowHeight = 48.dp // action rows, standalone toggles, and dropdown cards
@@ -138,14 +138,24 @@ internal fun Modifier.sidebarCardSurface(): Modifier {
 }
 
 @Composable
-internal fun SidebarCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun SidebarCard(
+    title: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val ingame = LocalIngameSidebar.current
+    val verticalPadding = if (ingame && title != null) 12.dp else SidebarDimens.CardPaddingV
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .sidebarCardSurface()
-            .padding(horizontal = SidebarDimens.CardPaddingH, vertical = SidebarDimens.CardPaddingV),
-        content = content
-    )
+            .padding(horizontal = SidebarDimens.CardPaddingH, vertical = verticalPadding)
+    ) {
+        if (title != null) {
+            SidebarSectionTitle(title)
+            Spacer(Modifier.height(if (ingame) 8.dp else 10.dp))
+        }
+        content()
+    }
 }
 
 // accent = the panel's primary action (Save Preset, + New Task) — bold accent label.

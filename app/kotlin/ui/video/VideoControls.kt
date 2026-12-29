@@ -10,7 +10,6 @@ import ui.components.SidebarDropdownField
 import ui.components.SidebarSlider
 import ui.components.SidebarInlineToggle
 import ui.components.SidebarCard
-import ui.components.SidebarSectionTitle
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,9 +80,7 @@ internal fun LsfgCard(state: LsfgPanelState, input: VideoInputFocus, onChanged: 
         onChanged()
     }
 
-    SidebarCard {
-        SidebarSectionTitle(uiStr(R.string.ui_frame_generation))
-        Spacer(Modifier.height(10.dp))
+    SidebarCard(title = uiStr(R.string.ui_frame_generation)) {
         SidebarInlineToggle(
             label = uiStr(R.string.ui_lsfg_frame_generator),
             checked = state.enabled,

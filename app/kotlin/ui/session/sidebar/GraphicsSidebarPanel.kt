@@ -12,7 +12,6 @@ import ui.components.SidebarSlider
 import ui.components.SidebarCard
 import ui.components.SidebarGap
 import ui.components.SidebarPanelTitle
-import ui.components.SidebarSectionTitle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,9 +85,7 @@ private fun GraphicsSidebarPanel(
         }
 
         SidebarGap()
-        SidebarCard {
-            SidebarSectionTitle(uiStr(R.string.ui_post_effect))
-            Spacer(Modifier.height(10.dp))
+        SidebarCard(title = uiStr(R.string.ui_post_effect)) {
             SidebarDropdownField(
                 caption = uiStr(R.string.ui_effect),
                 options = POST_EFFECTS,
