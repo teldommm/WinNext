@@ -101,9 +101,8 @@ class GuestProgramLauncherComponent(
             File(fexcoreUnixLibDir(), it).isFile
         }
         val fexPrefixReady = if (fexProfile == null) fexDllsPresent() else contentsManager.isContentApplied(fexProfile)
-        val bundledUnix = fexProfile == null && fexVersion.endsWith("-unix")
         val fexUnixReady = if (fexProfile == null) {
-            !bundledUnix || (fexUnixPresent() && FileUtils.readString(fexMarker) == fexVersion)
+            fexUnixPresent() && FileUtils.readString(fexMarker) == fexVersion
         } else {
             container.getExtra("fexcoreUnixLibs") != "1" || fexUnixPresent()
         }
@@ -131,20 +130,19 @@ class GuestProgramLauncherComponent(
             }
         }
         if (actions and INSTALL_FEX != 0) {
-            if ((bundledUnix || fexProfile != null) && fexMarker.exists() && !FileUtils.delete(fexMarker)) {
+            if (fexMarker.exists() && !FileUtils.delete(fexMarker)) {
                 throw IOException("Cannot clear FEXCore installation status")
             }
             val installed = if (fexProfile == null) {
                 applyRuntimeContent(ContentType.CONTENT_TYPE_FEXCORE, fexVersion,
                     "fexcore/fexcore-$fexVersion.tzst", system32) && fexDllsPresent() &&
-                    (!bundledUnix || (fexUnixPresent() && FileUtils.writeString(fexMarker, fexVersion)))
+                    fexUnixPresent() && FileUtils.writeString(fexMarker, fexVersion)
             } else {
                 contentsManager.applyContent(fexProfile) && contentsManager.isContentApplied(fexProfile)
             }
             if (!installed) throw IOException("Cannot install FEXCore version $fexVersion")
             updates["fexcoreVersion"] = fexVersion
-            val usesUnix = if (fexProfile == null) bundledUnix else fexUnixPresent()
-            updates["fexcoreUnixLibs"] = if (usesUnix) "1" else "0"
+            updates["fexcoreUnixLibs"] = if (fexUnixPresent()) "1" else "0"
         }
         if (arm64) {
             if (usesCross86) installCross86(system32)
