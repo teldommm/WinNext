@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import ui.shell.LoadingBody
 import ui.shell.DetailHeader
 import ui.theme.rowDp
+import ui.theme.rowMotion
+import ui.theme.rememberInitialListFade
 import ui.theme.PreferenceIcon
 import ui.theme.preferenceEdge
 import android.content.Intent
@@ -249,34 +251,37 @@ private fun ContainersSettingsScreen(
             ) { Icon(TablerIcons.Plus, uiStr(R.string.ui_new_container)) }
         }
     ) { padding ->
+        val initialFade = rememberInitialListFade(containers != null)
         if (containers == null) {
             LoadingBody(Modifier.padding(padding))
-        } else if (containers.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(
-                        modifier = Modifier.size(74.dp),
-                        shape = WinZShapes.ExtraLarge,
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(36.dp)) }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(if (searching) uiStr(R.string.ui_no_matching_containers) else uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
-                    if (!searching) Text(uiStr(R.string.ui_create_a_windows_environment_for_your_gam), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
         } else {
             val listState = rememberLazyListState()
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().padding(padding).scrollEdgeFade(listState),
+                modifier = Modifier.fillMaxSize().padding(padding).then(initialFade).scrollEdgeFade(listState),
                 contentPadding = if (onBack == null) PaddingValues(top = 8.dp, bottom = bottomPadding)
                     else PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(rowDp(10, 5))
             ) {
+                // Keep one list alive across the first insertion and the last removal.
+                if (containers.isEmpty()) item(key = "empty") {
+                    Box(rowMotion().fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                modifier = Modifier.size(74.dp),
+                                shape = WinZShapes.ExtraLarge,
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) { Icon(TablerIcons.Server, null, modifier = Modifier.size(36.dp)) }
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Text(if (searching) uiStr(R.string.ui_no_matching_containers) else uiStr(R.string.ui_no_containers), style = MaterialTheme.typography.titleLarge)
+                            if (!searching) Text(uiStr(R.string.ui_create_a_windows_environment_for_your_gam), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 items(containers, key = { it.id }) { container ->
-                    SettingsContainerCard(container, onEdit, onProperties, onRun, onDuplicate, onRemove)
+                    SettingsContainerCard(container, onEdit, onProperties, onRun, onDuplicate, onRemove, rowMotion())
                 }
             }
         }
@@ -294,10 +299,11 @@ private fun SettingsContainerCard(
     onProperties: (Int) -> Unit,
     onRun: (Int) -> Unit,
     onDuplicate: (Int) -> Unit,
-    onRemove: (Int) -> Unit
+    onRemove: (Int) -> Unit,
+    modifier: Modifier
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = WinZShapes.Medium,
         color = MaterialTheme.colorScheme.surface,
         border = preferenceEdge()

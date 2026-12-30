@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 
 
-import ui.theme.RevealSection
+import kotlinx.coroutines.delay
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import androidx.compose.foundation.layout.Arrangement
@@ -262,6 +262,10 @@ internal fun AnimatedContentTransitionScope<*>.directoryTransition(
         from.startsWith(to.trimEnd('/') + "/") -> -1
         else -> 0
     }
+    return browserTransition(direction)
+}
+
+private fun AnimatedContentTransitionScope<*>.browserTransition(direction: Int = 0): ContentTransform {
     val duration = WinZMotion.DurationPill
     val enter = fadeIn(WinZMotion.enter())
     val exit = fadeOut(WinZMotion.exit())
@@ -500,6 +504,14 @@ private fun DriveSelectorSheet(
     val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }
     var hasScanned by remember { mutableStateOf(false) }
+    // Fast scans go straight from the previous hint to the result.
+    var showLoading by remember(scanning) { mutableStateOf(false) }
+    LaunchedEffect(scanning) {
+        if (scanning) {
+            delay(WinZMotion.DurationM.toLong())
+            showLoading = true
+        }
+    }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -518,11 +530,20 @@ private fun DriveSelectorSheet(
                 .padding(bottom = 20.dp)
         ) {
             options.forEach { DriveRow(it, onSelect) }
-            RevealSection(visible = externalOptions.isNotEmpty()) {
-                externalOptions.forEach { DriveRow(it, onSelect) }
+            AnimatedContent(
+                targetState = externalOptions,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = { browserTransition() },
+                label = "externalDrives"
+            ) { drives ->
+                Column(Modifier.fillMaxWidth()) {
+                    drives.forEach { drive ->
+                        DriveRow(drive) { id -> if (externalOptions.any { it.id == id }) onSelect(id) }
+                    }
+                }
             }
             val hint = when {
-                scanning -> uiStr(R.string.loading)
+                showLoading -> uiStr(R.string.loading)
                 !hasScanned -> uiStr(R.string.ui_find_sd_card_or_usb_storage)
                 externalOptions.isEmpty() -> uiStr(R.string.ui_no_external_storage_found) + " · " + uiStr(R.string.ui_scan_again)
                 else -> uiStr(R.string.ui_scan_again)
@@ -559,7 +580,15 @@ private fun DriveSelectorSheet(
                             fontWeight = FontWeight.Medium,
                             color = controlAccentColor()
                         )
-                        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AnimatedContent(
+                            targetState = hint,
+                            modifier = Modifier.fillMaxWidth(),
+                            transitionSpec = { browserTransition() },
+                            label = "externalStorageHint"
+                        ) { text ->
+                            Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
