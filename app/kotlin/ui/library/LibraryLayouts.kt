@@ -1,6 +1,7 @@
 package ui.library
 
 import ui.theme.narrowWindow
+import ui.theme.rememberInitialListFade
 
 import ui.components.scrollEdgeFade
 import ui.shell.LoadingBody
@@ -16,6 +17,7 @@ import ui.theme.ThemeManager
 import androidx.activity.compose.BackHandler
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -197,15 +199,18 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        stringResource(
-                            if (visible.size == 1) R.string.ui_one_game else R.string.ui_games_count,
-                            visible.size
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Crossfade(visible.size, animationSpec = WinZMotion.standard(), label = "gameCount") { size ->
+                        Text(
+                            stringResource(if (size == 1) R.string.ui_one_game else R.string.ui_games_count, size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+                // Lazy layouts cannot animate an insertion when the list did not exist yet.
+                val singlePreview = grid && !landscape && visible.size == 1
+                val firstGame = rememberInitialListFade(visible.isNotEmpty())
+                val firstGrid = rememberInitialListFade(!singlePreview && visible.isNotEmpty())
                 if (visible.isEmpty()) {
                     if (query.isNotBlank() || items.isNotEmpty()) {
                         FadeInOnShow {
@@ -258,14 +263,14 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                             rotationAlpha.animateTo(1f, tween(180))
                         }
                     }
-                    val gamesModifier = Modifier.weight(1f).graphicsLayer { alpha = rotationAlpha.value }
+                    val gamesModifier = Modifier.weight(1f).then(firstGame).graphicsLayer { alpha = rotationAlpha.value }
                     val reduceMotion = ThemeManager.reducedMotion
                     if (grid && selection != null) {
-                        if (landscape || visible.size > 1) {
+                        if (!singlePreview) {
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(if (narrowWindow()) 132.dp else 172.dp),
                                 state = gridState,
-                                modifier = gamesModifier.scrollEdgeFade(gridState),
+                                modifier = gamesModifier.then(firstGrid).scrollEdgeFade(gridState),
                                 contentPadding = PaddingValues(bottom = bottomPadding),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -528,8 +533,9 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
     }
 }
 
-private val LibraryRowHeight @Composable get() = rowDp(92, 76)
-private val LibraryRowSpacing @Composable get() = rowDp(6, 3)
+internal val LibraryAvatarSize @Composable get() = rowDp(68, 56)
+internal val LibraryRowHeight @Composable get() = rowDp(92, 76)
+internal val LibraryRowSpacing @Composable get() = rowDp(6, 3)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -574,7 +580,7 @@ private fun CompactArtworkCard(
         ) {
             LibraryAvatar(
                 item, cb,
-                Modifier.size(rowDp(68, 56)).clip(WinZShapes.Small)
+                Modifier.size(LibraryAvatarSize).clip(WinZShapes.Small)
             )
             Spacer(Modifier.width(13.dp))
             LibraryGameLabels(item, Modifier.weight(1f), listRow = true)

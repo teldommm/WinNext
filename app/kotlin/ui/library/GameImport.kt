@@ -1,13 +1,11 @@
 package ui.library
 
 import android.os.Environment
-import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -25,7 +23,7 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ui.filemanager.GameFileBrowser
+import kotlinx.coroutines.launch
 import ui.filemanager.GameShortcuts
 import ui.filemanager.externalStorageRoots
 import ui.filemanager.hasStorageAccess
@@ -39,9 +37,25 @@ internal enum class ImportSource { Automatic, Folder, File }
 
 @Composable
 internal fun AddGamesSheet(close: () -> Unit, open: (ImportSource) -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var leaving by remember { mutableStateOf(false) }
+    fun choose(source: ImportSource) {
+        if (leaving) return
+        leaving = true
+        scope.launch {
+            try {
+                if (!ThemeManager.reducedMotion) sheet.hide()
+                close()
+                open(source)
+            } finally {
+                leaving = false
+            }
+        }
+    }
     ModalBottomSheet(
-        onDismissRequest = close,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = { if (!leaving) close() },
+        sheetState = sheet,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         DialogSystemBarsPolicy()
@@ -51,11 +65,11 @@ internal fun AddGamesSheet(close: () -> Unit, open: (ImportSource) -> Unit) {
         ) {
             Text(uiStr(R.string.ui_add_games), style = MaterialTheme.typography.headlineMedium)
             PreferenceGroup {
-                ImportOption(TablerIcons.Search, uiStr(R.string.ui_game_search)) { close(); open(ImportSource.Automatic) }
+                ImportOption(TablerIcons.Search, uiStr(R.string.ui_game_search)) { choose(ImportSource.Automatic) }
                 PreferenceDivider()
-                ImportOption(TablerIcons.Folder, uiStr(R.string.ui_game_folder)) { close(); open(ImportSource.Folder) }
+                ImportOption(TablerIcons.Folder, uiStr(R.string.ui_game_folder)) { choose(ImportSource.Folder) }
                 PreferenceDivider()
-                ImportOption(TablerIcons.File, uiStr(R.string.ui_game_file)) { close(); open(ImportSource.File) }
+                ImportOption(TablerIcons.File, uiStr(R.string.ui_game_file)) { choose(ImportSource.File) }
             }
         }
     }
@@ -74,129 +88,93 @@ private fun ImportOption(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
-private class Scan(val folder: File?)
-
 @Composable
-internal fun GameImportRoute(
-    source: ImportSource, active: Boolean, onBack: () -> Unit, onAdded: () -> Unit
-) {
-    val activity = LocalContext.current.findActivity() as AppCompatActivity
+internal fun GameStorageAccess(onBack: () -> Unit, content: @Composable () -> Unit) {
+    val context = LocalContext.current
     var access by remember { mutableStateOf(hasStorageAccess()) }
     LifecycleResumeEffect(Unit) {
         access = hasStorageAccess()
         onPauseOrDispose { }
     }
-    var browser by remember { mutableStateOf(source.takeUnless { it == ImportSource.Automatic }) }
-    var scan by remember { mutableStateOf(if (browser == null) Scan(null) else null) }
-    var results by remember { mutableStateOf<GameResults?>(null) }
-    val selected = remember { mutableStateMapOf<File, Boolean>() }
-    val covers = remember { mutableStateMapOf<File, File>() }
-    val scroll = rememberLazyListState()
-    var pending by remember { mutableStateOf<List<File>>(emptyList()) }
-
-    fun back() {
-        when {
-            pending.isNotEmpty() -> Unit
-            results != null && browser != null -> browser = null
-            results != null && scan != null -> scan = null
-            else -> onBack()
-        }
-    }
-    BackHandler(enabled = active) { back() }
-    val browsing = browser
-    val request = scan
-    when {
-        !access -> Column(Modifier.fillMaxSize()) {
+    val granted = rememberInitialListFade(access)
+    if (access) {
+        Box(Modifier.fillMaxSize().then(granted)) { content() }
+    } else {
+        Column(Modifier.fillMaxSize()) {
             DetailHeader(uiStr(R.string.ui_add_games), onBack)
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(uiStr(R.string.ui_storage_access_required))
                 ThemedDialogButton(uiStr(R.string.ui_grant_access), Modifier.fillMaxWidth(), DialogButtonTone.Accent) {
-                    openStorageAccessSettings(activity)
+                    openStorageAccessSettings(context)
                 }
             }
-        }
-        browsing != null -> GameFileBrowser(
-            foldersOnly = browsing == ImportSource.Folder,
-            active = active, onBack = ::back,
-            scan = { folder -> browser = null; scan = Scan(folder) },
-            review = { files ->
-                browser = null
-                results = mergeGameResults(results, GameResults(files, false))
-                files.forEach { selected[it] = true }
-            }
-        )
-        request != null -> key(request) {
-            ScanGames(request.folder, active, ::back) { found ->
-                val previous = results
-                val merged = mergeGameResults(previous, found)
-                if (previous != null) {
-                    // A second search can land inside a long list, including a folder already scanned.
-                    val first = found.files.firstOrNull()
-                    if (first != null) scroll.requestScrollToItem(merged.files.indexOf(first) + 1)
-                    else WinToast.show(activity, if (found.partial) R.string.ui_game_scan_partial else R.string.ui_game_no_executables)
-                }
-                results = merged
-                scan = null
-            }
-        }
-        else -> ImportResults(
-            checkNotNull(results), selected, covers, scroll, onBack,
-            browse = { browser = ImportSource.Folder },
-            add = { pending = selected.keys.sortedBy { it.path } }
-        )
-    }
-
-    if (pending.isNotEmpty()) {
-        ImportSelection(activity, pending, covers.toMap(), dismiss = { pending = emptyList() }) { added ->
-            if (added.isNotEmpty()) {
-                onAdded()
-                val imported = added.toHashSet()
-                for (file in imported) { selected.remove(file); covers.remove(file) }
-                if (selected.isEmpty()) onBack()
-                else results = results?.without(imported)
-            }
-            pending = emptyList()
         }
     }
 }
 
 @Composable
-private fun ScanGames(
-    folder: File?, active: Boolean, cancel: () -> Unit, done: (GameResults) -> Unit
+internal fun GameImportRoute(
+    folder: File?, manual: Boolean, selected: MutableMap<File, Boolean>, covers: MutableMap<File, File>,
+    active: Boolean, onBack: () -> Unit, onAdded: (Boolean) -> Unit
 ) {
-    val context = LocalContext.current
-    var steps by remember { mutableStateOf<List<String>>(emptyList()) }
-    var current by remember { mutableIntStateOf(0) }
+    val activity = LocalContext.current.findActivity() as AppCompatActivity
+    // Freeze the review list, not the selection. Deselecting a file must not remove its row.
+    var results by remember {
+        mutableStateOf(GameResults(if (manual) selected.keys.sortedBy { it.path } else emptyList(), false))
+    }
+    var scanning by remember { mutableStateOf(!manual) }
+    var location by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<List<File>>(emptyList()) }
+    val failures = remember { mutableStateMapOf<File, String>() }
+
     LaunchedEffect(active) {
-        if (!active) return@LaunchedEffect
-        val found = try {
+        if (!active || !scanning) return@LaunchedEffect
+        try {
             withContext(Dispatchers.IO) {
                 val primary = Environment.getExternalStorageDirectory()
                 val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                val volumes = if (folder == null) externalStorageRoots(context) else emptyList()
-                val roots = scanLocations(folder, primary, downloads.takeIf { it.isDirectory }, volumes)
-                val labels = roots.map { root ->
-                    when (root) {
-                        primary -> uiStr(R.string.ui_internal_storage)
-                        downloads -> uiStr(R.string.steam_ui_downloads)
-                        folder -> root.name
-                        else -> uiStr(R.string.ui_external_storage_named, root.name)
+                val volumes = if (folder == null) externalStorageRoots(activity) else emptyList()
+                searchGames(folder, primary, downloads, volumes,
+                    scanning = { root ->
+                        val label = when (root) {
+                            primary -> uiStr(R.string.ui_internal_storage)
+                            downloads -> uiStr(R.string.steam_ui_downloads)
+                            folder -> root.name
+                            else -> uiStr(R.string.ui_external_storage_named, root.name)
+                        }
+                        withContext(Dispatchers.Main) { location = label }
+                    },
+                    publish = { batch ->
+                        val next = mergeGameResults(results, batch)
+                        withContext(Dispatchers.Main) { results = next }
                     }
-                }
-                withContext(Dispatchers.Main) { steps = labels }
-                searchGames(folder, primary, downloads, volumes) { root ->
-                    withContext(Dispatchers.Main) { current = roots.indexOf(root).coerceAtLeast(0) }
-                }
+                )
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            GameResults(emptyList(), partial = true)
+            results = results.copy(partial = true)
         }
-        done(found)
+        scanning = false
     }
-    ScanProgress(steps, current, cancel)
+
+    ImportResults(results, folder, scanning, location, selected, covers, failures, onBack) {
+        if (active && !scanning && pending.isEmpty()) pending = selected.keys.sortedBy { it.path }
+    }
+    if (pending.isNotEmpty()) {
+        ImportSelection(activity, pending, covers.toMap(), dismiss = { pending = emptyList() }) { result ->
+            failures.clear()
+            failures.putAll(result.failures)
+            if (result.added.isNotEmpty()) {
+                val imported = result.added.toHashSet()
+                for (file in imported) { selected.remove(file); covers.remove(file) }
+                if (selected.isNotEmpty()) results = results.without(imported)
+                onAdded(selected.isEmpty())
+            }
+            pending = emptyList()
+        }
+    }
 }
 
 @Composable
@@ -205,7 +183,7 @@ private fun ImportSelection(
     files: List<File>,
     covers: Map<File, File>,
     dismiss: () -> Unit,
-    done: (List<File>) -> Unit
+    done: (GameShortcuts.Result) -> Unit
 ) {
     var choices by remember { mutableStateOf<List<Container>>(emptyList()) }
     var chosen by remember { mutableStateOf<Container?>(null) }
@@ -235,7 +213,7 @@ private fun ImportSelection(
                 result.error?.let { add(it.message ?: uiStr(R.string.ui_shortcut_save_failed)) }
             }
             WinToast.show(activity, message.joinToString("\n"))
-            done(result.added)
+            done(result)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

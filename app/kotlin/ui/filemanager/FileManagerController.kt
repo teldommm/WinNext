@@ -149,7 +149,7 @@ class FileManagerController(
             }
         }
 
-        val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = ::fileIconCachePath) else null
+        val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = fileIconPaths(activity)) else null
         val crumbs = directoryCrumbs(currentDir, currentDriveRoot)
         return FileManagerModel(
             path, crumbs, entries, driveTitle, buildDriveOptions(owner?.name, currentDriveRoot),
@@ -456,12 +456,6 @@ class FileManagerController(
 
     private fun toast(id: Int, vararg args: Any?) {
         WinToast.show(activity, uiStr(id, *args), Toast.LENGTH_SHORT)
-    }
-
-    private fun fileIconCachePath(file: File, size: Long, modified: Long): String {
-        val cacheDir = File(activity.cacheDir, "file-manager-icons").also { it.mkdirs() }
-        val pathHash = Integer.toHexString(canonicalPath(file).hashCode())
-        return File(cacheDir, "$pathHash-$size-$modified.png").absolutePath
     }
 
     companion object {

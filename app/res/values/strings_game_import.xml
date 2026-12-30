@@ -7,13 +7,20 @@
     <string name="ui_game_importing">Adding games…</string>
     <string name="ui_game_no_executables">No .exe files found</string>
     <string name="ui_game_scan_partial">Some folders could not be read.</string>
-    <string name="ui_game_add_selected">Import to library (%1$d)</string>
+    <string name="ui_game_add_selected">Import (%1$d)</string>
     <string name="ui_game_added_count">Added %1$d games to the library.</string>
     <string name="ui_game_file_missing">Cannot read %1$s.</string>
     <string name="ui_game_already_added">%1$s is already in this container.</string>
     <string name="ui_game_scan_folder">Scan this folder</string>
     <string name="ui_game_review">Review selection (%1$d)</string>
-    <string name="ui_game_found">Game files found: %1$d</string>
+    <string name="ui_game_found">%1$d of %2$d selected</string>
     <string name="ui_game_edit_cover">Change cover for %1$s</string>
-    <string name="ui_game_no_folders">No subfolders</string>
+    <string name="ui_game_no_folders">No subfolders. You can still scan this folder for .exe files.</string>
+    <string name="ui_game_files">Game files</string>
+    <string name="ui_game_drive">Select drive</string>
+    <string name="ui_game_one_exe">1 EXE file</string>
+    <string name="ui_game_exe_count">%1$d EXE files</string>
+    <string name="ui_game_other_files">Other files (%1$d)</string>
+    <string name="ui_game_change_cover">Change cover</string>
+    <string name="ui_game_show_path">Show full path</string>
 </resources>

@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import ui.PortraitBottomNavigation
 import ui.ShellChrome
 import ui.inputcontrols.InputControlsRoute
+import ui.library.ImportSource
 import ui.library.LibraryRoute
 import ui.settings.SettingsRoute
 import ui.settings.loadWineRuntimeOptions
@@ -349,7 +350,13 @@ private fun TabContent(controller: MainShellController, tab: Int) {
             shownSerial = serial,
             active = controller.selectedTab == tab,
             detailOpen = controller.detailActive,
-            onImport = { source -> controller.pushDetail(ShellDetail.GameImport(source)) }
+            onImport = { source ->
+                controller.pushDetail(when (source) {
+                    ImportSource.Automatic -> ShellDetail.GameImport()
+                    ImportSource.Folder -> ShellDetail.GamePicker(foldersOnly = true)
+                    ImportSource.File -> ShellDetail.GamePicker(foldersOnly = false)
+                })
+            }
         )
         R.id.main_menu_input_controls -> InputControlsRoute(
             initialProfileId = controller.inputControlsProfileId,

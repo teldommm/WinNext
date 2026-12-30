@@ -74,6 +74,15 @@ internal fun directoryCrumbs(directory: File, root: File): List<File> {
         .toList().asReversed().dropWhile { it != base }
 }
 
+// Both file browsers and the import preview use the same cache identity.
+internal fun fileIconPaths(context: Context): (File, Long, Long) -> String {
+    val directory = File(context.cacheDir, "file-manager-icons")
+    return { file, size, modified ->
+        val id = java.util.UUID.nameUUIDFromBytes(canonicalPath(file).toByteArray())
+        File(directory, "$id-$size-$modified.png").path
+    }
+}
+
 // A read failure is distinct from an empty directory or a filter with no matches.
 internal fun readFileEntries(
     dir: File,

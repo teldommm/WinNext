@@ -3,6 +3,7 @@ package ui.library
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import ui.filemanager.GameShortcuts
 
 class GameSearchTest {
     private val storage = File("/storage/test")
@@ -79,5 +80,45 @@ class GameSearchTest {
         val skipped = File(storage, "Games/C/game.exe")
         val result = GameResults(listOf(added, failed, skipped), false)
         assertEquals(listOf(failed, skipped), result.without(setOf(added)).files)
+    }
+
+    @Test fun scanKeepsLaunchOptionsAndSeparatesHelpers() {
+        val dir = File(storage, "Download/Games/Red Dead Redemption 2")
+        val launcher = File(dir, "Launcher.exe")
+        val main = File(dir, "RDR2.exe")
+        val tools = listOf("UnityCrashHandler64.EXE", "crashpad/release/crashpad_handler.exe",
+            "crs-handler.exe", "unins000.exe", "Voice Editor/Miside Voice Editor.exe").map { File(dir, it) }
+        val result = gameBatch(storage, tools + listOf(launcher, main, main), false)
+        assertEquals(mapOf(dir to listOf(launcher, main)), result.games)
+        assertEquals(tools.toSet(), result.other.toSet())
+        assertEquals(7, result.files.size)
+        assertEquals(listOf(launcher), result.without(setOf(main)).games[dir])
+    }
+
+    @Test fun manualReviewNeverHidesExplicitSelections() {
+        val chosen = listOf(File(storage, "setup.exe"), File(storage, "UnityCrashHandler.exe"))
+        val result = GameResults(chosen, false)
+        assertEquals(chosen, result.games.values.flatten())
+        assertEquals(emptyList<File>(), result.other)
+    }
+
+    @Test fun realTitlesWithCrashOrPatchAreKept() {
+        val title = File(storage, "Games/Arcade/Crash Bandicoot.exe")
+        assertEquals(false, isAuxiliary(title))
+        assertEquals("Patchwork", GameShortcuts.displayName(File(storage, "game/Patchwork.exe")))
+        assertEquals("RDR2", GameShortcuts.displayName(File(storage, "game/RDR2.exe")))
+        assertEquals("My Title", GameShortcuts.displayName(File(storage, "Games/My.Title/game/bin/x64/Launcher.exe")))
+    }
+
+    @Test fun incrementalBatchesKeepPathsAndDoNotDuplicateFiles() {
+        val a = File(storage, "Download/Games/A/play.exe")
+        val b = File(storage, "Games/B/play.exe")
+        val first = gameBatch(File(storage, "Download"), listOf(a), false)
+        val second = gameBatch(storage, listOf(b), true)
+        val result = mergeGameResults(first, second)
+        assertEquals(listOf(a, b), result.files)
+        assertEquals(listOf(a.parentFile, b.parentFile), result.games.keys.toList())
+        assertEquals(true, result.partial)
+        assertEquals(result, mergeGameResults(result, second))
     }
 }

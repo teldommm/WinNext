@@ -85,8 +85,12 @@ import kotlinx.coroutines.withContext
 import storage.windows.ExeIconExtractor
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.animation.Crossfade
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import ui.theme.selectionFill
+import ui.theme.selectionLabelColor
+import storage.NativeFileIndex
 import ui.shell.DetailHeader
 import ui.formatBinarySize
 import ui.library.LibraryImageCache
@@ -191,7 +195,7 @@ internal fun BrowserDriveBar(
                 Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
+                Icon(TablerIcons.ChevronDown, uiStr(if (scanExternalDrives == null) R.string.ui_game_drive else R.string.ui_select_drive_or_scan_for_external_storage))
             }
         }
     }
@@ -280,6 +284,7 @@ internal data class DirectoryListing(val path: String, val root: File?, val entr
 internal fun AnimatedDirectoryList(
     listing: DirectoryListing,
     modifier: Modifier,
+    folderCounts: Boolean = false,
     actions: FileManagerCallbacks? = null,
     emptyMessage: Int = R.string.ui_this_folder_is_empty,
     selected: Set<File>? = null,
@@ -293,7 +298,7 @@ internal fun AnimatedDirectoryList(
         label = "folderListing"
     ) { shown ->
         FileBrowserList(shown.entries, Modifier.fillMaxSize(), actions, emptyMessage, selected,
-            fullScreen = true, onOpen = onOpen)
+            fullScreen = true, folderCounts = folderCounts, onOpen = onOpen)
     }
 }
 
@@ -305,6 +310,7 @@ internal fun FileBrowserList(
     emptyMessage: Int = R.string.ui_this_folder_is_empty,
     selected: Set<File>? = null,
     fullScreen: Boolean = false,
+    folderCounts: Boolean = false,
     onOpen: (FileEntryUiModel) -> Unit
 ) {
     if (entries.isNullOrEmpty()) {
@@ -320,7 +326,8 @@ internal fun FileBrowserList(
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->
             Column(rowMotion()) {
-                FileRow(entry, actions, onOpen, selected?.let { !entry.isDirectory && entry.file in it }, Modifier.padding(horizontal = inset, vertical = rowDp(10, 4)))
+                FileRow(entry, actions, onOpen, selected?.let { !entry.isDirectory && entry.file in it },
+                    Modifier.padding(horizontal = inset, vertical = rowDp(10, 4)), folderCounts)
                 HorizontalDivider(Modifier.padding(start = inset + 44.dp, end = inset), thickness = .5.dp, color = dividerColor())
             }
         }
@@ -334,11 +341,12 @@ private fun FileRow(
     callbacks: FileManagerCallbacks?,
     onOpen: (FileEntryUiModel) -> Unit,
     checked: Boolean?,
-    padding: Modifier
+    padding: Modifier,
+    folderCounts: Boolean
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interaction = if (checked != null && !entry.isDirectory) {
-        Modifier.toggleable(checked, role = Role.Checkbox) { onOpen(entry) }
+        Modifier.selectionFill(checked).toggleable(checked, role = Role.Checkbox) { onOpen(entry) }
     } else if (callbacks == null) Modifier.clickable { onOpen(entry) }
     else Modifier.combinedClickable(
         onClick = { if (entry.isDirectory) onOpen(entry) else menuExpanded = true },
@@ -356,15 +364,16 @@ private fun FileRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     entry.name,
+                    color = if (checked == null) MaterialTheme.colorScheme.onSurface else selectionLabelColor(checked),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.MiddleEllipsis
                 )
                 Spacer(Modifier.height(2.dp))
-                EntryDetails(entry)
+                if (folderCounts && entry.isDirectory) FolderDetails(entry) else EntryDetails(entry)
             }
-            if (checked != null && !entry.isDirectory) {
-                Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = controlAccentColor()))
+            if (entry.isDirectory && (folderCounts || checked != null)) {
+                Icon(TablerIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (callbacks != null) IconButton(onClick = { menuExpanded = true }) {
                 Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_actions_for, entry.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -445,24 +454,65 @@ private fun EntryDetails(entry: FileEntryUiModel) {
 private val fileIconIo = Dispatchers.IO.limitedParallelism(1)
 
 @Composable
+private fun FolderDetails(entry: FileEntryUiModel) {
+    // Only inspect visible folders, one level deep. A count of zero says nothing about deeper builds.
+    val count by produceState<Int?>(null, entry.path, entry.lastModified) {
+        value = withContext(folderCountIo) {
+            NativeFileIndex.endingIn(entry.file, ".exe")?.count { !it.name.startsWith('.') && it.isFile }
+        }
+    }
+    val total = count ?: 0
+    Crossfade(total, animationSpec = WinZMotion.standard(), label = "folderFiles") { n ->
+        Text(when (n) {
+            0 -> uiStr(R.string.ui_folder)
+            1 -> uiStr(R.string.ui_game_one_exe)
+            else -> uiStr(R.string.ui_game_exe_count, n)
+        }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private val folderCountIo = Dispatchers.IO.limitedParallelism(2)
+
+@Composable
+internal fun ExecutableArtwork(
+    file: File, modifier: Modifier, cachePath: String? = null, cover: File? = null,
+    onCachePath: (String) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val known = cover?.path ?: cachePath
+    val initial = remember(known) { LibraryImageCache.peek(LibraryImageCache.keyFor(known)) }
+    val bitmap by produceState(initial, file, cachePath, cover) {
+        val custom = cover?.let { withContext(Dispatchers.IO) { LibraryImageCache.load(it.path) } }
+        if (custom != null) {
+            value = custom
+            return@produceState
+        }
+        val path = cachePath ?: withContext(fileIconIo) {
+            fileIconPaths(context)(file, file.length(), file.lastModified())
+        }.also(onCachePath)
+        value = withContext(fileIconIo) {
+            val cached = File(path)
+            if (!cached.isFile) ExeIconExtractor.extractIcon(file, cached)
+            LibraryImageCache.load(path)
+        }
+    }
+    Crossfade(targetState = bitmap, modifier = modifier, animationSpec = WinZMotion.enter(WinZMotion.DurationS),
+        label = "executableArtwork") { image ->
+        if (image != null) {
+            Image(image.asImageBitmap(), null, Modifier.fillMaxSize(),
+                contentScale = if (cover == null) ContentScale.Fit else ContentScale.Crop)
+        } else {
+            Icon(painterResource(R.drawable.icon_wine), null, Modifier.fillMaxSize(),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
-    val cachePath = entry.iconCachePath
-    if (entry.isExecutable && cachePath != null) {
-        // Start from an already decoded icon (same cache as the Library) so rows that scroll back
-        // into view, or a folder you return to, don't flash the generic file icon first.
-        val iconKey = remember(cachePath) { LibraryImageCache.keyFor(cachePath) }
-        val bitmap by produceState(LibraryImageCache.peek(iconKey), entry.path, cachePath) {
-            value = withContext(fileIconIo) {
-                val cacheFile = File(cachePath)
-                if (!cacheFile.exists()) ExeIconExtractor.extractIcon(File(entry.path), cacheFile)
-                LibraryImageCache.load(cacheFile.absolutePath)
-            }
-        }
-        val loaded = bitmap
-        if (loaded != null) {
-            Image(loaded.asImageBitmap(), null, modifier = modifier)
-            return
-        }
+    if (entry.isExecutable && entry.iconCachePath != null) {
+        ExecutableArtwork(entry.file, modifier, entry.iconCachePath)
+        return
     }
     Icon(
         when {
@@ -470,9 +520,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
             entry.isExecutable -> painterResource(R.drawable.icon_wine)
             else -> rememberVectorPainter(TablerIcons.FileDescription)
         },
-        null,
-        modifier = modifier,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
+        null, modifier, tint = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 

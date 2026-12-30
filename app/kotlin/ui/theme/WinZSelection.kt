@@ -1,6 +1,10 @@
 package ui.theme
 
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -41,6 +45,27 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun translucentControlFill(): Color {
     return controlAccentColor().copy(alpha = .15f)
+}
+
+// Independent Appearance fills for a list that permits several simultaneous selections.
+@Composable
+internal fun Modifier.selectionFill(selected: Boolean): Modifier {
+    val tint = translucentControlFill()
+    val color by animateColorAsState(
+        if (selected) tint else tint.copy(alpha = 0f),
+        WinZMotion.standard(WinZMotion.DurationSelectionTint), label = "rowSelection"
+    )
+    return clip(WinZShapes.Medium).background(color)
+}
+
+@Composable
+internal fun selectionLabelColor(selected: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    val color by animateColorAsState(
+        if (selected) colors.onPrimaryContainer else colors.onSurface,
+        WinZMotion.standard(WinZMotion.DurationSelectionTint), label = "rowLabel"
+    )
+    return color
 }
 
 // A single moving highlight for navigation and tab indicators.

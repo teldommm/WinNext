@@ -10,13 +10,18 @@ import kotlinx.coroutines.isActive
 import storage.NativeFileIndex
 
 internal data class GameFolder(val directory: File, val executables: List<File>)
-internal data class GameResults(val files: List<File>, val partial: Boolean) {
-    fun without(imported: Set<File>) = copy(files = files.filterNot { it in imported })
+internal data class GameResults(
+    val files: List<File>, val partial: Boolean, val directories: Map<File, File> = emptyMap()
+) {
+    fun without(imported: Set<File>) = copy(files = files.filterNot { it in imported }, directories = directories - imported)
+    // An explicit choice in the file picker is never hidden, even if it is an installer.
+    val other = files.filter { it in directories && isAuxiliary(it) }
+    val games = (files - other.toSet()).groupBy { directories[it] }
 }
 
 internal fun mergeGameResults(previous: GameResults?, more: GameResults): GameResults {
     if (previous == null) return more
-    return GameResults((previous.files + more.files).distinct(), previous.partial || more.partial)
+    return GameResults((previous.files + more.files).distinct(), previous.partial || more.partial, previous.directories + more.directories)
 }
 
 internal fun scanLocations(folder: File?, primary: File, downloads: File?, removable: List<File>): List<File> {
@@ -58,12 +63,19 @@ internal fun groupGames(root: File, files: List<File>): List<GameFolder> {
         .map { (dir, paths) -> GameFolder(dir, sortExecutables(dir, paths)) }
 }
 
+internal fun isAuxiliary(file: File): Boolean {
+    val name = file.nameWithoutExtension.lowercase()
+    return name.startsWith("unins") || name.startsWith("vc_redist") ||
+        name.startsWith("crashpad") || name.startsWith("crashreport") || name.startsWith("crashhandler") ||
+        name.startsWith("unitycrashhandler") || name == "crs-handler" || name == "crs_handler" ||
+        name == "setup" || name == "dxsetup" || name.endsWith("voice editor")
+}
+
 private fun sortExecutables(dir: File, files: List<File>) = files.sortedWith(
     compareBy<File> {
         val name = it.nameWithoutExtension.lowercase()
         when {
-            name.startsWith("unins") || name.startsWith("crash") || name.startsWith("vc_redist") ||
-                name == "setup" || name == "dxsetup" -> 2
+            isAuxiliary(it) -> 2
             name.equals(dir.name, ignoreCase = true) || name.endsWith("-shipping") -> 0
             else -> 1
         }
@@ -71,73 +83,61 @@ private fun sortExecutables(dir: File, files: List<File>) = files.sortedWith(
         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.path }
 )
 
-// The caller runs this on Dispatchers.IO. A selected directory is one game, even
-// when it contains multiple builds. Automatic scans keep each volume separate.
+internal fun gameBatch(root: File, files: List<File>, partial: Boolean): GameResults {
+    val directories = linkedMapOf<File, File>()
+    for (group in groupGames(root, files).sortedBy { it.directory.name.lowercase() }) {
+        for (file in group.executables) directories[file] = group.directory
+    }
+    return GameResults(directories.keys.toList(), partial, directories)
+}
+
+// Publish each volume and Downloads separately. Never walk Downloads twice.
 internal suspend fun searchGames(
-    folder: File?,
-    primary: File,
-    downloads: File,
-    removable: List<File>,
-    scanning: suspend (File) -> Unit
-): GameResults {
+    folder: File?, primary: File, downloads: File, removable: List<File>,
+    scanning: suspend (File) -> Unit, publish: suspend (GameResults) -> Unit
+) {
     val context = currentCoroutineContext()
     val cancel = BooleanSupplier { !context.isActive }
-    val groups = mutableListOf<GameFolder>()
-    var partial = false
-
-    fun walk(dir: File, files: MutableList<File>) {
+    val first = downloads.takeIf { folder == null && it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
+    for (root in scanLocations(folder, primary, first, removable)) {
         context.ensureActive()
-        try {
-            if (!dir.canRead() || !NativeFileIndex.scanExecutables(dir, cancel) { files.add(it) }) partial = true
-        } catch (_: IOException) {
-            partial = true
-        } catch (_: SecurityException) {
-            partial = true
-        }
-        context.ensureActive()
-    }
-
-    if (folder != null) {
-        scanning(folder)
+        scanning(root)
         val files = mutableListOf<File>()
-        walk(folder, files)
-        if (files.isNotEmpty()) groups.add(GameFolder(folder, sortExecutables(folder, files)))
-    } else {
-        for (root in (removable + primary).distinct()) {
-            val files = mutableListOf<File>()
-            val entries = NativeFileIndex.entries(root)
-            if (entries == null) {
+        var partial = false
+        fun walk(dir: File) {
+            context.ensureActive()
+            try {
+                if (!dir.canRead() || !NativeFileIndex.scanExecutables(dir, cancel) { files.add(it) }) partial = true
+            } catch (_: IOException) {
                 partial = true
-                continue
+            } catch (_: SecurityException) {
+                partial = true
             }
-            // Scan Downloads first and exclude it from the remaining top-level entries.
-            val first = entries.firstOrNull { it == downloads && it.isDirectory }
-            if (first != null) {
-                scanning(first)
-                walk(first, files)
+        }
+        fun visit(entry: File) {
+            context.ensureActive()
+            if (Files.isSymbolicLink(entry.toPath())) return
+            when {
+                entry.isDirectory -> walk(entry)
+                entry.extension.equals("exe", true) && entry.isFile -> files.add(entry)
             }
-            scanning(root)
-            fun visit(entry: File) {
-                context.ensureActive()
-                if (Files.isSymbolicLink(entry.toPath())) return
-                when {
-                    entry.isDirectory -> walk(entry, files)
-                    entry.extension.equals("exe", true) && entry.isFile -> files.add(entry)
-                }
-            }
-            for (entry in entries) {
+        }
+        if (folder != null || root == first) {
+            walk(root)
+        } else {
+            val entries = NativeFileIndex.entries(root)
+            if (entries == null) partial = true
+            for (entry in entries.orEmpty()) {
                 if (entry == first) continue
                 if (entry.name == "Android" && entry.isDirectory && !Files.isSymbolicLink(entry.toPath())) {
-                    // Android protects app data and expansion files. Media is still searchable.
                     val children = NativeFileIndex.entries(entry)
                     if (children == null) partial = true
                     children?.filterNot { it.name == "data" || it.name == "obb" }?.forEach(::visit)
                 } else visit(entry)
             }
             if (!root.canRead()) partial = true
-            groups.addAll(groupGames(root, files))
         }
+        context.ensureActive()
+        publish(gameBatch(root, files, partial))
     }
-    val ordered = groups.sortedBy { it.directory.name.lowercase() }.flatMap { it.executables }
-    return GameResults(ordered.distinct(), partial)
 }

@@ -19,13 +19,19 @@ import ui.uiStr
 
 /** Shared by the library and File Manager. Call from a worker thread. */
 internal object GameShortcuts {
-    data class Result(val added: List<File>, val error: Exception?)
+    data class Result(val added: List<File>, val error: Exception?, val failures: Map<File, String>)
 
+    // Artwork is shared by shortcut name across containers. Reserve unique names across
+    // concurrent imports as well as within a single desktop.
+    @Synchronized
     fun add(
         context: Context, container: Container, files: List<File>, covers: Map<File, File> = emptyMap()
     ): Result {
         return GuestProcesses.withContainerEdits(container.id) {
             val dir = container.desktopDir.also { it.mkdirs() }
+            val otherDesktops = container.manager?.containers.orEmpty().filter { it.id != container.id }
+                .map { it.desktopDir }
+            val failures = mutableMapOf<File, String>()
             val targets = hashSetOf<String>()
             NativeLibraryIndex.desktop(dir) { _, text ->
                 if (text != null) {
@@ -47,7 +53,10 @@ internal object GameShortcuts {
                     val base = displayName(file)
                     var name = base
                     var suffix = 2
-                    while (File(dir, "$name.desktop").exists()) name = "$base (${suffix++})"
+                    while (File(dir, "$name.desktop").exists() ||
+                        otherDesktops.any { File(it, "$name.desktop").exists() }) {
+                        name = "$base (${suffix++})"
+                    }
                     val shortcut = NativeShortcut.create(name, prefix, file.absolutePath, null, name, container.id, false)
                     if (!FileUtils.writeString(File(dir, "$name.desktop"), shortcut)) {
                         throw IOException(uiStr(R.string.ui_could_not_write_shortcut))
@@ -65,10 +74,11 @@ internal object GameShortcuts {
                         if (!saved && error == null) error = IOException(uiStr(R.string.ui_could_not_save_that_image))
                     }
                 } catch (failure: Exception) {
+                    failures[file] = failure.message ?: uiStr(R.string.ui_shortcut_save_failed)
                     if (error == null) error = failure
                 }
             }
-            Result(added, error)
+            Result(added, error, failures)
         } ?: throw IOException(uiStr(R.string.ui_container_operation_busy))
     }
 
@@ -111,7 +121,7 @@ internal object GameShortcuts {
         "speed", "update", "patch", "loader", "client", "app", "main", "boot", "play",
         "application", "shipping", "x64", "x86", "win64", "win32", "binaries",
     )
-    private val genericFolders = setOf("bin", "bin32", "bin64", "system", "release", "retail", "win64")
+    private val genericFolders = setOf("game", "bin", "bin32", "bin64", "binaries", "system", "release", "retail", "win32", "win64", "x64", "x86")
     private val releaseTags = Regex("""(?i)\b(v\d+|repack|setup|installer|portable|goty|edition)\b""")
     private val nonAlphanumeric = Regex("""[^\p{L}\p{M}\p{N} ]""")
     private val repeatedSpaces = Regex("""\s+""")
@@ -119,26 +129,15 @@ internal object GameShortcuts {
     fun displayName(file: File): String = smartDisplayName(file).ifBlank { file.nameWithoutExtension.ifBlank { "Game" } }
 
     private fun smartDisplayName(file: File): String {
-        val filename = cleanGameName(file.name)
-        val lowerName = filename.lowercase(Locale.ENGLISH)
-        val generic = filename.length < 4 || "mod" in lowerName || "fix" in lowerName ||
-            "crack" in lowerName || "patch" in lowerName ||
-            genericNames.any { lowerName == it || lowerName.startsWith("$it ") }
-        if (!generic) return filename
-
-        val parent = file.parentFile ?: return filename
-        val parentName = cleanGameName(parent.name)
-        val grandparent = parent.parentFile
-        return if (grandparent != null && parentName.lowercase(Locale.ENGLISH) in genericFolders) {
-            cleanGameName(grandparent.name)
-        } else {
-            parentName
-        }
+        val filename = cleanGameName(file.nameWithoutExtension)
+        if (filename.isNotEmpty() && filename.lowercase(Locale.ROOT) !in genericNames) return filename
+        val parent = generateSequence(file.parentFile) { it.parentFile }
+            .firstOrNull { it.name.lowercase(Locale.ROOT) !in genericFolders } ?: return filename
+        if (parent.name.lowercase(Locale.ROOT) in setOf("games", "download", "downloads", "common")) return filename
+        return cleanGameName(parent.name).ifBlank { filename }
     }
 
-    private fun cleanGameName(filename: String): String {
-        val dot = filename.lastIndexOf('.')
-        val stem = if (dot > 0) filename.substring(0, dot) else filename
+    private fun cleanGameName(stem: String): String {
         return stem.replace('_', ' ').replace('.', ' ').replace('-', ' ')
             .replace(releaseTags, "")
             .replace(nonAlphanumeric, "")
