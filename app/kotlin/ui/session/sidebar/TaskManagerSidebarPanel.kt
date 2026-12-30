@@ -154,8 +154,11 @@ private fun TaskManagerPanel(state: TaskManagerPanelState, callbacks: TaskManage
             }
         }
 
+        // A null count means the first snapshot is pending. A real zero still allows New Task.
+        if (processCount == null) return@Column
+
         Spacer(Modifier.height(14.dp))
-        SidebarSectionTitle(uiStr(R.string.ui_processes, processCount ?: 0))
+        SidebarSectionTitle(uiStr(R.string.ui_processes, processCount))
         Spacer(Modifier.height(8.dp))
 
         entries.forEach { entry ->
