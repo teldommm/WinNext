@@ -1,6 +1,7 @@
 package ui.filemanager
 
-import android.os.Environment
+import androidx.appcompat.app.AppCompatActivity
+import container.ContainerManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
@@ -25,13 +26,18 @@ internal fun GameFileBrowser(
     foldersOnly: Boolean, active: Boolean, onBack: () -> Unit,
     selected: MutableMap<File, Boolean>, review: (File?) -> Unit
 ) {
-    val context = LocalContext.current
-    val browser by produceState<FilePickerState?>(null) {
-        value = withContext(Dispatchers.IO) {
-            val roots = storageRoots(context)
-            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            FilePickerState(roots, downloads.takeIf { it.isDirectory && it.canRead() } ?: roots.first().dir)
+    val activity = LocalContext.current.findActivity() as AppCompatActivity
+    val drives = remember(activity) { BrowserDrives(activity) }
+    var manager by remember { mutableStateOf<ContainerManager?>(null) }
+    var browser by remember { mutableStateOf<FilePickerState?>(null) }
+    var owner by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(activity) {
+        val primary = PickerRoot(uiStr(R.string.ui_drive_d), drives.primary)
+        val (containers, initial) = withContext(Dispatchers.IO) {
+            ContainerManager(activity) to FilePickerState(listOf(primary), drives.downloadsOrPrimary())
         }
+        manager = containers
+        browser = initial
     }
     Column(Modifier.fillMaxSize()) {
         DetailHeader(uiStr(if (foldersOnly) R.string.ui_game_folder else R.string.ui_game_file), onBack)
@@ -46,22 +52,29 @@ internal fun GameFileBrowser(
             val root = state.root
             val up = remember(dir, root) { state.canGoUp() }
             BackHandler(enabled = active && up) { state.up() }
-            val options = remember(state, root) {
-                state.roots.map { DriveOptionUiModel(it.dir.path, it.label, it.dir.path, it == root) }
-            }
+            val options = remember(owner, root) { drives.options(owner, root.dir) }
             BrowserDriveBar(root.label, up, state::up, options, onSelect = { id ->
-                state.roots.firstOrNull { it.dir.path == id }?.let(state::openRoot)
-            })
+                if (active) drives.select(id, checkNotNull(manager)) { start, drive, container ->
+                    val title = when (id) {
+                        "D" -> uiStr(R.string.ui_drive_d)
+                        "C" -> uiStr(R.string.ui_drive_c_owner, checkNotNull(container))
+                        "Z" -> uiStr(R.string.ui_drive_z)
+                        else -> uiStr(R.string.ui_external_storage_named, drive.name)
+                    }
+                    owner = container
+                    browser = FilePickerState(listOf(PickerRoot(title, drive)), start)
+                }
+            }, scanExternalDrives = { drives.external(root.dir) })
             val crumbs = remember(dir, root) { directoryCrumbs(dir, root.dir) }
             DirectoryPath(crumbs, dir.absolutePath, Modifier.fillMaxWidth().padding(horizontal = 16.dp), state::open)
 
             // Transition between loaded lists, keeping the previous directory visible during IO.
-            var listing by remember(state, foldersOnly) { mutableStateOf<DirectoryListing?>(null) }
+            var listing by remember(foldersOnly) { mutableStateOf<DirectoryListing?>(null) }
             LaunchedEffect(dir, root, foldersOnly) {
                 val entries = withContext(Dispatchers.IO) {
                     readFileEntries(dir, hideDots = true, foldersOnly = foldersOnly,
                         extensions = listOf("exe"), allowedRoot = root.dir,
-                        iconCachePath = if (foldersOnly) null else fileIconPaths(context))
+                        iconCachePath = if (foldersOnly) null else fileIconPaths(activity))
                 }
                 listing = DirectoryListing(dir.absolutePath, root.dir, entries)
             }

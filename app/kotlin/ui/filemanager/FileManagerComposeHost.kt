@@ -87,7 +87,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.Crossfade
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.ContentScale
 import ui.theme.selectionFill
 import ui.theme.selectionLabelColor
 import storage.NativeFileIndex
@@ -174,7 +173,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
 internal fun BrowserDriveBar(
     title: String, canGoUp: Boolean, onUp: () -> Unit,
     options: List<DriveOptionUiModel>, onSelect: (String) -> Unit,
-    scanExternalDrives: (suspend () -> List<DriveOptionUiModel>)? = null
+    scanExternalDrives: suspend () -> List<DriveOptionUiModel>
 ) {
     var driveSheetOpen by remember { mutableStateOf(false) }
     Row(
@@ -195,7 +194,7 @@ internal fun BrowserDriveBar(
                 Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(TablerIcons.ChevronDown, uiStr(if (scanExternalDrives == null) R.string.ui_game_drive else R.string.ui_select_drive_or_scan_for_external_storage))
+                Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
             }
         }
     }
@@ -475,18 +474,12 @@ private val folderCountIo = Dispatchers.IO.limitedParallelism(2)
 
 @Composable
 internal fun ExecutableArtwork(
-    file: File, modifier: Modifier, cachePath: String? = null, cover: File? = null,
+    file: File, modifier: Modifier, cachePath: String? = null,
     onCachePath: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val known = cover?.path ?: cachePath
-    val initial = remember(known) { LibraryImageCache.peek(LibraryImageCache.keyFor(known)) }
-    val bitmap by produceState(initial, file, cachePath, cover) {
-        val custom = cover?.let { withContext(Dispatchers.IO) { LibraryImageCache.load(it.path) } }
-        if (custom != null) {
-            value = custom
-            return@produceState
-        }
+    val initial = remember(cachePath) { LibraryImageCache.peek(LibraryImageCache.keyFor(cachePath)) }
+    val bitmap by produceState(initial, file, cachePath) {
         val path = cachePath ?: withContext(fileIconIo) {
             fileIconPaths(context)(file, file.length(), file.lastModified())
         }.also(onCachePath)
@@ -499,8 +492,7 @@ internal fun ExecutableArtwork(
     Crossfade(targetState = bitmap, modifier = modifier, animationSpec = WinZMotion.enter(WinZMotion.DurationS),
         label = "executableArtwork") { image ->
         if (image != null) {
-            Image(image.asImageBitmap(), null, Modifier.fillMaxSize(),
-                contentScale = if (cover == null) ContentScale.Fit else ContentScale.Crop)
+            Image(image.asImageBitmap(), null, Modifier.fillMaxSize())
         } else {
             Icon(painterResource(R.drawable.icon_wine), null, Modifier.fillMaxSize(),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -527,7 +519,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DriveSelectorSheet(
-    scanExternalDrives: (suspend () -> List<DriveOptionUiModel>)?,
+    scanExternalDrives: suspend () -> List<DriveOptionUiModel>,
     options: List<DriveOptionUiModel>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
@@ -557,7 +549,6 @@ private fun DriveSelectorSheet(
             RevealSection(visible = externalOptions.isNotEmpty()) {
                 externalOptions.forEach { DriveRow(it, onSelect) }
             }
-            if (scanExternalDrives == null) return@Column
             val hint = when {
                 scanning -> uiStr(R.string.loading)
                 !hasScanned -> uiStr(R.string.ui_find_sd_card_or_usb_storage)

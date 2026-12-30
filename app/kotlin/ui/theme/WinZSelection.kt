@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,13 +50,13 @@ internal fun translucentControlFill(): Color {
 
 // Independent Appearance fills for a list that permits several simultaneous selections.
 @Composable
-internal fun Modifier.selectionFill(selected: Boolean): Modifier {
+internal fun Modifier.selectionFill(selected: Boolean, shape: Shape = WinZShapes.Medium): Modifier {
     val tint = translucentControlFill()
     val color by animateColorAsState(
         if (selected) tint else tint.copy(alpha = 0f),
         WinZMotion.standard(WinZMotion.DurationSelectionTint), label = "rowSelection"
     )
-    return clip(WinZShapes.Medium).background(color)
+    return clip(shape).background(color)
 }
 
 @Composable

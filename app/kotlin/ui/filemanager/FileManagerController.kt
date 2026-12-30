@@ -68,7 +68,7 @@ class FileManagerController(
         val manager = withContext(Dispatchers.IO) { ContainerManager(activity) }
         val (dir, root, snapshot) = withContext(Dispatchers.IO) {
             val requested = directory?.takeIf(File::isDirectory)
-            val dir = requested ?: previous?.takeIf(File::isDirectory) ?: downloadsOrPrimary()
+            val dir = requested ?: previous?.takeIf(File::isDirectory) ?: drives.downloadsOrPrimary()
             val root = if (requested == null && dir == previous && previousRoot != null) previousRoot
                 else inferDriveRoot(dir)
             Triple(dir, root, buildModel(dir, root, manager, canPaste))
@@ -81,17 +81,14 @@ class FileManagerController(
 
     fun createCallbacks(): FileManagerCallbacks = object : FileManagerCallbacks {
         override fun onUpDir() = navigateUp()
-        override suspend fun externalDrives(): List<DriveOptionUiModel> {
-            val selectedRoot = currentDriveRoot
-            return withContext(Dispatchers.IO) {
-                externalStorageRoots(activity).map { volume ->
-                    DriveOptionUiModel(volume.absolutePath, uiStr(R.string.ui_external_storage),
-                        volume.name, samePath(selectedRoot, volume))
-                }
+        override suspend fun externalDrives() = drives.external(currentDriveRoot)
+        override fun onDriveOptionSelected(id: String) {
+            drives.select(id, containerManager) { dir, root, _ ->
+                currentDriveRoot = root
+                currentDir = dir
+                pushState()
             }
         }
-
-        override fun onDriveOptionSelected(id: String) = handleDriveOptionSelected(id)
         override fun onOpenDirectory(path: String) = loadDirectory(File(path))
 
         override fun onRunFile(path: String) {
@@ -152,41 +149,13 @@ class FileManagerController(
         val entries = if (insideDrive(currentDir, currentDriveRoot)) readFileEntries(currentDir, iconCachePath = fileIconPaths(activity)) else null
         val crumbs = directoryCrumbs(currentDir, currentDriveRoot)
         return FileManagerModel(
-            path, crumbs, entries, driveTitle, buildDriveOptions(owner?.name, currentDriveRoot),
+            path, crumbs, entries, driveTitle, drives.options(owner?.name, currentDriveRoot),
             storageUsedText, storagePercent, canPaste && entries != null,
         )
     }
 
-    private fun buildDriveOptions(owner: String?, currentDriveRoot: File): List<DriveOptionUiModel> = buildList {
-        val primary = Environment.getExternalStorageDirectory()
-        add(DriveOptionUiModel("D", uiStr(R.string.ui_drive_d), uiStr(R.string.steam_ui_downloads), samePath(currentDriveRoot, primary)))
-        add(DriveOptionUiModel("C", uiStr(R.string.ui_drive_c_label), owner ?: uiStr(R.string.ui_wine_system), owner != null))
-        add(DriveOptionUiModel("Z", uiStr(R.string.ui_drive_z), uiStr(R.string.ui_rootfs), samePath(currentDriveRoot, imageFsDir)))
-    }
-
-    private fun handleDriveOptionSelected(id: String) {
-        when (id) {
-            "D" -> openDrive(downloadsOrPrimary(), Environment.getExternalStorageDirectory())
-            "C" -> handleDriveCSelection()
-            "Z" -> {
-                val root = imageFsDir
-                if (root.exists()) openDrive(root, root) else toast(R.string.ui_rootfs_not_found)
-            }
-            else -> File(id).let { openDrive(it, it) }
-        }
-    }
-
-    private val imageFsDir: File get() = File(activity.filesDir, "imagefs")
-
-    private fun openDrive(directory: File, driveRoot: File) {
-        if (!insideDrive(directory, driveRoot) || !directory.isDirectory || !directory.canRead()) {
-            toast(R.string.ui_storage_is_not_accessible)
-            return
-        }
-        currentDriveRoot = driveRoot
-        currentDir = directory
-        pushState()
-    }
+    private val drives = BrowserDrives(activity)
+    private val imageFsDir: File get() = drives.imageFsDir
 
     private fun inferDriveRoot(directory: File): File {
         val path = canonicalPath(directory)
@@ -201,28 +170,6 @@ class FileManagerController(
 
         val root = imageFsDir
         return if (isWithin(path, canonicalPath(root))) root else directory
-    }
-
-    private fun handleDriveCSelection() {
-        val containers = containerManager.containers
-        if (containers.isEmpty()) {
-            ThemedAlertHost.info(activity, uiStr(R.string.ui_no_containers_title), uiStr(R.string.ui_you_need_to_create_a_container_first))
-            return
-        }
-        chooseContainer(containers, uiStr(R.string.ui_select_container_drive_c), ::navigateToContainerDriveC)
-    }
-
-    private fun navigateToContainerDriveC(container: Container) {
-        val driveC = File(container.rootDir, ".wine/drive_c")
-        if (driveC.isDirectory && File(driveC, "windows").exists()) {
-            openDrive(driveC, driveC)
-            toast(R.string.ui_opened_c_drive, container.name)
-        } else {
-            ThemedAlertHost.info(
-                activity, uiStr(R.string.ui_drive_c_not_initialized),
-                uiStr(R.string.ui_missing_wine_drive, container.name),
-            )
-        }
     }
 
     private fun navigateUp() {
@@ -251,18 +198,7 @@ class FileManagerController(
             toast(R.string.ui_create_a_container_first)
             return
         }
-        chooseContainer(containers, uiStr(R.string.ui_select_container), action)
-    }
-
-    private fun chooseContainer(containers: List<Container>, title: String, action: (Container) -> Unit) {
-        if (containers.size == 1) {
-            action(containers.single())
-        } else {
-            val items = containers.map { container ->
-                ThemedAlertHost.ActionItem(container.name, { action(container) })
-            }
-            ThemedAlertHost.actions(activity, title, items)
-        }
+        drives.chooseContainer(containers, uiStr(R.string.ui_select_container), action)
     }
 
     private fun containerIdsFor(vararg files: File): IntArray {
@@ -518,9 +454,70 @@ class FileManagerController(
             val volume = path.removePrefix("/storage/").substringBefore('/')
             return if (volume.isEmpty() || volume == "emulated" || volume == "self") null else File("/storage", volume)
         }
+    }
+}
 
-        private fun downloadsOrPrimary(): File =
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                .takeIf(File::exists) ?: Environment.getExternalStorageDirectory()
+/** Shared drive choices and validation. Each browser owns its current directory and selection. */
+internal class BrowserDrives(private val activity: AppCompatActivity) {
+    val imageFsDir = File(activity.filesDir, "imagefs")
+    val primary: File = Environment.getExternalStorageDirectory()
+
+    fun downloadsOrPrimary(): File =
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            .takeIf { it.isDirectory && it.canRead() } ?: primary
+
+    fun options(owner: String?, root: File) = listOf(
+        DriveOptionUiModel("D", uiStr(R.string.ui_drive_d), uiStr(R.string.steam_ui_downloads), root == primary),
+        DriveOptionUiModel("C", uiStr(R.string.ui_drive_c_label), owner ?: uiStr(R.string.ui_wine_system), owner != null),
+        DriveOptionUiModel("Z", uiStr(R.string.ui_drive_z), uiStr(R.string.ui_rootfs), root == imageFsDir)
+    )
+
+    suspend fun external(root: File): List<DriveOptionUiModel> = withContext(Dispatchers.IO) {
+        externalStorageRoots(activity).map { volume ->
+            DriveOptionUiModel(volume.absolutePath, uiStr(R.string.ui_external_storage),
+                volume.name, canonicalPath(root) == canonicalPath(volume))
+        }
+    }
+
+    fun select(id: String, manager: ContainerManager, open: (File, File, String?) -> Unit) {
+        fun enter(dir: File, root: File, owner: String? = null) {
+            if (!insideDrive(dir, root) || !dir.isDirectory || !dir.canRead()) {
+                WinToast.show(activity, R.string.ui_storage_is_not_accessible)
+                return
+            }
+            open(dir, root, owner)
+            if (owner != null) WinToast.show(activity, uiStr(R.string.ui_opened_c_drive, owner), Toast.LENGTH_SHORT)
+        }
+        when (id) {
+            "D" -> enter(downloadsOrPrimary(), primary)
+            "Z" -> if (imageFsDir.exists()) enter(imageFsDir, imageFsDir)
+                else WinToast.show(activity, R.string.ui_rootfs_not_found)
+            "C" -> {
+                val containers = manager.containers
+                if (containers.isEmpty()) {
+                    ThemedAlertHost.info(activity, uiStr(R.string.ui_no_containers_title),
+                        uiStr(R.string.ui_you_need_to_create_a_container_first))
+                    return
+                }
+                chooseContainer(containers, uiStr(R.string.ui_select_container_drive_c)) { container ->
+                    val drive = File(container.rootDir, ".wine/drive_c")
+                    if (drive.isDirectory && File(drive, "windows").exists()) enter(drive, drive, container.name)
+                    else ThemedAlertHost.info(activity, uiStr(R.string.ui_drive_c_not_initialized),
+                        uiStr(R.string.ui_missing_wine_drive, container.name))
+                }
+            }
+            else -> File(id).let { enter(it, it) }
+        }
+    }
+
+    fun chooseContainer(containers: List<Container>, title: String, action: (Container) -> Unit) {
+        if (containers.size == 1) {
+            action(containers.single())
+        } else {
+            val items = containers.map { container ->
+                ThemedAlertHost.ActionItem(container.name, { action(container) })
+            }
+            ThemedAlertHost.actions(activity, title, items)
+        }
     }
 }

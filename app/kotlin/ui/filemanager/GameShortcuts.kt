@@ -1,7 +1,6 @@
 package ui.filemanager
 
 import android.content.Context
-import android.net.Uri
 import android.os.Environment
 import app.resources.R
 import components.ImageFs
@@ -25,7 +24,7 @@ internal object GameShortcuts {
     // concurrent imports as well as within a single desktop.
     @Synchronized
     fun add(
-        context: Context, container: Container, files: List<File>, covers: Map<File, File> = emptyMap()
+        context: Context, container: Container, files: List<File>
     ): Result {
         return GuestProcesses.withContainerEdits(container.id) {
             val dir = container.desktopDir.also { it.mkdirs() }
@@ -65,14 +64,6 @@ internal object GameShortcuts {
                     added.add(file)
                     // Artwork is optional and cannot undo a successful import.
                     runCatching { cacheIcon(context, file, container, name) }
-                    // Use the final shortcut name including any duplicate-name suffix.
-                    covers[file]?.let { cover ->
-                        val saved = runCatching {
-                            ArtworkRepository.importFromUri(context, Uri.fromFile(cover),
-                                ArtworkRepository.userCoverFile(name), ArtworkRepository.coverMaxLongSide())
-                        }.getOrDefault(false)
-                        if (!saved && error == null) error = IOException(uiStr(R.string.ui_could_not_save_that_image))
-                    }
                 } catch (failure: Exception) {
                     failures[file] = failure.message ?: uiStr(R.string.ui_shortcut_save_failed)
                     if (error == null) error = failure

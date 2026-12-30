@@ -115,7 +115,7 @@ internal fun GameStorageAccess(onBack: () -> Unit, content: @Composable () -> Un
 
 @Composable
 internal fun GameImportRoute(
-    folder: File?, manual: Boolean, selected: MutableMap<File, Boolean>, covers: MutableMap<File, File>,
+    folder: File?, manual: Boolean, selected: MutableMap<File, Boolean>,
     active: Boolean, onBack: () -> Unit, onAdded: (Boolean) -> Unit
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
@@ -159,16 +159,16 @@ internal fun GameImportRoute(
         scanning = false
     }
 
-    ImportResults(results, folder, scanning, location, selected, covers, failures, onBack) {
+    ImportResults(results, folder, manual, scanning, location, selected, failures, onBack) {
         if (active && !scanning && pending.isEmpty()) pending = selected.keys.sortedBy { it.path }
     }
     if (pending.isNotEmpty()) {
-        ImportSelection(activity, pending, covers.toMap(), dismiss = { pending = emptyList() }) { result ->
+        ImportSelection(activity, pending, dismiss = { pending = emptyList() }) { result ->
             failures.clear()
             failures.putAll(result.failures)
             if (result.added.isNotEmpty()) {
                 val imported = result.added.toHashSet()
-                for (file in imported) { selected.remove(file); covers.remove(file) }
+                for (file in imported) selected.remove(file)
                 if (selected.isNotEmpty()) results = results.without(imported)
                 onAdded(selected.isEmpty())
             }
@@ -181,7 +181,6 @@ internal fun GameImportRoute(
 private fun ImportSelection(
     activity: AppCompatActivity,
     files: List<File>,
-    covers: Map<File, File>,
     dismiss: () -> Unit,
     done: (GameShortcuts.Result) -> Unit
 ) {
@@ -203,7 +202,7 @@ private fun ImportSelection(
                     }
                 }
             }
-            val result = withContext(Dispatchers.IO) { GameShortcuts.add(activity, container, files, covers) }
+            val result = withContext(Dispatchers.IO) { GameShortcuts.add(activity, container, files) }
             val message = buildList {
                 when (result.added.size) {
                     0 -> Unit

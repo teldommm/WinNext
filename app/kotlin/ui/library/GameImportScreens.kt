@@ -2,22 +2,18 @@ package ui.library
 
 import android.os.Environment
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,7 +22,6 @@ import app.resources.R
 import java.io.File
 import ui.components.scrollEdgeFade
 import ui.filemanager.ExecutableArtwork
-import ui.filemanager.FilePickerDialog
 import ui.filemanager.GameShortcuts
 import ui.shell.DetailHeader
 import ui.theme.*
@@ -34,11 +29,10 @@ import ui.uiStr
 
 @Composable
 internal fun ImportResults(
-    results: GameResults, folder: File?, scanning: Boolean, location: String,
-    selected: MutableMap<File, Boolean>, covers: MutableMap<File, File>, failures: Map<File, String>,
+    results: GameResults, folder: File?, manual: Boolean, scanning: Boolean, location: String,
+    selected: MutableMap<File, Boolean>, failures: Map<File, String>,
     onBack: () -> Unit, add: () -> Unit
 ) {
-    val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     // Keep only paths during this review. Decoded bitmaps stay in the shared bounded cache.
     val iconPaths = remember { mutableMapOf<File, String>() }
@@ -46,34 +40,12 @@ internal fun ImportResults(
     val count = selected.size
     val scroll = rememberLazyListState()
     val hasFiles = results.files.isNotEmpty()
-    val listFade = rememberInitialListFade(hasFiles || !scanning)
-    var expanded by remember { mutableStateOf(false) }
-    val showOther = expanded || (results.games.isEmpty() && !scanning)
-    LaunchedEffect(failures.toMap()) {
-        if (results.other.any { it in failures }) expanded = true
+    var showAll by remember { mutableStateOf(false) }
+    val groups = remember(results, showAll, selected.keys.toSet()) {
+        results.visibleGroups(showAll, selected.keys)
     }
-    val angle by animateFloatAsState(if (showOther) 90f else 0f, WinZMotion.standard(), label = "moreFiles")
-    var showPath by remember { mutableStateOf<File?>(null) }
-
-    fun LazyListScope.cards(files: List<File>) {
-        items(files, key = { it.path }) { file ->
-            val title = remember(file) { GameShortcuts.displayName(file) }
-            val path = remember(file, folder) {
-                if (file.startsWith(base)) file.relativeTo(base).path else file.path.removePrefix("/storage/")
-            }
-            val icon = remember(file) { iconPaths[file] }
-            ImportCard(file, title, path, covers[file], file in selected, failures[file], rowMotion(),
-                icon = icon, onCachePath = { iconPaths[file] = it },
-                toggle = { checked -> if (checked) selected[file] = true else selected.remove(file) },
-                details = { showPath = file },
-                edit = {
-                    FilePickerDialog.showImage(context, uiStr(R.string.ui_game_edit_cover, title), covers[file]?.parentFile) {
-                        covers[file] = it
-                    }
-                }
-            )
-        }
-    }
+    val visibleCount = remember(groups) { groups.sumOf { it.executables.size } }
+    val listFade = rememberInitialListFade(visibleCount > 0 || !scanning)
 
     Column(Modifier.fillMaxSize()) {
         DetailHeader(uiStr(R.string.ui_add_games), onBack)
@@ -94,105 +66,81 @@ internal fun ImportResults(
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(uiStr(R.string.ui_game_files), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                val label = if (hasFiles) uiStr(R.string.ui_game_found, count, results.files.size) else ""
-                Crossfade(label, animationSpec = WinZMotion.standard(), label = "selectionCount") {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
+                if (visibleCount > 0) LibraryCount(uiStr(R.string.ui_game_found, count, visibleCount))
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().then(listFade).scrollEdgeFade(scroll), state = scroll,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(LibraryRowSpacing)) {
-            if (!hasFiles && !scanning) item(key = "empty") {
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+            if (visibleCount == 0 && !scanning) item(key = "empty") {
                 Box(rowMotion().fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(uiStr(R.string.ui_game_no_executables), color = colors.onSurfaceVariant)
+                    Text(uiStr(if (hasFiles) R.string.ui_game_no_matches else R.string.ui_game_no_executables),
+                        color = colors.onSurfaceVariant)
                 }
             }
-            results.games.forEach { (directory, files) ->
-                if (directory != null && files.size > 1 && directory.name.isNotBlank()) {
-                    item(key = "group:${directory.path}") {
-                        Text(directory.name, rowMotion().padding(vertical = 4.dp),
-                            style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant,
-                            maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                    }
-                }
-                cards(files)
-            }
-            if (results.other.isNotEmpty() && (!scanning || results.games.isNotEmpty())) {
-                item(key = "other") {
-                    Row(rowMotion().fillMaxWidth().clip(WinZShapes.Medium)
-                        .clickable(enabled = results.games.isNotEmpty()) { expanded = !expanded }
-                        .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (results.games.isNotEmpty()) {
-                            Icon(TablerIcons.ChevronRight, null, Modifier.size(20.dp).rotate(angle), tint = colors.onSurfaceVariant)
-                            Spacer(Modifier.width(8.dp))
+            groups.forEach { group ->
+                val files = group.executables
+                itemsIndexed(files, key = { _, file -> file.path }) { index, file ->
+                    val title = remember(file) { GameShortcuts.displayName(file) }
+                    val path = remember(file, base, group.directory, index) {
+                        when {
+                            index > 0 && file.startsWith(group.directory) -> file.relativeTo(group.directory).path
+                            file.startsWith(base) -> file.relativeTo(base).path
+                            else -> file.path.removePrefix("/storage/")
                         }
-                        Text(uiStr(R.string.ui_game_other_files, results.other.size),
-                            color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
                     }
+                    val icon = remember(file) { iconPaths[file] }
+                    ImportCard(title, path, file, icon, file in selected, failures[file],
+                        first = index == 0, last = index == files.lastIndex, modifier = rowMotion(),
+                        onCachePath = { iconPaths[file] = it },
+                        toggle = { checked -> if (checked) selected[file] = true else selected.remove(file) })
                 }
-                if (showOther) cards(results.other)
             }
         }
         RevealSection(visible = hasFiles) {
             HorizontalDivider(color = dividerColor())
-            ThemedDialogButton(if (count == 0) uiStr(R.string.ui_import) else uiStr(R.string.ui_game_add_selected, count),
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 4)),
-                DialogButtonTone.Accent, enabled = count > 0 && !scanning, onClick = add)
-        }
-    }
-    showPath?.let { file ->
-        ThemedDialog(onDismissRequest = { showPath = null }) {
-            ThemedDialogTitle(uiStr(R.string.ui_path))
-            SelectionContainer(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Text(file.path, style = MaterialTheme.typography.bodyMedium)
+            if (!manual) {
+                PreferenceToggle(uiStr(R.string.ui_show_all_files), showAll) { showAll = it }
             }
-            ThemedDialogButton(uiStr(R.string.ui_close), Modifier.fillMaxWidth()) { showPath = null }
+            ThemedDialogButton(if (count == 0) uiStr(R.string.ui_import) else uiStr(R.string.ui_game_add_selected, count),
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(
+                    top = if (manual) rowDp(12, 4) else 0.dp, bottom = rowDp(12, 4)),
+                DialogButtonTone.Accent, enabled = count > 0 && !scanning, onClick = add)
         }
     }
 }
 
 @Composable
 private fun ImportCard(
-    file: File, title: String, path: String, cover: File?, checked: Boolean, error: String?,
-    modifier: Modifier, icon: String?, onCachePath: (String) -> Unit,
-    toggle: (Boolean) -> Unit, details: () -> Unit, edit: () -> Unit
+    title: String, path: String, file: File, icon: String?, checked: Boolean, error: String?,
+    first: Boolean, last: Boolean, modifier: Modifier, onCachePath: (String) -> Unit, toggle: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    var menu by remember { mutableStateOf(false) }
-    Surface(modifier, shape = WinZShapes.Medium, color = colors.surface, border = preferenceEdge()) {
-        Row(Modifier.fillMaxWidth().selectionFill(checked)
+    // Keep individual lazy rows, with a continuous surface for each installation.
+    val top = if (first) 14.dp else 0.dp
+    val bottom = if (last) 14.dp else 0.dp
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
+    Column(modifier.padding(bottom = if (last) LibraryRowSpacing else 0.dp)
+        .fillMaxWidth().clip(shape).background(colors.surface)) {
+        Row(Modifier.fillMaxWidth().selectionFill(checked, shape)
             .toggleable(checked, role = Role.Checkbox, onValueChange = toggle)
-            .heightIn(min = LibraryRowHeight).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .heightIn(min = LibraryRowHeight).padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(LibraryAvatarSize).clip(WinZShapes.Small)
                 .background(colors.onSurface.copy(alpha = .07f)), contentAlignment = Alignment.Center) {
-                ExecutableArtwork(file, Modifier.fillMaxSize(if (cover == null) .88f else 1f), icon, cover, onCachePath)
+                ExecutableArtwork(file, Modifier.fillMaxSize(.88f), icon, onCachePath)
             }
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-                    color = selectionLabelColor(checked),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = selectionLabelColor(checked), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(path, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 RevealSection(visible = error != null) {
                     Text(error.orEmpty(), color = colors.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_actions_for, title),
-                        Modifier.size(19.dp), tint = colors.onSurfaceVariant)
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false },
-                    shape = WinZShapes.Medium, containerColor = colors.surface) {
-                    DropdownMenuItem(text = { Text(uiStr(R.string.ui_game_change_cover)) },
-                        leadingIcon = { Icon(TablerIcons.Photo, null) }, onClick = { menu = false; edit() })
-                    DropdownMenuItem(text = { Text(uiStr(R.string.ui_game_show_path)) },
-                        leadingIcon = { Icon(TablerIcons.Folder, null) }, onClick = { menu = false; details() })
-                }
-            }
         }
+        if (!last) HorizontalDivider(Modifier.padding(start = LibraryAvatarSize + 27.dp, end = 14.dp),
+            thickness = .5.dp, color = dividerColor())
     }
 }

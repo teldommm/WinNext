@@ -89,17 +89,76 @@ class GameSearchTest {
         val tools = listOf("UnityCrashHandler64.EXE", "crashpad/release/crashpad_handler.exe",
             "crs-handler.exe", "unins000.exe", "Voice Editor/Miside Voice Editor.exe").map { File(dir, it) }
         val result = gameBatch(storage, tools + listOf(launcher, main, main), false)
-        assertEquals(mapOf(dir to listOf(launcher, main)), result.games)
-        assertEquals(tools.toSet(), result.other.toSet())
+        assertEquals(listOf(GameFolder(dir, listOf(main))), result.visibleGroups(false, emptySet()))
+        val all = result.visibleGroups(true, emptySet()).single()
+        assertEquals(dir, all.directory)
+        assertEquals(listOf(main, launcher), all.executables.take(2))
+        assertEquals(tools.toSet(), all.executables.drop(2).toSet())
         assertEquals(7, result.files.size)
-        assertEquals(listOf(launcher), result.without(setOf(main)).games[dir])
+        assertEquals(listOf(launcher), result.without(setOf(main)).visibleGroups(false, emptySet()).single().executables)
     }
 
     @Test fun manualReviewNeverHidesExplicitSelections() {
         val chosen = listOf(File(storage, "setup.exe"), File(storage, "UnityCrashHandler.exe"))
         val result = GameResults(chosen, false)
-        assertEquals(chosen, result.games.values.flatten())
-        assertEquals(emptyList<File>(), result.other)
+        assertEquals(chosen, result.visibleGroups(false, emptySet()).flatMap { it.executables })
+    }
+
+    @Test fun copiesAndToolsStayInsideTheirOwnInstallation() {
+        val dir = File(storage, "Download/games/Stellar.Blade.Complete.Edition-InsaneRamZes")
+        val main = File(dir, "SB/Binaries/Win64/SB-Win64-Shipping.exe")
+        val backup = File(dir, "_original/SB-Win64-Shipping.exe")
+        val extra = File(dir, "_crack/SB-Win64-Shipping.exe")
+        val uploader = File(dir, "SB/Binaries/Win64/crs-uploader.exe")
+        val another = File(storage, "Download/1DMP/Torrents/Stellar.Blade.Complete.Edition-InsaneRamZes")
+        val copy = File(another, "SB/Binaries/Win64/SB-Win64-Shipping.exe")
+        val secondTool = File(another, "SB/Binaries/Win64/crs-handler.exe")
+        val mixed = listOf(backup, uploader, copy, secondTool, extra, main)
+        for (input in listOf(mixed, mixed.reversed())) {
+            val result = gameBatch(storage, input, false)
+            val shown = result.visibleGroups(false, emptySet())
+            assertEquals(mapOf(dir to listOf(main), another to listOf(copy)),
+                shown.associate { it.directory to it.executables })
+            val all = result.visibleGroups(true, emptySet())
+            assertEquals(2, all.size)
+            assertEquals(mixed.toSet(), all.flatMap { it.executables }.toSet())
+            assertEquals(setOf(copy, secondTool), all.single { it.directory == another }.executables.toSet())
+            assertEquals(main, all.single { it.directory == dir }.executables.first())
+        }
+    }
+
+    @Test fun directlyScanningInstallKeepsBackupBesideNestedBuild() {
+        val dir = File(storage, "Games/Stellar")
+        val backup = File(dir, "_original/SB-Win64-Shipping.exe")
+        val main = File(dir, "SB/Binaries/Win64/SB-Win64-Shipping.exe")
+        val result = gameBatch(dir, listOf(backup, main), false)
+        assertEquals(listOf(main), result.visibleGroups(false, emptySet()).single().executables)
+        assertEquals(listOf(main, backup), result.visibleGroups(true, emptySet()).single().executables)
+    }
+
+    @Test fun selectedExtraRemainsVisibleUntilDeselected() {
+        val dir = File(storage, "Games/A")
+        val main = File(dir, "A.exe")
+        val helper = File(dir, "crs-uploader.exe")
+        val result = gameBatch(dir, listOf(main, helper), false)
+        assertEquals(listOf(main, helper), result.visibleGroups(false, setOf(helper)).single().executables)
+        assertEquals(listOf(main), result.visibleGroups(false, emptySet()).single().executables)
+        val toolsOnly = result.without(setOf(main))
+        assertEquals(emptyList<GameFolder>(), toolsOnly.visibleGroups(false, emptySet()))
+        assertEquals(listOf(helper), toolsOnly.visibleGroups(true, emptySet()).single().executables)
+    }
+
+    @Test fun looseGamesAndDifferentLaunchTargetsStayAvailable() {
+        val download = File(storage, "Download")
+        val loose = File(download, "One.exe")
+        val launcher = File(download, "Launcher.exe")
+        val game = File(download, "Games/Title")
+        val a = File(game, "DX11.exe")
+        val b = File(game, "DX12.exe")
+        val result = gameBatch(download, listOf(launcher, loose, b, a), false)
+        val shown = result.visibleGroups(false, emptySet())
+        assertEquals(3, shown.size)
+        assertEquals(setOf(loose, launcher, a, b), shown.flatMap { it.executables }.toSet())
     }
 
     @Test fun realTitlesWithCrashOrPatchAreKept() {
@@ -117,7 +176,7 @@ class GameSearchTest {
         val second = gameBatch(storage, listOf(b), true)
         val result = mergeGameResults(first, second)
         assertEquals(listOf(a, b), result.files)
-        assertEquals(listOf(a.parentFile, b.parentFile), result.games.keys.toList())
+        assertEquals(listOf(a.parentFile, b.parentFile), result.visibleGroups(false, emptySet()).map { it.directory })
         assertEquals(true, result.partial)
         assertEquals(result, mergeGameResults(result, second))
     }

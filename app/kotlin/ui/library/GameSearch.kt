@@ -14,9 +14,43 @@ internal data class GameResults(
     val files: List<File>, val partial: Boolean, val directories: Map<File, File> = emptyMap()
 ) {
     fun without(imported: Set<File>) = copy(files = files.filterNot { it in imported }, directories = directories - imported)
-    // An explicit choice in the file picker is never hidden, even if it is an installer.
-    val other = files.filter { it in directories && isAuxiliary(it) }
-    val games = (files - other.toSet()).groupBy { directories[it] }
+    // Folder identity is the full path, never a display name. Loose files and explicit
+    // picks stay independent, even when they happen to have the same parent.
+    private val groups = files.groupBy { file ->
+        val dir = directories[file]
+        if (dir == null || dir.name.lowercase() in collections) file else dir
+    }.values.map { paths ->
+        val file = paths.first()
+        GameFolder(directories[file] ?: file.parentFile ?: file, paths)
+    }
+
+    private val hidden = buildSet {
+        for (group in groups) {
+            val names = mutableSetOf<String>()
+            val hasGame = group.executables.any { !isAuxiliary(it) && !isLauncher(it) }
+            for (file in group.executables) {
+                if (file !in directories) continue
+                if (isAuxiliary(file) || (hasGame && isLauncher(file)) || !names.add(file.name.lowercase())) {
+                    add(file)
+                }
+            }
+        }
+    }
+
+    private fun filtered(selected: Set<File>) = groups.mapNotNull { group ->
+        val rows = group.executables.filter { it !in hidden || it in selected }
+        if (rows.isEmpty()) null else GameFolder(group.directory, rows)
+    }
+
+    private val defaultGroups = if (hidden.isEmpty()) groups else filtered(emptySet())
+
+    // Explicit picks stay visible when the switch is turned off. Normal selection
+    // changes reuse the filtered list instead of rebuilding it on every tap.
+    fun visibleGroups(showAll: Boolean, selected: Set<File>): List<GameFolder> = when {
+        showAll -> groups
+        selected.none { it in hidden } -> defaultGroups
+        else -> filtered(selected)
+    }
 }
 
 internal fun mergeGameResults(previous: GameResults?, more: GameResults): GameResults {
@@ -29,17 +63,21 @@ internal fun scanLocations(folder: File?, primary: File, downloads: File?, remov
     return (removable + listOfNotNull(downloads, primary)).distinct()
 }
 
-private val libraries = setOf("games", "pc games", "pcgames", "common")
+private val libraries = setOf("games", "pc games", "pcgames", "common", "torrents")
 private val collections = libraries + setOf("download", "downloads", "steamapps")
 private val subfolders = setOf(
     "bin", "bin32", "bin64", "binaries", "win32", "win64", "x86", "x64", "engine",
     "redist", "_commonredist", "support", "installers", "tools", "release", "retail",
-    "_crack", "_original", "launcher", "system", "system32", "syswow64"
+    "_crack", "_original", "launcher", "system", "system32", "syswow64", "crashpad"
 )
 
 // Work from all paths before assigning groups. For example, Project/Binaries and
 // Engine/Binaries can be siblings under a game that has no root executable.
 internal fun groupGames(root: File, files: List<File>): List<GameFolder> {
+    if (files.isEmpty()) return emptyList()
+    if (root.parentFile?.name?.lowercase() in libraries && root.name.lowercase() !in collections) {
+        return listOf(GameFolder(root, sortExecutables(root, files)))
+    }
     val chains = files.map { it.parentFile ?: root }.distinct().associateWith { dir ->
         generateSequence(dir) { it.parentFile }
             .takeWhile { it != root && it.name.lowercase() !in collections }.toList().asReversed()
@@ -52,13 +90,21 @@ internal fun groupGames(root: File, files: List<File>): List<GameFolder> {
             anchors.add(title)
             continue
         }
+        // When the user scans an installation itself its root is excluded from chain.
+        if (chain.isEmpty()) continue
         val binary = chain.indexOfFirst { it.name.lowercase() in subfolders }
         when {
             binary > 0 -> anchors.add(chain[binary - 1])
-            binary < 0 && chain.isNotEmpty() -> anchors.add(dir)
+            binary < 0 -> anchors.add(dir)
         }
     }
-    val roots = chains.mapValues { (dir, chain) -> chain.firstOrNull { it in anchors } ?: dir }
+    val roots = chains.mapValues { (dir, chain) ->
+        when {
+            chain.firstOrNull()?.parentFile == root && chain.first().name.lowercase() in subfolders &&
+                root.name.lowercase() !in collections -> root
+            else -> chain.firstOrNull { it in anchors } ?: dir
+        }
+    }
     return files.groupBy { roots.getValue(it.parentFile ?: root) }
         .map { (dir, paths) -> GameFolder(dir, sortExecutables(dir, paths)) }
 }
@@ -68,14 +114,21 @@ internal fun isAuxiliary(file: File): Boolean {
     return name.startsWith("unins") || name.startsWith("vc_redist") ||
         name.startsWith("crashpad") || name.startsWith("crashreport") || name.startsWith("crashhandler") ||
         name.startsWith("unitycrashhandler") || name == "crs-handler" || name == "crs_handler" ||
+        name == "crs-uploader" || name == "crs_uploader" ||
         name == "setup" || name == "dxsetup" || name.endsWith("voice editor")
 }
+
+private fun isLauncher(file: File) = file.nameWithoutExtension.equals("launcher", ignoreCase = true)
+
+private val backupFolders = setOf("_original", "_crack", "backup", "backups")
 
 private fun sortExecutables(dir: File, files: List<File>) = files.sortedWith(
     compareBy<File> {
         val name = it.nameWithoutExtension.lowercase()
         when {
-            isAuxiliary(it) -> 2
+            isAuxiliary(it) -> 4
+            it.relativeTo(dir).toPath().any { part -> part.toString().lowercase() in backupFolders } -> 3
+            isLauncher(it) -> 2
             name.equals(dir.name, ignoreCase = true) || name.endsWith("-shipping") -> 0
             else -> 1
         }

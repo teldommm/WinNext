@@ -17,7 +17,6 @@ import ui.theme.ThemeManager
 import androidx.activity.compose.BackHandler
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -105,6 +104,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
@@ -199,13 +199,9 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Crossfade(visible.size, animationSpec = WinZMotion.standard(), label = "gameCount") { size ->
-                        Text(
-                            stringResource(if (size == 1) R.string.ui_one_game else R.string.ui_games_count, size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    LibraryCount(stringResource(
+                        if (visible.size == 1) R.string.ui_one_game else R.string.ui_games_count, visible.size
+                    ))
                 }
                 // Lazy layouts cannot animate an insertion when the list did not exist yet.
                 val singlePreview = grid && !landscape && visible.size == 1
@@ -531,6 +527,14 @@ private fun LibraryTopIcon(icon: ImageVector, description: String, size: Dp, cli
     ) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
     }
+}
+
+// Keep the trailing edge fixed. A crossfade would first measure both labels, then shrink.
+@Composable
+internal fun LibraryCount(label: String) {
+    Text(label, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 }
 
 internal val LibraryAvatarSize @Composable get() = rowDp(68, 56)

@@ -88,7 +88,6 @@ sealed class ShellDetail {
     data class FileManager(val directory: File?) : ShellDetail()
     internal class GamePicker(val foldersOnly: Boolean) : ShellDetail() {
         val selected = mutableStateMapOf<File, Boolean>()
-        val covers = mutableStateMapOf<File, File>()
     }
     internal class GameImport(val picker: GamePicker? = null, val folder: File? = null) : ShellDetail()
     object Containers : ShellDetail()
@@ -181,7 +180,6 @@ private fun DetailContent(
             GameImportRoute(
                 folder = detail.folder, manual = picker?.foldersOnly == false,
                 selected = if (picker != null && !picker.foldersOnly) picker.selected else remember { mutableStateMapOf() },
-                covers = picker?.covers ?: remember { mutableStateMapOf() },
                 active = isTop, onBack = close,
                 onAdded = { finished ->
                     controller.requestRefresh(R.id.main_menu_shortcuts)
