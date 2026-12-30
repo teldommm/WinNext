@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 
 
+import ui.theme.RevealSection
 import ui.theme.rowMotion
 import ui.theme.rowDp
 import androidx.compose.foundation.layout.Arrangement
@@ -97,8 +98,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// One choice in the drive-selector sheet: Drive D:/C:/Z:, a discovered external volume, or the
-// "Add External Storage" scan action (id == DRIVE_OPTION_SCAN_ID).
 data class DriveOptionUiModel(
     val id: String,
     val title: String,
@@ -119,6 +118,7 @@ data class FileManagerModel(
 
 interface FileManagerCallbacks {
     fun onUpDir()
+    suspend fun externalDrives(): List<DriveOptionUiModel>
     fun onDriveOptionSelected(id: String)
     fun onOpenDirectory(path: String)
     fun onRunFile(path: String)
@@ -129,10 +129,6 @@ interface FileManagerCallbacks {
     fun onDeleteFile(path: String)
     fun onPasteClick()
 }
-
-// Reserved DriveOptionUiModel id for the "Add External Storage / Scan again" row — it triggers a
-// rescan rather than navigating anywhere, so the sheet is kept open after it's tapped.
-const val DRIVE_OPTION_SCAN_ID = "scan"
 
 // The File Manager screen. Hosted by MainShell through FileManagerRoute (FileManagerRoute.kt);
 // the logic lives in FileManagerController.
@@ -161,7 +157,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                     Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                     Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
+                    Icon(TablerIcons.ChevronDown, null)
                 }
             }
         }
@@ -200,10 +196,15 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
     }
 
     if (driveSheetOpen) {
+        // Scope discovery to this opening, so dismissed sheets never cache stale volumes.
+        val externalOptions by produceState<List<DriveOptionUiModel>>(emptyList(), callbacks) {
+            value = callbacks.externalDrives()
+        }
         DriveSelectorSheet(
+            externalOptions = externalOptions,
             options = model.driveOptions,
             onSelect = { id ->
-                if (id != DRIVE_OPTION_SCAN_ID) driveSheetOpen = false
+                driveSheetOpen = false
                 callbacks.onDriveOptionSelected(id)
             },
             onDismiss = { driveSheetOpen = false }
@@ -450,6 +451,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DriveSelectorSheet(
+    externalOptions: List<DriveOptionUiModel>,
     options: List<DriveOptionUiModel>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
@@ -462,7 +464,6 @@ private fun DriveSelectorSheet(
         tonalElevation = 0.dp
     ) {
         DialogSystemBarsPolicy()
-        val accent = controlAccentColor()
         Column(
             Modifier
                 .fillMaxWidth()
@@ -471,51 +472,45 @@ private fun DriveSelectorSheet(
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 20.dp)
         ) {
-            options.forEach { option ->
-                val isScan = option.id == DRIVE_OPTION_SCAN_ID
-                Surface(
-                    onClick = { onSelect(option.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = WinZShapes.Medium,
-                    color = Color.Transparent
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = rowDp(13, 7)),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isScan) {
-                            Icon(
-                                TablerIcons.Refresh,
-                                null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(end = 12.dp)
-                            )
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                option.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (option.selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = when {
-                                    option.selected -> accent
-                                    isScan -> accent
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-                            if (option.subtitle.isNotEmpty()) {
-                                Text(
-                                    option.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        if (option.selected) Icon(TablerIcons.Check, null, tint = accent)
-                    }
+            options.forEach { DriveRow(it, onSelect) }
+            RevealSection(visible = externalOptions.isNotEmpty()) {
+                externalOptions.forEach { DriveRow(it, onSelect) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriveRow(option: DriveOptionUiModel, onSelect: (String) -> Unit) {
+    val accent = controlAccentColor()
+    Surface(
+        onClick = { onSelect(option.id) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = WinZShapes.Medium,
+        color = Color.Transparent
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = rowDp(13, 7)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    option.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (option.selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (option.selected) accent else MaterialTheme.colorScheme.onSurface
+                )
+                if (option.subtitle.isNotEmpty()) {
+                    Text(
+                        option.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
+            if (option.selected) Icon(TablerIcons.Check, null, tint = accent)
         }
     }
 }

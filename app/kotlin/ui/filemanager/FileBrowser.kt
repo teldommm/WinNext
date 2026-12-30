@@ -7,6 +7,7 @@ import android.os.storage.StorageManager
 import storage.NativeFileIndex
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.Locale
 
 data class FileEntryUiModel(
@@ -34,12 +35,23 @@ internal fun insideDrive(dir: File, root: File): Boolean = try {
 }
 
 internal fun externalStorageRoots(context: Context): List<File> {
-    val roots = linkedMapOf<String, File>()
+    val roots = mutableListOf<File>()
     val primaryPath = canonicalPath(Environment.getExternalStorageDirectory())
+    val checked = mutableSetOf(primaryPath)
     fun addVolume(dir: File?) {
-        if (dir == null || !dir.isDirectory) return
-        val path = canonicalPath(dir)
-        if (path != primaryPath) roots[path] = dir
+        if (dir == null || dir.name == "emulated" || dir.name == "self") return
+        try {
+            val path = dir.canonicalPath
+            if (path == "/storage/emulated" || path.startsWith("/storage/emulated/") ||
+                path == "/storage/self" || path.startsWith("/storage/self/") || !checked.add(path)) return
+            if (!dir.isDirectory || !dir.canRead()) return
+            // Opening a stream checks access without listing a potentially large volume.
+            Files.newDirectoryStream(dir.toPath()).use { roots.add(dir) }
+        } catch (_: IOException) {
+            // The volume may have been removed during discovery.
+        } catch (_: SecurityException) {
+            // Android can report a mounted volume without granting directory access.
+        }
     }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -51,9 +63,9 @@ internal fun externalStorageRoots(context: Context): List<File> {
             .firstOrNull { it.parentFile?.absolutePath == "/storage" })
     }
     for (entry in NativeFileIndex.entries(File("/storage")).orEmpty()) {
-        if (entry.name != "emulated" && entry.name != "self") addVolume(entry)
+        addVolume(entry)
     }
-    return roots.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    return roots.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 }
 
 internal fun directoryCrumbs(directory: File, root: File): List<File> {
