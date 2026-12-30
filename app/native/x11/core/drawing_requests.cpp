@@ -134,8 +134,7 @@ void ClientSession::UploadImage(u8) {
     const uint64_t rowBytes = binary ? (u32{request.width} + 31) / 32 * 4 : u32{request.width} * 4;
     if (rowBytes * request.height > request_size - sizeof(request)) throw BadLengthError();
     const auto* pixels = request_buffer.data() + sizeof(request);
-    auto& screen = server.GetScreen();
-    screen.MutateDrawable(image, [&] {
+    server.GetScreen().MutateDrawable(image, [&] {
         if (binary) {
             image->WriteBinaryPixels(pixels, request.width, request.height,
                 request.format == XYBitmap ? context->GetForeground() : 1,
@@ -145,7 +144,6 @@ void ClientSession::UploadImage(u8) {
                                request.width, request.height, request.width);
         }
     });
-    screen.HudFrame(request.drawable);
 }
 
 void ClientSession::DownloadImage(u8) {
@@ -215,12 +213,10 @@ void ClientSession::ProcShmRequest() {
             u32{request.srcY} + request.srcHeight > request.totalHeight)
             throw BadMatchError();
         const auto* pixels = static_cast<const u8*>(region->addr) + request.offset;
-        auto& screen = server.GetScreen();
-        screen.MutateDrawable(image, [&] {
+        server.GetScreen().MutateDrawable(image, [&] {
             image->WritePixels(pixels, request.srcX, request.srcY, request.dstX, request.dstY,
                                request.srcWidth, request.srcHeight, request.totalWidth);
         });
-        screen.HudFrame(request.drawable);
         if (request.sendEvent) {
             xShmCompletionEvent event{};
             event.type = WireExtensions::At(ExtensionOpcode::SharedMemory).event_base;

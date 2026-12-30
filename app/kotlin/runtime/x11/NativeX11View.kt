@@ -156,7 +156,8 @@ class NativeX11View(
                     it.setNativeGpuName(hudGpu)
                 }
             }
-            if (!newSourceBaseline && now > hudTime) {
+            // LSFG counts the whole scene. Wait for this window's first Present.
+            if (sourceFrames > 0L && !newSourceBaseline && now > hudTime) {
                 val sourceDelta = sourceFrames - hudSourceFrames
                 val generatedDelta = if (newGeneratedBaseline) 0L else generatedFrames - hudGeneratedFrames
                 modernHud?.onNativeFrames(sourceDelta, generatedDelta)
