@@ -63,6 +63,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -157,7 +159,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                     Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
                     Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(TablerIcons.ChevronDown, null)
+                    Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
                 }
             }
         }
@@ -196,12 +198,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
     }
 
     if (driveSheetOpen) {
-        // Scope discovery to this opening, so dismissed sheets never cache stale volumes.
-        val externalOptions by produceState<List<DriveOptionUiModel>>(emptyList(), callbacks) {
-            value = callbacks.externalDrives()
-        }
         DriveSelectorSheet(
-            externalOptions = externalOptions,
+            scanExternalDrives = callbacks::externalDrives,
             options = model.driveOptions,
             onSelect = { id ->
                 driveSheetOpen = false
@@ -451,11 +449,16 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DriveSelectorSheet(
-    externalOptions: List<DriveOptionUiModel>,
+    scanExternalDrives: suspend () -> List<DriveOptionUiModel>,
     options: List<DriveOptionUiModel>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var externalOptions by remember { mutableStateOf(emptyList<DriveOptionUiModel>()) }
+    val scope = rememberCoroutineScope()
+    var scanning by remember { mutableStateOf(false) }
+    var hasScanned by remember { mutableStateOf(false) }
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -475,6 +478,48 @@ private fun DriveSelectorSheet(
             options.forEach { DriveRow(it, onSelect) }
             RevealSection(visible = externalOptions.isNotEmpty()) {
                 externalOptions.forEach { DriveRow(it, onSelect) }
+            }
+            val hint = when {
+                scanning -> uiStr(R.string.loading)
+                !hasScanned -> uiStr(R.string.ui_find_sd_card_or_usb_storage)
+                externalOptions.isEmpty() -> uiStr(R.string.ui_no_external_storage_found) + " · " + uiStr(R.string.ui_scan_again)
+                else -> uiStr(R.string.ui_scan_again)
+            }
+            Surface(
+                onClick = {
+                    if (!scanning) {
+                        scanning = true
+                        scope.launch {
+                            try {
+                                externalOptions = scanExternalDrives()
+                                hasScanned = true
+                            } finally {
+                                scanning = false
+                            }
+                        }
+                    }
+                },
+                enabled = !scanning,
+                modifier = Modifier.fillMaxWidth(),
+                shape = WinZShapes.Medium,
+                color = Color.Transparent
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = rowDp(13, 7)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(TablerIcons.Refresh, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            uiStr(R.string.ui_add_external_storage),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = controlAccentColor()
+                        )
+                        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
