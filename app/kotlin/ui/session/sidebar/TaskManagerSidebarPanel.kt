@@ -84,6 +84,8 @@ class TaskManagerPanelState {
     internal var processCount by mutableStateOf<Int?>(null)
         private set
     internal val entries = mutableStateListOf<ProcessListEntry>()
+    // Empty snapshots before the first batch must not enable row animations.
+    private var hasShownProcesses = false
 
     // Publish rows and count together on the UI thread, before the next composition.
     internal fun updateProcesses(snapshot: List<ProcessRowData>) {
@@ -92,7 +94,7 @@ class TaskManagerPanelState {
             existing[row.pid to row.rawName]?.apply {
                 this.row = row
                 visibility.targetState = true
-            } ?: ProcessListEntry(row, initiallyVisible = processCount == null)
+            } ?: ProcessListEntry(row, initiallyVisible = !hasShownProcesses)
         }.toMutableList()
         val active = updated.toSet()
         // Keep stopped processes in place until the exit transition finishes.
@@ -107,6 +109,7 @@ class TaskManagerPanelState {
             entries.addAll(updated)
         }
         processCount = snapshot.size
+        if (snapshot.isNotEmpty()) hasShownProcesses = true
     }
 }
 
