@@ -42,7 +42,7 @@ interface LibraryCallbacks {
     fun onAction(shortcutPath: String, action: String)
     fun onArtworkNeeded(shortcutPath: String, kind: String)
     fun onSearchQueryChanged(query: String)
-    fun onOpenFileManager()
+    fun onAddGames()
 }
 
 class LibraryComposeController internal constructor(

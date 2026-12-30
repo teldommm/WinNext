@@ -122,6 +122,9 @@ object FilePickerDialog {
         listener: FilePickedListener
     ) = launch(context, title, PickMode.FILE, extensions, startDir, listener)
 
+    internal fun showGameFile(context: Context, listener: FilePickedListener) =
+        launch(context, uiStr(R.string.ui_game_file), PickMode.GAME, listOf("exe"), null, listener)
+
     fun showExecutable(
         anchor: View,
         title: String,
@@ -255,17 +258,17 @@ object FilePickerDialog {
     }
 }
 
-private enum class PickMode { FILE, FOLDER }
+private enum class PickMode { FILE, FOLDER, GAME }
 
 private class PickerRoot(val label: String, val dir: File, val requiresStorageAccess: Boolean = true)
 
 // The app reads storage with plain files, which needs all-files access on Android 11+. The app asks
 // for it at startup, but during the first-run component setup it may not be granted yet — the
 // picker then says so and offers to open the system screen instead of showing an empty list.
-private fun hasStorageAccess(): Boolean =
+internal fun hasStorageAccess(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
 
-private fun openStorageAccessSettings(context: Context) {
+internal fun openStorageAccessSettings(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
     try {
         context.startActivity(
@@ -423,6 +426,9 @@ private fun ColumnScope.FilePickerPanel(
                 enabled = hasAccess && state.dir.canRead()
             ) { onPick(state.dir) }
         }
+    } else if (mode == PickMode.GAME) {
+        Spacer(Modifier.size(rowDp(10, 4)))
+        ThemedDialogButton(uiStr(R.string.cancel), Modifier.fillMaxWidth(), onClick = onClose)
     } else if (shortWindow() && LocalDensity.current.fontScale <= 1.2f) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_game_search">Auto search</string>
+    <string name="ui_game_folder">Game folder</string>
+    <string name="ui_game_file">Game file (.exe)</string>
+    <string name="ui_game_scanning">Searching for games…</string>
+    <string name="ui_game_importing">Adding games…</string>
+    <string name="ui_game_no_executables">No .exe files found</string>
+    <string name="ui_game_scan_partial">Some folders could not be read.</string>
+    <string name="ui_game_add_selected">Import (%1$d)</string>
+    <string name="ui_game_added_count">Added %1$d games to the library.</string>
+    <string name="ui_game_file_missing">Cannot read %1$s.</string>
+    <string name="ui_game_already_added">%1$s is already in this container.</string>
+</resources>

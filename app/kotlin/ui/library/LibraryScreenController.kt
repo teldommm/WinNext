@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Environment
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.preference.PreferenceManager
 import app.resources.R
 import container.AppDefaults
@@ -46,6 +47,7 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     private var shortcutForImagePick: Shortcut? = null
     private var imagePickerLauncher: Runnable? = null
 
+    internal val addGamesMenu = mutableStateOf(false)
     val libraryController = LibraryComposeHost.createController(activity, preferences.getBoolean(GRID_VIEW, false))
     val callbacks: LibraryCallbacks = object : LibraryCallbacks {
         override fun onOpen(shortcutPath: String) {
@@ -78,8 +80,8 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             libraryController.setSearchQuery(query)
         }
 
-        override fun onOpenFileManager() {
-            (activity as? MainActivity)?.openFileManager()
+        override fun onAddGames() {
+            addGamesMenu.value = true
         }
     }
 

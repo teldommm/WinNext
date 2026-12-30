@@ -99,18 +99,21 @@ extern "C" JNIEXPORT jbyteArray JNICALL INDEX_JNI(snapshot)(
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL INDEX_JNI(scan)(
-        JNIEnv* e, jclass, jbyteArray root, jint limit, jlong ms, jobject cancel, jlongArray totals, jboolean allFiles) {
+        JNIEnv* e, jclass, jbyteArray root, jint limit, jlong ms, jobject cancel, jlongArray totals,
+        jboolean collectPaths, jboolean allFiles) {
     try {
         auto deadline = ms > 0 ? Clock::now() + std::chrono::milliseconds(std::min<jlong>(ms, INT32_MAX))
                                : Clock::time_point::max();
-        Tree tree{e, cancel, nullptr, limit, deadline, !totals, bool(allFiles), false, 0, 0, {}, {}};
+        Tree tree{e, cancel, nullptr, limit, deadline, bool(collectPaths), bool(allFiles), false, 0, 0, {}, {}};
         if (cancel) {
             tree.query = callbackMethod(e,cancel, "getAsBoolean", "()Z");
         }
         tree.visit(AT_FDCWD, path(e, root).c_str(), 0);
-        if (!totals) return array(e, tree.matches);
-        const jlong values[] = {tree.size, tree.partial};
-        e->SetLongArrayRegion(totals, 0, 2, values);
+        if (totals) {
+            const jlong values[] = {tree.size, tree.partial};
+            e->SetLongArrayRegion(totals, 0, 2, values);
+        }
+        if (collectPaths) return array(e, tree.matches);
     } catch (const std::exception& ex) { fail(e, ex.what()); }
     return nullptr;
 }

@@ -26,10 +26,8 @@ import kotlin.math.roundToInt
 import platform.ScreenTasks
 import runtime.guest.GuestProcesses
 import runtime.wine.WineUtils
-import steam.artwork.ArtworkRepository
 import storage.FileTransfer
 import storage.FileUtils
-import storage.windows.ExeIconExtractor
 import ui.ThemedAlertHost
 import ui.ThemedProgressHost
 import ui.formatBinarySize
@@ -267,16 +265,6 @@ class FileManagerController(
         }
     }
 
-    private fun getContainerWineHome(container: Container): String {
-        val imageFsPath = canonicalPath(imageFsDir)
-        val rootPath = canonicalPath(requireNotNull(container.rootDir))
-        return if (isWithin(rootPath, imageFsPath)) {
-            rootPath.substring(imageFsPath.length)
-        } else {
-            "/home/${ImageFs.USER}"
-        }
-    }
-
     private fun containerIdsFor(vararg files: File): IntArray {
         val home = File(imageFsDir, "home").absoluteFile.toPath().normalize()
         val userPrefix = "${ImageFs.USER}-"
@@ -303,7 +291,7 @@ class FileManagerController(
             }
 
             val tempShortcut = File(activity.cacheDir, "temp_run-${container.id}.desktop")
-            val winePrefix = getContainerWineHome(container) + "/.wine"
+            val winePrefix = GameShortcuts.wineHome(activity, container) + "/.wine"
             val shortcut = NativeShortcut.create(file.name, winePrefix, file.absolutePath, null, null, container.id, false)
             if (!FileUtils.writeString(tempShortcut, shortcut)) throw IOException(uiStr(R.string.ui_could_not_write_shortcut))
 
@@ -321,54 +309,14 @@ class FileManagerController(
     }
 
     private fun createShortcutDirectly(file: File, container: Container) {
-        var acquired = false
-        try {
-            if (!GuestProcesses.acquireContainerEdit(container.id)) {
-                toast(R.string.ui_container_operation_busy)
-                return
+        val work = tasks ?: return
+        work.launch {
+            val result = runCatching { GameShortcuts.add(activity, container, listOf(file)) }
+            work.post {
+                val error = result.exceptionOrNull() ?: result.getOrNull()?.error
+                if (error == null) toast(R.string.ui_game_added_to_library)
+                else WinToast.show(activity, error.message ?: uiStr(R.string.ui_shortcut_save_failed), Toast.LENGTH_LONG)
             }
-            acquired = true
-            if (!ensureExternalStorageMapped(container, file)) {
-                WinToast.show(activity, uiStr(R.string.ui_no_free_drive_letter), Toast.LENGTH_LONG)
-                return
-            }
-
-            val displayName = smartDisplayName(file)
-            val winePrefix = getContainerWineHome(container) + "/.wine"
-            val shortcutsDir = container.desktopDir.also { it.mkdirs() }
-            val desktopFile = File(shortcutsDir, "$displayName.desktop")
-            if (desktopFile.exists()) throw IOException(uiStr(R.string.ui_a_shortcut_with_this_name_already_exists))
-            val shortcut = NativeShortcut.create(
-                displayName, winePrefix, file.absolutePath, null, displayName, container.id, false,
-            )
-            if (!FileUtils.writeString(desktopFile, shortcut)) throw IOException(uiStr(R.string.ui_could_not_write_shortcut))
-            toast(R.string.ui_game_added_to_library)
-
-            val iconDir = container.getIconsDir(64).also { it.mkdirs() }
-            val iconDest = File(iconDir, "$displayName.png")
-            val iconExtracted = ExeIconExtractor.extractIcon(file, iconDest)
-
-            val userRoot = File(Environment.getExternalStorageDirectory(), "Winlator")
-            val iconsDir = File(userRoot, "icons").also { it.mkdirs() }
-            val userIcon = File(iconsDir, "$displayName.png")
-            if (iconExtracted && !userIcon.exists()) {
-                try {
-                    FileUtils.copy(iconDest, userIcon)
-                } catch (_: Exception) {
-                    // The shortcut remains usable without the exported icon.
-                }
-            }
-
-            val coversDir = File(userRoot, "covers").also { it.mkdirs() }
-            // Clear previous artwork and cached misses for a game with the same name.
-            File(coversDir, "$displayName.png").delete()
-            File(coversDir, "$displayName.gen.png").delete()
-            File(userRoot, "banners/$displayName.png").delete()
-            ArtworkRepository.forget(activity, displayName)
-        } catch (error: Exception) {
-            WinToast.show(activity, error.message ?: uiStr(R.string.ui_shortcut_save_failed), Toast.LENGTH_LONG)
-        } finally {
-            if (acquired) GuestProcesses.releaseContainerEdit(container.id)
         }
     }
 
@@ -518,16 +466,6 @@ class FileManagerController(
 
     companion object {
         private const val WINE_DRIVE_C = "/.wine/drive_c"
-        private val genericNames = listOf(
-            "game", "launcher", "setup", "installer", "start", "run",
-            "speed", "update", "patch", "loader", "client", "app", "main", "boot", "play",
-            "application", "shipping", "x64", "x86", "win64", "win32", "binaries",
-        )
-        private val genericFolders = setOf("bin", "bin32", "bin64", "system", "release", "retail", "win64")
-        private val releaseTags = Regex("""(?i)\b(v\d+|repack|setup|installer|portable|goty|edition)\b""")
-        private val nonAlphanumeric = Regex("[^a-zA-Z0-9 ]")
-        private val repeatedSpaces = Regex("""\s+""")
-
         @JvmStatic
         fun ensureExternalStorageMapped(container: Container, file: File?): Boolean {
             if (file == null) return true
@@ -590,33 +528,5 @@ class FileManagerController(
         private fun downloadsOrPrimary(): File =
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 .takeIf(File::exists) ?: Environment.getExternalStorageDirectory()
-
-        private fun smartDisplayName(file: File): String {
-            val filename = cleanGameName(file.name)
-            val lowerName = filename.lowercase(Locale.ENGLISH)
-            val generic = filename.length < 4 || "mod" in lowerName || "fix" in lowerName ||
-                "crack" in lowerName || "patch" in lowerName ||
-                genericNames.any { lowerName == it || lowerName.startsWith("$it ") }
-            if (!generic) return filename
-
-            val parent = file.parentFile ?: return filename
-            val parentName = cleanGameName(parent.name)
-            val grandparent = parent.parentFile
-            return if (grandparent != null && parentName.lowercase(Locale.ENGLISH) in genericFolders) {
-                cleanGameName(grandparent.name)
-            } else {
-                parentName
-            }
-        }
-
-        private fun cleanGameName(filename: String): String {
-            val dot = filename.lastIndexOf('.')
-            val stem = if (dot > 0) filename.substring(0, dot) else filename
-            return stem.replace('_', ' ').replace('.', ' ').replace('-', ' ')
-                .replace(releaseTags, "")
-                .replace(nonAlphanumeric, "")
-                .replace(repeatedSpaces, " ")
-                .trim()
-        }
     }
 }

@@ -230,7 +230,7 @@ internal fun LibraryRoot(controller: LibraryComposeController, cb: LibraryCallba
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(18.dp))
                                 Surface(
-                                    onClick = cb::onOpenFileManager,
+                                    onClick = cb::onAddGames,
                                     modifier = Modifier.offset(y = (-6).dp),
                                     shape = CircleShape,
                                     color = controlAccentColor(),
@@ -441,7 +441,7 @@ private fun LibraryHeaderActions(
                     actionSize
                 ) { cb.onGridViewChanged(!grid) }
                 LibrarySteamButton(actionSize)
-                LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onOpenFileManager)
+                LibraryTopIcon(TablerIcons.Plus, stringResource(R.string.ui_add_games), actionSize, cb::onAddGames)
                 LibraryOrientationMenu(activity, actionSize)
             }
         }

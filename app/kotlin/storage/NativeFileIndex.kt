@@ -51,7 +51,7 @@ object NativeFileIndex {
     @JvmStatic
     fun measure(root: File, limit: Int, millis: Long, cancel: BooleanSupplier?): Size {
         val totals = LongArray(2)
-        scan(NativeFiles.path(root), limit, millis, cancel, totals, false)
+        scan(NativeFiles.path(root), limit, millis, cancel, totals, collectPaths = false, allFiles = false)
         return Size(totals[0], totals[1] != 0L)
     }
 
@@ -65,7 +65,16 @@ object NativeFileIndex {
 
     @JvmStatic
     fun executables(root: File): List<String> =
-        decode(scan(NativeFiles.path(root), 0, 0L, null, null, false)).apply { sort() }
+        decode(scan(NativeFiles.path(root), 0, 0L, null, null, collectPaths = true, allFiles = false)).apply { sort() }
+
+    /** Returns false if a directory was inaccessible or the walk was interrupted. */
+    internal fun scanExecutables(root: File, cancel: BooleanSupplier, found: (File) -> Unit): Boolean {
+        val totals = LongArray(2)
+        val paths = scan(NativeFiles.path(root), 0, 0L, cancel, totals, collectPaths = true, allFiles = false)
+        if (cancel.asBoolean) return false
+        for (path in decode(paths)) found(File(root, path))
+        return totals[1] == 0L
+    }
 
     private fun decode(paths: ByteArray): ArrayList<String> {
         val result = ArrayList<String>()
@@ -120,7 +129,7 @@ object NativeFileIndex {
 
     @JvmStatic
     fun walkFiles(root: File): List<File> {
-        val paths = decode(scan(NativeFiles.path(root), 0, 0L, null, null, true))
+        val paths = decode(scan(NativeFiles.path(root), 0, 0L, null, null, collectPaths = true, allFiles = true))
         paths.sort()
         return files(root, paths).toCollection(ArrayList(paths.size))
     }
@@ -162,6 +171,7 @@ object NativeFileIndex {
         ms: Long,
         cancel: BooleanSupplier?,
         totals: LongArray?,
+        collectPaths: Boolean,
         allFiles: Boolean,
     ): ByteArray
 }

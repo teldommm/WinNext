@@ -64,5 +64,6 @@ fun LibraryRoute(shownSerial: Int, active: Boolean, detailOpen: Boolean = false)
         LocalArtworkMotionPaused provides (!active || detailOpen)
     ) {
         LibraryContent(controller.libraryController, controller.callbacks, active && !detailOpen)
+        if (active && !detailOpen) GameImportHost(activity, controller)
     }
 }
