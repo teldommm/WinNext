@@ -12,17 +12,8 @@
     <string name="ui_game_file_missing">Cannot read %1$s.</string>
     <string name="ui_game_already_added">%1$s is already in this container.</string>
     <string name="ui_game_scan_folder">Scan this folder</string>
-    <string name="ui_game_review_title">Review games</string>
     <string name="ui_game_review">Review selection (%1$d)</string>
-    <string name="ui_game_scan_complete">Scan complete</string>
     <string name="ui_game_found">Game files found: %1$d</string>
-    <string name="ui_game_cover_hint">Tap a cover to change it.</string>
     <string name="ui_game_edit_cover">Change cover for %1$s</string>
-    <string name="ui_game_selected">Selected: %1$d</string>
-    <string name="ui_game_clear_selection">Deselect all</string>
-    <string name="ui_game_select_all">Select all</string>
-    <string name="ui_game_waiting">Waiting</string>
-    <string name="ui_game_checking">Scanning</string>
-    <string name="ui_game_scan_hint">Choose which games to import when the scan finishes.</string>
     <string name="ui_game_no_folders">No subfolders</string>
 </resources>

@@ -78,7 +78,7 @@ private class Scan(val folder: File?)
 
 @Composable
 internal fun GameImportRoute(
-    source: ImportSource, artwork: List<String>, active: Boolean, onBack: () -> Unit, onAdded: () -> Unit
+    source: ImportSource, active: Boolean, onBack: () -> Unit, onAdded: () -> Unit
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     var access by remember { mutableStateOf(hasStorageAccess()) }
@@ -127,7 +127,7 @@ internal fun GameImportRoute(
             }
         )
         request != null -> key(request) {
-            ScanGames(request.folder, artwork, active, ::back) { found ->
+            ScanGames(request.folder, active, ::back) { found ->
                 val previous = results
                 val merged = mergeGameResults(previous, found)
                 if (previous != null) {
@@ -141,7 +141,7 @@ internal fun GameImportRoute(
             }
         }
         else -> ImportResults(
-            checkNotNull(results), selected, covers, scroll, onBack, manual = source == ImportSource.File,
+            checkNotNull(results), selected, covers, scroll, onBack,
             browse = { browser = ImportSource.Folder },
             add = { pending = selected.keys.sortedBy { it.path } }
         )
@@ -163,7 +163,7 @@ internal fun GameImportRoute(
 
 @Composable
 private fun ScanGames(
-    folder: File?, artwork: List<String>, active: Boolean, cancel: () -> Unit, done: (GameResults) -> Unit
+    folder: File?, active: Boolean, cancel: () -> Unit, done: (GameResults) -> Unit
 ) {
     val context = LocalContext.current
     var steps by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -196,7 +196,7 @@ private fun ScanGames(
         }
         done(found)
     }
-    ScanProgress(artwork, steps, current, cancel)
+    ScanProgress(steps, current, cancel)
 }
 
 @Composable

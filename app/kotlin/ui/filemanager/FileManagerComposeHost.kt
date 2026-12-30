@@ -140,56 +140,20 @@ interface FileManagerCallbacks {
 // the logic lives in FileManagerController.
 @Composable
 internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCallbacks, onBack: () -> Unit) {
-    var driveSheetOpen by remember { mutableStateOf(false) }
-
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DetailHeader(uiStr(R.string.ui_file_manager), onBack)
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            UpDirectoryButton(model.crumbs.size > 1, callbacks::onUpDir)
-            Surface(
-                onClick = { driveSheetOpen = true },
-                modifier = Modifier.weight(1f),
-                shape = WinZShapes.Medium,
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
-                    Text(model.driveTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
-                }
-            }
-        }
-
+        BrowserDriveBar(model.driveTitle, model.crumbs.size > 1, callbacks::onUpDir,
+            model.driveOptions, callbacks::onDriveOptionSelected, callbacks::externalDrives)
         DrivePath(model, callbacks)
 
         HorizontalDivider(color = dividerColor())
 
         Box(Modifier.weight(1f)) {
-            // Keep the list in place when only the contents of the current folder change.
-            AnimatedContent(
-                targetState = model,
-                modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    directoryTransition(
-                        initialState.currentPath, targetState.currentPath,
-                        initialState.crumbs.firstOrNull() == targetState.crumbs.firstOrNull()
-                    )
-                },
-                contentKey = { it.currentPath },
-                label = "folderListing"
-            ) { shown ->
-                FileBrowserList(shown.entries, Modifier.fillMaxSize(), callbacks) {
-                    callbacks.onOpenDirectory(it.path)
-                }
-            }
+            AnimatedDirectoryList(
+                DirectoryListing(model.currentPath, model.crumbs.firstOrNull(), model.entries),
+                Modifier.fillMaxSize(), actions = callbacks
+            ) { callbacks.onOpenDirectory(it.path) }
 
             PasteFab(
                 visible = model.pasteVisible,
@@ -200,14 +164,45 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
             )
         }
     }
+}
+
+@Composable
+internal fun BrowserDriveBar(
+    title: String, canGoUp: Boolean, onUp: () -> Unit,
+    options: List<DriveOptionUiModel>, onSelect: (String) -> Unit,
+    scanExternalDrives: (suspend () -> List<DriveOptionUiModel>)? = null
+) {
+    var driveSheetOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        UpDirectoryButton(canGoUp, onUp)
+        Surface(
+            onClick = { driveSheetOpen = true },
+            modifier = Modifier.weight(1f),
+            shape = WinZShapes.Medium,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 6)),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(TablerIcons.FolderOpen, null, tint = controlAccentColor())
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(TablerIcons.ChevronDown, uiStr(R.string.ui_select_drive_or_scan_for_external_storage))
+            }
+        }
+    }
 
     if (driveSheetOpen) {
         DriveSelectorSheet(
-            scanExternalDrives = callbacks::externalDrives,
-            options = model.driveOptions,
+            scanExternalDrives = scanExternalDrives,
+            options = options,
             onSelect = { id ->
                 driveSheetOpen = false
-                callbacks.onDriveOptionSelected(id)
+                onSelect(id)
             },
             onDismiss = { driveSheetOpen = false }
         )
@@ -279,6 +274,29 @@ internal fun AnimatedContentTransitionScope<*>.directoryTransition(
     return transition.using(SizeTransform(clip = true) { _, _ -> WinZMotion.standard(duration) })
 }
 
+internal data class DirectoryListing(val path: String, val root: File?, val entries: List<FileEntryUiModel>?)
+
+@Composable
+internal fun AnimatedDirectoryList(
+    listing: DirectoryListing,
+    modifier: Modifier,
+    actions: FileManagerCallbacks? = null,
+    emptyMessage: Int = R.string.ui_this_folder_is_empty,
+    selected: Set<File>? = null,
+    onOpen: (FileEntryUiModel) -> Unit
+) {
+    AnimatedContent(
+        targetState = listing,
+        modifier = modifier,
+        transitionSpec = { directoryTransition(initialState.path, targetState.path, initialState.root == targetState.root) },
+        contentKey = { it.path },
+        label = "folderListing"
+    ) { shown ->
+        FileBrowserList(shown.entries, Modifier.fillMaxSize(), actions, emptyMessage, selected,
+            fullScreen = true, onOpen = onOpen)
+    }
+}
+
 @Composable
 internal fun FileBrowserList(
     entries: List<FileEntryUiModel>?,
@@ -286,6 +304,7 @@ internal fun FileBrowserList(
     actions: FileManagerCallbacks? = null,
     emptyMessage: Int = R.string.ui_this_folder_is_empty,
     selected: Set<File>? = null,
+    fullScreen: Boolean = false,
     onOpen: (FileEntryUiModel) -> Unit
 ) {
     if (entries.isNullOrEmpty()) {
@@ -297,7 +316,7 @@ internal fun FileBrowserList(
         }
         return
     }
-    val inset = if (actions == null) 4.dp else 14.dp
+    val inset = if (fullScreen) 14.dp else 4.dp
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->
             Column(rowMotion()) {
@@ -460,7 +479,7 @@ private fun FileIcon(entry: FileEntryUiModel, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DriveSelectorSheet(
-    scanExternalDrives: suspend () -> List<DriveOptionUiModel>,
+    scanExternalDrives: (suspend () -> List<DriveOptionUiModel>)?,
     options: List<DriveOptionUiModel>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
@@ -490,6 +509,7 @@ private fun DriveSelectorSheet(
             RevealSection(visible = externalOptions.isNotEmpty()) {
                 externalOptions.forEach { DriveRow(it, onSelect) }
             }
+            if (scanExternalDrives == null) return@Column
             val hint = when {
                 scanning -> uiStr(R.string.loading)
                 !hasScanned -> uiStr(R.string.ui_find_sd_card_or_usb_storage)

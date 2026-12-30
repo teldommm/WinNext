@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -43,41 +42,44 @@ internal fun GameFileBrowser(
         val root = state.root
         val up = remember(dir, root) { state.canGoUp() }
         BackHandler(enabled = active && up) { state.up() }
-        if (state.roots.size > 1) {
-            SelectionTabs(state.roots.map { SelectionTab(it, it.label) }, root, onSelect = state::openRoot)
+        val options = remember(state, root) {
+            state.roots.map { DriveOptionUiModel(it.dir.path, it.label, it.dir.path, it == root) }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            UpDirectoryButton(up, state::up)
-            val crumbs = remember(dir, root) { directoryCrumbs(dir, root.dir) }
-            DirectoryPath(crumbs, dir.absolutePath, Modifier.weight(1f), state::open)
-        }
+        BrowserDriveBar(root.label, up, state::up, options, onSelect = { id ->
+            state.roots.firstOrNull { it.dir.path == id }?.let(state::openRoot)
+        })
+        val crumbs = remember(dir, root) { directoryCrumbs(dir, root.dir) }
+        DirectoryPath(crumbs, dir.absolutePath, Modifier.fillMaxWidth().padding(horizontal = 16.dp), state::open)
         HorizontalDivider(color = dividerColor())
-        key(dir) {
-            var loading by remember { mutableStateOf(true) }
-            var entries by remember { mutableStateOf<List<FileEntryUiModel>?>(null) }
-            LaunchedEffect(dir) {
-                entries = withContext(Dispatchers.IO) {
-                    readFileEntries(dir, hideDots = true, foldersOnly = foldersOnly,
-                        extensions = listOf("exe"), allowedRoot = root.dir)
-                }
-                loading = false
+
+        // Transition between loaded lists, keeping the previous directory visible during IO.
+        var listing by remember(state, foldersOnly) { mutableStateOf<DirectoryListing?>(null) }
+        LaunchedEffect(dir, root, foldersOnly) {
+            val entries = withContext(Dispatchers.IO) {
+                readFileEntries(dir, hideDots = true, foldersOnly = foldersOnly,
+                    extensions = listOf("exe"), allowedRoot = root.dir)
             }
-            val list = Modifier.fillMaxWidth().weight(1f)
-            if (loading) LoadingBody(list)
-            else FileBrowserList(
-                entries, list.padding(horizontal = 10.dp), selected = if (foldersOnly) null else selected.keys,
-                emptyMessage = if (foldersOnly) R.string.ui_game_no_folders else R.string.ui_game_no_executables
-            ) { entry ->
+            listing = DirectoryListing(dir.absolutePath, root.dir, entries)
+        }
+        val shown = listing
+        val ready = shown != null && shown.path == dir.absolutePath && shown.root == root.dir
+        val list = Modifier.fillMaxWidth().weight(1f)
+        if (shown == null) LoadingBody(list)
+        else AnimatedDirectoryList(
+            shown, list, selected = if (foldersOnly) null else selected.keys,
+            emptyMessage = if (foldersOnly) R.string.ui_game_no_folders else R.string.ui_game_no_executables
+        ) { entry ->
+            if (active && ready && entry.file.parentFile == dir) {
                 if (entry.isDirectory) state.open(entry.file)
                 else if (selected.remove(entry.file) == null) selected[entry.file] = true
             }
-            ThemedDialogButton(
-                if (foldersOnly) uiStr(R.string.ui_game_scan_folder) else uiStr(R.string.ui_game_review, selected.size),
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = rowDp(12, 4)),
-                DialogButtonTone.Accent, enabled = if (foldersOnly) entries != null else selected.isNotEmpty()
-            ) {
-                if (foldersOnly) scan(dir) else review(selected.keys.sortedBy { it.path })
-            }
+        }
+        ThemedDialogButton(
+            if (foldersOnly) uiStr(R.string.ui_game_scan_folder) else uiStr(R.string.ui_game_review, selected.size),
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = rowDp(12, 4)),
+            DialogButtonTone.Accent, enabled = if (foldersOnly) ready && shown?.entries != null else selected.isNotEmpty()
+        ) {
+            if (foldersOnly) scan(dir) else review(selected.keys.sortedBy { it.path })
         }
     }
 }

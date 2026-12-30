@@ -28,7 +28,7 @@ internal fun LibraryRoute(
     shownSerial: Int,
     active: Boolean,
     detailOpen: Boolean,
-    onImport: (ImportSource, List<String>) -> Unit
+    onImport: (ImportSource) -> Unit
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val controller = remember { LibraryScreenController(activity) }
@@ -72,9 +72,7 @@ internal fun LibraryRoute(
         if (active && !detailOpen && controller.addGamesMenu.value) {
             AddGamesSheet(close = { controller.addGamesMenu.value = false }) { source ->
                 controller.libraryController.closeSearch()
-                val covers = controller.libraryController.items.value.asSequence()
-                    .mapNotNull { it.coverPath ?: it.generatedCoverPath }.take(3).toList()
-                onImport(source, covers)
+                onImport(source)
             }
         }
     }

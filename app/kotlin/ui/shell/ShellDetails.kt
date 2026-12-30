@@ -83,7 +83,7 @@ sealed class ShellDetail {
     }
     internal class SettingsPage(val page: PreferencePage, val state: SettingsScreenState) : ShellDetail()
     data class FileManager(val directory: File?) : ShellDetail()
-    internal class GameImport(val source: ImportSource, val artwork: List<String>) : ShellDetail()
+    internal class GameImport(val source: ImportSource) : ShellDetail()
     object Containers : ShellDetail()
     data class ContainerEditor(val editContainerId: Int?, val initialName: String?) : ShellDetail()
     object ComponentManager : ShellDetail()
@@ -163,7 +163,7 @@ private fun DetailContent(
     val close: () -> Unit = { if (isTop) controller.popDetail() }
     when (detail) {
         is ShellDetail.GameImport -> GameImportRoute(
-            source = detail.source, artwork = detail.artwork, active = isTop, onBack = close,
+            source = detail.source, active = isTop, onBack = close,
             onAdded = { controller.requestRefresh(R.id.main_menu_shortcuts) }
         )
         is ShellDetail.FileManager -> FileManagerRoute(fileManager.value, detail.directory, close)
