@@ -1,6 +1,7 @@
 package ui.filemanager
 
 import android.content.Context
+import android.net.Uri
 import android.os.Environment
 import app.resources.R
 import components.ImageFs
@@ -20,7 +21,9 @@ import ui.uiStr
 internal object GameShortcuts {
     data class Result(val added: List<File>, val error: Exception?)
 
-    fun add(context: Context, container: Container, files: List<File>): Result {
+    fun add(
+        context: Context, container: Container, files: List<File>, covers: Map<File, File> = emptyMap()
+    ): Result {
         return GuestProcesses.withContainerEdits(container.id) {
             val dir = container.desktopDir.also { it.mkdirs() }
             val targets = hashSetOf<String>()
@@ -41,7 +44,7 @@ internal object GameShortcuts {
                     if (!FileManagerController.ensureExternalStorageMapped(container, file)) {
                         throw IOException(uiStr(R.string.ui_no_free_drive_letter))
                     }
-                    val base = smartDisplayName(file).ifBlank { file.nameWithoutExtension.ifBlank { "Game" } }
+                    val base = displayName(file)
                     var name = base
                     var suffix = 2
                     while (File(dir, "$name.desktop").exists()) name = "$base (${suffix++})"
@@ -53,6 +56,14 @@ internal object GameShortcuts {
                     added.add(file)
                     // Artwork is optional and cannot undo a successful import.
                     runCatching { cacheIcon(context, file, container, name) }
+                    // Use the final shortcut name including any duplicate-name suffix.
+                    covers[file]?.let { cover ->
+                        val saved = runCatching {
+                            ArtworkRepository.importFromUri(context, Uri.fromFile(cover),
+                                ArtworkRepository.userCoverFile(name), ArtworkRepository.coverMaxLongSide())
+                        }.getOrDefault(false)
+                        if (!saved && error == null) error = IOException(uiStr(R.string.ui_could_not_save_that_image))
+                    }
                 } catch (failure: Exception) {
                     if (error == null) error = failure
                 }
@@ -104,6 +115,8 @@ internal object GameShortcuts {
     private val releaseTags = Regex("""(?i)\b(v\d+|repack|setup|installer|portable|goty|edition)\b""")
     private val nonAlphanumeric = Regex("""[^\p{L}\p{M}\p{N} ]""")
     private val repeatedSpaces = Regex("""\s+""")
+
+    fun displayName(file: File): String = smartDisplayName(file).ifBlank { file.nameWithoutExtension.ifBlank { "Game" } }
 
     private fun smartDisplayName(file: File): String {
         val filename = cleanGameName(file.name)

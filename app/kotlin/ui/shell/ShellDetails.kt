@@ -58,6 +58,8 @@ import ui.filemanager.FileManagerController
 import ui.filemanager.FileManagerRoute
 import ui.filemanager.rememberFileManager
 import ui.library.GameDetailRoute
+import ui.library.GameImportRoute
+import ui.library.ImportSource
 import ui.settings.ComponentManagerRoute
 import ui.settings.ContainersSettingsRoute
 import ui.settings.PreferencePage
@@ -81,6 +83,7 @@ sealed class ShellDetail {
     }
     internal class SettingsPage(val page: PreferencePage, val state: SettingsScreenState) : ShellDetail()
     data class FileManager(val directory: File?) : ShellDetail()
+    internal class GameImport(val source: ImportSource, val artwork: List<String>) : ShellDetail()
     object Containers : ShellDetail()
     data class ContainerEditor(val editContainerId: Int?, val initialName: String?) : ShellDetail()
     object ComponentManager : ShellDetail()
@@ -159,6 +162,10 @@ private fun DetailContent(
 ) {
     val close: () -> Unit = { if (isTop) controller.popDetail() }
     when (detail) {
+        is ShellDetail.GameImport -> GameImportRoute(
+            source = detail.source, artwork = detail.artwork, active = isTop, onBack = close,
+            onAdded = { controller.requestRefresh(R.id.main_menu_shortcuts) }
+        )
         is ShellDetail.FileManager -> FileManagerRoute(fileManager.value, detail.directory, close)
         is ShellDetail.SettingsPage -> detail.state.model?.let { model ->
             SettingsScreen(model, detail.state, currentPage = detail.page, onBack = close)

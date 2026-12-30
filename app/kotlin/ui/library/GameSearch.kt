@@ -10,7 +10,19 @@ import kotlinx.coroutines.isActive
 import storage.NativeFileIndex
 
 internal data class GameFolder(val directory: File, val executables: List<File>)
-internal data class GameResults(val groups: List<GameFolder>, val partial: Boolean)
+internal data class GameResults(val files: List<File>, val partial: Boolean) {
+    fun without(imported: Set<File>) = copy(files = files.filterNot { it in imported })
+}
+
+internal fun mergeGameResults(previous: GameResults?, more: GameResults): GameResults {
+    if (previous == null) return more
+    return GameResults((previous.files + more.files).distinct(), previous.partial || more.partial)
+}
+
+internal fun scanLocations(folder: File?, primary: File, downloads: File?, removable: List<File>): List<File> {
+    if (folder != null) return listOf(folder)
+    return (removable + listOfNotNull(downloads, primary)).distinct()
+}
 
 private val libraries = setOf("games", "pc games", "pcgames", "common")
 private val collections = libraries + setOf("download", "downloads", "steamapps")
@@ -55,7 +67,8 @@ private fun sortExecutables(dir: File, files: List<File>) = files.sortedWith(
             name.equals(dir.name, ignoreCase = true) || name.endsWith("-shipping") -> 0
             else -> 1
         }
-    }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.path }
+    }.thenBy { it.parentFile != dir }
+        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.path }
 )
 
 // The caller runs this on Dispatchers.IO. A selected directory is one game, even
@@ -125,5 +138,6 @@ internal suspend fun searchGames(
             groups.addAll(groupGames(root, files))
         }
     }
-    return GameResults(groups.sortedBy { it.directory.name.lowercase() }, partial)
+    val ordered = groups.sortedBy { it.directory.name.lowercase() }.flatMap { it.executables }
+    return GameResults(ordered.distinct(), partial)
 }

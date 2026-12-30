@@ -47,4 +47,37 @@ class GameSearchTest {
             groups("Download/Games/Игра/game.exe", "Games/Игра/game.exe").keys
         )
     }
+
+    @Test fun launcherAtGameRootPrecedesSameNamedBackup() {
+        val main = File(storage, "Games/Title/Title.exe")
+        val backup = File(storage, "Games/Title/_original/Title.EXE")
+        val group = groupGames(storage, listOf(backup, main)).single()
+        assertEquals(listOf(main, backup), group.executables)
+    }
+
+    @Test fun automaticScanListsRemovableDownloadsThenPrimaryOnce() {
+        val usb = File("/storage/usb")
+        val downloads = File(storage, "Download")
+        assertEquals(listOf(usb, downloads, storage), scanLocations(null, storage, downloads, listOf(usb, usb)))
+        assertEquals(listOf(storage), scanLocations(null, storage, null, emptyList()))
+        assertEquals(listOf(downloads), scanLocations(downloads, storage, downloads, listOf(usb)))
+    }
+
+    @Test fun extraFolderKeepsOldOrderAndDistinctBuildsWithoutDuplicatePaths() {
+        val game = File(storage, "Games/A/game.exe")
+        val other = File(storage, "Games/A/_original/game.exe")
+        val original = GameResults(listOf(game), partial = true)
+        val more = GameResults(listOf(other, game), partial = false)
+        val merged = mergeGameResults(original, more)
+        assertEquals(GameResults(listOf(game, other), true), merged)
+        assertEquals(merged, mergeGameResults(merged, more))
+    }
+
+    @Test fun partialImportOnlyRemovesSuccessfullyAddedFiles() {
+        val added = File(storage, "Games/A/game.exe")
+        val failed = File(storage, "Games/B/game.exe")
+        val skipped = File(storage, "Games/C/game.exe")
+        val result = GameResults(listOf(added, failed, skipped), false)
+        assertEquals(listOf(failed, skipped), result.without(setOf(added)).files)
+    }
 }

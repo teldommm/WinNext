@@ -83,6 +83,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import storage.windows.ExeIconExtractor
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import ui.shell.DetailHeader
 import ui.formatBinarySize
 import ui.library.LibraryImageCache
@@ -281,6 +285,7 @@ internal fun FileBrowserList(
     modifier: Modifier,
     actions: FileManagerCallbacks? = null,
     emptyMessage: Int = R.string.ui_this_folder_is_empty,
+    selected: Set<File>? = null,
     onOpen: (FileEntryUiModel) -> Unit
 ) {
     if (entries.isNullOrEmpty()) {
@@ -296,7 +301,7 @@ internal fun FileBrowserList(
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = if (actions == null) 0.dp else 92.dp)) {
         items(entries, key = { it.path }) { entry ->
             Column(rowMotion()) {
-                FileRow(entry, actions, onOpen, Modifier.padding(horizontal = inset, vertical = rowDp(10, 4)))
+                FileRow(entry, actions, onOpen, selected?.let { !entry.isDirectory && entry.file in it }, Modifier.padding(horizontal = inset, vertical = rowDp(10, 4)))
                 HorizontalDivider(Modifier.padding(start = inset + 44.dp, end = inset), thickness = .5.dp, color = dividerColor())
             }
         }
@@ -309,10 +314,13 @@ private fun FileRow(
     entry: FileEntryUiModel,
     callbacks: FileManagerCallbacks?,
     onOpen: (FileEntryUiModel) -> Unit,
+    checked: Boolean?,
     padding: Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val interaction = if (callbacks == null) Modifier.clickable { onOpen(entry) }
+    val interaction = if (checked != null && !entry.isDirectory) {
+        Modifier.toggleable(checked, role = Role.Checkbox) { onOpen(entry) }
+    } else if (callbacks == null) Modifier.clickable { onOpen(entry) }
     else Modifier.combinedClickable(
         onClick = { if (entry.isDirectory) onOpen(entry) else menuExpanded = true },
         onLongClick = { menuExpanded = true }
@@ -335,6 +343,9 @@ private fun FileRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 EntryDetails(entry)
+            }
+            if (checked != null && !entry.isDirectory) {
+                Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = controlAccentColor()))
             }
             if (callbacks != null) IconButton(onClick = { menuExpanded = true }) {
                 Icon(TablerIcons.DotsVertical, uiStr(R.string.ui_actions_for, entry.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)

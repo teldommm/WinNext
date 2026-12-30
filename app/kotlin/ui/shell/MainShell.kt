@@ -348,7 +348,8 @@ private fun TabContent(controller: MainShellController, tab: Int) {
         R.id.main_menu_shortcuts -> LibraryRoute(
             shownSerial = serial,
             active = controller.selectedTab == tab,
-            detailOpen = controller.detailActive
+            detailOpen = controller.detailActive,
+            onImport = { source, covers -> controller.pushDetail(ShellDetail.GameImport(source, covers)) }
         )
         R.id.main_menu_input_controls -> InputControlsRoute(
             initialProfileId = controller.inputControlsProfileId,

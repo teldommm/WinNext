@@ -24,7 +24,12 @@ import ui.uiStr
 //  - reload when MainShell re-shows the tab or asks for a refresh (shownSerial), e.g. after
 //    File Manager added a game or GameDetail edited a shortcut.
 @Composable
-fun LibraryRoute(shownSerial: Int, active: Boolean, detailOpen: Boolean = false) {
+internal fun LibraryRoute(
+    shownSerial: Int,
+    active: Boolean,
+    detailOpen: Boolean,
+    onImport: (ImportSource, List<String>) -> Unit
+) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val controller = remember { LibraryScreenController(activity) }
 
@@ -64,6 +69,13 @@ fun LibraryRoute(shownSerial: Int, active: Boolean, detailOpen: Boolean = false)
         LocalArtworkMotionPaused provides (!active || detailOpen)
     ) {
         LibraryContent(controller.libraryController, controller.callbacks, active && !detailOpen)
-        if (active && !detailOpen) GameImportHost(activity, controller)
+        if (active && !detailOpen && controller.addGamesMenu.value) {
+            AddGamesSheet(close = { controller.addGamesMenu.value = false }) { source ->
+                controller.libraryController.closeSearch()
+                val covers = controller.libraryController.items.value.asSequence()
+                    .mapNotNull { it.coverPath ?: it.generatedCoverPath }.take(3).toList()
+                onImport(source, covers)
+            }
+        }
     }
 }
