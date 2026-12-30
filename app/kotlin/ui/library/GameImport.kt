@@ -1,6 +1,7 @@
 package ui.library
 
 import android.os.Environment
+import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -23,7 +25,9 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.filemanager.GameFileBrowser
 import ui.filemanager.GameShortcuts
 import ui.filemanager.externalStorageRoots
 import ui.filemanager.hasStorageAccess
@@ -114,19 +118,34 @@ internal fun GameStorageAccess(onBack: () -> Unit, content: @Composable () -> Un
 }
 
 @Composable
-internal fun GameImportRoute(
-    folder: File?, manual: Boolean, selected: MutableMap<File, Boolean>,
-    active: Boolean, onBack: () -> Unit, onAdded: (Boolean) -> Unit
+internal fun GamePickerRoute(
+    foldersOnly: Boolean, active: Boolean, onBack: () -> Unit, scan: (File) -> Unit, onAdded: () -> Unit
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
-    // Freeze the review list, not the selection. Deselecting a file must not remove its row.
-    var results by remember {
-        mutableStateOf(GameResults(if (manual) selected.keys.sortedBy { it.path } else emptyList(), false))
+    var pending by remember { mutableStateOf<File?>(null) }
+    GameFileBrowser(foldersOnly, active && pending == null, onBack) { file ->
+        if (active && pending == null) {
+            if (foldersOnly) scan(file) else pending = file
+        }
     }
-    var scanning by remember { mutableStateOf(!manual) }
+    pending?.let { file ->
+        ImportSelection(activity, listOf(file), dismiss = { pending = null }) { result ->
+            pending = null
+            if (result.added.isNotEmpty()) onAdded()
+        }
+    }
+}
+
+@Composable
+internal fun GameImportRoute(
+    folder: File?, active: Boolean, onBack: () -> Unit, onAdded: (Boolean) -> Unit
+) {
+    val activity = LocalContext.current.findActivity() as AppCompatActivity
+    val selected = remember { mutableStateMapOf<File, Boolean>() }
+    var results by remember { mutableStateOf(GameResults(emptyList(), false)) }
+    var scanning by remember { mutableStateOf(true) }
     var location by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<List<File>>(emptyList()) }
-    val failures = remember { mutableStateMapOf<File, String>() }
 
     LaunchedEffect(active) {
         if (!active || !scanning) return@LaunchedEffect
@@ -156,16 +175,15 @@ internal fun GameImportRoute(
         } catch (_: Exception) {
             results = results.copy(partial = true)
         }
+        if (results.partial) WinToast.show(activity, R.string.ui_game_scan_partial)
         scanning = false
     }
 
-    ImportResults(results, folder, manual, scanning, location, selected, failures, onBack) {
+    ImportResults(results, folder, scanning, location, selected, onBack) {
         if (active && !scanning && pending.isEmpty()) pending = selected.keys.sortedBy { it.path }
     }
     if (pending.isNotEmpty()) {
         ImportSelection(activity, pending, dismiss = { pending = emptyList() }) { result ->
-            failures.clear()
-            failures.putAll(result.failures)
             if (result.added.isNotEmpty()) {
                 val imported = result.added.toHashSet()
                 for (file in imported) selected.remove(file)
@@ -231,9 +249,18 @@ private fun ImportSelection(
             ThemedDialogButton(uiStr(R.string.cancel), Modifier.fillMaxWidth(), onClick = dismiss)
         }
     } else {
-        ThemedDialog(onDismissRequest = {}) {
-            Text(uiStr(R.string.ui_game_importing))
-            WinZProgressBar(null, Modifier.fillMaxWidth().padding(top = 12.dp))
+        // GameStorageAccess stacks this above the picker or results during the write.
+        BackHandler { }
+        val slow by produceState(false, files, chosen) {
+            delay(300)
+            value = true
+        }
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent().changes.forEach { it.consume() }
+            }
+        }) {
+            if (slow) WinZProgressBar(null, Modifier.fillMaxWidth().align(Alignment.BottomCenter))
         }
     }
 }

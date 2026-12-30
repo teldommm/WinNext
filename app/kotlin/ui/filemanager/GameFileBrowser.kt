@@ -24,7 +24,7 @@ import ui.uiStr
 @Composable
 internal fun GameFileBrowser(
     foldersOnly: Boolean, active: Boolean, onBack: () -> Unit,
-    selected: MutableMap<File, Boolean>, review: (File?) -> Unit
+    onPick: (File) -> Unit
 ) {
     val activity = LocalContext.current.findActivity() as AppCompatActivity
     val drives = remember(activity) { BrowserDrives(activity) }
@@ -85,7 +85,7 @@ internal fun GameFileBrowser(
             LaunchedEffect(ready, active, requested) {
                 if (requested && (!active || ready)) {
                     requested = false
-                    if (active && shown?.entries != null && state.dir == dir && state.root == root) review(dir)
+                    if (active && shown?.entries != null && state.dir == dir && state.root == root) onPick(dir)
                 }
             }
             val slow by produceState(false, dir, root, ready) {
@@ -105,21 +105,21 @@ internal fun GameFileBrowser(
             val list = Modifier.fillMaxWidth().weight(1f)
             if (shown == null) LoadingBody(list)
             else AnimatedDirectoryList(
-                shown, list.then(fade), folderCounts = foldersOnly, selected = if (foldersOnly) null else selected.keys,
+                shown, list.then(fade),
                 emptyMessage = if (foldersOnly) R.string.ui_game_no_folders else R.string.ui_game_no_executables
             ) { entry ->
                 if (active && ready && entry.file.parentFile == dir) {
                     if (entry.isDirectory) state.open(entry.file)
-                    else if (selected.remove(entry.file) == null) selected[entry.file] = true
+                    else if (!foldersOnly && entry.isExecutable) onPick(entry.file)
                 }
             }
-            ThemedDialogButton(
-                if (foldersOnly) uiStr(R.string.ui_game_scan_folder) else uiStr(R.string.ui_game_review, selected.size),
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 4)),
-                DialogButtonTone.Accent, enabled = if (foldersOnly) !ready || shown?.entries != null else selected.isNotEmpty()
-            ) {
-                if (active) {
-                    if (foldersOnly) requested = true else review(null)
+            if (foldersOnly) {
+                ThemedDialogButton(
+                    uiStr(R.string.ui_game_scan_folder),
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = rowDp(12, 4)),
+                    DialogButtonTone.Accent, enabled = !ready || shown?.entries != null
+                ) {
+                    if (active) requested = true
                 }
             }
         }

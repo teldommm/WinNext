@@ -60,9 +60,7 @@ import ui.filemanager.rememberFileManager
 import ui.library.GameDetailRoute
 import ui.library.GameImportRoute
 import ui.library.GameStorageAccess
-import ui.filemanager.GameFileBrowser
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
+import ui.library.GamePickerRoute
 import ui.settings.ComponentManagerRoute
 import ui.settings.ContainersSettingsRoute
 import ui.settings.PreferencePage
@@ -86,9 +84,7 @@ sealed class ShellDetail {
     }
     internal class SettingsPage(val page: PreferencePage, val state: SettingsScreenState) : ShellDetail()
     data class FileManager(val directory: File?) : ShellDetail()
-    internal class GamePicker(val foldersOnly: Boolean) : ShellDetail() {
-        val selected = mutableStateMapOf<File, Boolean>()
-    }
+    internal class GamePicker(val foldersOnly: Boolean) : ShellDetail()
     internal class GameImport(val picker: GamePicker? = null, val folder: File? = null) : ShellDetail()
     object Containers : ShellDetail()
     data class ContainerEditor(val editContainerId: Int?, val initialName: String?) : ShellDetail()
@@ -169,17 +165,19 @@ private fun DetailContent(
     val close: () -> Unit = { if (isTop) controller.popDetail() }
     when (detail) {
         is ShellDetail.GamePicker -> GameStorageAccess(close) {
-            GameFileBrowser(detail.foldersOnly, isTop, close, detail.selected) { folder ->
+            GamePickerRoute(detail.foldersOnly, isTop, close, scan = { folder ->
                 if (controller.detailEntries.lastOrNull { it.active }?.detail === detail) {
                     controller.pushDetail(ShellDetail.GameImport(detail, folder))
                 }
-            }
+            }, onAdded = {
+                controller.requestRefresh(R.id.main_menu_shortcuts)
+                if (controller.detailEntries.lastOrNull { it.active }?.detail === detail) controller.popDetail()
+            })
         }
         is ShellDetail.GameImport -> GameStorageAccess(close) {
             val picker = detail.picker
             GameImportRoute(
-                folder = detail.folder, manual = picker?.foldersOnly == false,
-                selected = if (picker != null && !picker.foldersOnly) picker.selected else remember { mutableStateMapOf() },
+                folder = detail.folder,
                 active = isTop, onBack = close,
                 onAdded = { finished ->
                     controller.requestRefresh(R.id.main_menu_shortcuts)

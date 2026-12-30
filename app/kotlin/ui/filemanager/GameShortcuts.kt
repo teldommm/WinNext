@@ -18,7 +18,7 @@ import ui.uiStr
 
 /** Shared by the library and File Manager. Call from a worker thread. */
 internal object GameShortcuts {
-    data class Result(val added: List<File>, val error: Exception?, val failures: Map<File, String>)
+    data class Result(val added: List<File>, val error: Exception?)
 
     // Artwork is shared by shortcut name across containers. Reserve unique names across
     // concurrent imports as well as within a single desktop.
@@ -30,7 +30,6 @@ internal object GameShortcuts {
             val dir = container.desktopDir.also { it.mkdirs() }
             val otherDesktops = container.manager?.containers.orEmpty().filter { it.id != container.id }
                 .map { it.desktopDir }
-            val failures = mutableMapOf<File, String>()
             val targets = hashSetOf<String>()
             NativeLibraryIndex.desktop(dir) { _, text ->
                 if (text != null) {
@@ -65,11 +64,10 @@ internal object GameShortcuts {
                     // Artwork is optional and cannot undo a successful import.
                     runCatching { cacheIcon(context, file, container, name) }
                 } catch (failure: Exception) {
-                    failures[file] = failure.message ?: uiStr(R.string.ui_shortcut_save_failed)
                     if (error == null) error = failure
                 }
             }
-            Result(added, error, failures)
+            Result(added, error)
         } ?: throw IOException(uiStr(R.string.ui_container_operation_busy))
     }
 

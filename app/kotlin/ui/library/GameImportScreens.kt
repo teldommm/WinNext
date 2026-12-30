@@ -29,8 +29,8 @@ import ui.uiStr
 
 @Composable
 internal fun ImportResults(
-    results: GameResults, folder: File?, manual: Boolean, scanning: Boolean, location: String,
-    selected: MutableMap<File, Boolean>, failures: Map<File, String>,
+    results: GameResults, folder: File?, scanning: Boolean, location: String,
+    selected: MutableMap<File, Boolean>,
     onBack: () -> Unit, add: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -61,9 +61,6 @@ internal fun ImportResults(
                 }
                 WinZProgressBar(null, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = rowDp(16, 8)))
             }
-            RevealSection(visible = results.partial) {
-                Text(uiStr(R.string.ui_game_scan_partial), Modifier.padding(bottom = 8.dp), color = colors.error)
-            }
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(uiStr(R.string.ui_game_files), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 if (visibleCount > 0) LibraryCount(uiStr(R.string.ui_game_found, count, visibleCount))
@@ -89,7 +86,7 @@ internal fun ImportResults(
                         }
                     }
                     val icon = remember(file) { iconPaths[file] }
-                    ImportCard(title, path, file, icon, file in selected, failures[file],
+                    ImportCard(title, path, file, icon, file in selected,
                         first = index == 0, last = index == files.lastIndex, modifier = rowMotion(),
                         onCachePath = { iconPaths[file] = it },
                         toggle = { checked -> if (checked) selected[file] = true else selected.remove(file) })
@@ -98,12 +95,10 @@ internal fun ImportResults(
         }
         RevealSection(visible = hasFiles) {
             HorizontalDivider(color = dividerColor())
-            if (!manual) {
-                PreferenceToggle(uiStr(R.string.ui_show_all_files), showAll) { showAll = it }
-            }
+            PreferenceToggle(uiStr(R.string.ui_show_all_files), showAll) { showAll = it }
             ThemedDialogButton(if (count == 0) uiStr(R.string.ui_import) else uiStr(R.string.ui_game_add_selected, count),
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(
-                    top = if (manual) rowDp(12, 4) else 0.dp, bottom = rowDp(12, 4)),
+                    bottom = rowDp(12, 4)),
                 DialogButtonTone.Accent, enabled = count > 0 && !scanning, onClick = add)
         }
     }
@@ -111,7 +106,7 @@ internal fun ImportResults(
 
 @Composable
 private fun ImportCard(
-    title: String, path: String, file: File, icon: String?, checked: Boolean, error: String?,
+    title: String, path: String, file: File, icon: String?, checked: Boolean,
     first: Boolean, last: Boolean, modifier: Modifier, onCachePath: (String) -> Unit, toggle: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -135,9 +130,6 @@ private fun ImportCard(
                     color = selectionLabelColor(checked), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(path, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                RevealSection(visible = error != null) {
-                    Text(error.orEmpty(), color = colors.error, style = MaterialTheme.typography.bodySmall)
-                }
             }
         }
         if (!last) HorizontalDivider(Modifier.padding(start = LibraryAvatarSize + 27.dp, end = 14.dp),
