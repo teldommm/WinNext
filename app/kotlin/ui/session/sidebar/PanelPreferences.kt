@@ -29,6 +29,7 @@ internal class PanelPreferences(context: Context) {
     var opacity by mutableFloatStateOf(read("panelOpacity").toFloat())
     var edge by mutableStateOf(read("panelEdge") == 1)
     var rememberTab by mutableStateOf(read("panelRememberTab") == 1)
+    var actionsTasksOnly by mutableStateOf(read("panelActionsTasksOnly") == 1)
 
     @Composable
     fun Controls() {
@@ -73,6 +74,15 @@ internal class PanelPreferences(context: Context) {
                 onCheckedChange = {
                     rememberTab = it
                     save("panelRememberTab", if (it) 1 else 0)
+                }
+            )
+            SidebarGap()
+            SidebarToggleRow(
+                label = uiStr(R.string.ui_panel_actions_tasks_only),
+                checked = actionsTasksOnly,
+                onCheckedChange = {
+                    actionsTasksOnly = it
+                    save("panelActionsTasksOnly", if (it) 1 else 0)
                 }
             )
         }

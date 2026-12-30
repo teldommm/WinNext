@@ -575,6 +575,7 @@
     <string name="ui_nothing_to_download">Nothing to download</string>
     <string name="ui_okay">Okay</string>
     <string name="ui_package_validation_failed">Package validation failed</string>
+    <string name="ui_panel_actions_tasks_only">Pause &amp; Exit in Tasks only</string>
     <string name="ui_panel_opacity">Panel opacity</string>
     <string name="ui_panel_position">Panel position</string>
     <string name="ui_pause_downloads_and_close_games_first">Pause downloads and close games first</string>

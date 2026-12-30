@@ -94,7 +94,9 @@ private fun IngameSidebar(controller: IngameSidebarController, actions: PanelAct
             }
             PanelPage(controller.configuring) { settings.Controls() }
         }
-        PanelFooter(controller.paused, actions)
+        if (!settings.actionsTasksOnly || selected == R.id.LLSubTaskManager) {
+            PanelFooter(controller.paused, actions)
+        }
     }
 }
 

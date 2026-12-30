@@ -3,7 +3,8 @@ package ui.session.sidebar
 internal object PanelOptions {
     private val defaults = mapOf(
         "panelLeft" to 1, "panelOpacity" to 85,
-        "panelEdge" to 0, "panelRememberTab" to 1
+        "panelEdge" to 0, "panelRememberTab" to 1,
+        "panelActionsTasksOnly" to 0
     )
     val keys = defaults.keys
 
