@@ -186,6 +186,15 @@ extern "C" JNIEXPORT void JNICALL JNI_NAME(nativeKeyboardOffset)(JNIEnv*, jclass
     auto server = session(handle); if (!server) return;
     server->GetScreen().SetKeyboardOffset(enabled == JNI_TRUE);
 }
+extern "C" JNIEXPORT jboolean JNICALL JNI_NAME(nativeMapAbsolute)(JNIEnv* e, jclass, jlong handle,
+        jfloat x, jfloat y, jfloat viewW, jfloat viewH, jfloatArray output) {
+    auto server = session(handle);
+    if (!server || !output || e->GetArrayLength(output) < 2) return JNI_FALSE;
+    float point[2];
+    if (!server->GetScreen().ViewTransform().Map(x, y, viewW, viewH, point)) return JNI_FALSE;
+    e->SetFloatArrayRegion(output, 0, 2, point);
+    return JNI_TRUE;
+}
 extern "C" JNIEXPORT jint JNICALL JNI_NAME(nativeDesktopSize)(JNIEnv*, jclass, jlong handle) {
     auto server = session(handle); if (!server) return 0;
     const auto [width, height] = server->GetScreen().EffectiveDesktopSize();

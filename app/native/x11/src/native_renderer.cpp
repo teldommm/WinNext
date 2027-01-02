@@ -14,10 +14,11 @@ using renderer::VulkanRendererContext;
 
 class VulkanRenderer final : public NativeRenderer {
 public:
-    VulkanRenderer(u16 w, u16 h, bool validate, const NativeRendererConfig& config)
-        : width(w), height(h), validation(validate), rendererConfig(config), desktopSize(w, h) {}
+    VulkanRenderer(u16 w, u16 h, NativeViewMapping& mapping, bool validate, const NativeRendererConfig& config)
+        : width(w), height(h), validation(validate), rendererConfig(config), desktopSize(w, h), viewMapping(mapping) {}
     ~VulkanRenderer() override { if (context) context->detachSurface(); context.reset(); }
     void Surface(ANativeWindow* window) override {
+        viewMapping.Publish({});
         if (!window) { if (context) context->detachSurface(); return; }
         if (!context) {
             void* driver = nullptr;
@@ -169,6 +170,8 @@ public:
         const u64 serial = context->slotSerial[slot];
         context->renderFrame();
         if (context->slotSerial[slot] == serial) return false;
+        // Input must follow the submitted scene, not changes still waiting for a frame.
+        viewMapping.Publish(viewTransform);
         // Retain precisely the scene sampled after acquire, through its GPU fence.
         {
             std::lock_guard lock(pendingMutex);
@@ -264,25 +267,17 @@ private:
         if (!context || context->surfaceWidth <= 0 || context->surfaceHeight <= 0) return;
         const int outW = context->surfaceWidth, outH = context->surfaceHeight;
         const auto [desktopW, desktopH] = desktopSize;
-        double aspect = std::min(double(outW) / desktopW, double(outH) / desktopH);
-        const int integerFactor = std::min(outW / desktopW, outH / desktopH);
-        if (integerScaling && integerFactor >= 1) aspect = integerFactor;
-        const bool stretch = fullscreen && !integerScaling;
-        const int viewW = stretch ? outW : std::max(1, int(std::lround(desktopW * aspect)));
-        const int viewH = stretch ? outH : std::max(1, int(std::lround(desktopH * aspect)));
-        const int viewX = (outW - viewW) / 2;
-        const int viewY = (outH - viewH) / 2;
-        const float baseSx = float(viewW) / desktopW * width / outW;
-        const float baseSy = float(viewH) / desktopH * height / outH;
-        const float baseX = float(viewX) * width / outW;
-        const float baseY = float(viewY) * height / outH;
         magnifierPan.Update(lastCursorX, lastCursorY, desktopW, desktopH, zoom);
-        const float keyboardShift = keyboardOffset && !stretch
+        const float keyboardShift = keyboardOffset
             ? std::clamp(lastCursorY - desktopH / 4.f, 0.f, desktopH / 2.f) : 0.f;
+        const auto transform = NativeViewTransform::Build(outW, outH, desktopW, desktopH,
+            fullscreen, integerScaling, zoom, magnifierPan.x, magnifierPan.y, keyboardShift);
+        const float containerX = float(width) / outW, containerY = float(height) / outH;
         context->setTransformAndScissor(
-            baseX - magnifierPan.x * baseSx, baseY - (magnifierPan.y + keyboardShift) * baseSy,
-            baseSx * zoom, baseSy * zoom, !stretch,
-            viewX, viewY, viewW, viewH);
+            transform.offsetX * containerX, transform.offsetY * containerY,
+            transform.scaleX * containerX, transform.scaleY * containerY, !transform.stretch,
+            transform.viewX, transform.viewY, transform.viewWidth, transform.viewHeight);
+        viewTransform = transform;
     }
     // The completion worker reads only immutable submission handles, never
     // mutable context state. ReadyToDraw prevents resetting a tracked slot;
@@ -315,6 +310,8 @@ private:
     float refresh{60}, zoom{1.f};
     int lastCursorX{}, lastCursorY{};
     NativeMagnifierPan magnifierPan{};
+    NativeViewMapping& viewMapping;
+    NativeViewTransform viewTransform;
     u64 cursorID{};
     NativeAHBMetrics ahbMetrics{};
     u32 importLogCount{};
@@ -323,7 +320,7 @@ private:
     std::unordered_map<u64, std::weak_ptr<NativeDrawable>> registry;
     std::vector<VulkanRendererContext::RenderEntry> scene;
 };
-std::unique_ptr<NativeRenderer> CreateNativeRenderer(u16 w, u16 h, bool validation, const NativeRendererConfig& config) {
-    return std::make_unique<VulkanRenderer>(w, h, validation, config);
+std::unique_ptr<NativeRenderer> CreateNativeRenderer(u16 w, u16 h, NativeViewMapping& mapping, bool validation, const NativeRendererConfig& config) {
+    return std::make_unique<VulkanRenderer>(w, h, mapping, validation, config);
 }
 }

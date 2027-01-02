@@ -37,7 +37,6 @@ class NativeX11View(
     private var fullscreen = false
     private var cursorVisible = false
     private var destroyed = false
-    private var keyboardOffset = false
     private var fpsLimit = 0
     @Volatile private var zoom = 1f
     private var filterMode = 0
@@ -477,7 +476,6 @@ class NativeX11View(
 
     @Synchronized
     override fun setScreenOffsetYRelativeToCursor(relative: Boolean) {
-        keyboardOffset = relative
         if (handle != 0L) nativeKeyboardOffset(handle, relative)
     }
 
@@ -487,12 +485,9 @@ class NativeX11View(
         return if (size != 0) size else (xServer.screenInfo.width.toInt() shl 16) or xServer.screenInfo.height.toInt()
     }
 
-    fun getKeyboardShift(desktopHeight: Int): Float =
-        if (keyboardOffset && !isFullscreen()) {
-            maxOf(0f, minOf(xServer.pointer.y - desktopHeight / 4f, desktopHeight / 2f))
-        } else {
-            0f
-        }
+    @Synchronized
+    fun mapAbsolutePoint(x: Float, y: Float, viewWidth: Int, viewHeight: Int, output: FloatArray): Boolean =
+        handle != 0L && nativeMapAbsolute(handle, x, y, viewWidth.toFloat(), viewHeight.toFloat(), output)
 
     @Synchronized
     override fun setUnviewableWMClasses(vararg classes: String?) {
@@ -660,6 +655,7 @@ class NativeX11View(
         @JvmStatic private external fun nativeRefreshRates(handle: Long, rates: IntArray, active: Int)
         @JvmStatic private external fun nativeKeyboardOffset(handle: Long, enabled: Boolean)
         @JvmStatic private external fun nativeDesktopSize(handle: Long): Int
+    @JvmStatic private external fun nativeMapAbsolute(handle: Long, x: Float, y: Float, viewWidth: Float, viewHeight: Float, output: FloatArray): Boolean
         @JvmStatic private external fun nativeDiagnostics(handle: Long, enabled: Boolean, commandCacheEnabled: Boolean)
         @JvmStatic private external fun nativeUnviewableWMClasses(handle: Long, values: Array<out String?>)
         @JvmStatic private external fun nativeError(handle: Long): String

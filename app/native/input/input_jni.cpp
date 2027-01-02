@@ -1,5 +1,6 @@
 #include "platform/native_handles.h"
 #include "../input/processing.h"
+#include "screen_gesture.h"
 #include <jni.h>
 #include <bit>
 using namespace input;
@@ -212,54 +213,16 @@ extern "C" JNIEXPORT jint JNICALL INPUT(scroll)(JNIEnv* e, jclass, jfloatArray s
     return steps;
 }
 
-// Primary and secondary IDs are stored plus one, leaving zero for an empty slot.
-// The remaining slots hold the secondary down time, last midpoint, residual and scroll flag.
 extern "C" JNIEXPORT jint JNICALL INPUT(screenGesture)(JNIEnv* e, jclass, jlongArray state,
         jint action, jint id, jlong time, jfloatArray positions, jint present, jfloat density) {
-    if (!state || e->GetArrayLength(state)<6 || !positions || e->GetArrayLength(positions)<32 ||
-            id<0 || id>=32 || !(density>0)) return 0;
-    jlong s[6];
-    e->GetLongArrayRegion(state,0,6,s);
-    if (s[0]<0 || s[0]>32 || s[1]<0 || s[1]>32) return 0;
-    float y[32];
-    e->GetFloatArrayRegion(positions,0,32,y);
-    auto active = [&](int slot) { return s[slot] && (uint32_t(present)&(1u<<(s[slot]-1))); };
-    auto midpoint = [&] { return (y[s[0]-1]+y[s[1]-1])*.5f/density; };
-    int result=0;
-    if (action==0 || action==5) { // down, pointer down
-        if (!s[0]) {
-            s[0]=id+1;
-            result=1;
-        } else if (!s[1] && active(0) && s[0]!=id+1) {
-            s[1]=id+1;
-            s[2]=time;
-            s[3]=std::bit_cast<int32_t>(midpoint());
-            s[4]=s[5]=0;
-        }
-    } else if (action==2 && active(0)) {
-        if (!s[1]) result=32+int(s[0]-1); // move this pointer
-        else if (active(1)) {
-            float mid=midpoint();
-            float delta=std::bit_cast<float>(int32_t(s[4]))+mid-std::bit_cast<float>(int32_t(s[3]));
-            s[3]=std::bit_cast<int32_t>(mid);
-            if (std::abs(delta)>=36.f) {
-                result=delta>0 ? 2 : 3;
-                s[5]=1;
-                delta=0;
-            }
-            s[4]=std::bit_cast<int32_t>(delta);
-        }
-    } else if (action==1 || action==6) { // up, pointer up
-        if (s[1]==id+1) {
-            if (!s[5] && time>=s[2] && time-s[2]<300) result=4;
-            s[1]=0;
-        } else if (s[0]==id+1) {
-            result=5;
-            s[0]=s[1]=0;
-        }
-        if (action==1) s[0]=s[1]=0;
-    }
-    e->SetLongArrayRegion(state,0,6,s);
+    if (!state || e->GetArrayLength(state) < ScreenGestureStateSize ||
+            !positions || e->GetArrayLength(positions) < 64) return 0;
+    jlong s[ScreenGestureStateSize];
+    float points[64];
+    e->GetLongArrayRegion(state, 0, ScreenGestureStateSize, s);
+    e->GetFloatArrayRegion(positions, 0, 64, points);
+    const int result = ScreenGesture(s, action, id, time, points, uint32_t(present), density);
+    e->SetLongArrayRegion(state, 0, ScreenGestureStateSize, s);
     return result;
 }
 

@@ -37,12 +37,18 @@ class ScreenSidebarState {
 object ScreenSidebarPanelHost {
     @JvmStatic
     fun attach(sidebar: IngameSidebarController, panelId: Int, state: ScreenSidebarState, callbacks: ScreenPanelCallbacks) {
-        sidebar.setPanel(panelId) { ScreenSidebarPanel(state, callbacks) }
+        sidebar.setPanel(panelId) {
+            ScreenSidebarPanel(state, callbacks, showGamePanelAction = sidebar.activeTab == panelId)
+        }
     }
 }
 
 @Composable
-private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanelCallbacks) {
+private fun ScreenSidebarPanel(
+    state: ScreenSidebarState,
+    callbacks: ScreenPanelCallbacks,
+    showGamePanelAction: Boolean
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -59,7 +65,10 @@ private fun ScreenSidebarPanel(state: ScreenSidebarState, callbacks: ScreenPanel
         SidebarActionRow(label = uiStr(R.string.ui_picture_in_picture), onClick = callbacks::onPipMode)
         SidebarGap()
         SidebarActionRow(label = uiStr(R.string.ui_magnifier), onClick = callbacks::onMagnifier)
-        SidebarGap()
-        SidebarActionRow(label = uiStr(R.string.ui_game_panel), onClick = callbacks::onGamePanel)
+        // Hidden pages stay composed. Dispose this row's ripple before returning to Screen.
+        if (showGamePanelAction) {
+            SidebarGap()
+            SidebarActionRow(label = uiStr(R.string.ui_game_panel), onClick = callbacks::onGamePanel)
+        }
     }
 }

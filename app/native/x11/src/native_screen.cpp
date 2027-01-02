@@ -773,7 +773,7 @@ void NativeScreen::ProtocolError(int client, u8 opcode, u8 minor, u8 code, u32 r
 }
 void NativeScreen::Worker() {
     const auto info = server.Dimensions();
-    auto renderer = CreateNativeRenderer(info.width, info.height, server.ValidationEnabled(), server.RendererConfig());
+    auto renderer = CreateNativeRenderer(info.width, info.height, viewMapping, server.ValidationEnabled(), server.RendererConfig());
     // Frames retain the AHBs until the corresponding GPU sampling fences signal.
     // Draw owns context changes. A separate worker retires previously published
     // submissions while Draw may be blocked in acquire/present for another slot.

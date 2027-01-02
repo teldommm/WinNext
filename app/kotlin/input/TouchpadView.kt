@@ -61,13 +61,9 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
     private val longPressHandler = Handler(Looper.getMainLooper())
     private var longPressActive = false
     private val longPressRunnable = Runnable(::onLongPress)
-    private val screenGesture = LongArray(6)
-    private val screenY = FloatArray(MAX_FINGERS)
-    private var lastTapDownTime = 0L
-    private var lastTapRawX = 0f
-    private var lastTapRawY = 0f
-    private var lastTapX = 0
-    private var lastTapY = 0
+    private val screenGesture = LongArray(10)
+    private val screenPoints = FloatArray(MAX_FINGERS * 2)
+    private val tapAnchor = TouchscreenTapAnchor(density)
     private var relativeMouseDrag: MouseDrag? = null
     private val buttonCameraDrags = SparseArray<MouseDrag>()
     private var externalMouseAnchored = false
@@ -128,11 +124,9 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         externalMouseAnchored = false
     }
 
-    private fun transformAbsolutePoint(x: Float, y: Float): FloatArray {
-        refreshDesktopTransform()
-        val point = XForm.transformPoint(xform, x, y, transformed)
-        point[1] += (xServer.xServerView as NativeX11View).getKeyboardShift(desktopSize and 0xffff)
-        return point
+    private fun transformAbsolutePoint(x: Float, y: Float): FloatArray? {
+        val renderer = xServer.xServerView as NativeX11View
+        return if (renderer.mapAbsolutePoint(x, y, width, height, transformed)) transformed else null
     }
 
     private inner class Finger(startX: Float, startY: Float, eventTimeMs: Long) {
@@ -233,7 +227,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val button = if (event.buttonState and MotionEvent.BUTTON_SECONDARY != 0) Button.BUTTON_RIGHT else Button.BUTTON_LEFT
-                val point = transformAbsolutePoint(event.x, event.y)
+                val point = transformAbsolutePoint(event.x, event.y) ?: return true
                 xServer.injectPointerWarp(point[0].toInt(), point[1].toInt())
                 if (!xServer.pointer.isButtonPressed(button)) {
                     stylusButton = button
@@ -247,7 +241,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
     }
 
     private fun moveAbsolute(x: Float, y: Float) {
-        val point = transformAbsolutePoint(x, y)
+        val point = transformAbsolutePoint(x, y) ?: return
         xServer.injectPointerMove(point[0].toInt(), point[1].toInt())
     }
 
@@ -326,19 +320,26 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         var present = 0
         for (i in 0 until event.pointerCount) {
             val pointer = event.getPointerId(i)
-            if (pointer >= screenY.size || ignoresPointer(pointer)) continue
+            if (pointer !in 0 until MAX_FINGERS || ignoresPointer(pointer)) continue
             present = present or (1 shl pointer)
-            screenY[pointer] = event.getY(i)
+            screenPoints[2 * pointer] = event.getX(i)
+            screenPoints[2 * pointer + 1] = event.getY(i)
         }
-        val command = NativeInput.screenGesture(screenGesture, action, id, event.eventTime, screenY, present, density)
+        if (action == MotionEvent.ACTION_POINTER_DOWN) tapAnchor.reset()
+        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+            val primary = if (screenGesture[0] != 0L) event.findPointerIndex(screenGesture[0].toInt() - 1) else -1
+            if (primary >= 0) tapAnchor.update(event.getX(primary), event.getY(primary), event.eventTime)
+        }
+        val command = NativeInput.screenGesture(screenGesture, action, id, event.eventTime, screenPoints, present, density)
         when {
-            command == NativeInput.PRESS -> touchscreenPrimaryDown(event.getX(index), event.getY(index))
+            command == NativeInput.PRESS -> touchscreenPrimaryDown(event.getX(index), event.getY(index), event.eventTime)
             command >= NativeInput.MOVE_BASE -> {
                 val primary = event.findPointerIndex(command - NativeInput.MOVE_BASE)
                 if (primary >= 0) moveAbsolute(event.getX(primary), event.getY(primary))
             }
             command != 0 && (command != NativeInput.RIGHT_TAP || tapToClickEnabled) -> {
                 releaseTouchscreenLeft()
+                if (command != NativeInput.RELEASE) tapAnchor.reset()
                 when (command) {
                     NativeInput.RIGHT_TAP -> clickRightHeld()
                     NativeInput.SCROLL_UP -> clickScrollButton(Button.BUTTON_SCROLL_UP)
@@ -349,25 +350,15 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         return true
     }
 
-    private fun touchscreenPrimaryDown(rawX: Float, rawY: Float) {
-        val point = transformAbsolutePoint(rawX, rawY)
-        var x = point[0].toInt()
-        var y = point[1].toInt()
-        val now = System.currentTimeMillis()
-        if (NativeInput.tap(
-                rawX - lastTapRawX, rawY - lastTapRawY, density,
-                TOUCHSCREEN_DOUBLE_TAP_DISTANCE_DP, now - lastTapDownTime, TOUCHSCREEN_DOUBLE_TAP_MS,
-            )
-        ) {
-            x = lastTapX
-            y = lastTapY
+    private fun touchscreenPrimaryDown(rawX: Float, rawY: Float, now: Long) {
+        val point = transformAbsolutePoint(rawX, rawY) ?: run {
+            tapAnchor.reset()
+            return
         }
-        lastTapDownTime = now
-        lastTapRawX = rawX
-        lastTapRawY = rawY
-        lastTapX = x
-        lastTapY = y
-
+        val (x, y) = tapAnchor.resolve(
+            rawX, rawY, point[0].toInt(), point[1].toInt(), now,
+            tapToClickEnabled, ::transformAbsolutePoint,
+        )
         xServer.injectPointerWarp(x, y)
         if (tapToClickEnabled && !xServer.pointer.isButtonPressed(Button.BUTTON_LEFT)) {
             xServer.injectPointerButtonPress(Button.BUTTON_LEFT)
@@ -673,7 +664,7 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         relativeMouseDrag = null
         clearButtonCameraDrags()
         externalMouseMotion.reset()
-        lastTapDownTime = 0
+        tapAnchor.reset()
         screenGesture.fill(0L)
         gestureMode = -1
     }
@@ -713,8 +704,6 @@ class TouchpadView @SuppressLint("ResourceType") constructor(context: Context, p
         private const val CLICK_HOLD_MS = 30L
         private const val UPDATE_FORM_DELAYED_TIME = 50L
         private const val LONG_PRESS_RIGHT_CLICK_MS = 1000L
-        private const val TOUCHSCREEN_DOUBLE_TAP_MS = 500L
-        private const val TOUCHSCREEN_DOUBLE_TAP_DISTANCE_DP = 36f
         private const val WHEEL_DELTA = 120
     }
 }

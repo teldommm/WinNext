@@ -1,5 +1,6 @@
 #pragma once
 #include "native_renderer_config.h"
+#include "native_view_transform.h"
 #include <condition_variable>
 #include <chrono>
 #include <deque>
@@ -100,7 +101,7 @@ public:
     virtual void VisualOptions(const NativeVisualOptions&) {}
     virtual NativeVisualState VisualState() const { return {}; }
 };
-std::unique_ptr<NativeRenderer> CreateNativeRenderer(u16 width, u16 height, bool validation = false, const NativeRendererConfig& config = {});
+std::unique_ptr<NativeRenderer> CreateNativeRenderer(u16 width, u16 height, NativeViewMapping&, bool validation = false, const NativeRendererConfig& config = {});
 
 class NativeScreen final {
 public:
@@ -152,6 +153,7 @@ public:
     void SetRandrRates(std::vector<u16> rates, u16 panelRate = 0);
     void SetKeyboardOffset(bool enabled);
     std::pair<u16, u16> EffectiveDesktopSize();
+    NativeViewTransform ViewTransform() const { return viewMapping.Snapshot(); }
     const std::vector<u16>& RandrRates() const { return randrRates; }
     u16 RandrRate() const { return randrRate.load(std::memory_order_relaxed); }
     bool SelectRandrRate(u16 rate);
@@ -265,6 +267,7 @@ private:
     Timing metricInputRead, metricDispatch, metricServerLock;
     std::atomic<u64> metricRequests{0}, metricRequestBytes{0}, metricOutputBlocked{0}, metricOutputPeak{0};
     ANativeWindow* surface{};
+    NativeViewMapping viewMapping;
     std::thread worker;
     Scene latest;
     // Producer acknowledgements follow scene updates, independently of GPU retirement.
