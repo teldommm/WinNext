@@ -254,8 +254,9 @@ void configureVkBasalt(core::Entries& env, bool hasShortcut, std::string_view ef
     if (!parseDoubleOrNull(sharpnessLevel, level)) level = 100.0;
     if (!parseDoubleOrNull(sharpnessDenoise, denoise)) denoise = 100.0;
     env.put("ENABLE_VKBASALT", "1");
-    env.put("VKBASALT_CONFIG", "effects=" + asciiLower(effect) + ";casSharpness=" + formatDouble(level / 100.0) +
-            ";dlsDenoise=" + formatDouble(denoise / 100.0) + ";enableOnLaunch=True");
+    const auto sharpness = formatDouble(level / 100.0);
+    env.put("VKBASALT_CONFIG", "effects=" + asciiLower(effect) + ";casSharpness=" + sharpness +
+            ";dlsSharpness=" + sharpness + ";dlsDenoise=" + formatDouble(denoise / 100.0) + ";enableOnLaunch=True");
 }
 
 } // namespace

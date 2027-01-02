@@ -150,13 +150,15 @@ object ArtworkRepository {
 
     @JvmStatic
     fun deleteArtwork(context: Context, baseName: String?) {
-        coverFile(baseName).delete()
-        userCoverFile(baseName).delete()
-        generatedCoverFile(baseName).delete()
-        bannerFile(baseName).delete()
-        userBannerFile(baseName).delete()
-        autoIconFile(baseName).delete()
-        userIconFile(baseName).delete()
+        ArtworkPublication.locked {
+            coverFile(baseName).delete()
+            userCoverFile(baseName).delete()
+            generatedCoverFile(baseName).delete()
+            bannerFile(baseName).delete()
+            userBannerFile(baseName).delete()
+            autoIconFile(baseName).delete()
+            userIconFile(baseName).delete()
+        }
         forget(context, baseName)
     }
 
@@ -380,8 +382,10 @@ object ArtworkRepository {
             if (!result.anySaved()) {
                 result.message = uiStr(R.string.ui_steamgriddb_has_no_artwork_for_this_game)
             } else if (job.replaceStale) {
-                if (result.coverEmpty) cover?.delete()
-                if (result.bannerEmpty) banner?.delete()
+                ArtworkPublication.locked {
+                    if (result.coverEmpty) cover?.delete()
+                    if (result.bannerEmpty) banner?.delete()
+                }
             }
         } catch (_: AuthException) {
             val reason = uiStr(R.string.ui_steamgriddb_rejected_the_api_key)
@@ -572,7 +576,7 @@ object ArtworkRepository {
                 } else if (!writeScaledPng(data, temporary, longSide, maxLongSide)) {
                     return false
                 }
-                Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
+                ArtworkPublication.locked { Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING) }
                 true
             } finally {
                 Files.deleteIfExists(temporary)

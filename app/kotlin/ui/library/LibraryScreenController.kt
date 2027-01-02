@@ -18,6 +18,7 @@ import container.AppDefaults
 import container.ContainerManager
 import container.Shortcut
 import platform.ScreenTasks
+import steam.artwork.ArtworkPublication
 import steam.artwork.ArtworkRepository
 import storage.FileUtils
 import storage.windows.ExeIconExtractor
@@ -343,8 +344,10 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
 
     private fun finishExplicitArtwork(shortcut: Shortcut, result: ArtworkRepository.Result) {
         if (result.anySaved()) {
-            if (result.coverSaved) ArtworkRepository.userCoverFile(shortcut.name).delete()
-            if (result.bannerSaved) ArtworkRepository.userBannerFile(shortcut.name).delete()
+            ArtworkPublication.locked {
+                if (result.coverSaved) ArtworkRepository.userCoverFile(shortcut.name).delete()
+                if (result.bannerSaved) ArtworkRepository.userBannerFile(shortcut.name).delete()
+            }
             loadShortcutsList()
             toast(uiStr(R.string.ui_artwork_updated))
         } else {
@@ -362,8 +365,10 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
             {
                 shortcut.putExtra(ArtworkRepository.EXTRA_SOURCE, ArtworkRepository.SOURCE_NONE)
                 if (shortcut.saveData()) {
-                    ArtworkRepository.coverFile(shortcut.name).delete()
-                    ArtworkRepository.bannerFile(shortcut.name).delete()
+                    ArtworkPublication.locked {
+                        ArtworkRepository.coverFile(shortcut.name).delete()
+                        ArtworkRepository.bannerFile(shortcut.name).delete()
+                    }
                     loadShortcutsList()
                     toast(uiStr(R.string.ui_artwork_removed))
                 } else toastResource(R.string.ui_shortcut_save_failed)
@@ -373,9 +378,11 @@ class LibraryScreenController(private val activity: AppCompatActivity) {
     }
 
     private fun resetMyImages(shortcut: Shortcut) {
-        ArtworkRepository.userIconFile(shortcut.name).delete()
-        ArtworkRepository.userCoverFile(shortcut.name).delete()
-        ArtworkRepository.userBannerFile(shortcut.name).delete()
+        ArtworkPublication.locked {
+            ArtworkRepository.userIconFile(shortcut.name).delete()
+            ArtworkRepository.userCoverFile(shortcut.name).delete()
+            ArtworkRepository.userBannerFile(shortcut.name).delete()
+        }
         loadShortcutsList()
         regenerateOfflineCover(shortcut)
         toast(uiStr(R.string.ui_your_images_reset))

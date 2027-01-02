@@ -19,6 +19,7 @@ object ProcessSupervisor {
 
     private const val TAG = "ProcessSupervisor"
     private const val EXIT_EVENT = 65536
+    private const val MAX_LOG_LINE_BYTES = 16 * 1024
     private val launches = HashMap<Int, Child>()
     private val callbacks = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sequence = 0
@@ -114,19 +115,27 @@ object ProcessSupervisor {
     // Keep partial UTF-8 characters across reads and separate stdout from stderr.
     private class Line : ByteArrayOutputStream() {
         private var cr = false
+        private var truncated = false
+
+        private fun appendPart(bytes: ByteArray, start: Int, length: Int) {
+            val available = MAX_LOG_LINE_BYTES - count
+            val accepted = minOf(length, available)
+            if (accepted > 0) write(bytes, start, accepted)
+            if (accepted < length) truncated = true
+        }
 
         fun append(bytes: ByteArray, length: Int) {
             var start = 0
             for (index in 0 until length) {
                 val byte = bytes[index]
                 if (byte == '\r'.code.toByte() || byte == '\n'.code.toByte()) {
-                    write(bytes, start, index - start)
+                    appendPart(bytes, start, index - start)
                     if (byte != '\n'.code.toByte() || !cr) emit()
                     start = index + 1
                 }
                 cr = byte == '\r'.code.toByte()
             }
-            write(bytes, start, length - start)
+            appendPart(bytes, start, length - start)
         }
 
         fun finish() {
@@ -134,8 +143,10 @@ object ProcessSupervisor {
         }
 
         private fun emit() {
-            ProcessHelper.debugLine(String(buf, 0, count, Charsets.UTF_8))
+            val text = String(buf, 0, count, Charsets.UTF_8)
+            ProcessHelper.debugLine(if (truncated) text + " [log line truncated]" else text)
             reset()
+            truncated = false
         }
     }
 

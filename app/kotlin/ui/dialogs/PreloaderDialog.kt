@@ -5,30 +5,25 @@ import android.graphics.BitmapFactory
 import android.os.Environment
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
 import android.view.View
 import androidx.activity.ComponentActivity
 import app.resources.R
 import container.ContainerManager
-import platform.ScreenTasks
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import steam.artwork.ArtworkRepository
 import storage.FileUtils
-import storage.network.Downloader
-import storage.network.RemoteSources
 import ui.PreloaderOverlayHost
 import ui.PreloaderOverlayState
 import ui.library.LibraryImageCache
 import java.io.File
-import java.net.URLEncoder
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.function.BooleanSupplier
 
 @Suppress("DEPRECATION")
 class PreloaderDialog(private val activity: ComponentActivity) {
     private var state = PreloaderOverlayState()
     @Volatile private var overlay: View? = null
-    private var artworkTasks: ScreenTasks? = null
+    private var artworkObserver: Job? = null
     private var shownAtMillis = 0L
 
     @Synchronized
@@ -38,13 +33,23 @@ class PreloaderDialog(private val activity: ComponentActivity) {
 
         state.message = activity.getString(textResId)
         state.launchMode = textResId == R.string.starting_up
-        if (state.launchMode) configureLaunchScreen() else state.title = ""
+        val banner = if (state.launchMode) configureLaunchScreen() else {
+            state.title = ""
+            null
+        }
 
         overlay = PreloaderOverlayHost.show(activity, state)
         shownAtMillis = SystemClock.uptimeMillis()
+        if (banner != null) {
+            val shownState = state
+            // Closing the overlay cancels only its subscription, never the shared cache fill.
+            artworkObserver = activity.lifecycleScope.launch {
+                if (banner.result.await()) applyDownloadedBanner(shownState, banner)
+            }
+        }
     }
 
-    private fun configureLaunchScreen() {
+    private fun configureLaunchScreen(): LaunchBannerCache.Request? {
         val intent = activity.intent
         val shortcutPath = intent?.getStringExtra("shortcut_path")?.takeIf(String::isNotEmpty)
         val shortcut = shortcutPath?.let(::File)
@@ -66,9 +71,10 @@ class PreloaderDialog(private val activity: ComponentActivity) {
         state.motion = ArtworkRepository.isMotionEnabled(activity)
         state.artwork = artwork?.takeIf(::isUsableImage)?.let(::cachedOrDecodeArtwork)
 
-        if (selectedBanner == null && banner != null && ArtworkRepository.isAutoAllowed(activity, shortcut)) {
-            requestTheGamesDbBanner(title, banner)
-        }
+        return if (selectedBanner == null && banner != null && userBanner != null &&
+            ArtworkRepository.isAutoAllowed(activity, shortcut)) {
+            LaunchBannerCache.request(activity.applicationContext, title, banner, userBanner, shortcut)
+        } else null
     }
 
     private fun resolveContainerName(containerId: Int): String? {
@@ -82,85 +88,15 @@ class PreloaderDialog(private val activity: ComponentActivity) {
 
     private fun isUsableImage(file: File): Boolean = file.isFile && file.length() > 0
 
-    private fun requestTheGamesDbBanner(title: String, destination: File) {
-        if (title.isEmpty() || isUsableImage(destination) || artworkTasks != null) return
-        val request = ScreenTasks(activity)
-        artworkTasks = request
-        request.launchCancellable { cancelled ->
-            val saved = try {
-                val gameId = findTheGamesDbGameId(title)
-                gameId > 0 && downloadHorizontalArtwork(gameId, destination, cancelled)
-            } catch (error: Exception) {
-                Log.d(TAG, "TheGamesDB fallback failed: ${error.message}")
-                false
-            }
-            request.post { finishArtworkRequest(request, saved, destination) }
-        }
-    }
-
     @Synchronized
-    private fun finishArtworkRequest(request: ScreenTasks, saved: Boolean, destination: File) {
-        if (artworkTasks !== request) return
-        artworkTasks = null
-        if (saved && isShowing() && isUsableImage(destination)) {
-            decodeArtwork(destination)?.let {
-                state.motion = ArtworkRepository.isMotionEnabled(activity)
-                state.artwork = it
-            }
-        }
-        request.cancel()
-    }
-
-    private fun findTheGamesDbGameId(title: String): Int {
-        val encoded = URLEncoder.encode(title, "UTF-8")
-        val options = Downloader.Fetch.limit(MAX_PAGE_BYTES)
-            .header("Accept", "text/html,application/xhtml+xml").timeouts(6000, 8000, 0)
-        val html = Downloader.fetchText(RemoteSources.gamesDbSearchUrl(activity, encoded), options)
-        return gameIdPattern.find(html)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-    }
-
-    private fun downloadHorizontalArtwork(gameId: Int, destination: File, cancelled: BooleanSupplier): Boolean {
-        for (category in artworkCategories) {
-            for (index in 1..3) {
-                if (cancelled.asBoolean) return false
-                val url = RemoteSources.gamesDbCdn(activity) + "$category/$gameId-$index.jpg"
-                if (downloadImageAsPng(url, destination, cancelled)) {
-                    Log.d(TAG, "TheGamesDB $category saved for game $gameId")
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
-    private fun downloadImageAsPng(url: String, destination: File, cancelled: BooleanSupplier): Boolean {
-        try {
-            val data = Downloader.fetchBytes(url, Downloader.Fetch.limit(MAX_IMAGE_BYTES).timeouts(6000, 10000, 0))
-            if (cancelled.asBoolean) return false
-            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return false
-            try {
-                if (bitmap.width <= 0 || bitmap.height <= 0 || bitmap.width < bitmap.height) return false
-                val directory = destination.absoluteFile.parentFile ?: return false
-                Files.createDirectories(directory.toPath())
-                val temporary = Files.createTempFile(directory.toPath(), "launch-banner-", ".png")
-                try {
-                    val saved = Files.newOutputStream(temporary).use {
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                    }
-                    if (!saved || cancelled.asBoolean) return false
-                    Files.move(
-                        temporary, destination.toPath(),
-                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE,
-                    )
-                    return true
-                } finally {
-                    Files.deleteIfExists(temporary)
-                }
-            } finally {
-                bitmap.recycle()
-            }
-        } catch (_: Exception) {
-            return false
+    private fun applyDownloadedBanner(shownState: PreloaderOverlayState, request: LaunchBannerCache.Request) {
+        if (state !== shownState || !isShowing() || activity.isFinishing || activity.isDestroyed ||
+            !ArtworkRepository.isAutoAllowed(activity, request.shortcut)) return
+        val banner = request.userBanner.takeIf(::isUsableImage)
+            ?: request.destination.takeIf(::isUsableImage) ?: return
+        decodeArtwork(banner)?.let {
+            shownState.motion = ArtworkRepository.isMotionEnabled(activity)
+            shownState.artwork = it
         }
     }
 
@@ -197,8 +133,8 @@ class PreloaderDialog(private val activity: ComponentActivity) {
     fun close() {
         val view = overlay
         overlay = null
-        artworkTasks?.cancel()
-        artworkTasks = null
+        artworkObserver?.cancel()
+        artworkObserver = null
         // A fading view keeps its own state and artwork until the host removes it.
         state = PreloaderOverlayState()
         if (view == null) return
@@ -230,11 +166,6 @@ class PreloaderDialog(private val activity: ComponentActivity) {
     fun isShowing(): Boolean = overlay?.parent != null
 
     private companion object {
-        const val TAG = "PreloaderDialog"
-        const val MAX_PAGE_BYTES = 8 * 1024 * 1024
-        const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
         const val MIN_LAUNCH_MILLIS = 1800L
-        val gameIdPattern = Regex("""game\.php\?id=(\d+)""", RegexOption.IGNORE_CASE)
-        val artworkCategories = listOf("fanart", "screenshot", "screenshots")
     }
 }

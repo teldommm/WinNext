@@ -10,6 +10,7 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 import runtime.guest.GuestProcesses
+import steam.artwork.ArtworkPublication
 import steam.artwork.ArtworkRepository
 import storage.FileUtils
 import storage.NativeLibraryIndex
@@ -99,9 +100,11 @@ internal object GameShortcuts {
 
         val coversDir = File(userRoot, "covers").also { it.mkdirs() }
         // Clear previous artwork and cached misses for a game with the same name.
-        File(coversDir, "$displayName.png").delete()
-        File(coversDir, "$displayName.gen.png").delete()
-        File(userRoot, "banners/$displayName.png").delete()
+        ArtworkPublication.locked {
+            File(coversDir, "$displayName.png").delete()
+            File(coversDir, "$displayName.gen.png").delete()
+            File(userRoot, "banners/$displayName.png").delete()
+        }
         ArtworkRepository.forget(context, displayName)
     }
 
